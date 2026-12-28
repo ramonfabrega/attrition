@@ -219,6 +219,8 @@ pub struct MinimapFrame {
     /// Item 4966: the nation's `TEX_LIBRARY_BACK` ([`library_file`]),
     /// `None` for interface.xml's own (the slots' art's page).
     pub library_back: Option<std::sync::Arc<render::tga::Image>>,
+    /// Item 5686: the mini library's toggle, shut, cut from the same page.
+    pub mini_toggle: Option<Texels>,
 }
 
 /// **The Library's back for a nation** (item 4966):
@@ -231,6 +233,18 @@ pub struct MinimapFrame {
 pub fn library_file(code: &str, every_age: bool) -> String {
     let tail = if every_age { "full" } else { "generic" };
     format!("art\\iface_{code}_library_{tail}.tga")
+}
+
+/// **The mini library's toggle, shut** (item 5686):
+/// `IFaceMiniLibrary::on_button_redraw@00813f90` draws interface.xml's
+/// `max_button_tex` while the window is minimized, off `TEX_LIBRARY_BACK`.
+fn mini_toggle_crop(xml: &str) -> Option<left::Crop> {
+    let body = left::block(xml, "<IFACEMINILIBRARY ", "</IFACEMINILIBRARY>").ok()?;
+    let named = |t: &&str| attr(t, "name") == Some("max_button_tex");
+    let tag = left::tags(body).into_iter().find(named)?;
+    (attr(tag, "texture")? == "TEX_LIBRARY_BACK").then_some(())?;
+    let n = |k| attr(tag, k)?.parse::<usize>().ok();
+    Some((n("left")?, n("top")?, n("width")?, n("height")?))
 }
 
 /// **The population box's art** (item 4739): its layout and `TEX_COMMON`.
@@ -283,6 +297,9 @@ pub struct FrameArt {
     banner: banner::BannerLayout,
     right: right::RightLayout,
     selected: Option<selected::SelectedLayout>,
+    /// Item 5686: `<IFACEMINILIBRARY>`'s `max_button_tex` on
+    /// `TEX_LIBRARY_BACK`.
+    mini_toggle: Option<left::Crop>,
     /// interface.xml's own `TEX_CIV` file, the fallback.
     default_civ: String,
     /// Item 4727: the clock's face, and `rules.xml`'s `gamespeeds`, the
@@ -323,6 +340,7 @@ impl FrameArt {
         let banner = banner::BannerLayout::parse(&xml)?;
         let right = right::RightLayout::parse(&xml)?;
         let selected = selected::SelectedLayout::parse(&xml).ok();
+        let mini_toggle = mini_toggle_crop(&xml);
         let default_civ = xml
             .split('<')
             .filter(|t| t.starts_with("IFACETEXLOAD"))
@@ -382,6 +400,7 @@ impl FrameArt {
             banner,
             right,
             selected,
+            mini_toggle,
             default_civ,
             face,
             panel_faces,
@@ -446,6 +465,18 @@ impl FrameArt {
             .map(|&(r, t)| Texels::crop(&atlas, t).map(|x| (r, x)))
             .collect::<Option<Vec<_>>>()
             .ok_or("a button is off the atlas")?;
+        let library_back = code.and_then(|c| {
+            let file = library_file(c, every_age);
+            let path = rondata::artdata::resolve_art(&self.root, &file)?;
+            let bytes = std::fs::read(path).ok()?;
+            render::tga::decode(&bytes).ok().map(std::sync::Arc::new)
+        });
+        let page = library_back
+            .as_deref()
+            .or_else(|| self.slot_art.as_ref()?.page("TEX_LIBRARY_BACK"));
+        let mini_toggle = page
+            .zip(self.mini_toggle)
+            .and_then(|(p, c)| Texels::crop(p, c));
         Ok(MinimapFrame {
             size: l.size,
             map: l.map,
@@ -477,12 +508,8 @@ impl FrameArt {
             label_face: self.label_face.clone(),
             note_face: self.note_face.clone(),
             progress_face: self.progress_face.clone(),
-            library_back: code.and_then(|c| {
-                let file = library_file(c, every_age);
-                let path = rondata::artdata::resolve_art(&self.root, &file)?;
-                let bytes = std::fs::read(path).ok()?;
-                render::tga::decode(&bytes).ok().map(std::sync::Arc::new)
-            }),
+            library_back,
+            mini_toggle,
         })
     }
 }
@@ -690,8 +717,8 @@ impl MinimapFrame {
         v
     }
 
-    /// The banner, the population box and the resources box, which the
-    /// bar's opening does not move.
+    /// The mini library's toggle, the banner, the population box and the
+    /// resources box, which the bar's opening does not move.
     fn top_layers(
         &self,
         size: (i32, i32),
@@ -699,6 +726,12 @@ impl MinimapFrame {
         caption: Option<&str>,
     ) -> Vec<crate::gpu::ScreenLayer> {
         let mut v = Vec::new();
+        // Item 5686: the mini library's toggle, white, the same up, hovered
+        // and down; under the banner, whose shadow falls on it.
+        if let Some(t) = &self.mini_toggle {
+            let r = mini_library_button(size);
+            v.extend(texel_layers(size, t, (r.x, r.y)));
+        }
         // Item 4737: the banner at the screen's top; item 4745, its
         // caption.
         let c = self.banner_layout.origin(size.0);
@@ -1295,8 +1328,9 @@ pub fn strip_buttons(
 
 /// **The mini library's button** while the window is shut, as every packet
 /// has it (item 5538, §118.5): interface.xml's `toggle`, 99 by 11, at
-/// `IFACEMINILIBRARY`'s top, 25, centred on the screen. The half pixel's
-/// rounding is pinned at 1920 wide alone. Ours draws nothing there.
+/// `IFACEMINILIBRARY`'s top, 25, centred on the screen, the half pixel's
+/// rounding the original's at nine sizes (item 5686). Drawn by
+/// [`MinimapFrame::top_layers`]; the window its press opens is not built.
 fn mini_library_button(size: (i32, i32)) -> crate::hud::Rect {
     crate::hud::Rect {
         x: (size.0 - 99 + 1) / 2,
