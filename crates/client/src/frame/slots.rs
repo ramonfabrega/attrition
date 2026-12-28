@@ -5,8 +5,8 @@
 //! **The list.** `BuildOut::make_options@00629ed0` adds a building's
 //! options with `Options::add(option, x, y, type, disable, …)`, and
 //! `setup_selected@008165b0`'s first loop gives each add its own grid cell
-//! unless an earlier add already took it. [`selected`] builds the city
-//! arm of `make_options` for a city centre selected alone: the rename
+//! unless an earlier add already took it. [`adds_of`] builds
+//! `make_options` for a building, every type's (item 5696): the rename
 //! (line 159 of the export), the trains and research the roster offers
 //! ([`crate::input::Roster::offered`], at each type's `grid_x`/`grid_y`,
 //! `TypeData` `+0x5c`/`+0x5d`, the rules' `GRID_X`/`GRID_Y`), the rally
@@ -15,8 +15,8 @@
 //! [`unit_arm`], `UnitOut::make_options@00615fc0`'s standard adds at their
 //! cells (item 4887). A group of units gets [`group_arm`], its members'
 //! cells merged as `Options::add` merges them (item 4908). A Library
-//! gets `IFACELIBRARY`'s buttons, [`super::library`] (item 4934). Any other
-//! selection gets no slots.
+//! gets `IFACELIBRARY`'s buttons, [`super::library`] (item 4934). A group of
+//! buildings gets what every member adds ([`building_group`]).
 //!
 //! **The pictures** (`IFaceButton::on_redraw@007fc730`). An option slot
 //! takes `IFACEBUTTON_OPTION`'s `tex` (`TEX_ORDERS_0`, 61 × 39), moved by
@@ -28,7 +28,7 @@
 //! each channel `round(c·k / 255)`. Registered on run1814b's photograph at
 //! 2,379 of 2,379 pixels per slot (item 4729).
 
-use crate::input::{Button, Roster};
+use crate::input::Roster;
 use crate::selection::attr;
 use rondata::load::{BASE_BUILDTYPES, BASE_TECHTYPES, BASE_UNITTYPES};
 
@@ -80,6 +80,10 @@ pub fn windowed(ti: i32) -> bool {
     (0x1ab..=0x1b2).contains(&ti) || ti == crate::input::AIRPORT
 }
 
+/// The lines whose next type `make_options` shows, greyed: the cities',
+/// the Towers', the Forts' and the Lookouts' (item 5696). A Stable's Auto
+/// Plant is queued by the building and shown nowhere.
+const UPGRADED: [i32; 4] = [VILLAGE, 0x1b7, 0x1bb, 0x209];
 /// The upgrade loop's end, exclusive.
 const END_UPGRADES: i32 = 0x21f;
 
@@ -235,30 +239,18 @@ fn sales(sim: &sim::Sim, roster: &Roster, who: sim::Player) -> Vec<Slot> {
     out
 }
 
-/// **The slots of `sel` for player `who`** on `sim`'s state: the city arm
-/// of `make_options` for one of `who`'s finished city centres selected
-/// alone, placed on the grid, or the Library's window
-/// ([`super::library::window`], item 4934); any other building's garrison
-/// cells alone ([`garrison`], item 5650), and a group of buildings'.
+/// **The slots of `sel` for player `who`** on `sim`'s state: one of
+/// `who`'s buildings selected alone, its adds ([`adds_of`]) placed on the
+/// grid; a group of them, what every one adds ([`building_group`]); the
+/// Library's window ([`super::library::window`], item 4934) for a finished
+/// Library, or for a selection of nothing else (item 5696:
+/// `IFaceMain::update_visibility@00809980`'s loop over the members); the
+/// Market's for one alone ([`market_lay`]).
 ///
-/// Its predicates, as the export reads them, and where ours stand in:
-/// - the building: `SelectGroup::make_options` asks the group's member and
-///   no hits, and what ends it is `Object::close@00647160`, whose last write
-///   zeroes its flags (`+8`): `alive` here. A city at no hits waiting for a
-///   capture keeps its cells, a razed one loses them (item 5538);
-/// - the rename: the building `is(VILLAGE)`, the selection holds one
-///   (`get_num_cap_const == 1`), the game is no scenario (a lobby game is
-///   not), and the building is not the Forbidden City;
-/// - the rally point ([`rally`], item 4928): reached when the basic
-///   type trains (`build_flags` `+0x2c0` < 0) or the type is the
-///   Terracotta Army, the Kremlin or the Senate; a Market's at (4, 0),
-///   any other's at (3, 3) unless `is(0x208)` or type `0x1a4`;
-/// - the alarm: the building is its city's centre and the selection under
-///   two; `OPTION_ALL_CLEAR` when the city's alarm is up;
-/// - the upgrades: each building type over `VILLAGE..0x21f` the building
-///   may queue (`queue_here`), not its own type, not being researched; the
-///   ending technology's age check is not built (the lobby's last age
-///   passes every type).
+/// The building: `SelectGroup::make_options` asks the group's member and
+/// no hits, and what ends it is `Object::close@00647160`, whose last write
+/// zeroes its flags (`+8`): `alive` here. A city at no hits waiting for a
+/// capture keeps its cells, a razed one loses them (item 5538).
 pub fn selected(
     sim: &sim::Sim,
     roster: &Roster,
@@ -266,13 +258,24 @@ pub fn selected(
     who: sim::Player,
     sel: &[sim::observe::ObjId],
 ) -> Vec<Slot> {
+    let standing = |id: &sim::observe::ObjId| {
+        let is = |b: &sim::Building| b.owner == id.who && b.index == id.o && b.alive;
+        sim.buildings.iter().position(is)
+    };
+    let library = |gi: usize| {
+        let b = &sim.buildings[gi];
+        b.active && b.ty == Some((LIBRARY - BASE_BUILDTYPES) as usize)
+    };
     // Item 4908: a group's cells, `SelectGroup::make_options@00716320`.
     if sel.len() > 1 {
-        let buildings = building_group(sim, who, sel);
-        if !buildings.is_empty() {
-            return place(&buildings, art.cells);
+        let own = |id: &sim::observe::ObjId| standing(id).filter(|_| id.who == who);
+        let Some(members) = sel.iter().map(own).collect::<Option<Vec<_>>>() else {
+            return place(&group_arm(sim, art, who, sel), art.cells);
+        };
+        if members.iter().all(|&gi| library(gi)) {
+            return super::library::window(sim, roster, who);
         }
-        return place(&group_arm(sim, art, who, sel), art.cells);
+        return place(&building_group(sim, roster, art, &members), art.cells);
     }
     let [id] = sel else {
         return Vec::new();
@@ -281,20 +284,64 @@ pub fn selected(
     if !units.is_empty() {
         return place(&units, art.cells);
     }
-    let Some((gi, b)) = sim
-        .buildings
-        .iter()
-        .enumerate()
-        .find(|(_, b)| b.owner == id.who && b.index == id.o && b.alive)
-    else {
+    let Some(gi) = standing(id) else {
         return Vec::new();
     };
     // Item 5655: another slot's lays the way out of the console's own.
-    if b.owner != who {
+    if id.who != who {
         return place(&another_s(sim, gi, who), art.cells);
     }
+    // Item 4934: a Library alone draws `IFACELIBRARY`, not the grid.
+    if library(gi) {
+        return super::library::window(sim, roster, who);
+    }
+    let mut adds = Adds::default();
+    adds_of(sim, roster, art, gi, None, &mut adds);
+    let adds = adds.slots();
+    let placed = place(&adds, art.cells);
+    if sim.buildings[gi].ty == Some((MARKET - BASE_BUILDTYPES) as usize) {
+        return market_lay(placed, &adds);
+    }
+    placed
+}
+
+/// **What building `gi` adds** to the list (`BuildOut::make_options
+/// @00629ed0`), in its order, for its own leader: every type's (item 5696, `docs/CLIENT_INPUT.md`
+/// §158.4). `group` is `None` for one selected alone and, for a member of a
+/// group, whether anybody is inside one of the group's (`COUNT_GARRISON`).
+///
+/// Its predicates, as the export reads them, and where ours stand in:
+/// - the rename: the building `is(VILLAGE)`, the selection holds one
+///   (`get_num_cap_const == 1`), the game is no scenario (a lobby game is
+///   not), and the building is not the Forbidden City;
+/// - the trains and the units' research (the loops at the export's lines
+///   235 to 720). A unit's research stands a row under its line's train, but
+///   for the Militia's (item 5676);
+/// - the next of a trained unit's line ([`next_in_line`], :453 to :720);
+/// - the garrison's way out ([`garrison`]) and the rally point ([`rally`],
+///   item 4928), which stands outside the `is_active` block (139 to 792);
+/// - the alarm: the building is its city's centre and the selection under
+///   two; `OPTION_ALL_CLEAR` when the city's alarm is up;
+/// - a Missile Silo's `OPTION_ATTACK_GROUND` at (2, 0) with somebody
+///   inside, a site's too;
+/// - a Market's sales and the technologies ([`research`]);
+/// - the upgrades, of a city, a Tower, a Fort and a Lookout ([`UPGRADED`])
+///   alone: each building type over `VILLAGE..0x21f` the building may queue (`queue_here`), not its own type, not being researched,
+///   always greyed; the ending technology's age check is not built (the
+///   lobby's last age passes every type).
+fn adds_of(
+    sim: &sim::Sim,
+    roster: &Roster,
+    art: &SlotArt,
+    gi: usize,
+    group: Option<bool>,
+    adds: &mut Adds,
+) {
+    let b = &sim.buildings[gi];
+    let (who, alone) = (b.owner, group.is_none());
+    let held = group.unwrap_or(false);
     let Some(bty) = b.ty else {
-        return Vec::new();
+        return;
     };
     let ti = bty as i32 + BASE_BUILDTYPES;
     let tree = &sim.tables.tech_tree;
@@ -305,118 +352,86 @@ pub fn selected(
             .tree
     };
     let Some(bt) = tree_of(ti) else {
-        return Vec::new();
+        return;
     };
     let is = |x: i32| tree_of(x).is_some_and(|x| tree.is(bt, x, false));
-    let village = is(VILLAGE);
-    // Item 4926: the Library's arm; item 4934: its window.
-    let library = roster.library.is_some_and(|l| tree.is(bt, l, false));
-    // Item 4928: the Market's arm, its trains and its rally point.
-    let market = is(MARKET);
-    // Item 5676: the trainers whose options have a window of their own.
-    let trainer = windowed(ti);
-    // What `make_options` adds a trainer past its rally point, finished or
-    // not: the Airbase's three, and a Dock's `TRANSPORT`, always greyed.
-    let past_rally: Vec<Slot> = if ti == crate::input::AIRPORT {
-        let air = [(OPTION_REPEAT, 1), (OPTION_RECALL, 2), (OPTION_SCRAMBLE, 0)];
-        air.map(|(o, x)| Slot::typeless(o, (x, 3))).into()
-    } else if trainer && is(DOCK) {
-        let transport = Slot::typeless(crate::input::OPTION_TRANSPORT, (1, 3));
-        vec![Slot {
-            disable: 1,
-            ..transport
-        }]
-    } else {
-        Vec::new()
-    };
-    if !village && !library && !market && !trainer {
-        // Item 5650: of any other building's bar, the garrison's cells alone.
-        return place(&garrison(sim, gi, false), art.cells);
+    let (village, market, silo) = (is(VILLAGE), is(MARKET), is(MISSILESILO));
+    let inside = held || sim.squads_inside(gi) != 0;
+    if b.active {
+        if village && alone && !is(FORBIDDENCITY) {
+            adds.add(Slot::typeless(OPTION_RENAME_CITY, (3, 0)));
+        }
+        let militia = sim.tables.unit_types[(MILITIA - BASE_UNITTYPES) as usize].tree;
+        let below = |ty: i32, option: i32| {
+            let u = sim.tables.unit_types[(ty - BASE_UNITTYPES) as usize].tree;
+            let line = u.zip(militia).is_some_and(|(u, m)| tree.is(u, m, false));
+            i32::from(option == crate::input::OPTION_RESEARCH && !line)
+        };
+        let offered = roster.offered(sim, usize::from(who), ti, true).into_iter();
+        let units = offered.filter(|b| (BASE_UNITTYPES..BASE_BUILDTYPES).contains(&b.ty));
+        adds.extend(units.filter_map(|u| {
+            let (x, y) = art.grid(u.ty)?;
+            Some(Slot {
+                option: u.option,
+                ty: u.ty,
+                disable: u.disable,
+                grid: (x, y + below(u.ty, u.option)),
+            })
+        }));
+        next_in_line(sim, roster, art, who, ti, adds);
     }
-    // The gather block (the export's lines 793 to 899) stands outside the
-    // `is_active` block (139 to 792), and the research loop and upgrades
-    // inside the next (from 1025): an unfinished building offers its
-    // rally point, and a Market its way out (item 5655).
-    if !b.active {
-        let rally =
-            rally(sim, ti, market, is(MISSILESILO)).filter(|_| village || market || trainer);
-        let mut adds = garrison(sim, gi, false);
-        adds.extend(rally);
-        adds.extend(past_rally);
-        return place(&adds, art.cells);
-    }
-    // Item 4934: a Library alone draws `IFACELIBRARY`, not the grid.
-    if library && !village && !market {
-        return super::library::window(sim, roster, who);
-    }
-    let mut adds = Vec::new();
-    if village && !is(FORBIDDENCITY) {
-        adds.push(Slot::typeless(OPTION_RENAME_CITY, (3, 0)));
-    }
-    // The trains and the units' research (the loops at the export's lines
-    // 235 to 720), before the rally point and the alarm. Item 5676: a unit's
-    // research stands a row under its line's train, but for the Militia's.
-    let militia = sim.tables.unit_types[(MILITIA - BASE_UNITTYPES) as usize].tree;
-    let below = |ty: i32, option: i32| {
-        let u = sim.tables.unit_types[(ty - BASE_UNITTYPES) as usize].tree;
-        let line = u.zip(militia).is_some_and(|(u, m)| tree.is(u, m, false));
-        i32::from(option == crate::input::OPTION_RESEARCH && !line)
-    };
-    adds.extend(
-        roster
-            .offered(sim, usize::from(who), ti, b.active)
-            .into_iter()
-            .filter(|b| (BASE_UNITTYPES..BASE_BUILDTYPES).contains(&b.ty))
-            .filter_map(
-                |Button {
-                     ty,
-                     option,
-                     disable,
-                 }| {
-                    let (x, y) = art.grid(ty)?;
-                    Some(Slot {
-                        option,
-                        ty,
-                        disable,
-                        grid: (x, y + below(ty, option)),
-                    })
-                },
-            ),
-    );
     // Items 5564 and 5577: the garrison's way out, and Back to Work.
-    adds.extend(garrison(sim, gi, false));
-    if village || market || trainer {
-        adds.extend(rally(sim, ti, market, is(MISSILESILO)));
+    adds.extend(garrison(sim, gi, held));
+    adds.extend(rally(
+        sim,
+        ti,
+        market,
+        silo,
+        inside || sim.garrison_limit(gi) != 0,
+    ));
+    // Past the rally point, finished or not (item 5676): the Airbase's
+    // three, and a Dock's `TRANSPORT`, always greyed.
+    if ti == crate::input::AIRPORT {
+        let air = [(OPTION_REPEAT, 1), (OPTION_RECALL, 2), (OPTION_SCRAMBLE, 0)];
+        adds.extend(air.map(|(o, x)| Slot::typeless(o, (x, 3))));
+    } else if is(DOCK) {
+        adds.add(Slot {
+            disable: 1,
+            ..Slot::typeless(crate::input::OPTION_TRANSPORT, (1, 3))
+        });
     }
-    adds.extend(past_rally);
+    // Finished or not, as the rally point.
+    if silo && inside {
+        adds.add(Slot::typeless(crate::input::OPTION_ATTACK_GROUND, (2, 0)));
+    }
+    if !b.active {
+        return;
+    }
     let centre = b
         .city
         .and_then(|c| sim.cities.cities.get(c))
-        .filter(|c| c.building == gi);
-    if let Some(c) = centre.filter(|_| village) {
+        .filter(|c| c.building == gi && village && alone);
+    if let Some(c) = centre {
         let option = if c.alarm {
             OPTION_ALL_CLEAR
         } else {
             OPTION_ALARM
         };
-        adds.push(Slot::typeless(option, (4, 0)));
+        adds.add(Slot::typeless(option, (4, 0)));
     }
-    if market && b.active {
+    if market {
         adds.extend(sales(sim, roster, who));
     }
-    adds.extend(research(sim, roster, art, who, bt));
-    if !village {
-        let placed = place(&adds, art.cells);
-        return if market {
-            market_lay(placed, &adds)
-        } else {
-            placed
-        };
+    for slot in research(sim, roster, art, who, bt) {
+        // A held one stands at column 1, which no type's own cell is.
+        let held = crate::input::GOV_TYPES.contains(&slot.ty) && slot.grid.0 == 1;
+        adds.count(slot, if held { HELD_GOVERNMENT_ADDS } else { 1 });
     }
-    for t in VILLAGE..END_UPGRADES {
+    let upgrades = UPGRADED.into_iter().any(is);
+    for t in (VILLAGE..END_UPGRADES).filter(|_| upgrades) {
         let Some(tt) = tree_of(t) else { continue };
         if t != ti && tree.queue_here(bt, tt) && !sim.researching(who, tt) {
-            adds.push(Slot {
+            adds.add(Slot {
                 option: OPTION_UPGRADE,
                 ty: t,
                 disable: 1,
@@ -424,7 +439,99 @@ pub fn selected(
             });
         }
     }
-    place(&adds, art.cells)
+}
+
+/// **The next type of a trained unit's line, in the cell under its train**
+/// (item 5696, `docs/CLIENT_INPUT.md` §158.4): `make_options`' second loop
+/// over the units (:453 to :720). For each unit building `ti` trains now
+/// (`can_make` 4, no Merchant nor Fur Trapper) whose cell below no add took,
+/// the first that stands of its `jump`, its `upgrade` and its `jump` again:
+/// one the leader may research, or may yet, unowned and within an age of
+/// the leader's, and not being researched. Greyed unless it may be researched
+/// now. The `jump`'s first turn asks its prerequisites too, and where it may
+/// not be researched yet the `upgrade` has its turn as well.
+fn next_in_line(
+    sim: &sim::Sim,
+    roster: &Roster,
+    art: &SlotArt,
+    who: sim::Player,
+    ti: i32,
+    adds: &mut Adds,
+) {
+    use crate::input::{
+        AIRCRAFTCARRIER, BOMBARDSHIP, DREADNOUGHT, MACHINEGUN, OPTION_RESEARCH, OPTION_TRAIN,
+        RIFLEMAN,
+    };
+    use sim::tech::{AVAILABLE, RESEARCHABLE};
+    /// `MERCHANT`, `MERCHANTDUTCH` and `FURTRAPPER`, which the loop skips.
+    const NO_LINE: [i32; 3] = [0x3d, 0x3e, 0x190];
+    let (tree, setup) = (&sim.tables.tech_tree, &sim.tables.setup);
+    let units = &sim.tables.unit_types;
+    let unit = |ty: i32| units.get(usize::try_from(ty - BASE_UNITTYPES).ok()?);
+    let id = |ty: i32| unit(ty)?.tree;
+    let trains = roster.trains.get((ti - BASE_BUILDTYPES) as usize);
+    let (Some(trains), Some(p)) = (trains, sim.tech.get(usize::from(who))) else {
+        return;
+    };
+    // A type of the line: its `TypeIndex`, and whether it may be researched.
+    let next = |t: Option<usize>| {
+        let t = tree.get_graft(setup, p, t)?;
+        let at = units.iter().position(|u| u.tree == Some(t))?;
+        if units[at].combat.obj_masks & 0x400_0000 != 0 {
+            return None;
+        }
+        let avail = sim.type_avail(who, t);
+        let later = || {
+            tree.type_eligible(setup, p, t, true) != 0
+                && !p.tech[t]
+                && tree.age_in(setup, t) <= p.ages + 1
+        };
+        (avail >= RESEARCHABLE || later()).then_some((at as i32 + BASE_UNITTYPES, t, avail))
+    };
+    for &ty in trains {
+        let (Some(u), Some(t), Some((x, y))) = (unit(ty), id(ty), art.grid(ty)) else {
+            continue;
+        };
+        let is = |x: i32| id(x).is_some_and(|x| tree.is(t, x, false));
+        let owns = |x: i32| tree.get_graft(setup, p, id(x)).is_some_and(|x| p.tech[x]);
+        let carriers = || id(AIRCRAFTCARRIER).is_some_and(|c| sim.type_avail(who, c) != 0);
+        if u.combat.obj_masks & 0x400_0000 != 0
+            || sim.type_avail(who, t) != AVAILABLE
+            || NO_LINE.contains(&ty)
+            || is(BOMBARDSHIP) && !is(DREADNOUGHT) && carriers()
+            || is(MACHINEGUN) && !owns(RIFLEMAN)
+        {
+            continue;
+        }
+        let cell = (x, y + 1);
+        let line = &tree.types[t];
+        for (turn, of) in [line.jump, line.upgrade, line.jump].into_iter().enumerate() {
+            if adds.0.iter().any(|(s, _)| s.grid == cell) {
+                break;
+            }
+            let Some((ty, t, avail)) = next(of).filter(|n| !sim.researching(who, n.1)) else {
+                continue;
+            };
+            // The `upgrade`'s turn alone does not ask whether its type stands:
+            // the Militia's at a Tower is counted twice.
+            let stands = |(s, _): &(Slot, usize)| {
+                s.ty == ty && [OPTION_RESEARCH, OPTION_TRAIN].contains(&s.option)
+            };
+            let asked = turn == 0 && !tree.has_preq(setup, p, t);
+            if asked || turn != 1 && adds.0.iter().any(stands) {
+                continue;
+            }
+            adds.add(Slot {
+                option: OPTION_RESEARCH,
+                ty,
+                disable: i32::from(avail != RESEARCHABLE),
+                grid: cell,
+            });
+            if turn == 1 || avail >= RESEARCHABLE {
+                break;
+            }
+        }
+    }
 }
 
 /// **What building `gi` adds for its garrison** (items 5564, 5577 and
@@ -476,32 +583,61 @@ fn another_s(sim: &sim::Sim, gi: usize, who: sim::Player) -> Vec<Slot> {
     garrison(sim, gi, false)
 }
 
-/// **A group of buildings' garrison cells** (item 5650,
-/// `docs/CLIENT_INPUT.md` §131.1), `SelectGroup::make_options@00716320`
-/// run on 91 pairs: each member adds its own ([`garrison`]), the first
-/// add's cell is kept, and `Options::purge@0072bfd0` drops an option that
-/// fewer members added than the group holds. Empty for units, and where a
-/// member is another player's. The rest of a group's bar is not built.
-fn building_group(sim: &sim::Sim, who: sim::Player, sel: &[sim::observe::ObjId]) -> Vec<Slot> {
-    let find = |id: &sim::observe::ObjId| {
-        let is = |b: &sim::Building| b.owner == id.who && b.index == id.o && b.alive;
-        sim.buildings.iter().position(is).filter(|_| id.who == who)
-    };
-    let Some(members) = sel.iter().map(find).collect::<Option<Vec<_>>>() else {
-        return Vec::new();
-    };
+/// How often `make_options`' research loop adds a government already held:
+/// once in each of its three passes (item 5696).
+const HELD_GOVERNMENT_ADDS: usize = 3;
+
+/// **The options' list as `Options::add@0072c290` keeps it** (item 5696): an
+/// add of an option and type that stands is counted on the one there, whose
+/// cell stands, greyed where every add is.
+#[derive(Default)]
+struct Adds(Vec<(Slot, usize)>);
+
+impl Adds {
+    fn add(&mut self, slot: Slot) {
+        self.count(slot, 1);
+    }
+
+    fn count(&mut self, slot: Slot, n: usize) {
+        let same = |(s, _): &&mut (Slot, usize)| (s.option, s.ty) == (slot.option, slot.ty);
+        match self.0.iter_mut().find(same) {
+            Some((s, count)) => {
+                s.disable = s.disable.min(slot.disable);
+                *count += n;
+            }
+            None => self.0.push((slot, n)),
+        }
+    }
+
+    fn slots(&self) -> Vec<Slot> {
+        self.0.iter().map(|a| a.0).collect()
+    }
+}
+
+impl Extend<Slot> for Adds {
+    fn extend<T: IntoIterator<Item = Slot>>(&mut self, slots: T) {
+        slots.into_iter().for_each(|s| self.add(s));
+    }
+}
+
+/// **What a group of `who`'s buildings lays** (items 5650 and 5696,
+/// `docs/CLIENT_INPUT.md` §131.1), `SelectGroup::make_options@00716320` run
+/// on 559 selections: each member adds its own to the one list ([`adds_of`]),
+/// the first add's cell is kept, and `Options::purge@0072bfd0` drops an option counted
+/// fewer times than the group holds members. One a member adds more than
+/// once outlives a member that adds none: a Senate's held governments
+/// ([`HELD_GOVERNMENT_ADDS`]) beside one or two others, and a Tower's next of
+/// the Militia's line, met by both loops over the units, beside one.
+fn building_group(sim: &sim::Sim, roster: &Roster, art: &SlotArt, members: &[usize]) -> Vec<Slot> {
     // The population's count, in which a decoy is none (item 5655); a
     // member's own is the squads'.
     let held = members.iter().any(|&b| sim.num_inside(b) != 0);
-    let adds: Vec<Vec<Slot>> = members.iter().map(|&b| garrison(sim, b, held)).collect();
-    let Some(first) = adds.first() else {
-        return Vec::new();
-    };
-    let everyone = |s: &&Slot| {
-        let lays = |m: &Vec<Slot>| m.iter().any(|o| o.option == s.option);
-        adds.iter().all(lays)
-    };
-    first.iter().filter(everyone).copied().collect()
+    let mut merged = Adds::default();
+    for &gi in members {
+        adds_of(sim, roster, art, gi, Some(held), &mut merged);
+    }
+    merged.0.retain(|&(_, count)| count >= members.len());
+    merged.slots()
 }
 
 /// `LIBRARY`: with `MARKET`, the types whose `disband` button shows.
@@ -531,18 +667,20 @@ pub fn disbands(sim: &sim::Sim, bty: usize) -> bool {
 /// takes `OPTION_GATHER` at (4, 0); any other at (3, 3), unless it
 /// `is(0x208)` or is type `0x1a4`.
 ///
-/// SEAM: the block is also reached with units inside, a garrison
-/// selected or a garrison limit; and with the rally being placed
-/// (`selecting_spot`) the option is `OPTION_CLEAR_GATHER`. Neither is on
-/// the walk's packets' buildings.
-fn rally(sim: &sim::Sim, ti: i32, market: bool, silo: bool) -> Option<Slot> {
+/// Item 5696: any other type's too where it `holds` somebody, or may (a
+/// Tower's garrison limit), or another of the selection does; a site's
+/// among them.
+///
+/// SEAM: with the rally being placed (`selecting_spot`) the bar is another
+/// (item 5698).
+fn rally(sim: &sim::Sim, ti: i32, market: bool, silo: bool, holds: bool) -> Option<Slot> {
     let types = &sim.tables.build_types;
     let mut basic = usize::try_from(ti - BASE_BUILDTYPES).ok()?;
     while let Some(f) = types.get(basic)?.from {
         basic = f;
     }
     let trains = types[basic].flags & sim::cities::build::flags::TRAINS != 0;
-    if !trains && !RALLY_TYPES.contains(&ti) {
+    if !trains && !RALLY_TYPES.contains(&ti) && !holds {
         return None;
     }
     if market {

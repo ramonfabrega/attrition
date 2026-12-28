@@ -359,6 +359,8 @@ impl Cell {
             OPTION_RENAME_CITY => Event::Rename,
             OPTION_ALARM_PEASANT | OPTION_ALARM | OPTION_ALL_CLEAR => Event::Alarm,
             OPTION_GATHER => Event::Pick(OPTION_GATHER),
+            // Item 5696: a Missile Silo's, B's own pick.
+            crate::input::OPTION_ATTACK_GROUND => Event::Pick(s.option),
             crate::input::OPTION_BACK_TO_WORK => Event::BackToWork,
             crate::input::OPTION_EJECT_ALL => Event::EjectAll,
             // Item 5676: an Airbase's three.
@@ -511,7 +513,7 @@ pub fn menu_beside(
         // known, and the rows stand.
         if sim.is_some() && !input.roster.trains.is_empty() {
             let offered: Vec<i32> = input.panel(scene, sim).iter().map(|(_, b)| b.ty).collect();
-            v.retain(|b| offered.contains(&b.ty));
+            v.retain(|b| offered.contains(&b.ty) && every_member_offers(input, sim, b.ty, None));
         }
     }
     v
@@ -530,12 +532,47 @@ pub fn roster_beside(
     if page_laid(input, sim, cells) {
         v.clear();
     }
+    v.retain(|b| every_member_offers(input, sim, b.ty(), Some(b.button.option)));
     v.retain(|b| {
         !cells
             .iter()
             .any(|c| c.slot.ty == b.ty() && c.slot.option == b.button.option)
     });
     v
+}
+
+/// **Whether every building of a group offers `ty`** (item 5696,
+/// `docs/CLIENT_INPUT.md` §131.1), under `option` where one is given: the
+/// panel is the first's ([`Input::panel`]), and `Options::purge@0072bfd0`
+/// drops what a member does not add. True for one building and for units.
+fn every_member_offers(
+    input: &Input,
+    sim: Option<&sim::Sim>,
+    ty: i32,
+    option: Option<i32>,
+) -> bool {
+    let Some(sim) = sim.filter(|_| input.building && input.selection.len() > 1) else {
+        return true;
+    };
+    let mut kinds: Vec<(i32, bool)> = Vec::new();
+    for id in &input.selection {
+        let b = sim.building_by_o(id.who, id.o).map(|b| &sim.buildings[b]);
+        let Some((t, active)) = b.and_then(|b| Some((b.ty?, b.active))) else {
+            continue;
+        };
+        let kind = (t as i32 + rondata::load::BASE_BUILDTYPES, active);
+        if !kinds.contains(&kind) {
+            kinds.push(kind);
+        }
+    }
+    kinds.into_iter().all(|(t, active)| {
+        let offers = input
+            .roster
+            .offered(sim, usize::from(input.player), t, active);
+        offers
+            .iter()
+            .any(|b| b.ty == ty && option.is_none_or(|o| b.option == o))
+    })
 }
 
 /// **A building's page is its cells** (item 4926): with a walk and a
