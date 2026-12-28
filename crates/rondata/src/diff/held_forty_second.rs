@@ -511,8 +511,18 @@ pub(crate) const FORTY_SECOND_ARMS: [Arms; 8] = [
     // row 2053
     &[
         ("patrol", &[("nobody ordered", 4), ("a patrol given", 14)]),
-        ("form", &[("formed", 4), ("formed, the patrol kept", 14)]),
-        ("halt", &[("every order dropped", 18)]),
+        (
+            "form",
+            &[("nobody ordered", 4), ("formed, the patrol kept", 14)],
+        ),
+        (
+            "halt",
+            &[
+                ("nobody ordered", 3),
+                ("every order dropped", 14),
+                ("no order to drop", 1),
+            ],
+        ),
         ("attack_ground", &[("nobody ordered", 8)]),
         ("alarm", &[("the bell", 5), ("the all-clear", 2)]),
         ("recall", &[("the rally cleared", 7)]),
@@ -617,10 +627,17 @@ pub(crate) const FORTY_SECOND_ARMS: [Arms; 8] = [
             &[
                 ("formed, the patrol kept", 20),
                 ("not formed", 7),
-                ("formed", 4),
+                ("nobody ordered", 4),
             ],
         ),
-        ("halt", &[("every order dropped", 31)]),
+        (
+            "halt",
+            &[
+                ("every order dropped", 23),
+                ("nobody ordered", 4),
+                ("no order to drop", 4),
+            ],
+        ),
         (
             "attack_ground",
             &[
@@ -2845,6 +2862,7 @@ pub(crate) mod tests {
         }
         let got: Vec<_> = got.into_iter().flatten().collect();
         let (mut wrong, mut acts) = (Vec::new(), std::collections::BTreeMap::new());
+        let five = &SEVEN[2..];
         for (k, effects) in got.iter().enumerate() {
             let row = FORTY_SECOND_ROWS[k];
             let mut have: Vec<(&str, &[(&str, usize)])> = Vec::new();
@@ -2867,6 +2885,12 @@ pub(crate) mod tests {
                 if e.skipped != skips.map_or(0, |s| s.1) {
                     wrong.push(format!("row {row}: the stream skips {} {kind}", e.skipped));
                 }
+                // Our stream skips every package of the window's five, so they
+                // act on no file here and the original alone is their witness.
+                let sent: usize = e.arms.iter().map(|a| a.1).sum();
+                if five.contains(&kind) && e.skipped != sent {
+                    wrong.push(format!("row {row}: the stream takes {kind}"));
+                }
                 if e.arms.iter().any(|a| !IDLE.contains(&a.0)) {
                     *acts.entry(kind).or_insert(0) += 1;
                 }
@@ -2880,7 +2904,7 @@ pub(crate) mod tests {
         }
         for kind in kinds() {
             let n = acts.get(kind).copied().unwrap_or(0);
-            if n < 2 {
+            if n < 2 && !five.contains(&kind) {
                 wrong.push(format!("{kind} acts on {n} files"));
             }
         }

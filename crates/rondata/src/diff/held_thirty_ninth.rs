@@ -475,7 +475,10 @@ pub(crate) const THIRTY_NINTH_ARMS: [Arms; 8] = [
     &[
         ("patrol", &[("a patrol given", 23)]),
         ("form", &[("formed, the patrol kept", 23)]),
-        ("halt", &[("every order dropped", 24)]),
+        (
+            "halt",
+            &[("no order to drop", 1), ("every order dropped", 23)],
+        ),
         ("alarm", &[("the bell", 5), ("the all-clear", 2)]),
         ("recall", &[("the rally cleared", 7)]),
         ("trade", &[("a route given", 8)]),
@@ -547,7 +550,8 @@ pub(crate) const THIRTY_NINTH_MLRS: [&[i32]; 8] = [
     &[],                       // row 2031
 ];
 
-/// The packages our stream cannot act on, by kind, a row (item 5570). The
+/// The packages our stream cannot act on, by kind, a row, each by its frame
+/// (item 5570; the frames, item 5580). The
 /// files were minted off our walks of 2026-12-22, and their orders name
 /// units by number; a rule that moves a walk leaves a late package naming
 /// units our walk no longer holds ("the selection acted on nothing"). Row
@@ -557,15 +561,19 @@ pub(crate) const THIRTY_NINTH_MLRS: [&[i32]; 8] = [
 /// that row being whole (item 5573). Any other
 /// skip on a state the walk shares with the original is a defect of ours.
 #[cfg(test)]
-const THIRTY_NINTH_SKIPS: [&[(&str, usize)]; 8] = [
-    &[("attack_ground", 1)],                                   // row 2024
-    &[],                                                       // row 2025
-    &[],                                                       // row 2026
-    &[],                                                       // row 2027
-    &[("patrol", 1), ("attack_ground", 2), ("stop_spell", 3)], // row 2028
-    &[],                                                       // row 2029
-    &[],                                                       // row 2030
-    &[("stop_spell", 2)],                                      // row 2031
+const THIRTY_NINTH_SKIPS: [&[(&str, &[i32])]; 8] = [
+    &[("attack_ground", &[14_700])], // row 2024
+    &[],                             // row 2025
+    &[],                             // row 2026
+    &[],                             // row 2027
+    &[
+        ("patrol", &[22_900]),
+        ("attack_ground", &[17_100, 17_700]),
+        ("stop_spell", &[11_882, 12_482, 13_082]),
+    ], // row 2028
+    &[],                             // row 2029
+    &[],                             // row 2030
+    &[("stop_spell", &[22_682, 23_282])], // row 2031
 ];
 
 /// **The thirty-ninth's rows, as declared** (item 5531, before any file): each
@@ -2581,7 +2589,7 @@ pub(crate) mod tests {
     /// pass of 2026-12-23, item 5568). A kind counts as acting on a file
     /// only by a label off this list. With five of them listed, a file whose
     /// every tribute read "a purse too short" still counted the kind.
-    pub(crate) const IDLE: [&str; 19] = [
+    pub(crate) const IDLE: [&str; 21] = [
         "no plane ready",
         "nobody ordered",
         "nobody sent",
@@ -2601,6 +2609,8 @@ pub(crate) mod tests {
         "the statuses as they stood",
         "no cast stopped",
         "no arm read",
+        "no order to drop",
+        "the window's own",
     ];
 
     /// **The four kinds whose label is a fall-through part their twins**
@@ -2685,8 +2695,11 @@ pub(crate) mod tests {
                     }
                 }
                 let skips = THIRTY_NINTH_SKIPS[k].iter().find(|s| s.0 == kind);
-                if e.skipped != skips.map_or(0, |s| s.1) {
-                    wrong.push(format!("row {row}: the stream skips {} {kind}", e.skipped));
+                if e.skips != skips.map_or(&[][..], |s| s.1) {
+                    wrong.push(format!(
+                        "row {row}: the stream skips {kind} on {:?}",
+                        e.skips
+                    ));
                 }
                 if e.arms.iter().any(|a| !IDLE.contains(&a.0)) {
                     *acts.entry(kind).or_insert(0) += 1;

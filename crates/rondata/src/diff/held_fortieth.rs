@@ -239,7 +239,10 @@ pub(crate) const FORTIETH_ARMS: [Arms; 8] = [
     &[
         ("patrol", &[("a patrol given", 31), ("nobody ordered", 1)]),
         ("form", &[("formed, the patrol kept", 31), ("formed", 3)]),
-        ("halt", &[("every order dropped", 34)]),
+        (
+            "halt",
+            &[("every order dropped", 33), ("no order to drop", 1)],
+        ),
         ("attack_ground", &[("the ground arm", 30)]),
         ("alarm", &[("the bell", 5), ("the all-clear", 2)]),
         ("recall", &[("the rally cleared", 7)]),
@@ -417,11 +420,20 @@ pub(crate) const FORTIETH_ARMS: [Arms; 8] = [
             "form",
             &[
                 ("formed, the patrol kept", 21),
-                ("formed", 5),
+                ("formed", 3),
                 ("not formed", 5),
+                ("nobody ordered", 2),
             ],
         ),
-        ("halt", &[("every order dropped", 31), ("an order kept", 2)]),
+        (
+            "halt",
+            &[
+                ("every order dropped", 27),
+                ("nobody ordered", 3),
+                ("an order kept", 2),
+                ("no order to drop", 1),
+            ],
+        ),
         (
             "attack_ground",
             &[
@@ -505,7 +517,10 @@ pub(crate) const FORTIETH_ARMS: [Arms; 8] = [
     &[
         ("patrol", &[("a patrol given", 15)]),
         ("form", &[("formed, the patrol kept", 14), ("formed", 1)]),
-        ("halt", &[("every order dropped", 16)]),
+        (
+            "halt",
+            &[("no order to drop", 1), ("every order dropped", 15)],
+        ),
         ("attack_ground", &[("the ground arm", 10)]),
         ("alarm", &[("the bell", 2), ("the all-clear", 1)]),
         ("recall", &[("the rally cleared", 3)]),
