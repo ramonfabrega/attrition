@@ -13259,11 +13259,15 @@ draws and presses nothing.
 | `display` | `interface.xml`'s, off the bar's right | yes |
 | the strip's three | `adjust_rects`' own, with the strip | yes |
 | the selected panel's `object`; one a member for a group | `interface.xml`'s, off `right_window`'s corner | yes |
-| the mini library's | 99 by 11, at y 25, centred; **the half pixel's rounding is pinned at 1920 wide alone** | **no** |
+| the mini library's | 99 by 11, at y 25, centred; the half pixel's rounding is run at nine sizes | yes |
 
 Fourteen chains join the 183 (`laid()`; 197 chains, 0 off their pins): on seven of the buttons, a right click is the
 button's, runs its parent's right click (vslot `+0x2d8`, recorded and not run) and orders nothing, and a cycling right drag let go there leaves `dragging` 2 and orders nothing. The mini
-library is shut in every packet read; opened, its window and its five buttons are not built (`toggle@00813860`).
+library is shut in every packet read.
+
+**The mini library's toggle** (item 5686): `on_button_redraw@00813f90` hands on one white quad, `max_button_tex` of the
+nation's `TEX_LIBRARY_BACK`, up, hovered and down (run). The banner's shadow lies over it: 1,089 of 1,089 pixels on the
+Nubians' photographs, two ages. **Not built**: the window its press opens (`toggle@00813860`; run, item 5686's journal).
 
 ### 118.6 Three more selections, and the queue column read (item 5540)
 
@@ -15619,7 +15623,7 @@ four: `drawn`; `**not drawn**`; `**not drawn**, takes the mouse`; `**not drawn**
 | 5 | the infrastructure opened | drawn | 5598 |
 | 6 | help and menu | drawn |  |
 | 7 | the queue column | drawn | 5617 |
-| 8 | the mini library's toggle | **not drawn**, takes the mouse | its act, `toggle@00813860`, is not built |
+| 8 | the mini library's toggle, shut | drawn | 5686, §118.5; its act, `toggle@00813860`, is not built |
 | 9 | the score list, page 0 | drawn |  |
 | 10 | the score list, pages 5 to 7 | drawn | 5601, 5604 |
 | 11 | the options' cells ours lays | drawn |  |

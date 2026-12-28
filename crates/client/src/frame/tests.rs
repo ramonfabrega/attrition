@@ -233,8 +233,10 @@ pub(crate) const RUN1814B_DRAWN: i64 = 3280;
 /// Item 4898: the capital's band blended as on the HDR target (draw 115's
 /// `TL_FAKE_LIGHT`, `docs/HUD.md` §3, "In HDR"): 830,841 → 831,405 and
 /// 833,126 → 833,809.
+/// Item 5686: the mini library's toggle, 1,089 of its 1,089 pixels: 831,405
+/// → 832,494 and 833,809 → 834,898.
 pub(crate) const RUN1814B_3295_WINDOW_WORLD: [usize; 6] =
-    [1_700_580, 831_405, 833_809, 1_213, 1_217, 1_215];
+    [1_700_580, 832_494, 834_898, 1_213, 1_217, 1_216];
 
 /// **`RUN1814B_3294_HOIST_WRONG`** (item 4768): the made-to-fail, the
 /// hoist at 8000 ms over its own pixels: 193 agree with none drawn, 118
@@ -2937,4 +2939,123 @@ fn selecting(who: sim::Player, sel: &[sim::observe::ObjId]) -> crate::input::Inp
     let mut i = crate::input::Input::new(who);
     i.selection = sel.to_vec();
     i
+}
+
+/// The part `r` of what `layers` draw on a `size` screen, over black: each
+/// quad of [`crate::overlay::Painter::rect`], in the layers' order, blended
+/// at its layer's alpha. A pixel no layer reaches is `None`.
+pub(crate) fn drawn_part(
+    layers: &[crate::gpu::ScreenLayer],
+    size: (i32, i32),
+    r: crate::hud::Rect,
+) -> Vec<Option<[f32; 3]>> {
+    let mut out = vec![None; (r.w * r.h) as usize];
+    let px = |p: [f32; 3]| {
+        let x = (p[0] + 1.0) / 2.0 * size.0 as f32;
+        let y = (1.0 - p[1]) / 2.0 * size.1 as f32;
+        (x.round() as i32, y.round() as i32)
+    };
+    for l in layers {
+        let a = f32::from(l.alpha) / 255.0;
+        for (q, c) in l.pos.chunks(6).zip(l.col.chunks(6)) {
+            let ((x0, y0), (x1, y1)) = (px(q[0]), px(q[4]));
+            for y in y0.max(r.y)..y1.min(r.y + r.h) {
+                for x in x0.max(r.x)..x1.min(r.x + r.w) {
+                    let d = &mut out[((y - r.y) * r.w + x - r.x) as usize];
+                    let under = d.unwrap_or([0.0; 3]);
+                    *d = Some([0, 1, 2].map(|k| c[0][k] * 255.0 * a + under[k] * (1.0 - a)));
+                }
+            }
+        }
+    }
+    out
+}
+
+/// **The mini library's toggle** (item 5686; `docs/CLIENT_INPUT.md` §118.5):
+/// the pixels of its 99 by 11 within two levels of the photograph's, on
+/// run1935's (the Nubians' first age, `SA0`) and on run1559b's (their
+/// Modern Age, `MOD`). As found, nothing drawn, 113 on run1935's: black
+/// under the banner's shadow.
+const MINI_LIBRARY_TOGGLE: [usize; 2] = [99 * 11; 2];
+
+/// **The mini library's toggle is drawn** (item 5686), off the layers the
+/// screen is handed: the nation's page, against two photographs of one
+/// nation in two ages, the banner's shadow over it, and against two more
+/// nations' own files; and at three more window sizes,
+/// with the bar open and closed, the same picture at the x the original's
+/// own `get_attrib_rect_ex` answers there.
+#[test]
+fn the_mini_library_s_toggle_is_drawn() {
+    let root = crate::driven::install_path();
+    let art = match FrameArt::load(&root) {
+        Ok(a) => a,
+        Err(e) => {
+            println!("skipping: {e}");
+            return;
+        }
+    };
+    let of = |code| art.frame_for(Some(code), true).expect("the nation's frame");
+    let size = (1920, 1080);
+    let at = |x| crate::hud::Rect {
+        x,
+        y: 25,
+        w: 99,
+        h: 11,
+    };
+    let shots = [
+        ("SA0", photo_4939("run1935")),
+        ("MOD", photo_in("2026-11-09-item-4038", "run1559b")),
+    ];
+    for ((code, photo), want) in shots.into_iter().zip(MINI_LIBRARY_TOGGLE) {
+        let Some(photo) = photo else {
+            continue;
+        };
+        let part = drawn_part(&of(code).top_layers(size, None, None), size, at(911));
+        let near = part.iter().enumerate().filter(|(i, p)| {
+            let (x, y) = (911 + i % 99, 25 + i / 99);
+            let theirs = &photo.rgba[(y * photo.width + x) * 4..][..3];
+            p.is_some_and(|p| (0..3).all(|k| (p[k] - f32::from(theirs[k])).abs() <= 2.5))
+        });
+        let near = near.count();
+        println!("MINI_LIBRARY_TOGGLE: {code} {near} of {}", part.len());
+        assert_eq!(near, want, "{code}'s toggle, theirs");
+    }
+    // Every photograph on disk is the Nubians'. Two other nations in one age,
+    // each off its own file: the rows under the banner's shadow, 8 to 10.
+    let [koreans, americans] = [3, 7].map(|continent| {
+        let code = civ_code(continent, 3).expect("a nation's code");
+        let path = root
+            .join("art")
+            .join(format!("iface_{code}_library_full.tga"));
+        let page =
+            render::tga::decode(&std::fs::read(path).expect("the page")).expect("it decodes");
+        let part = drawn_part(&of(code).top_layers(size, None, None), size, at(911));
+        for (i, p) in part.iter().enumerate().skip(8 * 99) {
+            let texel = &page.rgba[((233 + i / 99) * page.width + 228 + i % 99) * 4..][..3];
+            let p = p.expect("drawn").map(|c| c.round() as u8);
+            assert_eq!(p, texel, "{code}'s pixel {i}");
+        }
+        part
+    });
+    assert_ne!(koreans, americans, "a nation's own");
+    // The run's own rectangles (`pass-1241/runner-3/minilib-1164.txt`, R).
+    let mod_ = of("MOD");
+    let picture = drawn_part(&mod_.top_layers(size, None, None), size, at(911));
+    for (size, x) in [((1367, 768), 634), ((1440, 900), 671), ((2560, 1440), 1231)] {
+        let rect = mini_library_button(size);
+        assert_eq!(rect, at(x), "the press's, at {size:?}");
+        let open = mod_.layers(size, false, None, &[], &[], None, None, None, false);
+        let closed = mod_.closed_layers(size, None, None, None);
+        for layers in [open, closed] {
+            assert_eq!(drawn_part(&layers, size, rect), picture, "at {size:?}");
+            let round = crate::hud::Rect {
+                x: x - 1,
+                w: 101,
+                ..rect
+            };
+            let side = drawn_part(&layers, size, round);
+            let out = side.chunks(101).all(|r| r[0].is_none() && r[100].is_none());
+            assert!(out, "nothing beside it at {size:?}");
+        }
+    }
 }
