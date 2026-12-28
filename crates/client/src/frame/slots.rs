@@ -97,7 +97,7 @@ pub struct Slot {
 }
 
 impl Slot {
-    fn typeless(option: i32, grid: (i32, i32)) -> Slot {
+    pub(crate) fn typeless(option: i32, grid: (i32, i32)) -> Slot {
         Slot {
             option,
             ty: -1,

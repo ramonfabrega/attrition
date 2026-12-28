@@ -1029,3 +1029,104 @@ fn every_selection_of_buildings_lays_the_original_s_cells() {
 /// ([(alike, of) alone, in a group], the groups that lay more than the way
 /// out) of [`every_selection_of_buildings_lays_the_original_s_cells`].
 const OPTION_GRID: ([(usize, usize); 2], usize) = ([(826, 826), (563, 563)], 278);
+
+/// **Under a pick the bar is `CANCEL` alone, and the rally pick adds its
+/// clear** (item 5698, `docs/CLIENT_INPUT.md` §163):
+/// `SelectGroup::make_options@00716320` run whole on each selection with the
+/// spot armed (`tools/recomp/pick_grid.py` on run1164's packet). A build page
+/// stands whole under any pick, an ally's building keeps its way out, and a
+/// Library in a city its own window.
+#[test]
+fn under_a_pick_the_bar_is_cancel_alone() {
+    let Some(mut s) = medieval() else {
+        return;
+    };
+    let cancel = Slot::typeless(input::OPTION_CANCEL, (4, 3));
+    let clear = Slot::typeless(52, (0, 0));
+    let slots = |s: &Stage| frame::laid_slots(&s.d.app.world, &s.d.app.input);
+    let (mut count, mut wrong) = ([0; 2], Vec::new());
+    let mut tell = |s: &mut Stage, what: String, picks: &[i32], keeps: bool| {
+        let stood = slots(s);
+        for &pick in picks {
+            let i = &mut s.d.app.input;
+            i.picking = Some(pick).filter(|&p| p != input::OPTION_GARRISON);
+            i.garrisoning = pick == input::OPTION_GARRISON;
+            let mut want = vec![cancel];
+            if keeps {
+                want.clone_from(&stood);
+            } else if pick == input::OPTION_GATHER {
+                want.insert(0, clear);
+            }
+            let ours = slots(s);
+            count[0] += usize::from(ours == want);
+            count[1] += 1;
+            if ours != want {
+                wrong.push(format!("{what} under {pick}: {ours:?}"));
+            }
+            s.d.app.input.exec_no_option();
+        }
+        assert_eq!(slots(s), stood, "{what}: the pick gone, the bar as it was");
+    };
+    let picks = [
+        input::OPTION_ATTACK_GROUND,
+        input::OPTION_GATHER,
+        input::OPTION_PING,
+    ];
+    let types = [BARRACKS, 0x1bf, 0x1b0, MARKET, input::MISSILE_SILO];
+    for ty in types {
+        s.plant(ty);
+        tell(&mut s, format!("{ty:#x}"), &picks, false);
+    }
+    s.select(Sel::City);
+    tell(&mut s, "a city".into(), &picks, false);
+    let two = s.plant_group(BARRACKS, 2);
+    tell(&mut s, "two Barracks".into(), &picks, false);
+    s.pose_group(&two[..1], &[(BARRACKS, false, 0)]);
+    tell(&mut s, "a site".into(), &picks, false);
+    // The Library's own window hides the options' (read, §163.2).
+    s.plant(LIBRARY);
+    let city = s.d.app.world.runner.sim().buildings[s.capital].city;
+    let sim = s.d.app.world.runner.sim_mut_for_a_test();
+    sim.buildings[s.plain].city = city;
+    tell(&mut s, "a Library".into(), &[input::OPTION_PING], true);
+    let picks = [
+        input::OPTION_MOVE_TO,
+        input::OPTION_GARRISON,
+        input::OPTION_PING,
+    ];
+    for ty in [CITIZEN, 0x3a, SOLDIER] {
+        s.select(Sel::Unit(ty));
+        tell(&mut s, format!("unit {ty:#x}"), &picks, false);
+    }
+    s.select(Sel::Unit(CITIZEN));
+    for page in [0, 2] {
+        s.d.app.input.page = Some(page);
+        tell(&mut s, format!("page {page}"), &picks, true);
+    }
+    s.d.app.input.page = None;
+    let other = s.placed[&SOLDIER];
+    s.d.app.input.selection.push(other);
+    tell(&mut s, "a group".into(), &picks, false);
+    // Another slot's, with one of the seat's own inside it.
+    let u = s.placed[&SOLDIER].o;
+    let sim = s.d.app.world.runner.sim_mut_for_a_test();
+    let u = sim.unit_by_o(0, u).expect("the soldier");
+    let theirs = |b: &sim::Building| b.owner == 1 && b.alive;
+    let b = sim.buildings.iter().position(theirs).expect("slot 1's");
+    sim.buildings[b].garrison = vec![u];
+    let o = sim.buildings[b].index;
+    s.d.app.input.building = true;
+    s.d.app.input.selection = vec![ObjId { who: 1, o }];
+    for ally in [true, false] {
+        let sim = s.d.app.world.runner.sim_mut_for_a_test();
+        (sim.leaders.allied[0][1], sim.leaders.allied[1][0]) = (ally, ally);
+        tell(&mut s, format!("ally {ally}"), &[input::OPTION_PING], ally);
+    }
+    let _ = std::fs::remove_dir_all(&s.saves);
+    println!("PICK_GRID {count:?}");
+    assert!(wrong.is_empty(), "{}:\n{}", wrong.len(), wrong.join("\n"));
+    assert_eq!(count, PICK_GRID);
+}
+
+/// [bars alike, bars] of [`under_a_pick_the_bar_is_cancel_alone`].
+const PICK_GRID: [usize; 2] = [45, 45];
