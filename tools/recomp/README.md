@@ -10,7 +10,7 @@ nothing from the install is committed.
     uv run tools/recomp/lift.py     <exe> 0046cff0 00688310 005de340 00420870 005ea390
     uv run tools/recomp/difftest.py <exe> diff
     uv run tools/recomp/difftest.py <exe> frame <frame-snapshot.bin> <typed-state.json> --table turn-speed-table.txt
-    RON_TURN_TABLE=turn-speed-table.txt cargo test -p sim the_original_on_a_real_frame
+    cargo test --release -p rondata --lib the_original_on_a_real_frame   # the kept table, by the fixture door
     uv run tools/recomp/scan.py     <exe> --docs docs
 
 - `lift.py` — decodes each function (capstone, declared inline) and every

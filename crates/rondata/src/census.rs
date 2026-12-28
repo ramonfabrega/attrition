@@ -5,7 +5,8 @@
 //! under a layer — simulation, AI, engine, interface or unknown — by its
 //! PDB source path, and marks it **backed** when a document's coverage
 //! section cites it in a diff-backed span or a sweep `#[test]` in
-//! `crates/sim` (one that runs the original under the emulator) names it.
+//! `crates/sim` or `diff/pivot_tables/` (one that runs the original under the
+//! emulator, or reads the table it wrote) names it.
 //! The rule and what it cannot count are the tool's docstring.
 //!
 //! This module pins the number, as [`crate::blind`] pins the blind list:
