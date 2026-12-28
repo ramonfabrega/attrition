@@ -88,6 +88,7 @@ mod hud;
 mod input;
 mod kept;
 mod lobby;
+mod marks;
 mod minimap;
 mod oil;
 mod opening;
@@ -652,7 +653,6 @@ struct App {
     /// Interactive camera controls (held arrows, edge scroll, middle-drag, zoom).
     feel: playfeel::CameraFeel,
     /// Transient ground order confirmation pulses.
-    order_pings: Vec<playfeel::OrderPing>,
     /// Double-click tracker for select-all-visible-same-type.
     double_click: playfeel::DoubleClick,
     /// Live window audio engine (`None` under `--no-audio` or headless/tests).
