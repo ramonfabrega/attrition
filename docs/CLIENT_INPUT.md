@@ -11648,7 +11648,7 @@ it to the window that receives every press, and `on_l_button_up` and `on_r_butto
 | 11 | `Window::release_mouse_capture` (from `Window::hide` :58, `Window::close` :48, `IFaceMiniMap::hide` :58) | a hidden or closed holder | not run |
 | 12 | `WorldMap::check_mouse_accept` :16-24 | under the open interface, the holder accepts every pixel | none |
 | 13 | `SysMessageHandler::OnMouseMove` :18-19 | a move leaves the last window only when no other holds the capture | not ours (the mouseover) |
-| 14 | the buttons, sliders, scrolls, edit boxes and pull-downs (`Button::on_left_down` :17-19 and 21 more sites) | take it at their press, drop it at their release | the menu's `menu_press`, the diplomacy panel's; another window's, out |
+| 14 | the buttons, sliders, scrolls, edit boxes and pull-downs (`Button::on_left_down` :17-19 and 21 more sites) | take it at their press, drop it at their release | ~~the menu's `menu_press`~~ (item 5713: the menu's `held`, §162.5), the diplomacy panel's `screen_press`; another window's, out |
 
 No handler a move reaches writes either field.
 
@@ -17189,6 +17189,8 @@ ours' by ruling is DECISIONS 217 §4.*
 
 ### 162.1 The items
 
+An ordinary solo game's; another state's are §162.6's.
+
 | row | item, its number | y in the menu | pressed, the menu closes, then |
 |---|---|---|---|
 | 0 | Return to Game, 0 | 36 to 68 | nothing more |
@@ -17213,8 +17215,8 @@ items 2603 to 2606, 2608, 2610 and 2614, question 3's sentence 2994 and question
 
 ### 162.3 What is built
 
-- `crates/client/src/gamemenu.rs`: the items, their places, the words' entries, the focus and the drawing. `App::option_menu` sets the
-  focus as the menu opens, `App::modal_key` walks it, `App::key` clears it under the console, `App::menu_item` acts, by key or press.
+- `crates/client/src/gamemenu.rs`: the items by the state (item 5713, `State::items`), their places, the words' entries, the focus, the
+  held item and the drawing. `App::menu_go` lays them and sets the focus as the menu opens, `App::modal_key` walks it, `App::key` clears it under the console, `App::menu_item` acts, by key or press.
 - `App::ask` puts either question up. The two are one `Popup`: `Input::quitting` says it stands and `App::resigning` which it is.
 - **Resign's yes is one `resign` of the leader ordered for**, command `F` in the turn's package: `issue_resign@00941170` calls
   `Player::resign` at once only with `semaphore[0] & 0xc` clear, and 8 is set in the solo games on the packets (read; §154.1 has both
@@ -17232,21 +17234,46 @@ menu raised from the console, and each question's yes: one `resign` and the end 
 
 ### 162.5 Ours, not the original's
 
-- **Options and Show Tips open nothing**: the menu closes and the client prints that the window is not built (5697a, 5697b).
+- **Options, Game Stats and Show Tips open nothing**: the menu closes and the client prints that the window is not built (5697a, F40,
+  5697b).
 - Save Game writes the next file and Load Game takes the newest (§46), with no screen.
 - The panel's width (the rig answered the original's), its face, its colours, the focus's border, and each question drawn as one line
   with its two keys named.
-- A press on a row acts as it goes down. ~~The mouse on the original's menu was not run, nor whether the pointer moves the focus.~~ **In the original the release acts, over the
-  row pressed**; let go on another row or off the menu it does nothing, a right press does nothing, and neither a move nor a press moves the keyboard's focus (run, seven rows,
-  the pass of 2026-12-28, reader D's D7; the ledger's A-26).
+- ~~A press on a row acts as it goes down.~~ **An item acts as the button lets go over it, as the original's does** (item 5713; run,
+  `pass-1242/runner-6/r5697m.py`, the window procedure's five mouse handlers, 88 rows on run1923b's packet and 100 on run1629's, and reader
+  D's D7). The left press holds the item under it (`Window::internal_capture`) and does nothing else. The release over the same item is its
+  Enter; slid off and back it still is; on another row, off the menu, on the title or between two rows it does nothing and the menu
+  stands. A press begun off an item, a right press, and a move do nothing. None of them moves the keyboard's focus, so Space after a slide
+  presses Return to Game. A right press held under a whole left click does not stop it.
+  Built as `App::menu_mouse` beside the end window's `end_mouse`, both on one `clicked`. The rig answers the menu's width and the buttons'
+  right edge is poked, so a row's middle alone is claimed.
+  `driven::modal::a_menu_s_item_acts_as_the_button_lets_go` holds the 188 rows by the step. **As found 49 of the 88 parted, 20 by what was
+  left at the end**: a slide off Resign Game and then Space resigned, and off Quit Game left the game.
+- **The two questions have no button in ours**: a question is a line that names its two keys, and every press and release under it is
+  taken and does nothing. The original's buttons under the mouse are not run (their places are the text widths the rig answers).
 
 ### 162.6 What is not established
 
-- **The items under a playback, for a seat that is out, or with `semaphore[2]` set** (read, `MainMenu::go`): no Resign, Save or Load
-  under a playback, Game Stats added; run1629's eight have it on `semaphore[0] & 2`. Ours lays the seven in every game, and a
-  playback takes no order, so Resign Game's yes does nothing there (5697c).
+- ~~**The items under a playback, for a seat that is out, or with `semaphore[2]` set** (read, `MainMenu::go`).~~ **Run and built** (item
+  5713; `pass-1242/runner-6/r5697c.py`, `MainMenu::go` whole, 14 states on two packets, the bits poked). The five a solo game of v1 has:
+
+  | the state | the items, by number |
+  |---|---|
+  | an ordinary game | 0, 1, 2, 3, 6, 4, 9 |
+  | the start's reveal, `semaphore[0] & 0x02` | 0, 1, 2, 3, **5**, 6, 4, 9 |
+  | decided, `& 0x40`; the seat out, any of `Player::flags` 0x10, 0x40, 0x80, 0x100 | 0, 1, 2, 3, **5**, 6, 9 |
+  | a playback, `& 0x10`, the seat out or not | 0, 1, **5**, 6, 9 |
+
+  5 is Game Stats, `AchieveWin::exec(1)`, its words entry 3899 (its offset in `MainMenu::go` over 20). `gamemenu::State::items` lays them, the panel
+  as high as its rows and the walk round what is laid; ours' "seat out" is the seat's defeated bit. Held by
+  `driven::modal::the_game_menu_s_items_are_its_state_s`, **red on 4 of the 5 as found**, and the walk of run1629's eight rows beside the
+  seven's. A decided game's F10 is the end window's (§117.2), so its menu is reached by `go` alone, in the run and in the test.
+- **Not built, no game of v1 having them**: a scenario's Resign Scenario, a campaign's that and Quit Campaign (whose act did not return),
+  a tutorial's Quit to Tutorial Menu with no Save or Load, and a network game's, with no Load. `semaphore[1] & 8`, under which Quit Game asks
+  nothing, is not asked in ours.
 - ~~The keys of the two questions beyond Enter and Escape: ctrl Q's are run, §156.6; the resignation's are given the same.~~ Run, both: §156.6, §156.7.
 - shift Up and shift Down, and the menu under a chat box opened over it from the console.
+- A left button held on an item as a key shuts the menu: whose the release is. Ours gives it to the game, where no stroke began (5713a).
 
 ## 163. The bar under a pick: CANCEL, and the rally pick's clear (item 5698)
 
