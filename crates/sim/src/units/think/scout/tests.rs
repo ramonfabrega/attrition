@@ -212,7 +212,7 @@ fn an_unseen_ring_one_is_taken_whole_and_stops_the_walk_two_rings_later() {
     assert_eq!(draws(before, s.rng.seed), 2 + 8);
     // §9: the one-member group's `EXPLORE_TO`, at the tile centre of a
     // neighbouring cell's `4c + 2`.
-    let order = *s.units[ai].orders.front().expect("an order");
+    let order = s.units[ai].orders.front().expect("an order").clone();
     let crate::orders::Body::Move(m) = order.body else {
         panic!("not a move: {order:?}");
     };
@@ -338,7 +338,11 @@ fn a_computers_spy_explores_by_the_region_scan() {
         spent += 1;
     }
     assert_eq!(spent, 1 + taken, "the region scan, not the city loop");
-    let order = *s.units[spy].orders.front().expect("an explore order");
+    let order = s.units[spy]
+        .orders
+        .front()
+        .expect("an explore order")
+        .clone();
     let crate::orders::Body::Move(m) = order.body else {
         panic!("not a move: {order:?}");
     };
@@ -405,7 +409,11 @@ fn a_leader_with_no_city_scans_its_whole_region() {
     }
     assert_eq!(spent, 1 + taken, "the offset draw and one a cell");
 
-    let order = *s.units[ai].orders.front().expect("an explore order");
+    let order = s.units[ai]
+        .orders
+        .front()
+        .expect("an explore order")
+        .clone();
     let crate::orders::Body::Move(m) = order.body else {
         panic!("not a move: {order:?}");
     };
@@ -965,7 +973,11 @@ fn an_exploring_scout_with_nothing_left_draws_a_random_cell_of_its_region() {
         2,
         "the scan's offset and the random cell"
     );
-    let order = *s.units[human].orders.front().expect("an explore order");
+    let order = s.units[human]
+        .orders
+        .front()
+        .expect("an explore order")
+        .clone();
     let crate::orders::Body::Move(m) = order.body else {
         panic!("not a move: {order:?}");
     };

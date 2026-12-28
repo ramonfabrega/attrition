@@ -324,7 +324,7 @@ impl DisbandView for SimDisband<'_> {
     fn updated_order_target(&mut self, i: i32) -> (i32, i32) {
         let u = self.units[i as usize];
         let at = self.sim.update_action(u);
-        match at.map(|o| self.sim.units[u].orders[o].body) {
+        match at.map(|o| &self.sim.units[u].orders[o].body) {
             Some(Body::Gather(g)) => (
                 g.building as i32,
                 i32::from(self.sim.buildings[g.building].owner),

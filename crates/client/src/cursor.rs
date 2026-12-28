@@ -28,6 +28,8 @@
 //! - **buildings selected** ([`buildings`], item 5659, §151): the same two
 //!   of a city, a Tower or a Fort, and [`FLIGHT`] and [`FLIGHT_ALLY`] of an
 //!   Airbase with planes aboard;
+//! - **a building of one's own or an ally's, under a selection with a
+//!   Citizen** ([`citizen`], item 5715, §6.1): what his press does there;
 //! - **a selection that cannot attack, none, or another slot's**: −1.
 //!
 //! What it is over is [`crate::input::View::target`]'s look, the press's.
@@ -92,6 +94,9 @@ pub fn chosen(input: &Input, view: &View, px: i32, py: i32) -> i32 {
         return n;
     }
     if let Some(n) = air(input, view, target, (px, py)) {
+        return n;
+    }
+    if let Some(n) = citizen(input, view, target) {
         return n;
     }
     match target {
@@ -253,6 +258,65 @@ fn resource(input: &Input, view: &View, target: Option<Hit>, at: (i32, i32)) -> 
         yes
     } else {
         no
+    })
+}
+
+/// One's own unfinished building, which a Citizen's press helps build.
+pub const BUILD: i32 = 0x10;
+/// A finished building he repairs, or is refused by the land.
+pub const REPAIR: i32 = 9;
+/// A Farm with nobody at work there, and with anybody.
+pub const FARM: (i32, i32) = (0x12, 0x2c);
+/// A University, for a Citizen and with a Scholar beside him.
+pub const STUDY: (i32, i32) = (0x30, 0x1a);
+
+/// **A Citizen's pointer over a building of one's own or an ally's** (item
+/// 5715, `docs/CLIENT_INPUT.md` §6.1), run on the original: one's own site
+/// [`BUILD`]; an ally's finished one [`REPAIR`] where it is damaged, on any
+/// land, and nothing else. Of one's own finished:
+///
+/// - a Farm, a Well and a Platform **with nobody at work there**, whatever
+///   their room, and a Camp and a Mine with room, the first of their pair,
+///   damaged or not;
+/// - else a damaged one [`REPAIR`], a University too;
+/// - else the second of the pair, [`STUDY`] over a University, and −1 over
+///   the rest (the original passes 0, whose image is −1's).
+///
+/// With a Scholar in the selection no gather building but the University has
+/// a number of its own. `None` where no Citizen is selected.
+fn citizen(input: &Input, view: &View, target: Option<Hit>) -> Option<i32> {
+    use crate::input::is_of_type;
+    if !view.gathers(&input.selection) {
+        return None;
+    }
+    let (id, damaged, room) = match target? {
+        Hit::Own { active: false, .. } => return Some(BUILD),
+        Hit::Own {
+            id, damaged, room, ..
+        } => (id, damaged, room == Some(true)),
+        Hit::Ally { repair, .. } => return Some(if repair { REPAIR } else { MAIN }),
+        _ => return None,
+    };
+    let b = view.building(id)?;
+    let nobody = b.gather.is_some_and(|(n, _)| n == 0);
+    let is = |ty| is_of_type(b, ty);
+    let scholar = view.studies(&input.selection);
+    // The pair, and whether its first shows.
+    let work = match () {
+        _ if scholar => None,
+        _ if is(0x1a1) => Some((FARM, nobody)),
+        _ if is(0x1a2) => Some((TREE, room)),
+        _ if is(0x1a3) => Some((MINE, room)),
+        _ if is(0x1a5) || is(0x1a6) => Some((OIL, nobody)),
+        _ => None,
+    };
+    Some(match work {
+        Some(((first, _), true)) => first,
+        _ if damaged => REPAIR,
+        Some(((_, second), false)) => second,
+        None if b.university && scholar => STUDY.1,
+        None if b.university => STUDY.0,
+        None => MAIN,
     })
 }
 

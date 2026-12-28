@@ -162,7 +162,7 @@ fn the_emulated_original_agrees_on_every_row() {
             } else {
                 un.orders.back()
             }
-            .copied()
+            .cloned()
             .expect("the order just made");
             let Body::Cast(c) = o.body else {
                 panic!("a cast order, row `{line}`")

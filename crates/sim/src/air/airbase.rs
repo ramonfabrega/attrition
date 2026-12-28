@@ -474,7 +474,7 @@ impl Sim {
                 && un.alive()
                 && un.ty.is_some_and(missile)
                 && (un.inside == Some(b)
-                    || matches!(un.orders.front().map(|o| o.body),
+                    || matches!(un.orders.front().map(|o| &o.body),
                         Some(crate::orders::Body::Strafe(sf)) if sf.home == Some(Obj::Building(b))))
         })
     }

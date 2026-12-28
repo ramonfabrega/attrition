@@ -35,7 +35,7 @@ impl App {
         let end_words = endwin::reason::words(&args.install);
         let game_menu = gamemenu::GameMenu {
             words: gamemenu::Words::read(&args.install),
-            focus: None,
+            ..Default::default()
         };
         let builds = world.names.builds.clone();
         let feedback = frame::feedback::Feedback {
@@ -111,7 +111,7 @@ impl App {
             quit: false,
             bare: None,
             off: None,
-            menu_press: false,
+            screen_press: false,
             diplomacy: diplomacy::Diplomacy::default(),
             end: endwin::EndWin::default(),
             end_words,
@@ -180,7 +180,7 @@ impl App {
         self.mouse_capture = None;
         self.internal_capture = None;
         self.map_down = None;
-        self.menu_press = false;
+        self.screen_press = false;
         self.diplomacy.close();
         self.end = endwin::EndWin::default();
         self.feel.middle_drag = None;

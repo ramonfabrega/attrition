@@ -129,7 +129,7 @@ fn a_merchant_s_killed_pack_redraws_it_unpacked() {
     s.clear_orders(u);
     assert_eq!(s.units[u].guys[0].gpiece, plain, "the pack is gone");
     s.add_cast_order_at(u, spell::PACK, QueuePos::New);
-    let Some(Body::Cast(c)) = s.current_order(u).map(|o| o.body) else {
+    let Some(Body::Cast(c)) = s.current_order(u).map(|o| o.body.clone()) else {
         panic!("a cast order")
     };
     s.do_cast(u, c);

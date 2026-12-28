@@ -717,7 +717,7 @@ impl Sim {
             }
             // The mana, with what a cast already at the head has spent
             // counted back in, capped at the pool.
-            let pending = match self.current_order(u).map(|o| o.body) {
+            let pending = match self.current_order(u).map(|o| &o.body) {
                 Some(Body::Cast(c)) => self.spell(c.spell).map_or(0, |h| h.mana),
                 _ => 0,
             };
@@ -745,7 +745,7 @@ impl Sim {
                 }
             }
             let pos = if d.flags & craft::CRAFT_FIRST != 0 {
-                while matches!(self.current_order(u).map(|o| o.body), Some(Body::Cast(_))) {
+                while matches!(self.current_order(u).map(|o| &o.body), Some(Body::Cast(_))) {
                     self.kill_current_order(u);
                 }
                 QueuePos::First
@@ -822,7 +822,7 @@ impl Sim {
     /// `UnitData::is_casting(spell)`: the unit's head order is a cast of
     /// that craft.
     pub(crate) fn is_casting(&self, u: usize, s: i32) -> bool {
-        matches!(self.current_order(u).map(|o| o.body), Some(Body::Cast(c)) if c.spell == s)
+        matches!(self.current_order(u).map(|o| &o.body), Some(Body::Cast(c)) if c.spell == s)
     }
 
     /// `Unit::add_cast_order@005e4a60` with a target: the record, and the

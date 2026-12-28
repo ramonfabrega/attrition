@@ -415,7 +415,7 @@ impl Sim {
         let Some(Order {
             body: Body::Attack(mut a),
             flags,
-        }) = self.current_order(u).copied()
+        }) = self.current_order(u).cloned()
         else {
             return false;
         };
@@ -658,7 +658,7 @@ impl Sim {
                 if let Some(Order {
                     body: Body::Attack(live),
                     ..
-                }) = self.current_order(u).copied()
+                }) = self.current_order(u).cloned()
                 {
                     a.target = live.target;
                 }
@@ -925,7 +925,7 @@ impl Sim {
                         let Some(Order {
                             body: Body::Attack(fresh),
                             ..
-                        }) = self.current_order(u).copied()
+                        }) = self.current_order(u).cloned()
                         else {
                             return false;
                         };
@@ -1143,7 +1143,7 @@ impl Sim {
                     ..
                 }),
             ..
-        }) = self.current_order(u).copied()
+        }) = self.current_order(u).cloned()
         else {
             return false;
         };
@@ -1167,7 +1167,7 @@ impl Sim {
         if self.order_type(u) != index::ATTACK || self.units[u].combat.recharging != 0 {
             return true;
         }
-        let again = match self.current_order(u).map(|o| o.body) {
+        let again = match self.current_order(u).map(|o| o.body.clone()) {
             Some(Body::Attack(AttackOrder {
                 target: Some((ox, whom, _)),
                 ..
@@ -1175,7 +1175,7 @@ impl Sim {
             _ => false,
         };
         if again {
-            let walk = match self.current_order(u).map(|o| o.body) {
+            let walk = match self.current_order(u).map(|o| o.body.clone()) {
                 Some(Body::Attack(AttackOrder {
                     defensive: true,
                     def: Some(p),
@@ -1233,7 +1233,7 @@ impl Sim {
         if let Some(Order {
             body: Body::Attack(a),
             ..
-        }) = self.current_order(u).copied()
+        }) = self.current_order(u).cloned()
             && a.target.map(|(ox, whom, _)| (ox, whom))
                 == Some({
                     // The head order's `+8`/`+0xc` (item 4797), not the copy.
@@ -1548,7 +1548,7 @@ impl Sim {
         let Some(Order {
             body: Body::AttackGround(g),
             ..
-        }) = self.current_order(u).copied()
+        }) = self.current_order(u).cloned()
         else {
             return;
         };
@@ -1727,7 +1727,7 @@ impl Sim {
     /// theirs (run2044), where ours took the queued attack's (24408, 32616).
     pub(super) fn def_post(&self, u: usize) -> Option<Pos> {
         let orders = &self.units[u].orders;
-        if let Some(Body::Attack(a)) = self.action_of(u).map(|k| orders[k].body)
+        if let Some(Body::Attack(a)) = self.action_of(u).map(|k| orders[k].body.clone())
             && a.defensive
             && let Some(p) = a.def
         {
@@ -2261,7 +2261,7 @@ impl SimCheckTarget<'_> {
     pub(super) fn action(&self) -> Option<Order> {
         self.s
             .action_of(self.u)
-            .map(|a| self.s.units[self.u].orders[a])
+            .map(|a| self.s.units[self.u].orders[a].clone())
     }
 }
 
@@ -2350,7 +2350,7 @@ impl CheckTargetView for SimCheckTarget<'_> {
     /// destination (item 4962, `docs/RECGAME.md` §18.3).
     fn pair_offsets(&mut self) -> (i32, i32) {
         let tp = self.s.pos_of(self.t());
-        match self.s.current_order(self.u).map(|o| o.body) {
+        match self.s.current_order(self.u).map(|o| &o.body) {
             Some(Body::Move(m)) => (tp.x - m.dest.x, tp.y - m.dest.y),
             _ => (0, 0),
         }
@@ -2362,7 +2362,7 @@ impl CheckTargetView for SimCheckTarget<'_> {
         !self.s.units[self.u].orders.is_empty()
     }
     fn head_is_group_order(&mut self) -> bool {
-        matches!(self.s.current_order(self.u).map(|o| o.body), Some(Body::Move(m)) if m.group.is_some())
+        matches!(self.s.current_order(self.u).map(|o| &o.body), Some(Body::Move(m)) if m.group.is_some())
     }
     fn head_vslot_14(&mut self) -> bool {
         crate::seam!("head_vslot_14");

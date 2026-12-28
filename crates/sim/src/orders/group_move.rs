@@ -215,7 +215,7 @@ impl GroupMoveView for SimGroupMove<'_> {
         self.gm.leader == self.u
     }
     fn follower_arm(&mut self) {
-        let Some(order) = self.sim.current_order(self.u).copied() else {
+        let Some(order) = self.sim.current_order(self.u).cloned() else {
             return;
         };
         let Body::Move(mo) = order.body else { return };

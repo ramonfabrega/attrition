@@ -100,8 +100,8 @@ impl Sim {
         // (`docs/ORDERS.md` §1.3). A unit already running does not answer
         // the hit again, and the test sits **above** everything below it
         // (`6002cf`).
-        let front = self.units[responder].orders.front().copied();
-        self.mark_contact(responder, attacker, front);
+        let front = self.units[responder].orders.front().cloned();
+        self.mark_contact(responder, attacker, front.clone());
         if self.is_fleeing(responder) {
             return;
         }
@@ -115,7 +115,7 @@ impl Sim {
         // 1181417472 are this call's, not the step's start (`docs/GOLDEN.md`
         // §140). The air orders (`STRAFE`, `AIR_PATROL`, `AIR_ATTACK_GROUND`)
         // return above it in the original.
-        if !front.is_some_and(|o| {
+        if !front.as_ref().is_some_and(|o| {
             matches!(
                 o.body,
                 crate::orders::Body::Strafe(_)
@@ -154,14 +154,16 @@ impl Sim {
             None
         };
         let yielded = displaced.is_some();
-        if !yielded && self.counter_craft(responder, attacker, front) {
+        if !yielded && self.counter_craft(responder, attacker, front.clone()) {
             return;
         }
         // **The flee arm** (`docs/COMBAT.md` §34), and it is reached only
         // with `local_c == 0` — the front order is not one of the seven
         // move kinds (`6002a0`'s `is_move(order_type())`).
         if !yielded
-            && !front.is_some_and(|o| crate::orders::index::is_move_family(o.index()))
+            && !front
+                .as_ref()
+                .is_some_and(|o| crate::orders::index::is_move_family(o.index()))
             && self.flee_from(responder, attacker)
         {
             return;
@@ -205,7 +207,7 @@ impl Sim {
         if !self.ai_driven(self.units[responder].owner)
             && let Some(k) = self.action_of(responder)
         {
-            let o = self.units[responder].orders[k];
+            let o = self.units[responder].orders[k].clone();
             let free = matches!(o.index(), crate::orders::index::ATTACK_TO | 0x15)
                 || matches!(o.body, crate::orders::Body::Patrol(_));
             if o.has(crate::orders::flag::ACTION) && !free {
@@ -710,8 +712,8 @@ impl Sim {
         front: Option<crate::orders::Order>,
     ) -> bool {
         use crate::orders::Body;
-        let action = self.action_of(u).map(|k| self.units[u].orders[k]);
-        if let Some(Body::Cast(c)) = action.map(|o| o.body) {
+        let action = self.action_of(u).map(|k| self.units[u].orders[k].clone());
+        if let Some(Body::Cast(c)) = action.as_ref().map(|o| &o.body) {
             if c.spell == 0x280 {
                 let differs = match c.target {
                     Some(t) => {
@@ -1904,7 +1906,7 @@ impl Sim {
                 })
             {
                 let action = self.action_of(u).map(|i| &self.units[u].orders[i]);
-                match action.map(|o| (o.index(), o.body)) {
+                match action.map(|o| (o.index(), o.body.clone())) {
                     Some((crate::orders::index::CAST_SPELL, crate::orders::Body::Cast(c))) => {
                         v = v.wrapping_mul(20);
                         if c.target == Some(attacker) {

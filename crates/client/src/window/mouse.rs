@@ -188,19 +188,24 @@ impl App {
         }
         let (x, y) = self.cursor;
         // The release of a press that shut its window is that window's too
-        // (`docs/PLAY.md` P4): a button that closes the menu on its press
-        // leaves no click for the game under it.
-        if !down && button == MouseButton::Left && std::mem::take(&mut self.menu_press) {
+        // (`docs/PLAY.md` P4): a line that closes the diplomacy screen on
+        // its press leaves no click for the game under it.
+        if !down && button == MouseButton::Left && std::mem::take(&mut self.screen_press) {
             return;
         }
         // A modal window takes every one, writes no holder and ends no
         // stroke begun before it (items 5505 and 5517, §115.4, §115.8).
         if let Some(modal) = self.modal() {
-            if modal == Modal::End {
-                self.end_mouse(button == MouseButton::Left, down, (x, y));
-            } else if button == MouseButton::Left && down {
-                self.modal_press(modal, (x, y));
-                self.menu_press = self.modal() != Some(modal);
+            let left = button == MouseButton::Left;
+            match modal {
+                Modal::End => self.end_mouse(left, down, (x, y)),
+                Modal::Menu => self.menu_mouse(left, down, (x, y)),
+                Modal::Diplomacy if left && down => {
+                    self.diplomacy_press((x, y));
+                    self.screen_press = self.modal() != Some(modal);
+                }
+                // The question and the chat box have no button of ours'.
+                Modal::Diplomacy | Modal::Quit | Modal::Chat => {}
             }
             return;
         }

@@ -236,8 +236,7 @@ impl Driver {
     /// The centre of the menu's button for `item`, at the driver's size.
     pub fn menu_button(&self, item: gamemenu::Item) -> (i32, i32) {
         let size = self.app.size().expect("the driver has a size");
-        let (_, r) = gamemenu::buttons(size)
-            .into_iter()
+        let (_, r) = (self.app.game_menu.buttons(size).into_iter())
             .find(|&(i, _)| i == item)
             .expect("the menu has the button");
         (r.x + r.w / 2, r.y + r.h / 2)
@@ -333,9 +332,10 @@ fn an_arrow_let_go_under_the_console_stops() {
 }
 
 /// **P4**: a press on a button of the menu leaves no click, no drag and no
-/// box behind it. Return to Game closes the menu on the press; its release reaches
-/// no layer as a press, leaves no marquee's anchor, and a middle button
-/// let go under the menu leaves no drag that pans the camera after.
+/// box behind it. Return to Game closes the menu as the button lets go
+/// (item 5713); neither half reaches a layer as a press or leaves a
+/// marquee's anchor, and a middle button let go under the menu leaves no
+/// drag that pans the camera after.
 #[test]
 fn a_menu_press_leaves_nothing_behind() {
     let Some(mut d) = Driver::game() else {
@@ -350,11 +350,9 @@ fn a_menu_press_leaves_nothing_behind() {
     let (x, y) = d.menu_button(gamemenu::Item::Return);
     d.move_to(x, y);
     d.press(MouseButton::Left);
-    assert!(
-        !d.app.input.menu,
-        "Return to Game closes the menu on the press"
-    );
+    assert!(d.app.input.menu, "the press alone closed the menu");
     d.release(MouseButton::Left);
+    assert!(!d.app.input.menu, "Return to Game closes the menu");
     assert_eq!(
         &d.app.fed[fed..],
         &[],
@@ -701,6 +699,56 @@ fn a_double_click_under_the_keys_takes_the_type() {
     assert_eq!(twice(&mut d, shift, 100, 0), plain, "under shift");
     assert_eq!(twice(&mut d, shift, 500, 0), [u], "two clicks under shift");
     assert_eq!(twice(&mut d, none, 100, 1), plain, "let go a pixel off");
+}
+
+/// **A quick second click after a Move pick's ground** (item 5714,
+/// `docs/CLIENT_INPUT.md` §66.6), through the window: the first gives the
+/// order and spends the pick, and the second, a double on nothing, keeps
+/// the group; under shift the pick stands and the second orders nothing.
+/// 500 ms apart they are two clicks: the group goes, and shift's second
+/// orders again.
+#[test]
+fn a_double_after_a_move_pick_orders_once_and_keeps_the_group() {
+    use winit::keyboard::ModifiersState;
+    let Some(mut d) = Driver::game() else {
+        return;
+    };
+    let (u, _) = *pairable(&d)
+        .first()
+        .expect("the opening screen holds two units of one type");
+    // Ground a Move pick orders on: the first bare pixel is off the map.
+    let (gx, gy) = bare_ground_where(&mut d, |d, (x, y)| {
+        d.app.input.take(vec![u], false);
+        d.app.input.picking = Some(crate::input::OPTION_MOVE_TO);
+        let before = d.app.minted.len();
+        // Apart from the search's own click, or this one is a double.
+        d.app.bare.as_mut().expect("bare").ms += 1_000;
+        d.click(MouseButton::Left, x, y);
+        d.app.input.picking = None;
+        d.app.minted.len() > before
+    });
+    let mut clock = 1_000_000;
+    let mut twice = |d: &mut Driver, keys: ModifiersState, gap: u64| {
+        clock += 5_000;
+        d.app.input.take(vec![u], false);
+        d.app.input.picking = Some(crate::input::OPTION_MOVE_TO);
+        d.app.deliver(crate::Delivered::Modifiers(keys));
+        let before = d.app.minted.len();
+        for ms in [clock, clock + gap] {
+            d.app.bare.as_mut().expect("bare").ms = ms;
+            d.click(MouseButton::Left, gx, gy);
+        }
+        d.app
+            .deliver(crate::Delivered::Modifiers(ModifiersState::empty()));
+        let armed = d.app.input.picking.take().is_some();
+        let orders = d.app.minted.len() - before;
+        (orders, armed, d.app.input.selection.len())
+    };
+    let (none, shift) = (ModifiersState::empty(), ModifiersState::SHIFT);
+    assert_eq!(twice(&mut d, none, 100), (1, false, 1), "a double");
+    assert_eq!(twice(&mut d, none, 500), (1, false, 0), "two clicks");
+    assert_eq!(twice(&mut d, shift, 100), (1, true, 1), "a double, shift");
+    assert_eq!(twice(&mut d, shift, 500), (2, true, 1), "two clicks, shift");
 }
 
 /// **P10**: two clicks on a button of the panel, one unit selected, take

@@ -69,7 +69,7 @@ impl Sim {
     /// (`64f43c`..`64f6d8`), the host's repeat bit and whether the plane is in
     /// its `launching` handed in: a building's and a Carrier's alike.
     pub(crate) fn ready_to_launch(&mut self, u: usize, repeats: bool, listed: bool) -> Readied {
-        let Some(front) = self.units[u].orders.front().copied() else {
+        let Some(front) = self.units[u].orders.front().cloned() else {
             return Readied::Pass;
         };
         if self.units[u].mana_burn != 0 {
@@ -215,8 +215,7 @@ impl Sim {
                 self.units[u].orders.front_mut().map(|o| &mut o.body)
                 && p.home == Some(Obj::Unit(c))
             {
-                let n = usize::from(p.len);
-                for q in &mut p.points[..n] {
+                for q in &mut p.points {
                     *q = Pos::new(q.x + at.x, q.y + at.y);
                 }
             }

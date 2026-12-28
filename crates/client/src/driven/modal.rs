@@ -524,14 +524,15 @@ fn menu_state(d: &Driver) -> (bool, Option<usize>, Option<u8>, bool) {
 /// keys** (item 5697, `docs/CLIENT_INPUT.md` §162). The rows are
 /// `MainMenu::go@00599e20`'s own menu run on run1923b's packet and
 /// run1629's (`pass-1241/runner-11/`): `focus_walk.py`'s 98 a keyboard
-/// sends, seven positions by fourteen keys; `menu_acts.py`'s 18, each item
+/// sends, seven positions by fourteen keys, and the 112 of run1629's
+/// eight, under the reveal; `menu_acts.py`'s 18, each item
 /// by Enter and Space and the questions' answers; and `over_question.py`'s
 /// under a menu raised from the `~` console, whose focus the key that
 /// hides it clears. **Red first**: 40 of the 98, the walk and the six items
 /// that are not the first.
 #[test]
 fn the_game_menu_is_walked_and_pressed_by_the_keys() {
-    use crate::gamemenu::{ITEMS, Item};
+    use crate::gamemenu::Item;
     use rondata::commands::Command;
     let saves = std::env::temp_dir().join(format!("attrition-5697-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&saves);
@@ -564,39 +565,39 @@ fn the_game_menu_is_walked_and_pressed_by_the_keys() {
         ("Escape", named(NamedKey::Escape), none),
         ("A", ch("a"), none),
     ];
-    let (next, before) = ([1, 2, 3, 4, 5, 6, 0], [6, 0, 1, 2, 3, 4, 5]);
     let mut parted = Vec::new();
-    for at in 0..ITEMS.len() {
+    let seven = (0..7).map(|at| (Of::Ordinary, at, 7));
+    for (of, at, n) in seven.chain((0..8).map(|at| (Of::Reveal, at, 8))) {
         for (name, key, mods) in &keys {
-            d.app.input.selection.clear();
-            (d.app.input.quitting, d.app.input.menu) = (false, false);
-            d.key(named(NamedKey::F10));
-            assert_eq!(menu_state(&d), (true, Some(0), None, false), "the opening");
+            menu_in(&mut d, of);
+            let items = d.app.game_menu.items.clone();
+            assert_eq!(items.len(), n);
             d.app.game_menu.focus = Some(at);
-            d.app.menu_pressed.clear();
             press(&mut d, key, *mods);
             let (open, focus, ..) = menu_state(&d);
             let got = (open, focus, d.app.menu_pressed.clone());
             let want = match *name {
-                "Tab" | "Down" => (true, Some(next[at]), vec![]),
-                "shift Tab" | "Up" => (true, Some(before[at]), vec![]),
-                "Enter" | "Space" => (false, None, vec![ITEMS[at]]),
+                "Tab" | "Down" => (true, Some((at + 1) % n), vec![]),
+                "shift Tab" | "Up" => (true, Some((at + n - 1) % n), vec![]),
+                "Enter" | "Space" => (false, None, vec![items[at]]),
                 "Escape" => (false, None, vec![]),
                 _ => (true, Some(at), vec![]),
             };
             if got != want {
-                parted.push(format!("row {at}, {name}: {got:?}, for {want:?}"));
+                parted.push(format!("{of:?} {at}, {name}: {got:?}, for {want:?}"));
             }
         }
     }
     assert!(
         parted.is_empty(),
-        "{} of 98 rows part: {parted:#?}",
+        "{} of 210 rows part: {parted:#?}",
         parted.len()
     );
 
     // The acts: what each item does once the menu is gone, reached by the
     // keys alone, and the two questions' answers.
+    menu_in(&mut d, Of::Ordinary);
+    let items = d.app.game_menu.items.clone();
     let files = || std::fs::read_dir(&saves).map_or(0, Iterator::count);
     let resigned = |d: &Driver| {
         let cmds = d.app.issued.iter().flat_map(|(_, _, c)| c);
@@ -604,7 +605,7 @@ fn the_game_menu_is_walked_and_pressed_by_the_keys() {
             .count()
     };
     for by in [NamedKey::Enter, NamedKey::Space] {
-        for (at, item) in ITEMS.into_iter().enumerate() {
+        for (at, &item) in items.iter().enumerate() {
             d.app.input.selection.clear();
             (d.app.input.quitting, d.app.input.menu) = (false, false);
             d.app.menu_pressed.clear();
@@ -704,6 +705,347 @@ fn the_game_menu_is_walked_and_pressed_by_the_keys() {
     d.key(named(NamedKey::Enter));
     assert!(d.app.page.is_some() && !d.app.playing && !d.app.quit);
     assert_eq!(resigned(&d), 0);
+}
+
+/// The open menu's items as a drive's `where` lists them: each one's
+/// number, its button's centre, and its words.
+fn laid(d: &Driver) -> Vec<(i32, (i32, i32), String)> {
+    crate::drive::whereabouts(&d.app)
+        .iter()
+        .filter_map(|l| {
+            let (at, item) = l.strip_prefix("menu button at (")?.split_once("): item ")?;
+            let (x, y) = at.split_once(", ")?;
+            let (id, words) = item.split_once(' ')?;
+            let n = |s: &str| s.parse().expect("a whole number");
+            let words = words.trim_end_matches(" (the focus)").to_string();
+            Some((n(id), (n(x), n(y)), words))
+        })
+        .collect()
+}
+
+/// A solo game's state, as `MainMenu::go` asks it.
+#[derive(Clone, Copy, Debug, PartialEq)]
+enum Of {
+    /// Nothing set.
+    Ordinary,
+    /// A file is playing (`semaphore[0] & 0x10`).
+    Playback,
+    /// No fog drawn (`& 0x02`).
+    Reveal,
+    /// Decided (`& 0x40`).
+    Decided,
+    /// The seat out, seen from another's console, where F10 is the menu's.
+    Out,
+}
+
+/// The menu opened in `of`. A decided game's F10 is the end window's
+/// (§117.2), so its menu is `go`'s, entered as the run entered it.
+fn menu_in(d: &mut Driver, of: Of) {
+    all_shut(d);
+    d.app.world.fog = (of != Of::Reveal).then_some(0);
+    let decided = matches!(of, Of::Decided);
+    let leaders = &mut d.app.world.runner.sim_mut_for_a_test().leaders;
+    leaders.victory_checked = decided;
+    leaders.defeated[0] = of == Of::Out;
+    d.app.input.player = u8::from(of == Of::Out);
+    if decided {
+        d.app.menu_go();
+    } else {
+        d.key(named(NamedKey::F10));
+    }
+    assert_eq!(menu_state(d), (true, Some(0), None, false), "{of:?}");
+}
+
+/// **The game menu's items are its state's** (item 5713,
+/// `docs/CLIENT_INPUT.md` §162.6). The rows are `MainMenu::go@00599e20`
+/// run whole on run1923b's packet and run1629's with the state's bits
+/// poked (`pass-1242/runner-6/r5697c.py`, `states-run1923b.txt`): the five
+/// a solo game of v1 stands in. A scenario's, a campaign's, a tutorial's
+/// and a network game's are not ours. **Red first**: 4 of the 5, the seven
+/// laid in every one.
+#[test]
+fn the_game_menu_s_items_are_its_state_s() {
+    use rondata::commands::Command;
+    let states: [(Of, &[i32]); 5] = [
+        (Of::Ordinary, &[0, 1, 2, 3, 6, 4, 9]),
+        (Of::Reveal, &[0, 1, 2, 3, 5, 6, 4, 9]),
+        (Of::Decided, &[0, 1, 2, 3, 5, 6, 9]),
+        (Of::Out, &[0, 1, 2, 3, 5, 6, 9]),
+        (Of::Playback, &[0, 1, 5, 6, 9]),
+    ];
+    let saves = std::env::temp_dir().join(format!("attrition-5713s-{}", std::process::id()));
+    let arg = saves.to_str().expect("a UTF-8 temp path");
+    let Some(mut d) = Driver::game_with(&["--saves", arg]) else {
+        return;
+    };
+    d.tick(0);
+    frames_in(&mut d, 1_000);
+    let mut parted = Vec::new();
+    for (of, want) in states {
+        if of == Of::Playback {
+            all_shut(&mut d);
+            d.app
+                .world
+                .runner
+                .sim_mut_for_a_test()
+                .leaders
+                .victory_checked = false;
+            d.app.view_playback().expect("the game's own file plays");
+            assert!(d.app.playing_back());
+        }
+        menu_in(&mut d, of);
+        let items = laid(&d);
+        let ids: Vec<i32> = items.iter().map(|&(id, ..)| id).collect();
+        if ids != want {
+            parted.push(format!("{of:?}: {ids:?}, for {want:?}"));
+            continue;
+        }
+        // The panel is `40 n + 32` high and centred, its rows 40 apart.
+        let top = (1080 - (40 * want.len() as i32 + 32)) / 2;
+        for (n, (id, (_, y), words)) in items.iter().enumerate() {
+            assert_eq!(*y, top + 52 + 40 * n as i32, "{of:?}, item {id}");
+            assert_eq!(*id == 5, words == "Game Stats", "{of:?}, item {id}");
+        }
+        // The walk goes round what is laid, and each row is its own item's.
+        for (n, &id) in want.iter().enumerate() {
+            for (key, times) in [
+                (NamedKey::ArrowDown, n),
+                (NamedKey::ArrowUp, want.len() - n),
+            ] {
+                menu_in(&mut d, of);
+                (0..times).for_each(|_| d.key(named(key)));
+                assert_eq!(menu_state(&d).1, Some(n), "{of:?}, {key:?}");
+                // A load leaves this game for another.
+                if id == 3 {
+                    continue;
+                }
+                d.key(named(NamedKey::Enter));
+                let pressed: Vec<i32> = d.app.menu_pressed.iter().map(|i| i.id()).collect();
+                assert_eq!(pressed, [id], "{of:?}");
+                let question = match id {
+                    4 => Some(3),
+                    9 => Some(4),
+                    _ => None,
+                };
+                assert_eq!(
+                    menu_state(&d),
+                    (false, None, question, false),
+                    "{of:?} {id}"
+                );
+                // Game Stats' window is not built: nothing stands after it.
+                assert_eq!(d.app.modal().is_some(), question.is_some(), "{of:?} {id}");
+            }
+        }
+        let cmds = d.app.issued.iter().flat_map(|(_, _, c)| c);
+        assert_eq!(
+            cmds.filter(|c| matches!(c, Command::Resign { .. })).count(),
+            0
+        );
+    }
+    let _ = std::fs::remove_dir_all(&saves);
+    assert!(
+        parted.is_empty(),
+        "{} of 5 states part: {parted:#?}",
+        parted.len()
+    );
+}
+
+/// **A menu's item acts as the button lets go over it** (item 5713,
+/// `docs/CLIENT_INPUT.md` §162.5). The rows are the window procedure's own
+/// handlers on F10's menu (`pass-1242/runner-6/r5697m.py`): 88 on
+/// run1923b's packet, the seven items, and 100 on run1629's, the reveal's
+/// eight. [`stood`] after each step, and the item that acted. The width of
+/// the original's rows is the rig's answer, so only their middle is
+/// pressed. **Red first**: 21 of the 88 part by what is left at the end and
+/// 24 of the 100, the slides off an item, and 35 and 40 by the step.
+#[test]
+fn a_menu_s_item_acts_as_the_button_lets_go() {
+    use MouseButton::{Left, Right};
+    enum Do {
+        Move(&'static str),
+        Down(MouseButton),
+        Up(MouseButton),
+        Space,
+    }
+    use Do::*;
+    // Where the pointer is: over the item, two rows on, off the menu, on
+    // the title, between the first two rows. `*` is what the item leaves:
+    // nothing, or its question. Then who acted: the item, the first, none.
+    type Act = (&'static str, &'static [Do], &'static str, char);
+    let acts: [Act; 12] = [
+        ("press", &[Move("item"), Down(Left), Up(Left)], "RR*", 'i'),
+        (
+            "move, then press",
+            &[Move("item"), Down(Left), Up(Left)],
+            "RR*",
+            'i',
+        ),
+        ("move", &[Move("item")], "R", '-'),
+        ("move, Space", &[Move("item"), Space], "R.", '0'),
+        (
+            "press down, let go two rows on",
+            &[Move("item"), Down(Left), Move("two on"), Up(Left)],
+            "RRRR",
+            '-',
+        ),
+        (
+            "press down, let go off the menu",
+            &[Move("item"), Down(Left), Move("off"), Up(Left)],
+            "RRRR",
+            '-',
+        ),
+        (
+            "press down off it, let go here",
+            &[Move("off"), Down(Left), Move("item"), Up(Left)],
+            "RRRR",
+            '-',
+        ),
+        (
+            "press down, off and back, let go",
+            &[
+                Move("item"),
+                Down(Left),
+                Move("off"),
+                Move("item"),
+                Up(Left),
+            ],
+            "RRRR*",
+            'i',
+        ),
+        (
+            "press down, let go off, then Space",
+            &[Move("item"), Down(Left), Move("off"), Up(Left), Space],
+            "RRRR.",
+            '0',
+        ),
+        (
+            "right press",
+            &[Move("item"), Down(Right), Up(Right)],
+            "RRR",
+            '-',
+        ),
+        (
+            "right down, left down and up",
+            &[Move("item"), Down(Right), Down(Left), Up(Left), Up(Right)],
+            "RRR**",
+            'i',
+        ),
+        (
+            "right down here, let go two rows on",
+            &[Move("item"), Down(Right), Move("two on"), Up(Right)],
+            "RRRR",
+            '-',
+        ),
+    ];
+    let off: [Act; 4] = [
+        (
+            "press off the menu",
+            &[Move("off"), Down(Left), Up(Left)],
+            "RRR",
+            '-',
+        ),
+        (
+            "press on the title",
+            &[Move("title"), Down(Left), Up(Left)],
+            "RRR",
+            '-',
+        ),
+        (
+            "right press off",
+            &[Move("off"), Down(Right), Up(Right)],
+            "RRR",
+            '-',
+        ),
+        (
+            "press between two rows",
+            &[Move("between"), Down(Left), Up(Left)],
+            "RRR",
+            '-',
+        ),
+    ];
+    let saves = std::env::temp_dir().join(format!("attrition-5713-{}", std::process::id()));
+    let arg = saves.to_str().expect("a UTF-8 temp path");
+    let open = || {
+        let mut d = Driver::game_with(&["--saves", arg])?;
+        d.tick(0);
+        frames_in(&mut d, 1_000);
+        Some(d)
+    };
+    let Some(mut d) = open() else {
+        return;
+    };
+    let mut said = Vec::new();
+    for (of, ids, count) in [
+        (Of::Ordinary, vec![0, 1, 2, 3, 6, 4, 9], 88),
+        (Of::Reveal, vec![0, 1, 2, 3, 5, 6, 4, 9], 100),
+    ] {
+        menu_in(&mut d, of);
+        let items = laid(&d);
+        let (mut rows, mut parted, mut ends) = (0, Vec::new(), 0);
+        for (n, id) in ids.into_iter().enumerate() {
+            for (name, steps, want, who) in acts.iter().chain(off.iter().filter(|_| n == 0)) {
+                rows += 1;
+                // No file for Load Game: it says so, and this game stands.
+                let _ = std::fs::remove_dir_all(&saves);
+                menu_in(&mut d, of);
+                let fed = d.app.fed.len();
+                let Some(&(_, at, _)) = items.get(n).filter(|i| i.0 == id) else {
+                    ends += 1;
+                    parted.push(format!("{of:?}, {id}, {name}: not laid"));
+                    continue;
+                };
+                let top = items[0].1.1 - 52;
+                let mut got = String::new();
+                for step in *steps {
+                    match step {
+                        Move(to) => {
+                            let (x, y) = match *to {
+                                "item" => at,
+                                "two on" => items[(n + 2) % items.len()].1,
+                                "off" => (20, 20),
+                                "title" => (at.0, top + 10),
+                                _ => (at.0, top + 72),
+                            };
+                            d.move_to(x, y);
+                        }
+                        Down(b) => d.press(*b),
+                        Up(b) => d.release(*b),
+                        Space => d.key(named(NamedKey::Space)),
+                    }
+                    got.push(stood(&d));
+                }
+                let left = if matches!(id, 4 | 9) { "Y" } else { "." };
+                let want = want.replace('*', left);
+                let whose = match who {
+                    'i' => vec![id],
+                    '0' => vec![0],
+                    _ => vec![],
+                };
+                let pressed: Vec<i32> = d.app.menu_pressed.iter().map(|i| i.id()).collect();
+                // Nothing of the menu's is an order or reaches the game.
+                let sent = d.app.issued.len() + d.app.minted.len() + d.app.fed.len() - fed;
+                if (&got, &pressed, sent) != (&want, &whose, 0) {
+                    parted.push(format!(
+                        "{of:?}, {id}, {name}: {got} {pressed:?} {sent}, for {want} {whose:?}"
+                    ));
+                }
+                let end = |s: &str| s.chars().next_back();
+                ends += usize::from(end(&got) != end(&want) || pressed != whose);
+                if d.app.page.is_some() {
+                    d = open().expect("the install that opened the first");
+                }
+            }
+        }
+        assert_eq!(rows, count);
+        if !parted.is_empty() {
+            let n = parted.len();
+            said.push(format!(
+                "{n} of {rows} part, {ends} at the end: {parted:#?}"
+            ));
+        }
+    }
+    let _ = std::fs::remove_dir_all(&saves);
+    assert!(said.is_empty(), "{}", said.join("\n"));
 }
 
 /// The key a run's row names, pressed with its modifiers.

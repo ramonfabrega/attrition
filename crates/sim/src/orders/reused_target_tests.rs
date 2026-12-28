@@ -53,7 +53,7 @@ fn an_attack_on_a_reused_number_is_cleared_and_searches_a_frame_later() {
     let Some(Order {
         body: Body::Attack(a),
         ..
-    }) = sim.current_order(me).copied()
+    }) = sim.current_order(me).cloned()
     else {
         panic!("the attack stands: {:?}", sim.units[me].orders);
     };
@@ -135,12 +135,12 @@ fn the_chase_review_asks_the_object_now_holding_the_number() {
             sim.units[fresh].uid = 140;
         }
         assert!(
-            matches!(sim.current_order(me).map(|o| o.body), Some(Body::Move(_))),
+            matches!(sim.current_order(me).map(|o| &o.body), Some(Body::Move(_))),
             "a chase leg over the attack: {:?}",
             sim.units[me].orders
         );
         let changed = sim.check_target_path(me);
-        let head = match sim.current_order(me).map(|o| o.body) {
+        let head = match sim.current_order(me).map(|o| &o.body) {
             Some(Body::Move(m)) => Some(m.dest),
             _ => None,
         };
@@ -202,10 +202,12 @@ fn the_frame_a_reused_number_is_cleared_keeps_the_cooldown_and_idle() {
     let frame = 17 - i64::from(sim.units[me].index);
     sim.work(me, frame);
     assert_eq!(
-        sim.current_order(me).map(|o| o.body).and_then(|b| match b {
-            Body::Attack(a) => Some((a.target, a.cleared_uid)),
-            _ => None,
-        }),
+        sim.current_order(me)
+            .map(|o| &o.body)
+            .and_then(|b| match b {
+                Body::Attack(a) => Some((a.target, a.cleared_uid)),
+                _ => None,
+            }),
         Some((None, Some(400))),
         "the uid test cleared the pair and returned"
     );

@@ -254,7 +254,7 @@ The case read is one selected Citizen of the human's, no modifier held, and the 
 | one's own unfinished building | `swarm_around` (`GroupOut::issue_swarm_around@0070afc0`) | `ox`, `whom`, `QUEUE_NEW`, `BUILD_AT` (6) |
 | one's own finished gather building with room | `gather` (`GroupOut::issue_gather@0070aa20`) | `ox`, `QUEUE_NEW` |
 | one's own finished building, damaged, and full or not a gather type | `swarm_around` | `ox`, `whom`, `QUEUE_NEW`, `REPAIR` (13) |
-| one's own finished building, undamaged, not a gather building with room (the city, a full camp) | nothing | |
+| one's own finished building, undamaged, not a gather building with room (the city) | nothing; a full camp and a University say so (item 5715, below) | |
 | an enemy unit, seen | `attack` (`GroupOut::issue_attack@0070b060`) | `ox`, `whom`, `ignore` 0, `QUEUE_NEW` |
 | the ground | `move_to` | §1's fields |
 
@@ -262,8 +262,8 @@ The predicates, in the dispatch's order:
 
 1. **An enemy unit under the cursor is looked for first**, then a friendly building.
 2. **Built** is the object's `is_active` slot (`flags & 4`).
-3. **A gather type** is `build_flags & 0x40`, the letter `g` of `BUILD_FLAGS`: the Woodcutter's camp, the Farm and the
-   Mine.
+3. **A gather type** is `build_flags & 0x40`, the letter `g` of `BUILD_FLAGS`: the Woodcutter's camp, the Farm, the
+   Mine, the Well, the Platform, and the University to a Scholar alone (item 5715).
 4. **Room** is `BuildData::num_gatherers@00630450` below `gather_max`.
 5. **Damaged** is `ObjectData +0x24` nonzero. A repair also asks that the cell's owner be nobody, the player or an
    ally.
@@ -273,6 +273,34 @@ carries the gather test's inputs: ~~the length of the building's `gather_down` c
 the nearest anchor within 24 px. It looks for another slot's unit, then the slot's own building, then another slot's
 building. Another slot's building draws the attack, as the dispatch's attack search does, with units and buildings in
 its mask.
+
+**What a Citizen's pointer and press do over a building** (item 5715), **run** on run2393's packet, seat 4, the preview
+`execute_at_cursor(1, 0)` and the press `(0, 0)` (`~/Library/Caches/attrition/pass-1242/runner-7/cursor.tsv`, `cursor2.tsv`, 92 cells;
+`~/Library/Caches/attrition/item-5715/`, `args.py`, `nobody.py`, `both.py`). Damage, sites, slots, the Well's and the Platform's types
+and nobody inside are pokes. Archers beside him or shift change no number; ctrl or alt held, −1.
+
+| the building | the pointer | the press |
+|---|---|---|
+| one's own site, damaged or not | 16 | `BUILD_AT` |
+| an ally's: finished and damaged, on any land; else | 9; 0 | `REPAIR`, or the land's refusal (§32.10.6); nothing |
+| a Farm, a Well or a Platform **with nobody at work there**, whatever its room or damage | 18, 22, 22 | by the room, below |
+| a Camp or a Mine **with room**, damaged or not | 19, 21 | `gather` |
+| any other of one's own, damaged | 9 | `gather` with room (a Farm, a Well, a Platform), else `REPAIR` |
+| the rest whole: a Farm, a Camp, a Mine, a Well or a Platform | 44, 45, 46, 47, 47 | `gather` with room, else slot 692's line |
+| a whole University, with room or not | 48 | **no order**, slot 693's line |
+| anything else whole | 0, the image of −1 | nothing |
+
+- **The pointer of a Farm, a Well and a Platform is not their press's**: with one at work of four a Farm shows 44, its full one's, and
+  takes him; with nobody and no slot it shows 18 and refuses.
+- The count is `num_gatherers(0, 0)` in both, asked of every type but the University (its arguments, `args.txt`).
+- **A Scholar beside the Citizen**, in either order (14 targets): the University is a gather building, `gather` with room and 692's line
+  without, its pointer 26, or 9 damaged; the pointer over every other finished building is 9 damaged, else 0; the presses are the
+  Citizen's.
+
+**Ours**: `cursor::citizen` and the press's arm. As found → now, of the 92: the pointer 79 → 0, the press 17 → 0; with the Platform's
+eight and the Scholar's fourteen, **114 of 114 each** (`a_citizen_s_pointer_over_a_building`, `a_university_takes_no_citizen`).
+**Not built**: a Scholar alone, who gathers at a University with room, damaged too, and is told slot 1645's line at a full one (run,
+`scholar.tsv`); ours walks him there. **Not run**: an ally's building with a Scholar beside the Citizen, taken as a Citizen's.
 
 ### 6.2 The third script
 
@@ -351,7 +379,7 @@ made. Those rows are the repair, the nothing, the attack and the predicates' ord
   `0x600` units, and gathers there. The scene does not carry the terrain object, so the layer does not mint this (parked 4179d).
 - ~~**Is seen.** The attack asks `is_seen`; an unseen enemy is moved to instead. The layer does not test the fog.~~
   The layer tests it, and the fog's press is played (§10).
-- ~~**The repair's territory test**~~ (§32.10.6), and **the University's** Citizen arm.
+- ~~**The repair's territory test**~~ (§32.10.6), and ~~**the University's** Citizen arm~~ (§6.1, item 5715).
 - **The room test's count.** `num_gatherers` counts the chain's units that `is_gathering_at` the building, plus a few
   types' insiders. The layer takes the chain's length.
 - **Allies.** The scene names an owner, not an alliance. The layer treats every other slot as an enemy.
@@ -4308,9 +4336,10 @@ alone; `a_repair_pick_takes_an_ally_s_building`), and the seven lands by one's o
 
 **Where ours parts** (run, the pass of 2026-12-28):
 
-- **One's own whole University takes nothing**, with room or not (reader E's E5, `pass-1242/reader-e/uni.py`, six of run2393's; a Camp with the same room is `gather`). Ours sends
-  `gather` (the ledger's A-26): no cell of the 100 reaches the gather arm with room, and none is a University.
-- The pointer over a damaged building, `9` whatever the land (ours −1): 5701b. ~~The green flash the order or its refusal leaves on the building (ours none): 5701a.~~ Built, below.
+- ~~One's own whole University: ours sends `gather`.~~ **It takes nothing**, with room or not, and says nothing (reader E's E5,
+  `pass-1242/reader-e/uni.py`, six of run2393's; a Camp with the same room is `gather`). Built by item 5715: two rows more, 108 of 108.
+- ~~The pointer over a damaged building, `9` whatever the land: ours −1.~~ Built by item 5715 (§6.1).
+- ~~The green flash the order or its refusal leaves on the building (ours none): 5701a.~~ Built, below.
 - ~~A caravan alone on its owner's damaged building is not run; ours sends what a Citizen's press does.~~ It walks there and never repairs, and on a city it trades (5701c); ours
   sends what a Citizen's press does.
 
@@ -7640,6 +7669,8 @@ targets by four key states, then twenty-two rows of `gates/item-5704/table5704.p
 |---|---|
 | none, or ctrl | the group is cleared, and the type goes in |
 | shift, ctrl or not | the type joins an empty group or one of its own kind and slot, before the first member of a greater type; over the other kind or slot the group stands |
+| any, on nothing | the group stands, and the good held with it; a build page closes and the feedback line clears |
+| any, under an armed pick | nothing: the pick stands, nobody is taken, nothing is sent; `placing_gather_points` alone goes to 0 |
 
 **The type** is, of the picked object's slot, in index order:
 
@@ -7648,8 +7679,9 @@ targets by four key states, then twenty-two rows of `gates/item-5704/table5704.p
 - or every building of its type **and of its own `is_active`**: a finished one takes the finished ones, a site the sites alone (`4/2089`:
   itself, and none of the 26 finished; `6/2078`: the two sites and none of the ten);
 - **and a decoy is another kind** (`unit_masks & 1`, `Unit::decoy`): a squad joins when its captain's bit is the picked one's, on any slot, the
-  seat's own too. **With a decoy picked no type is read**: slot 3's decoy 246 (type `0x105`) takes 251 and 253 (`0x85`) (run, the pass of
-  2026-12-28, reader E's E6; ours asks the type, the ledger's A-26, and the 13 below are all of one). Under the reveal a double on slot 1's unit 0 (`0x95`) takes 86 of 99 and leaves five squads, the 13 decoys; on the decoy 17 it takes
+  seat's own too. **With a decoy picked no type is read** (:573 to :583): slot 3's decoy 246 (type `0x105`) takes 251 and 253 (`0x85`), and
+  either takes him. The bit asked is the captain's, whichever figure is picked: with 24's alone set a double on 24 takes the plain Archers,
+  with 23's alone his squad. Under the reveal a double on slot 1's unit 0 (`0x95`) takes 86 of 99 and leaves five squads, the 13 decoys; on the decoy 17 it takes
   those 13. Posed (`gates/item-5704/decoy.txt`): 17's bit cleared, his squad joins; set on the captain 23, or on a Citizen of the seat's or the
   ally's, that one is left; on a follower alone, nothing changes;
 - **of any slot, and only what the seat sees**: of slot 1's Citizens 9 under the fog and 53 under the reveal. In 54 pairs of a seen
@@ -7664,13 +7696,25 @@ under a key and on a building or another slot's object it did what a single clic
 captain is off it brings nobody. The table shows whole squads placed at their captain's turn (109, 217 and 219 ahead of 133). It
 cannot show the half, because everything was on the screen.
 
-**Run since, and ours parts** (the pass of 2026-12-28, reader E's E7 and E8, `dbl.py`, `off.py`; the ledger's A-26), so item 5704's journal, whose words for
-F16's cell are "what a double selects is the original's by the keys", is superseded:
+**The arms** (item 5714; 19 of 19 rows, 3 as found, and of the pass's own seven 2). `double_click_arms_run2393.tsv` is the same press of the same packet
+(`item-5714/arms5714.py`; its first seven rows are reader E's `dbl.py`, run again and equal): ten rows on decoys and their controls, four on
+nothing, five under the Move and the rally pick. Read, and each borne out by a row:
 
-- **a double on nothing keeps the selection**, under no key, ctrl or shift (`Console::left_click` :145 to :150 clears for a single click alone). Ours clears it under no key;
-- **a double under an armed pick does nothing**: the pick stands, and nothing is taken or sent (:130 to :133). Ours gives the pick's order again;
-- **the picked object passes the screen test as the rest do**, asked at its captain's own x and y and the terrain's height there; no follower's point is asked. With the answer
-  "off the screen" nobody is taken. Ours always takes the picked one, and asks the object's own height.
+- **a double on nothing keeps the selection**, under no key, ctrl or shift: the clear is armed for a single click alone (:145 to :150). The
+  control, a single click on nothing, clears. The click's end runs `Options::reset` over a group that holds somebody, and clears the feedback line;
+- **a double under an armed pick returns ahead of `picked_spot`** (:120 to :133). It asks `selecting_spot` and no option, so ours asks
+  every arm of its own: `Input::picked_spot`, `Input::armed`.
+
+Through the window a second click 100 ms after a Move pick's ground keeps the group, and under shift orders nothing more; 500 ms after it
+clears the group, or orders again (`driven::a_double_after_a_move_pick_orders_once_and_keeps_the_group`).
+
+**Ours, not the original's**: the double acts at the release (§66.4). The original drops that release only inside half the double's time,
+250 ms: a second press held longer ends, in theirs, in the single click's work, the pick's order or the clear, and in ours in nothing. A second press let
+go as a drag inside it is dropped whole in theirs, and in ours it is the drag it is. Both are read (`Console::on_left_up@007cde90` :126 to :136), neither run.
+
+**Run, and ours parts** (reader E's E8, `off.py`): **the picked object passes the screen test as the rest do**, asked at its captain's own x and y and
+the terrain's height there; no follower's point is asked. With the answer "off the screen" nobody is taken. Ours always takes the picked one, and asks
+the object's own height.
 
 **Not established**:
 
@@ -11619,7 +11663,7 @@ it to the window that receives every press, and `on_l_button_up` and `on_r_butto
 | 11 | `Window::release_mouse_capture` (from `Window::hide` :58, `Window::close` :48, `IFaceMiniMap::hide` :58) | a hidden or closed holder | not run |
 | 12 | `WorldMap::check_mouse_accept` :16-24 | under the open interface, the holder accepts every pixel | none |
 | 13 | `SysMessageHandler::OnMouseMove` :18-19 | a move leaves the last window only when no other holds the capture | not ours (the mouseover) |
-| 14 | the buttons, sliders, scrolls, edit boxes and pull-downs (`Button::on_left_down` :17-19 and 21 more sites) | take it at their press, drop it at their release | the menu's `menu_press`, the diplomacy panel's; another window's, out |
+| 14 | the buttons, sliders, scrolls, edit boxes and pull-downs (`Button::on_left_down` :17-19 and 21 more sites) | take it at their press, drop it at their release | ~~the menu's `menu_press`~~ (item 5713: the menu's `held`, §162.5), the diplomacy panel's `screen_press`; another window's, out |
 
 No handler a move reaches writes either field.
 
@@ -16570,6 +16614,9 @@ mountain, 698 oil. Each comes with `S_INVALID_ORDER` (0x40), ahead of the gather
 
 **The garrison pick's three**, 1645, 1644 and 1643, and its sound alone are §23.6's (item 5703).
 
+**A press on one's own building that takes nobody** (item 5715, §6.1; run): 692 with its name for a full Farm, Camp, Mine, Well or
+Platform, and 693 for a Citizen at a whole University, each with `S_INVALID_ORDER` and a red flash. The Repair pick there is silent.
+
 **Ours**: `frame/feedback.rs` (the state, the words, the layout), `Input::say`, `Input::tell_no_war`, `Input::empties`, drawn by
 `frame::feedback_layers` under every panel. The sentences are read from the install at run time. **The presses of ours that tell no
 war**: a right press by a selection that attacks on what is at peace, and the Attack pick (one line of the original's, `:2668`); a
@@ -17157,6 +17204,8 @@ ours' by ruling is DECISIONS 217 §4.*
 
 ### 162.1 The items
 
+An ordinary solo game's; another state's are §162.6's.
+
 | row | item, its number | y in the menu | pressed, the menu closes, then |
 |---|---|---|---|
 | 0 | Return to Game, 0 | 36 to 68 | nothing more |
@@ -17181,8 +17230,8 @@ items 2603 to 2606, 2608, 2610 and 2614, question 3's sentence 2994 and question
 
 ### 162.3 What is built
 
-- `crates/client/src/gamemenu.rs`: the items, their places, the words' entries, the focus and the drawing. `App::option_menu` sets the
-  focus as the menu opens, `App::modal_key` walks it, `App::key` clears it under the console, `App::menu_item` acts, by key or press.
+- `crates/client/src/gamemenu.rs`: the items by the state (item 5713, `State::items`), their places, the words' entries, the focus, the
+  held item and the drawing. `App::menu_go` lays them and sets the focus as the menu opens, `App::modal_key` walks it, `App::key` clears it under the console, `App::menu_item` acts, by key or press.
 - `App::ask` puts either question up. The two are one `Popup`: `Input::quitting` says it stands and `App::resigning` which it is.
 - **Resign's yes is one `resign` of the leader ordered for**, command `F` in the turn's package: `issue_resign@00941170` calls
   `Player::resign` at once only with `semaphore[0] & 0xc` clear, and 8 is set in the solo games on the packets (read; §154.1 has both
@@ -17200,21 +17249,46 @@ menu raised from the console, and each question's yes: one `resign` and the end 
 
 ### 162.5 Ours, not the original's
 
-- **Options and Show Tips open nothing**: the menu closes and the client prints that the window is not built (5697a, 5697b).
+- **Options, Game Stats and Show Tips open nothing**: the menu closes and the client prints that the window is not built (5697a, F40,
+  5697b).
 - Save Game writes the next file and Load Game takes the newest (§46), with no screen.
 - The panel's width (the rig answered the original's), its face, its colours, the focus's border, and each question drawn as one line
   with its two keys named.
-- A press on a row acts as it goes down. ~~The mouse on the original's menu was not run, nor whether the pointer moves the focus.~~ **In the original the release acts, over the
-  row pressed**; let go on another row or off the menu it does nothing, a right press does nothing, and neither a move nor a press moves the keyboard's focus (run, seven rows,
-  the pass of 2026-12-28, reader D's D7; the ledger's A-26).
+- ~~A press on a row acts as it goes down.~~ **An item acts as the button lets go over it, as the original's does** (item 5713; run,
+  `pass-1242/runner-6/r5697m.py`, the window procedure's five mouse handlers, 88 rows on run1923b's packet and 100 on run1629's, and reader
+  D's D7). The left press holds the item under it (`Window::internal_capture`) and does nothing else. The release over the same item is its
+  Enter; slid off and back it still is; on another row, off the menu, on the title or between two rows it does nothing and the menu
+  stands. A press begun off an item, a right press, and a move do nothing. None of them moves the keyboard's focus, so Space after a slide
+  presses Return to Game. A right press held under a whole left click does not stop it.
+  Built as `App::menu_mouse` beside the end window's `end_mouse`, both on one `clicked`. The rig answers the menu's width and the buttons'
+  right edge is poked, so a row's middle alone is claimed.
+  `driven::modal::a_menu_s_item_acts_as_the_button_lets_go` holds the 188 rows by the step. **As found 49 of the 88 parted, 20 by what was
+  left at the end**: a slide off Resign Game and then Space resigned, and off Quit Game left the game.
+- **The two questions have no button in ours**: a question is a line that names its two keys, and every press and release under it is
+  taken and does nothing. The original's buttons under the mouse are not run (their places are the text widths the rig answers).
 
 ### 162.6 What is not established
 
-- **The items under a playback, for a seat that is out, or with `semaphore[2]` set** (read, `MainMenu::go`): no Resign, Save or Load
-  under a playback, Game Stats added; run1629's eight have it on `semaphore[0] & 2`. Ours lays the seven in every game, and a
-  playback takes no order, so Resign Game's yes does nothing there (5697c).
+- ~~**The items under a playback, for a seat that is out, or with `semaphore[2]` set** (read, `MainMenu::go`).~~ **Run and built** (item
+  5713; `pass-1242/runner-6/r5697c.py`, `MainMenu::go` whole, 14 states on two packets, the bits poked). The five a solo game of v1 has:
+
+  | the state | the items, by number |
+  |---|---|
+  | an ordinary game | 0, 1, 2, 3, 6, 4, 9 |
+  | the start's reveal, `semaphore[0] & 0x02` | 0, 1, 2, 3, **5**, 6, 4, 9 |
+  | decided, `& 0x40`; the seat out, any of `Player::flags` 0x10, 0x40, 0x80, 0x100 | 0, 1, 2, 3, **5**, 6, 9 |
+  | a playback, `& 0x10`, the seat out or not | 0, 1, **5**, 6, 9 |
+
+  5 is Game Stats, `AchieveWin::exec(1)`, its words entry 3899 (its offset in `MainMenu::go` over 20). `gamemenu::State::items` lays them, the panel
+  as high as its rows and the walk round what is laid; ours' "seat out" is the seat's defeated bit. Held by
+  `driven::modal::the_game_menu_s_items_are_its_state_s`, **red on 4 of the 5 as found**, and the walk of run1629's eight rows beside the
+  seven's. A decided game's F10 is the end window's (§117.2), so its menu is reached by `go` alone, in the run and in the test.
+- **Not built, no game of v1 having them**: a scenario's Resign Scenario, a campaign's that and Quit Campaign (whose act did not return),
+  a tutorial's Quit to Tutorial Menu with no Save or Load, and a network game's, with no Load. `semaphore[1] & 8`, under which Quit Game asks
+  nothing, is not asked in ours.
 - ~~The keys of the two questions beyond Enter and Escape: ctrl Q's are run, §156.6; the resignation's are given the same.~~ Run, both: §156.6, §156.7.
 - shift Up and shift Down, and the menu under a chat box opened over it from the console.
+- A left button held on an item as a key shuts the menu: whose the release is. Ours gives it to the game, where no stroke began (5713a).
 
 ## 163. The bar under a pick: CANCEL, and the rally pick's clear (item 5698)
 

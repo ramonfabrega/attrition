@@ -1155,7 +1155,7 @@ fn a_group_s_queue_first_keeps_the_build_behind_the_walk() {
     let b = sim.place_building(0, t.barracks, tile_pos(40, 40)).unwrap();
     let u = spawn(&mut sim, 0, citizen, tile_pos(30, 44));
     sim.swarm_around(u, b, Body::Build(b), true);
-    let approach = |sim: &Sim, i: usize| match sim.units[u].orders[i].body {
+    let approach = |sim: &Sim, i: usize| match sim.units[u].orders[i].body.clone() {
         Body::Move(m) => m,
         other => panic!("an approach move, not {other:?}"),
     };
@@ -1187,7 +1187,7 @@ fn a_group_s_queue_first_keeps_the_build_behind_the_walk() {
     assert_ne!(walk.dest.cell(), first.dest.cell(), "the box's walk leads");
     assert_eq!(again.kind, MoveKind::ExploreTo, "a computer's approach");
     assert_eq!(again.dest, first.dest, "the same unit, the same ring spot");
-    let build = sim.units[u].orders[2];
+    let build = sim.units[u].orders[2].clone();
     assert!(matches!(build.body, Body::Build(x) if x == b));
     assert!(
         build.has(crate::orders::flag::ACTION),
@@ -1239,7 +1239,7 @@ fn a_busy_builder_gets_an_approach_before_its_next_build() {
         "approach, build, approach, build: {orders:?}"
     );
     assert!(matches!(orders[1].body, Body::Build(x) if x == first));
-    match orders[2].body {
+    match orders[2].body.clone() {
         Body::Move(m) => assert_eq!(m.kind, MoveKind::ExploreTo, "a computer's approach"),
         other => panic!("an approach move, not {other:?}"),
     }
@@ -1787,7 +1787,7 @@ fn a_finished_builder_with_a_queued_build_gathers_only_from_a_group_of_two() {
         let front = sim.units[builder]
             .orders
             .front()
-            .map(|o| (o.index(), o.body));
+            .map(|o| (o.index(), o.body.clone()));
         (front, later)
     };
     let (front, _) = run(1);
@@ -4070,7 +4070,7 @@ fn a_player_s_garrison_takes_the_squad_in_whole_and_its_eject_keeps_their_angles
     assert!(sim.push_group(&mut g, true));
     sim.group_action_garrison(&g, b, QueuePos::New);
     for &m in &members {
-        let o = sim.units[m].orders.front().copied().expect("a GARRISON");
+        let o = sim.units[m].orders.front().cloned().expect("a GARRISON");
         assert!(matches!(o.body, Body::Garrison { building, search: false } if building == b));
         assert_ne!(
             o.flags & flag::ACTION,
@@ -7923,7 +7923,7 @@ fn the_three_queue_modes_append_rotate_and_replace() {
     let u = spawn(&mut sim, 0, citizen, Pos::new(at.x + 24, at.y + 24));
     sim.order_move(u, tile_pos(21, 20));
     assert_eq!(sim.units[u].orders.len(), 1);
-    let first = sim.units[u].orders[0];
+    let first = sim.units[u].orders[0].clone();
     sim.add_move_order(u, tile_pos(22, 20), MoveKind::MoveTo, QueuePos::Last, true);
     assert_eq!(sim.units[u].orders.len(), 2);
     assert_eq!(
@@ -8138,7 +8138,7 @@ fn a_citizen_with_a_gather_order_walks_to_the_farm_and_then_counts() {
     assert!(!sim.is_gathered_by(farm, v), "no room: refused at issue");
     sim.tick();
     assert!(!matches!(
-        sim.units[v].orders.front().map(|o| o.body),
+        sim.units[v].orders.front().map(|o| &o.body),
         Some(Body::Gather(_))
     ));
 }
@@ -8205,7 +8205,7 @@ fn an_empty_farm_cell_is_sown_unless_the_guy_is_still_reaping() {
     );
     assert_eq!(re_picks(&sowing), 0, "and a sow draws for no new tile");
     assert!(matches!(
-        sowing.units[u].orders.front().map(|o| o.body),
+        sowing.units[u].orders.front().map(|o| &o.body),
         Some(Body::Gather(_))
     ));
 
@@ -8220,11 +8220,11 @@ fn an_empty_farm_cell_is_sown_unless_the_guy_is_still_reaping() {
     );
     assert!(
         matches!(
-            reaping.units[v].orders.front().map(|o| o.body),
+            reaping.units[v].orders.front().map(|o| &o.body),
             Some(Body::Move(_))
         ),
         "it walks to the new tile instead: {:?}",
-        reaping.units[v].orders.front().map(|o| o.body)
+        reaping.units[v].orders.front().map(|o| &o.body)
     );
     assert_eq!(re_picks(&reaping), 1, "the pair, and one of it");
 }
@@ -8355,12 +8355,12 @@ fn only_a_human_builder_adopts_the_site_it_has_just_finished() {
         }
         assert!(
             !matches!(
-                sim.units[builder].orders.front().map(|o| o.body),
+                sim.units[builder].orders.front().map(|o| o.body.clone()),
                 Some(Body::Build(_))
             ),
             "the build order dies on the frame the site finishes"
         );
-        sim.units[builder].orders.front().map(|o| o.body)
+        sim.units[builder].orders.front().map(|o| o.body.clone())
     }
 
     let gathers = |b: Option<Body>| matches!(b, Some(Body::Gather(_)));
@@ -8437,7 +8437,11 @@ fn an_ai_builder_takes_the_next_site_nearest_first_and_least_crowded() {
         frames += 1;
         assert!(frames < 4_000, "the farm should go up");
     }
-    let held: Vec<Body> = sim.units[builder].orders.iter().map(|o| o.body).collect();
+    let held: Vec<Body> = sim.units[builder]
+        .orders
+        .iter()
+        .map(|o| o.body.clone())
+        .collect();
     assert!(
         held.contains(&Body::Build(next)),
         "the AI's builder walks to the site it has not built: {held:?}"
@@ -8472,7 +8476,7 @@ fn an_ai_builder_takes_the_next_site_nearest_first_and_least_crowded() {
     let further = sim.place_building(0, t.farm, tile_pos(48, 32)).unwrap();
     let u = spawn(&mut sim, 0, citizen, tile_pos(36, 32));
     assert!(sim.find_build_spot(u));
-    let held: Vec<Body> = sim.units[u].orders.iter().map(|o| o.body).collect();
+    let held: Vec<Body> = sim.units[u].orders.iter().map(|o| o.body.clone()).collect();
     assert!(
         held.contains(&Body::Build(close)) && !held.contains(&Body::Build(further)),
         "an empty tie goes to the nearer site: {held:?}"
@@ -8525,7 +8529,7 @@ fn an_ai_builder_takes_the_next_site_nearest_first_and_least_crowded() {
     sim.add_build_order(stale, old, QueuePos::New, false);
     let u = spawn(&mut sim, 0, citizen, tile_pos(36, 32));
     assert!(sim.find_build_spot(u));
-    let held: Vec<Body> = sim.units[u].orders.iter().map(|o| o.body).collect();
+    let held: Vec<Body> = sim.units[u].orders.iter().map(|o| o.body.clone()).collect();
     assert!(
         held.contains(&Body::Build(further)) && !held.contains(&Body::Build(close)),
         "a stale order on the number crowds the near site: {held:?}"
@@ -8569,7 +8573,7 @@ fn the_builder_tally_walks_the_lists_while_the_counted_units_are_few() {
         }
         let u = spawn(&mut sim, 0, citizen, tile_pos(40, 40));
         assert!(sim.find_build_spot(u));
-        let held: Vec<Body> = sim.units[u].orders.iter().map(|o| o.body).collect();
+        let held: Vec<Body> = sim.units[u].orders.iter().map(|o| o.body.clone()).collect();
         (held, near, far)
     };
     // Three counted units and 150 of owner 9: the lists, so the far site's
@@ -8649,7 +8653,7 @@ fn the_builder_tally_counts_no_builder_on_a_coastal_cell_s_water() {
         }
         let u = spawn(&mut sim, 0, citizen, tile_pos(40, 40));
         assert!(sim.find_build_spot(u));
-        let held: Vec<Body> = sim.units[u].orders.iter().map(|o| o.body).collect();
+        let held: Vec<Body> = sim.units[u].orders.iter().map(|o| o.body.clone()).collect();
         (held, first, second)
     };
     // At sea: one builder counted on each, and the tie goes to `first`.
@@ -9462,7 +9466,7 @@ fn a_citizen_gathers_where_the_cap_has_the_most_room_left() {
         if !sim.find_gather_spot(u, range) {
             return None;
         }
-        match sim.units[u].orders.front().map(|o| o.body) {
+        match sim.units[u].orders.front().map(|o| &o.body) {
             Some(Body::Gather(g)) => Some(sim.building_ident(g.building)),
             other => panic!("a gather order was expected, got {other:?}"),
         }
@@ -9536,7 +9540,7 @@ fn a_tied_gather_spot_goes_to_the_lower_o_whatever_its_slot() {
         let u = spawn(&mut sim, 0, citizen, Pos::new((w.x + e.x) / 2, w.y));
         let range = sim.tables.tuning.unit_gather_respond_range * TILE;
         assert!(sim.find_gather_spot(u, range), "a farm is found");
-        match sim.units[u].orders.front().map(|o| o.body) {
+        match sim.units[u].orders.front().map(|o| &o.body) {
             Some(Body::Gather(g)) => sim.buildings[g.building].index,
             other => panic!("a gather order was expected, got {other:?}"),
         }
@@ -9725,7 +9729,7 @@ fn the_carrying_walk_comes_off_the_mask_and_not_off_goto_build() {
     // The order says it is heading to the building; the mask is clear, so
     // the walk is the plain one and the arrival stand can fire.
     assert!(matches!(
-        sim.units[u].orders.front().map(|o| o.body),
+        sim.units[u].orders.front().map(|o| &o.body),
         Some(Body::Gather(g)) if g.goto_build
     ));
     assert_eq!(sim.units[u].carry, 0);
@@ -11332,7 +11336,7 @@ fn an_unfinished_wonder_calls_in_the_nearest_citizen_that_is_not_busy() {
         sim.units[u]
             .orders
             .iter()
-            .map(|o| (o.body, o.flags))
+            .map(|o| (o.body.clone(), o.flags))
             .collect()
     };
 
@@ -11646,7 +11650,7 @@ fn a_detour_the_line_check_pushes_is_the_waypoint() {
         "a detour over a world entry: {:?}",
         sim.units[u].path
     );
-    let Some(orders::Body::Move(m)) = sim.units[u].orders.front().map(|o| o.body) else {
+    let Some(orders::Body::Move(m)) = sim.units[u].orders.front().map(|o| &o.body) else {
         panic!("still moving");
     };
     assert_eq!(
@@ -12599,7 +12603,7 @@ fn a_caravan_trades_across_regions_only_when_it_can_transport() {
     // its own point (the order's `dest` is that point snapped).
     assert!(van.making_road, "the plan spans frames");
     let (here, to) = (sim.units[u].pos, sim.cities.cities[home].pos);
-    let Some(orders::Body::Move(m)) = sim.units[u].orders.front().map(|o| o.body) else {
+    let Some(orders::Body::Move(m)) = sim.units[u].orders.front().map(|o| &o.body) else {
         panic!("a move leads: {:?}", sim.units[u].orders);
     };
     assert_eq!(
@@ -12663,7 +12667,7 @@ fn a_caravan_homed_on_an_ally_s_city_links_only_under_trade() {
         "Trade unheld: no link"
     );
     assert_eq!(sim.units[u].orders.len(), 1, "one order, given again");
-    let Some(orders::Body::Trade(o)) = sim.units[u].orders.front().map(|o| o.body) else {
+    let Some(orders::Body::Trade(o)) = sim.units[u].orders.front().map(|o| &o.body) else {
         panic!("a trade order: {:?}", sim.units[u].orders);
     };
     assert_eq!(
@@ -12726,7 +12730,11 @@ fn a_second_route_between_two_cities_is_refused_at_the_link() {
         order(&mut sim, second.0, far);
         let van = &sim.economy.caravans[1].slots[second.1];
         assert!(!van.linked, "no second route on one pair");
-        let left: Vec<_> = sim.units[second.0].orders.iter().map(|o| o.body).collect();
+        let left: Vec<_> = sim.units[second.0]
+            .orders
+            .iter()
+            .map(|o| o.body.clone())
+            .collect();
         (left, home)
     };
     let (left, home) = build(true);
@@ -12776,7 +12784,7 @@ fn a_trade_sent_to_a_building_that_is_no_finished_city_is_refused() {
         sim.economy.caravans[1].slots[v].unit = Some(u);
         let end = (Some(far), Some(market));
         sim.add_trade_order(u, home, end, orders::QueuePos::New, true);
-        let trade = |sim: &Sim| match sim.units[u].orders.back().map(|o| o.body) {
+        let trade = |sim: &Sim| match sim.units[u].orders.back().map(|o| o.body.clone()) {
             Some(orders::Body::Trade(o)) => o,
             o => panic!("a trade order: {o:?}"),
         };
@@ -13212,7 +13220,7 @@ fn a_van_with_no_road_goes_to_the_other_city() {
         (o.started, o.loaded) = (true, loaded);
         sim.units[u].orders[last].body = Body::Trade(o);
         sim.do_trade(u);
-        let front = sim.units[u].orders[0];
+        let front = sim.units[u].orders[0].clone();
         let Body::Move(m) = front.body else {
             panic!("a move: {front:?}")
         };
@@ -13275,7 +13283,7 @@ fn a_van_listed_twice_pays_twice() {
 
 /// The trade order standing on `u`, under whatever walk.
 fn trade_order_of(sim: &Sim, u: usize) -> orders::TradeOrder {
-    match sim.units[u].orders.back().map(|o| o.body) {
+    match sim.units[u].orders.back().map(|o| o.body.clone()) {
         Some(orders::Body::Trade(o)) => o,
         o => panic!("a trade order: {o:?}"),
     }
@@ -14030,7 +14038,7 @@ fn an_ai_general_standing_orders_create_decoys_and_its_copies_join_its_army() {
     sim.army_normalize(0, slot);
     assert_eq!(sim.army_of(g), Some(slot));
     assert!(sim.think_spellcaster(g), "the hero arm casts");
-    match sim.units[g].orders.front().map(|o| o.body) {
+    match sim.units[g].orders.front().map(|o| &o.body) {
         Some(Body::Cast(c)) => {
             assert_eq!(c.spell, spell::CREATE_DECOY);
             assert_eq!((c.target, c.at), (None, sim.units[g].pos));
@@ -14449,7 +14457,7 @@ fn a_militia_in_a_repair_swarm_takes_the_civilian_between_its_approach_and_the_r
         vec![index::MOVE_TO, index::CAST_SPELL, index::REPAIR],
         "the approach, the Civilian, the repair"
     );
-    match sim.units[m].orders[1].body {
+    match sim.units[m].orders[1].body.clone() {
         Body::Cast(c) => {
             assert_eq!(c.spell, spell::CAST_CIVILIAN);
             assert_eq!(c.target, None, "untargeted: (−1, −1)");
@@ -14819,7 +14827,7 @@ fn a_citizen_struck_rings_its_city_s_bell_and_only_a_computer_s_once() {
         (sim, b, c, near, other, far, m)
     };
     let garrisoning = |sim: &Sim, u: usize, b: usize| {
-        matches!(sim.units[u].orders.front().map(|o| o.body),
+        matches!(sim.units[u].orders.front().map(|o| o.body.clone()),
             Some(Body::Garrison { building, search: true }) if building == b)
     };
 
@@ -14883,7 +14891,7 @@ fn an_attrition_blow_on_a_computer_citizen_rings_its_city_s_bell() {
         (sim, b, c, near, other)
     };
     let garrisoning = |sim: &Sim, u: usize, b: usize| {
-        matches!(sim.units[u].orders.front().map(|o| o.body),
+        matches!(sim.units[u].orders.front().map(|o| o.body.clone()),
             Some(Body::Garrison { building, search: true }) if building == b)
     };
 
@@ -14944,7 +14952,7 @@ fn a_killing_blow_s_citizen_takes_its_own_place_in_the_bell_s_ten() {
         others
             .iter()
             .filter(|&&u| {
-                matches!(sim.units[u].orders.front().map(|o| o.body),
+                matches!(sim.units[u].orders.front().map(|o| o.body.clone()),
                     Some(Body::Garrison { building, search: true }) if building == b)
             })
             .count() as i32
@@ -15182,7 +15190,7 @@ fn a_peasant_alarm_sends_each_citizen_to_the_nearest_garrison_however_far() {
     for u in [far, walker] {
         assert!(
             matches!(
-                sim.units[u].orders.front().map(|o| (o.flags & crate::orders::flag::ACTION != 0, o.body)),
+                sim.units[u].orders.front().map(|o| (o.flags & crate::orders::flag::ACTION != 0, o.body.clone())),
                 Some((true, Body::Garrison { building, search: true })) if building == b
             ),
             "{u}: {:?}",
@@ -16084,7 +16092,7 @@ fn three_citizens_sent_together_walk_three_plain_moves_to_the_mob_s_rings() {
     );
     let mut dests = Vec::new();
     for &u in &us {
-        match sim.units[u].orders.front().map(|o| o.body) {
+        match sim.units[u].orders.front().map(|o| &o.body) {
             Some(Body::Move(m)) => {
                 assert_eq!(m.kind, MoveKind::MoveTo);
                 assert!(m.group.is_none(), "a plain move, not a group move");
@@ -17939,7 +17947,7 @@ fn a_computer_siege_unit_s_find_of_a_city_is_mandatory_and_moves_its_muster() {
         assert_eq!(sim.units[me].combat.target, Some(find), "{case}");
         assert!(
             matches!(
-                sim.units[me].orders.front().map(|o| o.body),
+                sim.units[me].orders.front().map(|o| &o.body),
                 Some(crate::orders::Body::Attack(_))
             ),
             "{case}: the find is added"
