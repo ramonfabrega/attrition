@@ -807,6 +807,8 @@ struct LeadersPrecomp {
     city_mark: [i64; LEADER_SLOTS],
     /// Placed unactivated building sites per `(leader, build_type_rec)`.
     sites_by_rec: [Vec<u16>; LEADER_SLOTS],
+    /// `DISBAND` entries on the queues of each leader's buildings.
+    disbands: [i32; LEADER_SLOTS],
     /// Counted buildings per `(leader, build_type_rec < 129)`.
     num_buildings: [[u16; 129]; LEADER_SLOTS],
     /// Sorted sparse `(d * 129 + rec, count)` entries for `reg_buildings`.
@@ -1557,11 +1559,16 @@ impl Sim {
         let mut num_buildings = [[0u16; 129]; LEADER_SLOTS];
         let mut reg_buildings: [Vec<(usize, u16)>; LEADER_SLOTS] =
             std::array::from_fn(|_| Vec::new());
+        let mut disbands = [0i32; LEADER_SLOTS];
         for (i, bd) in self.buildings.iter().enumerate() {
             let w = usize::from(bd.owner);
             if w >= players {
                 continue;
             }
+            // `num_queued[0x29a]`, a closed building's too: a first library
+            // that hands its queue on keeps the Disband at its head, and no
+            // count moves (`Build::close@00628980:488`).
+            disbands[w] += bd.queue.count_disband();
             let Some(rec) = bd.ty else {
                 continue;
             };
@@ -1655,6 +1662,7 @@ impl Sim {
             city_num,
             city_mark,
             sites_by_rec,
+            disbands,
             num_buildings,
             reg_buildings,
             trained,
@@ -2658,6 +2666,9 @@ impl Sim {
                         v[ti as usize] = n;
                     }
                 }
+                // The one craft a building queues: `could_queue` refuses a
+                // Raze (`0x29b`), run (item 5689, `docs/RECGAME.md` §277).
+                v[crate::cities::queue_disband::DISBAND as usize] = pre.disbands[w];
                 sink.leaf_slice_i32(name, width, count, &v[..cap]);
             }
             arm::F_NUM_BUILDINGS => sink.leaf_u16s(name, count, &pre.num_buildings[w]),

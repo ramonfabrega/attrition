@@ -523,7 +523,7 @@ drew four times; the city refuses the three centres within 32 tiles:
 ```
 town = get_town(tile(x), tile(y), who)           # §5.2; −1 if any footprint tile lacks 0x100 or no city covers the centre
 town < 0 → (build_flags & 0x800) ? OUTSIDE_TOWN 0x20 : OUTSIDE_RADIUS 0x1f
-that city's queue holds DISBAND (0x29a) or RAZE (0x29b) → RAZING_TOWN 0x21
+that city's queue holds DISBAND (0x29a) or RAZE (0x29b) → RAZING_TOWN 0x21   # no queue takes a RAZE (docs/RECGAME.md §277)
 build_flags & 0x200 and count_buildings(city, type) != 0:            # one per city
     another active city of who within min(get_radius(C), 64) with none → ONE_OTHER 0x28;  else ONE 0x27
 FARM and count_buildings(city, FARM) ≥ get_farm_limit(city) → FARM 0x29
@@ -2797,8 +2797,8 @@ the Nubian `MARKET` clause has the same shape); `update_hits`' garrison eject
 has no `can_carry(AIR)` exemption though `Sim::is_hangar` exists;
 `Build::activate` lacks the rival-wonder disband, the senate capital move and
 `wonders_built`, and §11 does not record them; ~~§2.6.4's `RAZING_TOWN` verdict
-is missing~~ (the verdict is built in `cities/location.rs`, and its view never
-answers it: item 5689); `check_capture`'s building tally admits inactive and
+is missing~~ (landed: the view answers a queued Disband since item 5689,
+`docs/RECGAME.md` §277); `check_capture`'s building tally admits inactive and
 water-domain buildings; and `defeat_by`'s tail is missing — stockpile
 tribute, planes, `clean_queue` — with its trainer predicate a hand-written
 type list.
