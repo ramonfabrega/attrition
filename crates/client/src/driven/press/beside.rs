@@ -416,7 +416,9 @@ const THEIRS: &str = "000101d0071a0000000000000000d007000001000000";
 /// **The way out of an ally's building, pressed** (item 5655,
 /// `docs/CLIENT_INPUT.md` §131.2), sends what J sends there, the
 /// original's bytes, on every type. With nobody inside the page shows no
-/// button at all, so none is moved; two selected have no such cell.
+/// button at all, so none is moved; two selected have no such cell. A
+/// Library's window hides it (item 5720, run: `r5720d.py`), its buttons its
+/// owner's and dead, and J alone sends.
 #[test]
 fn an_ally_s_way_out_sends_the_original_s_bytes() {
     let Some(mut s) = medieval() else {
@@ -461,20 +463,30 @@ fn an_ally_s_way_out_sends_the_original_s_bytes() {
                 .filter(|c| c.slot.option == input::OPTION_EJECT_ALL);
             all.next().map(|c| c.rect)
         };
-        assert_eq!(shown(&s), [], "{ty:#x}: a page with nobody inside");
+        if ty == LIBRARY {
+            let cells = s.cells();
+            let dead = |c: &hud::Cell| c.slot.disable & frame::slots::DARK != 0;
+            assert!(!cells.is_empty() && cells.iter().all(dead), "{cells:?}");
+        } else {
+            assert_eq!(shown(&s), [], "{ty:#x}: a page with nobody inside");
+        }
         let sim = s.d.app.world.runner.sim_mut_for_a_test();
         sim.buildings[b].garrison = vec![u];
         let mut want = super::six::bytes(THEIRS);
         want[3..5].copy_from_slice(&one.o.to_le_bytes());
         want[14..18].copy_from_slice(&i32::from(one.o).to_le_bytes());
-        let cell = way(&s).expect("the way out");
+        let cell = way(&s);
+        assert_eq!(cell.is_none(), ty == LIBRARY, "{ty:#x}: the way out");
         for j in [false, true] {
+            if cell.is_none() && !j {
+                continue;
+            }
             s.d.app.input.sent = Default::default();
             let n = s.d.app.minted.len();
             if j {
                 s.press(0x4a);
             } else {
-                let _ = s.click_at(cell);
+                let _ = cell.map(|c| s.click_at(c));
             }
             let orders = s.d.app.minted[n..].iter();
             let got: Vec<_> = orders.map(|o| rondata::commands::encode(&o.2)).collect();
@@ -485,7 +497,7 @@ fn an_ally_s_way_out_sends_the_original_s_bytes() {
         // Two of the ally's: no cell, and a click where it stood sends none.
         let other = id(&s, last);
         s.d.app.input.selection.push(other);
-        if way(&s).is_some() || s.click_at(cell).is_some() {
+        if way(&s).is_some() || cell.is_some_and(|c| s.click_at(c).is_some()) {
             wrong.push(format!("{ty:#x}: two selected"));
         }
         s.d.app.world.runner.sim_mut_for_a_test().buildings[b].garrison = vec![];
@@ -1067,6 +1079,11 @@ fn under_a_pick_the_bar_is_cancel_alone() {
             } else if pick == input::OPTION_GATHER {
                 want.insert(0, clear);
             }
+            // Another's `CANCEL` is dark (item 5720).
+            if !keeps && s.d.app.input.selection[0].who != 0 {
+                want.iter_mut()
+                    .for_each(|c| c.disable |= frame::slots::DARK);
+            }
             let ours = slots(s);
             count[0] += usize::from(ours == want);
             count[1] += 1;
@@ -1423,6 +1440,15 @@ fn told_bar(text: &str) -> Vec<Slot> {
     }))
 }
 
+/// `run1164-another.tsv` says a greyed add and not by how much.
+fn greyed(mut laid: Vec<Slot>) -> Vec<Slot> {
+    use frame::slots::DARK;
+    for s in &mut laid {
+        s.disable = s.disable & DARK | i32::from(s.disable & !DARK != 0);
+    }
+    laid
+}
+
 /// **An infiltrated building, and one that holds the console's own, lays its
 /// owner's bar, dark; and any other's once the game is decided** (item 5720,
 /// `docs/CLIENT_INPUT.md` §158.4): `SelectGroup::make_options@00716320` run
@@ -1448,10 +1474,6 @@ fn an_infiltrated_building_lays_its_owner_s_cells_dark() {
     let heads = heads.map(|l| Vec::from_iter(l.split(' ')));
     let mut heads = heads.filter(|w| w.len() == 6);
     let body = s.plant_group(BARRACKS, 1)[0];
-    let id = ObjId {
-        who: 0,
-        o: s.d.app.world.runner.sim().buildings[body].index,
-    };
     // The seat's own two, to stand inside it.
     let at = s.d.app.world.runner.sim().buildings[s.capital].pos;
     let own = [CITIZEN, HEAVY].map(|t| {
@@ -1496,7 +1518,7 @@ fn an_infiltrated_building_lays_its_owner_s_cells_dark() {
         sim.leaders.allied[1][0] = mine;
         sim.leaders.allied[0][1] = theirs;
         let mut compare = |s: &mut Stage, k: usize, bar: &str, what: &str| {
-            let mut ours = frame::laid_slots(&s.d.app.world, &s.d.app.input);
+            let mut ours = greyed(frame::laid_slots(&s.d.app.world, &s.d.app.input));
             let mut want = frame::slots::place(&told_bar(bar), (5, 4));
             for c in &mut want {
                 c.disable |= if how == "allied" { 0 } else { DARK };
@@ -1516,7 +1538,7 @@ fn an_infiltrated_building_lays_its_owner_s_cells_dark() {
             }
             // Each button pressed: only an ally's way out sends.
             let cells = s.cells().into_iter();
-            let on = |c: &hud::Cell| want.iter().any(|w| *w == c.slot);
+            let on = |c: &hud::Cell| want.contains(&greyed(vec![c.slot])[0]);
             for c in Vec::from_iter(cells.filter(on)) {
                 let sent = s.click_at(c.rect).is_some();
                 pressed += 1;
@@ -1549,5 +1571,212 @@ fn an_infiltrated_building_lays_its_owner_s_cells_dark() {
 /// ([(alike, of, with a button)] infiltrated at war, the other ten poses and
 /// decided; the buttons pressed, and how many sent) of
 /// [`an_infiltrated_building_lays_its_owner_s_cells_dark`].
-const ANOTHERS_BAR: ([(usize, usize, usize); 3], usize, usize) =
-    ([(826, 826, 485), (0, 0, 0), (177, 177, 108)], 0, 0);
+const ANOTHERS_BAR: ([(usize, usize, usize); 3], usize, usize) = (
+    [(826, 826, 485), (3481, 3481, 2584), (177, 177, 108)],
+    2111,
+    118,
+);
+
+/// What [`another_s_selection_lays_its_bar_where_the_original_does`] expects.
+#[derive(Clone, Copy, Debug, PartialEq)]
+enum Lays {
+    Bare,
+    /// The owner's own bar of the same pose, dark.
+    Whole,
+    /// `EJECT_ALL` alone, live.
+    Out,
+    /// `CANCEL`, and with `true` `CLEAR_GATHER` ahead of it, dark.
+    Picked(bool),
+}
+
+/// **What lays another's bar, and what lays none** (item 5720,
+/// `docs/CLIENT_INPUT.md` §158.4): units, groups, Libraries, a Market and
+/// the bars under a pick, each selection run on run1164's packet from the
+/// other seat (`pass-1242/runner-6/r5720.py`, `r5720b.py`, `r5720c.py`,
+/// `r5720d.py`, `r5720l.py`), and its buttons pressed.
+#[test]
+fn another_s_selection_lays_its_bar_where_the_original_does() {
+    use Lays::{Bare, Out, Picked, Whole};
+    use frame::slots::DARK;
+    let Some(mut s) = medieval() else {
+        return;
+    };
+    s.age(6);
+    // The packet's Market sells all four goods.
+    let sim = s.d.app.world.runner.sim_mut_for_a_test();
+    for g in [0, 1, 4, 5] {
+        sim.economy.holdings[0].available[g] = true;
+    }
+    sim.economy.ledgers[0].bucket = [10_000; 6];
+    let at = sim.buildings[s.capital].pos;
+    let at = sim::Pos::new(at.x, at.y + 2_000);
+    let own = [CITIZEN, HEAVY].map(|t| sim.init_unit(1, (t - UNIT0) as usize, at));
+    let units = [CITIZEN, SOLDIER].map(|t| s.placed[&t].o);
+    let bodies = s.plant_group(BARRACKS, 2);
+    let stand = [0, 1].map(|b| s.d.app.world.runner.sim().buildings[bodies[b]].index);
+    let laid = |s: &mut Stage, seat: u8| {
+        s.d.app.input.player = seat;
+        let mut v = frame::laid_slots(&s.d.app.world, &s.d.app.input);
+        v.sort_by_key(|c| (c.grid.1, c.grid.0));
+        v
+    };
+    let (rally, spot) = (Some(input::OPTION_GATHER), Some(input::OPTION_PING));
+    let bit = 2;
+    // Units by their place in `units`, or buildings of a type; then the marks,
+    // whether the first holds one of the seat's own, allied both ways,
+    // decided, the pick, and what the original laid.
+    type Row = (&'static [i32], u8, bool, bool, bool, Option<i32>, Lays);
+    let (one, two): (&[i32], &[i32]) = (&[BARRACKS], &[BARRACKS, BARRACKS]);
+    let rows: [Row; 45] = [
+        (&[0], 0, false, false, false, None, Bare),
+        (&[1], 0, false, false, false, None, Bare),
+        (&[0, 1], 0, false, false, false, None, Bare),
+        (&[0], 0, false, true, false, None, Bare),
+        (&[1], 0, false, true, false, None, Bare),
+        (&[0, 1], 0, false, true, false, None, Bare),
+        (&[0], bit, false, false, false, None, Whole),
+        (&[1], bit, false, false, false, None, Whole),
+        (&[0], bit, false, true, false, None, Whole),
+        (&[0], 4, false, false, false, None, Bare),
+        (&[0, 1], bit, false, false, false, None, Bare),
+        (&[0], 0, false, false, true, None, Whole),
+        (&[1], 0, false, false, true, None, Whole),
+        (&[0, 1], 0, false, false, true, None, Whole),
+        (&[0], 0, false, true, true, None, Whole),
+        (&[1], 0, false, true, true, None, Whole),
+        (&[0, 1], 0, false, true, true, None, Whole),
+        (&[0], bit, false, false, false, spot, Picked(false)),
+        (&[0], 0, false, false, false, spot, Bare),
+        (&[0], 0, false, true, true, spot, Picked(false)),
+        (one, 0, false, false, false, None, Bare),
+        (one, 0, false, true, false, None, Bare),
+        (one, bit, false, true, false, None, Bare),
+        (one, 0, false, false, true, None, Whole),
+        (one, 0, false, true, true, None, Bare),
+        (one, 0, true, true, true, None, Out),
+        (two, 0, false, false, false, None, Bare),
+        (two, bit, false, false, false, None, Bare),
+        (two, 0, false, false, true, None, Whole),
+        (two, 0, true, false, true, None, Whole),
+        (two, 0, false, true, true, None, Bare),
+        (two, 0, true, true, true, None, Bare),
+        (one, bit, false, false, false, rally, Picked(true)),
+        (one, 0, true, false, false, rally, Picked(true)),
+        (one, 0, true, true, false, rally, Out),
+        (one, 0, false, false, true, rally, Picked(true)),
+        (one, bit, false, false, false, spot, Picked(false)),
+        (one, 0, true, true, false, spot, Out),
+        (&[LIBRARY], 0, false, false, false, None, Bare),
+        (&[LIBRARY], bit, false, false, false, None, Whole),
+        (&[LIBRARY], 0, false, true, false, None, Whole),
+        (&[LIBRARY], 0, true, true, false, None, Whole),
+        (&[LIBRARY], 0, true, false, true, None, Whole),
+        (&[LIBRARY, LIBRARY], 0, false, false, true, None, Whole),
+        (&[MARKET], bit, false, false, false, None, Whole),
+    ];
+    let (mut alike, mut sent, mut pressed) = (0, 0, 0);
+    let mut wrong = Vec::new();
+    for row in &rows {
+        let (of, marks, holds, allied, decided, pick, want) = *row;
+        let unit = of[0] < 2;
+        if !unit {
+            s.pose_group(&bodies, &Vec::from_iter(of.iter().map(|&t| (t, true, 0))));
+        }
+        let os = of.iter().enumerate();
+        let os = os.map(|(k, &t)| if unit { units[t as usize] } else { stand[k] });
+        s.d.app.input.selection = os.map(|o| ObjId { who: 0, o }).collect();
+        s.d.app.input.building = !unit;
+        let sim = s.d.app.world.runner.sim_mut_for_a_test();
+        for u in sim.units.iter_mut().filter(|u| u.owner == 0) {
+            u.infiltrated = if units.contains(&u.index) { marks } else { 0 };
+        }
+        for &b in &bodies {
+            sim.buildings[b].infiltrated = marks;
+            sim.buildings[b].garrison.clear();
+        }
+        if holds {
+            sim.buildings[bodies[0]].garrison = vec![own[1]];
+        }
+        (sim.leaders.allied[1][0], sim.leaders.allied[0][1]) = (allied, allied);
+        sim.leaders.victory_checked = decided;
+        let mut whole = laid(&mut s, 0);
+        assert!(!whole.is_empty(), "the owner's: {row:?}");
+        whole.iter_mut().for_each(|c| c.disable |= DARK);
+        s.d.app.input.picking = pick;
+        let dark = |option, grid| Slot {
+            disable: DARK,
+            ..Slot::typeless(option, grid)
+        };
+        let cancel = dark(input::OPTION_CANCEL, (4, 3));
+        let expected = match want {
+            Bare => vec![],
+            Whole => whole,
+            Out => vec![Slot::typeless(input::OPTION_EJECT_ALL, (2, 3))],
+            Picked(false) => vec![cancel],
+            Picked(true) => vec![dark(frame::slots::OPTION_CLEAR_GATHER, (0, 0)), cancel],
+        };
+        let ours = laid(&mut s, 1);
+        let mut same = ours == expected;
+        // Each button pressed: an ally's way out alone sends, and once the
+        // game is decided not that; a dark one leaves the pick standing.
+        for c in s.cells() {
+            if expected.contains(&c.slot) {
+                let mint = s.click_at(c.rect).is_some();
+                (pressed, sent) = (pressed + 1, sent + usize::from(mint));
+                let stands = want == Out || s.d.app.input.picking == pick;
+                same &= mint == (want == Out && !decided) && stands;
+            }
+        }
+        s.d.app.input.exec_no_option();
+        alike += usize::from(same);
+        if !same {
+            wrong.push(format!("{row:?}: ours {ours:?}, theirs {expected:?}"));
+        }
+    }
+    // A Library that shows nothing and holds the seat's own: its adds in the
+    // ordinary window, eight ages, finished and not.
+    let sim = s.d.app.world.runner.sim_mut_for_a_test();
+    sim.leaders.victory_checked = false;
+    (sim.leaders.allied[1][0], sim.leaders.allied[0][1]) = (false, false);
+    let home = std::path::PathBuf::from(std::env::var_os("HOME").unwrap_or_default());
+    let file = home.join("ron-data/train-grid/run1164-library.tsv");
+    let text = std::fs::read_to_string(file).unwrap_or_default();
+    if text.is_empty() {
+        println!("skipping: no ~/ron-data/train-grid/run1164-library.tsv");
+    }
+    let (mut libraries, lines) = (0, text.lines().count());
+    for line in text.lines() {
+        let fields = Vec::from_iter(line.split('\t'));
+        let words = Vec::from_iter(fields[0].split(' '));
+        s.pose_case(&words);
+        // The packet's leader's count, which the age's quota asks and no
+        // head poses (`r5720e.py`).
+        s.d.app.world.runner.sim_mut_for_a_test().tech[0].epochs = 16;
+        let done = words[5].starts_with("1b3:1:");
+        s.pose_group(&bodies[..1], &[(LIBRARY, done, 0)]);
+        let sim = s.d.app.world.runner.sim_mut_for_a_test();
+        let b = &mut sim.buildings[bodies[0]];
+        let inside = own[usize::from(words[5].ends_with('2'))];
+        (b.infiltrated, b.garrison) = (0, vec![inside]);
+        let mut want = frame::slots::place(&told_bar(fields[1]), (5, 4));
+        want.iter_mut().for_each(|c| c.disable |= DARK);
+        want.sort_by_key(|c| (c.grid.1, c.grid.0));
+        let ours = greyed(laid(&mut s, 1));
+        libraries += usize::from(ours == want);
+        if ours != want {
+            let what = &words[5];
+            wrong.push(format!(
+                "age {}, {what}: ours {ours:?}, theirs {want:?}",
+                words[0]
+            ));
+        }
+    }
+    let _ = std::fs::remove_dir_all(&s.saves);
+    println!(
+        "ANOTHERS_SELECTIONS {alike} of 45, {pressed} pressed, {sent} sent; Libraries {libraries} of {lines}"
+    );
+    let first = wrong[..wrong.len().min(20)].join("\n");
+    assert!(wrong.is_empty(), "{}:\n{first}", wrong.len());
+    assert_eq!((alike, pressed, sent), (45, 319, 2));
+    assert_eq!(libraries, lines);
+}
