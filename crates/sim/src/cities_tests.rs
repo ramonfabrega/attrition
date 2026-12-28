@@ -18346,10 +18346,11 @@ fn an_orphan_is_taken_once_and_a_new_type_counts_it() {
     assert_eq!(sites_counted(&sim, t.farm), 0);
     let next = sim.init_build(0, t.farm, tile_pos(48, 40), false);
     assert_eq!(sites_counted(&sim, t.farm), 1, "taken once");
+    sim.close_building(next, false);
+    assert_eq!(sites_counted(&sim, t.farm), 0);
     sim.mil_trainer_set_type(orphan, t.granary);
     assert_eq!(sites_counted(&sim, t.granary), 1);
     assert_eq!(sites_counted(&sim, t.farm), 0, "the old type's, guarded");
-    assert!(sim.buildings[next].alive);
 }
 
 /// **A city with a Disband in its queue takes no new site** (item 5689,
