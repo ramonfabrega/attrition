@@ -57,7 +57,9 @@ const SIEGE: Turning = Turning {
 /// and under unicorn, on the same memory — and writes each call's inputs
 /// and the original's answer to a table; this asserts the port on every
 /// row it models. The table is `$RON_TURN_TABLE` (a machine without it
-/// says so): `mode type_turn packed squad guy_num track_dx track_dy
+/// says so), kept at
+/// `~/ron-data/lab-experiments/2026-09-22-typed-state-market/recomp/turn-speed-table.txt`:
+/// `mode type_turn packed squad guy_num track_dx track_dy
 /// last_speed avg_speed instant -> answer`. A guy past its squad with no
 /// track offset is the one shape the port has no function for; those
 /// rows are counted and skipped, not asserted.
