@@ -144,6 +144,7 @@ impl Reason {
         // plain one's.
         let plain = |at_once: bool| usize::from(!at_once);
         let held_out = t.team_style == 3;
+        let two = t.teams < 3;
         Some(match (self.mode, self.team_game) {
             (Mode::Armageddon, _) => 1159,
             (Mode::Victory, team) => match (self.victory_type, team) {
@@ -182,43 +183,38 @@ impl Reason {
                 (6, true) => 1132,
                 _ => return None,
             },
-            (Mode::Defeat, team) => match (self.defeat_type, team) {
-                (0, _) => 1134,
-                (1 | 2, _) => 1135 + plain(self.instant_defeat),
-                (3, _) => 1137,
-                (4, false) => 1177,
-                (4, true) => 1138,
-                (5, false) => match self.victory_type {
-                    1 => 1179 + plain(self.instant_victory),
-                    2 => 1181 + plain(self.instant_victory),
-                    3 => 1183,
-                    4 => 1184,
-                    5 => 1185,
-                    6 if held_out => 1157,
-                    6 => 1186,
+            // The winner's victory first; the loser's own end only where no
+            // victory of 1 to 6 stands (item 5693).
+            (Mode::Defeat, team) => match (self.victory_type, team) {
+                (0, _) => match (self.defeat_type, team) {
+                    (0, _) => 1134,
+                    (1 | 2, _) => 1135 + plain(self.instant_defeat),
+                    (3, _) => 1137,
+                    (4, false) => 1177,
+                    (4, true) => 1138,
+                    (6, _) | (7, true) => 1139,
+                    (9, false) => 1178,
+                    (9, true) => 1140,
+                    (10, true) => 1141,
                     _ => 1142,
                 },
+                (1, false) => 1179 + plain(self.instant_victory),
+                (2, false) => 1181 + plain(self.instant_victory),
+                (3, false) => 1183,
+                (4, false) => 1184,
+                (5, false) => 1185,
+                (6, _) if held_out => 1157,
+                (6, false) => 1186,
                 // "The other team" of two, "another team" of three or more.
-                (5, true) => {
-                    let two = t.teams < 3;
-                    match self.victory_type {
-                        1 if two => 1145 + plain(self.instant_victory),
-                        1 => 1143 + plain(self.instant_victory),
-                        2 if two => 1149 + plain(self.instant_victory),
-                        2 => 1147 + plain(self.instant_victory),
-                        3 => 1151 + usize::from(two),
-                        4 => 1153 + usize::from(two),
-                        5 => 1155 + usize::from(two),
-                        6 if held_out => 1157,
-                        6 => 1158,
-                        _ => 1142,
-                    }
-                }
-                (6, _) | (7, true) => 1139,
-                (9, false) => 1178,
-                (9, true) => 1140,
-                (10, true) => 1141,
-                _ => 1142,
+                (1, true) if two => 1145 + plain(self.instant_victory),
+                (1, true) => 1143 + plain(self.instant_victory),
+                (2, true) if two => 1149 + plain(self.instant_victory),
+                (2, true) => 1147 + plain(self.instant_victory),
+                (3, true) => 1151 + usize::from(two),
+                (4, true) => 1153 + usize::from(two),
+                (5, true) => 1155 + usize::from(two),
+                (6, true) => 1158,
+                _ => return None,
             },
         })
     }
@@ -576,6 +572,32 @@ mod tests {
             [(2184, 0), (456, 0), (1728, 0), (624, 0)],
             "cells and parted cells; the first of each kind: {first:#?}"
         );
+    }
+
+    /// **The same run's eight endings** of three seats and four (its `exec`
+    /// rows): the last won slot's type under any one's mark, a skipped
+    /// leader's `0x200` unread, and the walk over the fallen past two.
+    #[test]
+    fn the_run_s_endings_of_three_seats_and_four() {
+        let rows: [(&[Poked], usize); 8] = [
+            (&[fell(6, 0), PLAY, won(1, 0)], 1180),
+            (&[fell(0, 0), fell(5, 0), won(2, 0)], 1182),
+            (&[fell(1, 0), fell(5, 0), won(6, 0)], 1186),
+            (&[fell(5, 0), won(1, 0x100), won(2, 0)], 1181),
+            (&[WON, fell(1, 0), fell(6, 0x200)], 1162),
+            (&[WON, fell(1, 0), fell(1, 0), fell(1, 0x200)], 1160),
+            (&[WON, fell(6, 0), fell(6, 0x200)], 1121),
+            (&[WON, fell(6, 0), fell(0, 0), fell(1, 0)], 1160),
+        ];
+        for (poked, want) in rows {
+            let sim = staged(poked, false);
+            // `num_players` is poked 3 in every one.
+            let table = Table {
+                players: 3,
+                ..Table::of(&sim)
+            };
+            assert_eq!(Reason::of(&sim, 0).entry(table), Some(want), "{poked:?}");
+        }
     }
 
     /// **A team by alliance alone** (run2906's own leaders, `semaphore[0] &

@@ -16557,7 +16557,7 @@ cursor both: red first, **104 wrong as found**, 0 now. And the full Airbase's ce
 - `Group::action_flight`'s `can_nuke`, which ours does not ask, is `get_units(0x13b) != 0`: true of any slot that holds the missile
   sent, so it refuses nothing here (read).
 
-## 161. Why the game ended: the end window's line (item 5679, `docs/CLIENT_FIDELITY.md` F43)
+## 161. Why the game ended: the end window's line (items 5679 and 5693, `docs/CLIENT_FIDELITY.md` F43)
 
 Under its title the original's end window says why the game ended. Ours drew a headline, the clock and the buttons.
 
@@ -16579,6 +16579,16 @@ poked on their leaders), and the walks' order by the listing.
 - `EndGameWin::get_type_string@0083a420` turns the fields into an entry of `loc_str_array`, which is the STRING of that
   index, from 0, in `Data/translated_strings.xml`: 1116 to 1186. It reads `num_players` (one rival, or more), `num_teams`
   (under 3, "the other team"; else "another team") and `team_style` 3 besides. The table is `endwin::reason::Reason::entry`.
+- **It asks `victory_type` first in both modes** (item 5693; run, `pass-1241/reader-e/e_reason.py` on run1164, 5,000 rows: every
+  `victory_type` 0 to 7, `defeat_type` -1 to 11, both marks, the team, three game settings). Under 1 to 6 the line is the
+  victory's and `defeat_type` is not read, a loser's as a winner's. Under 0 alone it is the defeat's: a loser's own, whose
+  type 5 is then 1142. Under 7 it is empty. A leader who resigned before another's wonder reads 1180, not 1139. Item 5679's
+  109 rows held no such cell, and ours asked a loser's defeat first: 1,728 of 1,728 cells of a victory 1 to 6 over a defeat
+  not of type 5 parted, and 312 of 312 of a loser's under 7.
+- **Who meets the cell in a solo game** (a reading of `check_victory`, `docs/LEADERS.md` §10.2; the walk is ours', §161.3): not
+  the person, whose own end decides the game at once, but a computer that fell while they played on, its console opened by
+  an F key and F10 (§116, §117.2). A second seated person is the other road. A victory on the very frame the person falls
+  is not walked.
 - `EndGameWin::on_redraw@0083b160` draws it in `message_victory`'s or `message_defeat`'s rectangle, x 4 to 178 and y 32 to
   95 of the window, in `FontFamily::get(0xe, 1)`, white over a black shade: wrapped at 174, each line centred, the block
   moved down by half of what it leaves of the height. In mode 2 it draws the title alone.
@@ -16592,6 +16602,11 @@ poked on their leaders), and the walks' order by the listing.
 
 ### 161.3 The tests
 
+- `endwin::reason::tests::a_loser_s_line_is_the_winner_s_victory`: the 4,992 cells of `get_type_string` alone, held whole in the
+  test by id (they are single-valued on the axis the rule names), so it reads no file. Red first, 1,728 and 312 parting.
+- `the_run_s_endings_of_three_seats_and_four`: that run's eight endings, `exec`'s fields and the entry.
+- `driven::endwin::a_leader_out_before_a_wonder_s_victory_reads_the_wonder`: over the whole client, a rival's resignation and then
+  the person's, a second person seated, each before a third seat's wonder. Red first, 1139 twice for 1180.
 - `endwin::reason::tests::the_end_window_says_why`: 108 of the run's 109 rows, each by the leaders' own fields or by the
   six fields as the run poked them. Red first, 107 parting (the 108th is the run's `EMPTY`). The row left out is Conquer
   the World's loss, 1133, a mode v1 cuts.
@@ -16602,8 +16617,9 @@ poked on their leaders), and the walks' order by the listing.
 
 ### 161.4 What is not established
 
-- **Read, not run**: two winners at once (the last slot's type, either's `0x100`), and that a skipped leader's `0x200`
-  is not read.
+- ~~**Read, not run**: two winners at once (the last slot's type, either's `0x100`), and that a skipped leader's `0x200`
+  is not read.~~ Both run, as read (`e_reason.py`'s `exec` rows, 1181 and 1162; item 5693).
+- No writer of `victory_type` 7 is known (a reading), so the empty line is the run's on a poked field.
 - **Not built**: a scenario's own message, which stands ahead of the table, and Conquer the World's.
 - The face and the wrap are ours' readings of the caption's (§6.14 of `docs/RENDERER.md`) and of `Buffer::wrap`; no
   photograph of the window has been set beside them. The headline above the line is still ours', in the overlay's font.
