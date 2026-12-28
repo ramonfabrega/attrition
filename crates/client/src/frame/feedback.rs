@@ -34,9 +34,11 @@ pub const TOP: i32 = 45;
 pub const OUT: (i32, i32) = (8, 4);
 
 /// **`translated_strings.xml`'s slots** of the lines (`loc_str_array`, 20
-/// bytes an entry), in [`Words`]' order: no war's four, the full camp's, and
-/// the camps' five.
-pub const SLOTS: [usize; 10] = [687, 1218, 1217, 1216, 692, 695, 696, 697, 699, 698];
+/// bytes an entry), in [`Words`]' order: no war's four, the full camp's, the
+/// camps' five, and the repair's two.
+pub const SLOTS: [usize; 12] = [
+    687, 1218, 1217, 1216, 692, 695, 696, 697, 699, 698, 2954, 694,
+];
 
 /// The key that opens the diplomacy screen, which the first line names.
 const DIPLOMACY_KEY: &str = "F9";
@@ -62,6 +64,12 @@ pub enum Said {
     Goes(Underfoot),
     /// The ground has no camp.
     Build(Underfoot),
+    /// The Repair pick on a foreigner's land (`Options::picked_spot
+    /// @00721c40`; item 5701, §32.10.6).
+    RepairPicked,
+    /// The right press there (`Console::execute_at_cursor@007c6630` :1206):
+    /// the same words with no full stop.
+    RepairPressed,
 }
 
 /// `tell_no_war`'s four texts.
@@ -122,6 +130,8 @@ impl Words {
             Said::Build(Underfoot::Tree) => line(7),
             Said::Build(Underfoot::Mountain) => line(8),
             Said::Build(Underfoot::Oil) => line(9),
+            Said::RepairPicked => line(10),
+            Said::RepairPressed => line(11),
         }
     }
 }

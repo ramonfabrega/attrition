@@ -295,7 +295,8 @@ impl Cell {
     /// name ([`Event::Rename`]); `OPTION_ALARM_PEASANT`, `OPTION_ALARM`
     /// and `OPTION_ALL_CLEAR` (`0x1b` to `0x1d`) are one case,
     /// `do_alarm@0071c3f0` ([`Event::Alarm`]); `OPTION_GATHER` (`0x33`)
-    /// arms the gather pick ([`Event::Pick`]); a slot with a type is its
+    /// arms the gather pick ([`Event::Pick`]), and `OPTION_CLEAR_GATHER`
+    /// (`0x34`) is [`Event::ClearGather`]; a slot with a type is its
     /// train or research ([`Event::Train`], the panel's own, cases `0x2f`,
     /// `0x30` and `0x32` sharing one arm). `None` for a greyed slot (the
     /// original's `disable`) and an option none of these names: a press on
@@ -359,6 +360,7 @@ impl Cell {
             OPTION_RENAME_CITY => Event::Rename,
             OPTION_ALARM_PEASANT | OPTION_ALARM | OPTION_ALL_CLEAR => Event::Alarm,
             OPTION_GATHER => Event::Pick(OPTION_GATHER),
+            crate::frame::slots::OPTION_CLEAR_GATHER => Event::ClearGather,
             // Item 5696: a Missile Silo's, B's own pick.
             crate::input::OPTION_ATTACK_GROUND => Event::Pick(s.option),
             crate::input::OPTION_BACK_TO_WORK => Event::BackToWork,
@@ -606,8 +608,8 @@ fn page_laid(input: &Input, sim: Option<&sim::Sim>, cells: &[Cell]) -> bool {
     laid && (page || group || build_page_laid(cells))
 }
 
-/// Whether `cells` are a citizen's build page (item 5392): the page's
-/// `CANCEL` among them, which no other panel lays.
+/// Whether `cells` are a citizen's build page (item 5392) or the bar under
+/// a pick (item 5698): `CANCEL` among them, which no other panel lays.
 fn build_page_laid(cells: &[Cell]) -> bool {
     cell_lays(cells, crate::input::OPTION_CANCEL)
 }
@@ -1646,13 +1648,18 @@ pub const PAUSE_TEXT: &str = "PAUSED";
 /// window.
 pub const MENU_TEXT: &str = "MENU  ESC RETURNS";
 
-/// Ctrl Q's question (item 5298): ours, where the original opens its
-/// `Popup` 4 on a string of its own.
-pub const QUIT_TEXT: &str = "LEAVE THIS GAME?  ENTER YES  ESC NO";
-
 /// **Where the menu's notice stands**: centred, one line under the pause's.
 pub fn menu_rect(size: (i32, i32)) -> Rect {
     notice_rect(size, MENU_TEXT)
+}
+
+/// A notice drawn: a question's line (items 5298 and 5697), where the
+/// original opens its `Popup`.
+pub fn paint_notice(p: &mut Painter, size: (i32, i32), text: &str) {
+    let r = notice_rect(size, text);
+    p.rect(r.x, r.y, r.w, r.h, overlay::PANEL);
+    let (x, y) = (r.x + 2 * SCALE, r.y + 2 * SCALE);
+    p.text(x, y, text, SCALE, overlay::INK);
 }
 
 /// A notice's box for `text`, where the menu's stands.
@@ -1788,17 +1795,6 @@ pub fn paint(
             r.x + 2 * SCALE,
             r.y + 2 * SCALE,
             MENU_TEXT,
-            SCALE,
-            overlay::INK,
-        );
-    }
-    if input.quitting {
-        let r = notice_rect(size, QUIT_TEXT);
-        p.rect(r.x, r.y, r.w, r.h, overlay::PANEL);
-        p.text(
-            r.x + 2 * SCALE,
-            r.y + 2 * SCALE,
-            QUIT_TEXT,
             SCALE,
             overlay::INK,
         );

@@ -1898,7 +1898,7 @@ mod tests {
         assert_dead_after_exit("in-process unwind", &pids);
 
         // 3. Client App exit paths through the headless driver: Escape on the
-        //    lobby page, the menu's QUIT, and window close (App dropped).
+        //    lobby page, the menu's Quit Game and the page's Escape, and window close (App dropped).
         if let Some(mut d) = crate::driven::Driver::page() {
             let mut engine =
                 AudioEngine::with_bank_and_bin(fix.bank(), fix.player.clone()).expect("engine");
@@ -1922,12 +1922,12 @@ mod tests {
             let pids = [engine.sink.supervisor_pid(), spawned[0]];
             assert!(pid_alive(pids[1]), "player alive in game");
             d.app.audio = Some(engine);
-            d.open_menu();
-            let (x, y) = d.menu_button(crate::playfeel::MenuAction::Quit);
-            d.click(crate::MouseButton::Left, x, y);
-            assert!(d.app.quit, "menu QUIT asks to quit");
+            d.quit_game();
+            assert!(d.app.page.is_some(), "Quit Game's yes is the page");
+            d.key(crate::driven::named(crate::NamedKey::Escape));
+            assert!(d.app.quit, "Escape on the page asks to quit");
             drop(d);
-            assert_dead_after_exit("menu QUIT", &pids);
+            assert_dead_after_exit("menu Quit Game", &pids);
         }
         if let Some(mut d) = crate::driven::Driver::game() {
             let mut engine =
