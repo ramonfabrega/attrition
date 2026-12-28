@@ -109,6 +109,11 @@ impl Slot {
     }
 }
 
+/// **A button of another's bar** (item 5720, `docs/CLIENT_INPUT.md` §158.4):
+/// drawn dark and dead though its add is not greyed, whose own `disable`
+/// stands beside this bit (`IFaceOptions::update_visibility@00816df0`).
+pub const DARK: i32 = 0x100;
+
 /// `OPTION_SELL` and `OPTION_BUY`: `setup_selected`'s three loops skip
 /// both (`0x3c`, `0x39`); a Market's window lays them ([`market_lay`]).
 pub const OPTION_SELL: i32 = 0x3c;

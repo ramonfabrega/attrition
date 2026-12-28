@@ -1401,3 +1401,153 @@ fn a_captured_city_s_bar_is_the_ways_out() {
         wrong.join("\n")
     );
 }
+
+/// One bar of `run1164-another.tsv`: `option(type)@x,y`, a `*` for a greyed
+/// add, `-` for none.
+fn told_bar(text: &str) -> Vec<Slot> {
+    let adds = text.split(' ').filter(|w| *w != "-");
+    Vec::from_iter(adds.map(|w| {
+        let (add, cell) = w.split_once('@').expect("an add and its cell");
+        let (x, y) = cell.trim_end_matches('*').split_once(',').expect("x,y");
+        let n = |v: &str| v.parse::<i32>().expect("a number");
+        let (option, ty) = match add.trim_end_matches(')').split_once("(0x") {
+            Some((o, t)) => (n(o), i32::from_str_radix(t, 16).expect("a type")),
+            None => (n(add), -1),
+        };
+        Slot {
+            option,
+            ty,
+            disable: i32::from(w.ends_with('*')),
+            grid: (n(x), n(y)),
+        }
+    }))
+}
+
+/// **An infiltrated building, and one that holds the console's own, lays its
+/// owner's bar, dark; and any other's once the game is decided** (item 5720,
+/// `docs/CLIENT_INPUT.md` §158.4): `SelectGroup::make_options@00716320` run
+/// whole from another's seat on every lone building of
+/// `run1164-every.tsv` (`~/ron-data/train-grid/run1164-another.tsv`), eleven
+/// poses of the building's `infiltrated`, its garrison and the two stances;
+/// and with the decided bit on the 177 finished, empty ones of three ages.
+/// Every button is dark but an ally's `EJECT_ALL`, and a dark one's press
+/// sends nothing (`window5696a.txt`).
+#[test]
+fn an_infiltrated_building_lays_its_owner_s_cells_dark() {
+    use frame::slots::DARK;
+    let Some(mut s) = medieval() else {
+        return;
+    };
+    let home = std::path::PathBuf::from(std::env::var_os("HOME").unwrap_or_default());
+    let read = |f| std::fs::read_to_string(home.join("ron-data/train-grid").join(f));
+    let (Ok(every), Ok(another)) = (read("run1164-every.tsv"), read("run1164-another.tsv")) else {
+        println!("skipping: no ~/ron-data/train-grid/run1164-another.tsv");
+        return;
+    };
+    let heads = every.lines().filter_map(|l| l.strip_prefix("# "));
+    let heads = heads.map(|l| Vec::from_iter(l.split(' ')));
+    let mut heads = heads.filter(|w| w.len() == 6);
+    let body = s.plant_group(BARRACKS, 1)[0];
+    let id = ObjId {
+        who: 0,
+        o: s.d.app.world.runner.sim().buildings[body].index,
+    };
+    // The seat's own two, to stand inside it.
+    let at = s.d.app.world.runner.sim().buildings[s.capital].pos;
+    let own = [CITIZEN, HEAVY].map(|t| {
+        let sim = s.d.app.world.runner.sim_mut_for_a_test();
+        let at = sim::Pos::new(at.x, at.y + 2_000);
+        sim.init_unit(1, (t - UNIT0) as usize, at)
+    });
+    s.d.app.input.player = 1;
+    let (mut count, mut lit, mut pressed) = ([(0, 0, 0); 3], 0, 0);
+    let (mut wrong, mut decided) = (Vec::new(), std::collections::BTreeSet::new());
+    let mut head = Vec::new();
+    for line in another.lines() {
+        let row = Vec::from_iter(line.split('\t'));
+        let [age, ty, active, _, what, how, bar, "="] = row[..] else {
+            panic!("a row as predicted: {line}");
+        };
+        if (what, how) == ("infiltrated", "war") {
+            head = heads.next().expect("a head to each");
+            s.pose_case(&head);
+        }
+        assert!(head[0] == age && head[5].starts_with(&format!("{ty}:{active}:")));
+        let ti = i32::from_str_radix(ty, 16).expect("a type");
+        s.pose_group(&[body], &[(ti, active == "1", 0)]);
+        let sim = s.d.app.world.runner.sim_mut_for_a_test();
+        let b = &mut sim.buildings[body];
+        b.infiltrated = match what {
+            "infiltrated by another alone" => 4,
+            _ if what.contains("infiltrated") => 2,
+            _ => 0,
+        };
+        b.garrison = match what.split(',').next() {
+            Some("own Citizen") => vec![own[0]],
+            Some("own soldier") => vec![own[1]],
+            _ => vec![],
+        };
+        let (mine, theirs) = match how {
+            "allied" => (true, true),
+            "half allied, mine" => (true, false),
+            "half allied, theirs" => (false, true),
+            _ => (false, false),
+        };
+        sim.leaders.allied[1][0] = mine;
+        sim.leaders.allied[0][1] = theirs;
+        let mut compare = |s: &mut Stage, k: usize, bar: &str, what: &str| {
+            let mut ours = frame::laid_slots(&s.d.app.world, &s.d.app.input);
+            let mut want = frame::slots::place(&told_bar(bar), (5, 4));
+            for c in &mut want {
+                c.disable |= if how == "allied" { 0 } else { DARK };
+            }
+            ours.sort_by_key(|c| (c.grid.1, c.grid.0));
+            want.sort_by_key(|c| (c.grid.1, c.grid.0));
+            count[k].0 += usize::from(ours == want);
+            count[k].1 += 1;
+            count[k].2 += usize::from(!want.is_empty());
+            if ours != want {
+                wrong.push(format!(
+                    "age {age}, {ty}:{active}, {what}, {how}: ours {ours:?}, theirs {want:?}"
+                ));
+            }
+            if age != "6" {
+                return;
+            }
+            // Each button pressed: only an ally's way out sends.
+            let cells = s.cells().into_iter();
+            let on = |c: &hud::Cell| want.iter().any(|w| *w == c.slot);
+            for c in Vec::from_iter(cells.filter(on)) {
+                let sent = s.click_at(c.rect).is_some();
+                pressed += 1;
+                lit += usize::from(sent);
+                if sent != (how == "allied") || s.d.app.input.armed() {
+                    wrong.push(format!("{ty}:{active}, {what}, {how}: {:?} acts", c.slot));
+                    s.d.app.input.exec_no_option();
+                }
+            }
+        };
+        let k = usize::from((what, how) != ("infiltrated", "war"));
+        compare(&mut s, k, bar, what);
+        let empty = k == 0 && head[5].ends_with(":1:0") && ["0", "2", "6"].contains(&age);
+        if empty && decided.insert((age, ty)) {
+            let sim = s.d.app.world.runner.sim_mut_for_a_test();
+            sim.buildings[body].infiltrated = 0;
+            sim.leaders.victory_checked = true;
+            compare(&mut s, 2, bar, "decided");
+            let sim = s.d.app.world.runner.sim_mut_for_a_test();
+            sim.leaders.victory_checked = false;
+        }
+    }
+    let _ = std::fs::remove_dir_all(&s.saves);
+    println!("ANOTHERS_BAR {count:?}, {pressed} pressed, {lit} sent");
+    let first = wrong[..wrong.len().min(12)].join("\n");
+    assert!(wrong.is_empty(), "{}:\n{first}", wrong.len());
+    assert_eq!((count, pressed, lit), ANOTHERS_BAR);
+}
+
+/// ([(alike, of, with a button)] infiltrated at war, the other ten poses and
+/// decided; the buttons pressed, and how many sent) of
+/// [`an_infiltrated_building_lays_its_owner_s_cells_dark`].
+const ANOTHERS_BAR: ([(usize, usize, usize); 3], usize, usize) =
+    ([(826, 826, 485), (0, 0, 0), (177, 177, 108)], 0, 0);
