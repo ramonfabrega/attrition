@@ -1064,8 +1064,8 @@ impl Sim {
             self.track_age_epoch_queued(who, t, -1);
         } else if !item.disband {
             // A `DISBAND` entry's tally is `num_queued[0x29a]`, a craft's,
-            // which this crate never raised ([`Sim::queue_disband`]); its
-            // `ty` 0 is no unit's (item 3989).
+            // which this crate stores nowhere: the leaders line counts it
+            // off the queues (item 5689). Its `ty` 0 is no unit's (item 3989).
             self.untrack_queued(who, item.ty);
         }
         Some(item)
@@ -2376,7 +2376,8 @@ impl Sim {
     /// A queue entry's own count taken down, as `Build::clean_queue
     /// @00620b60:75`–`:77` does by the entry's type: a technology's
     /// `num_queued` is its own (`PlayerTech::queued`), a unit's goes through
-    /// [`Sim::untrack_queued`], and a Disband's is not one this crate keeps.
+    /// [`Sim::untrack_queued`], and a Disband's is counted off the queues
+    /// (`checksum/leaders.rs`, item 5689).
     /// The close loops took a technology off the Citizen's count instead
     /// (item 3969; parked T71-7).
     pub(crate) fn untrack_item(&mut self, who: Player, item: &crate::cities::production::Item) {
