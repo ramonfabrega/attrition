@@ -16130,7 +16130,7 @@ one found and `COUNT_ATTACK` not 0 (:3284 to :3323) answers by the relation. Not
 `Event::RightPress`'s building arm asks `View::building_attacks` (the type's `attack`) and `View::no_ally` ahead of the gather
 point, unless the selection holds an Airbase or a silo. **`View::takes_gather_point` is the whole `COUNT_GATHER_POINT`** now: a
 Tower alone took no point at all, and a University and a silo took one. A finished building with a garrison limit, or that
-trains, or a Senate, Terracotta Army or Kremlin; never a University, nor a silo.
+trains, or a Senate, Terracotta Army or Kremlin; never a University, nor a silo. (~~Finished~~: a site too, item 5705, §148.4.)
 
 **The count: 88 of 160 cells wrong as found, 0 now** (`driven::press::building_attack`): 80 selections and states, on a unit and on
 a building. 68 are the attack arm's, 20 the gather point's own count: a Tower's 8, a Senate's, a University's and a silo's 4 each.
@@ -16153,10 +16153,15 @@ the target, `+0x81` its slot); `rondata::input::group_attack` lists units alone,
   the silo's press built: §160 (item 5678). The red ping and its line are not shown.
 - ~~**An unfinished building**: `COUNT_GATHER_POINT` asks `is_active` first and `COUNT_ATTACK` does not. Read, not run.~~ **Neither asks it**: an
   unfinished city takes a gather point (run, the pass of 2026-12-27, evening: four of the packets' own, `pass-1241/runner-13/d2.py`; read again at
-  the address, `GroupData::count@00711720` :367 to :441). Ours asks that it be finished (`takes_gather_point`) and sends nothing.
+  the address, `GroupData::count@00711720` :367 to :441). ~~Ours asks that it be finished and sends nothing.~~ Built (item 5705):
+  `takes_gather_point` asks no `active`. **The other types, run**: one building of each of run1164's twenty types with its finished bit
+  cleared answers the ground as it does whole (`~/Library/Caches/attrition/item-5705/sites.tsv`): two sizes of city, a Senate, a Tower, a
+  Fort, a Barracks, `0x1ad`, `0x1af` and `0x1b4` the gather point, an Airbase with planes its patrol, ten none; fourteen sites of the
+  packets' own, nine types, none (`d2.py`). Count: 9 of 9 taking types silent → 0
+  (`building_attack::an_unfinished_city_takes_a_gather_point`, 50 cells). A site as the target of the press was not run.
 - The Terracotta Army and the Kremlin: read in the count, on no packet run.
-- `tell_no_war`'s line is shown for an Airbase or a silo with anybody inside (§155.4), and not for a building's own attack; no ping
-  is.
+- ~~`tell_no_war`'s line is not shown for a building's own attack.~~ It is (item 5705, §155.4). **No ping is**: the original pings the
+  named object red ahead of the sound and the line (run, `d1.tsv`); a refusal orders nothing, and ours pings from an order alone.
 
 ## 149. The score list under Territory, an Economic game and a Tech Race, and a leader who left (item 5648, ledger A-20)
 
@@ -16525,7 +16530,8 @@ mountain, 698 oil. Each comes with `S_INVALID_ORDER` (0x40), ahead of the gather
 
 **Ours**: `frame/feedback.rs` (the state, the words, the layout), `Input::say`, `Input::tell_no_war`, `Input::empties`, drawn by
 `frame::feedback_layers` under every panel. The sentences are read from the install at run time. **The presses of ours that tell no
-war**: a right press by a selection that attacks on what is at peace, and the Attack pick (one line of the original's, `:2668`); an
+war**: a right press by a selection that attacks on what is at peace, and the Attack pick (one line of the original's, `:2668`); a
+building's own attack (`:3308`, item 5705); an
 Airbase or a silo with anybody inside (`:2822`); the airstrike's pick, with a plane (`:1579`) and with none; the attack on the ground
 of a slot at peace (`GroupOut::issue_attack_ground@0070ae60`). Which press calls it is read; what the call does is run.
 
@@ -16538,7 +16544,10 @@ a right click that empties nothing.
 
 ### 155.5 What is not established of the line
 
-- **A building's own attack at peace** (`:3308`, read) tells no war in the original and is silent in ours: left by name (5685a).
+- ~~**A building's own attack at peace** (`:3308`, read) is silent in ours (5685a).~~ Run (`pass-1241/runner-13/d1.tsv`, 32 of 32 cells:
+  a Tower, a Fort, a city, a Barracks with a Tower and an unfinished Tower, on a unit and a city, at peace or allied one way either way,
+  the Tower unseen under the reveal too) and built (item 5705): no order, 0x40, the line. 38 cells silent → 0
+  (`driven::press::building_attack`; the six more are the other three selections under the reveal). **The red ping is not built.**
 - **The mini library open puts the original's line 55 px lower** (y 100, run). Ours opens no such window.
 - **The instruction line** (`add_instructions@007e9850`): the same box, no shadow, no clock; it and a feedback line empty each other.
   Not ours. Nor is the copy a modal diplomacy screen's help box takes (run1923b).
