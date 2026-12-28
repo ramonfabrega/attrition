@@ -364,8 +364,7 @@ impl Sim {
         )
     }
 
-    /// `CityData::num_buildings`: alive, active members — the city building
-    /// counts itself.
+    /// `CityData::num_buildings`: alive, active members, the city's own too.
     pub fn num_buildings(&self, c: usize) -> i32 {
         let city = &self.cities.cities[c];
         live_members(
