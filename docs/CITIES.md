@@ -2251,8 +2251,10 @@ projectile + 1)`.
 
 ### 9.2 Refunds — `Object::disband(full)`
 
-Every citizen of the owner whose current BUILD order targets this building
-loses its orders. **Lakota** with `LAKOTA_RAZE_PRICE != 0` → `full = 1`. `full
+An active building of a gather type (type vslot `+0x90`): every Citizen and
+Scholar of the owner whose action is a **gather** (kind 7) at it loses every
+order, at once (`docs/RECGAME.md` §288; this read "BUILD order" before, and
+ours left it out). **Lakota** with `LAKOTA_RAZE_PRICE != 0` → `full = 1`. `full
 == 0` and the building is not active and `job_counter < type.time(who)`:
 per good `T`, `refund_T = (int)((float)cost_T × (float)(ct − jc2) /
 (float)ct)` with `ct = construct_time(0)` and `cost_T = get_cost(T, …,

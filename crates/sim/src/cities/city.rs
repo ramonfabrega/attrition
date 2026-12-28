@@ -2651,7 +2651,11 @@ impl Sim {
             return;
         }
         crate::units::disband::disband_steps(
-            &mut crate::units::disband::SimDisband { sim: self, b },
+            &mut crate::units::disband::SimDisband {
+                sim: self,
+                b,
+                units: Vec::new(),
+            },
             i32::from(full),
         );
     }

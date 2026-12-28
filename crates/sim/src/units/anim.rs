@@ -1698,7 +1698,14 @@ impl Sim {
         // 0, the crew from the type's `+0x304`), so a figure pushed in
         // `Objects::process_all` and re-typed by its leader's `gain_tech`
         // later in the frame ends it with the bit clear.
-        self.units[u].movement.turned = false;
+        //
+        // The bit is two fields here, and both go: `Guy::move`'s gate also
+        // reads the facing against [`crate::Movement::frame_facing`], so
+        // with that one left the figure stood out its own turn on the next
+        // frame (item 5725, `docs/RECGAME.md` §288: row 2079's `1/100`).
+        let m = &mut self.units[u].movement;
+        m.turned = false;
+        m.frame_facing = m.facing;
         let count =
             usize::try_from(self.tables.unit_types[ty].combat.crew_size + SQUAD_SIZE as i32)
                 .unwrap_or(0);

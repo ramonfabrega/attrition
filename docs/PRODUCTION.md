@@ -437,6 +437,8 @@ enumerated here rather than each derived:
 - **An unassimilated-city penalty** at the very end, applied to everything:
   a building in a city whose owner's race is not the player's, while the
   assimilation flags say so, takes `t = t * 5 / 4`. Then the `max(1, t)`.
+  A Disband's time takes it twice, on the inner call and on the outer
+  (`docs/RECGAME.md` §288).
 
 **The tail is partitioned, and the partition is load-bearing.** `train_time`
 reaches the research-only block — `RESEARCH_FASTER`, Angkor Wat, relics, the

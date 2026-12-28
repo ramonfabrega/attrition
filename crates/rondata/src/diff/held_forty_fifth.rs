@@ -594,12 +594,19 @@ pub(crate) const FORTY_FIFTH_ARMS: [Arms; 8] = [
     // row 2079
     &[
         ("patrol", &[("a patrol given", 35)]),
-        ("form", &[("formed, the patrol kept", 32), ("formed", 3)]),
+        ("form", &[("formed, the patrol kept", 33), ("formed", 2)]),
         (
             "halt",
-            &[("no order to drop", 1), ("every order dropped", 35)],
+            &[
+                ("no order to drop", 1),
+                ("every order dropped", 32),
+                ("an order kept", 3),
+            ],
         ),
-        ("attack_ground", &[("the ground arm", 31)]),
+        (
+            "attack_ground",
+            &[("the ground arm", 17), ("nobody ordered", 14)],
+        ),
         ("alarm", &[("the bell", 5), ("the all-clear", 2)]),
         ("recall", &[("the rally cleared", 7)]),
         ("trade", &[("a route given", 4)]),
@@ -624,12 +631,16 @@ pub(crate) const FORTY_FIFTH_ARMS: [Arms; 8] = [
         ("ping", &[("an ally's army sent", 30), ("nobody sent", 6)]),
         ("eject_all", &[("the garrison sent out", 6)]),
         ("scramble", &[("a plane sent", 3)]),
-        ("stop_spell", &[("a cast stopped", 38)]),
+        (
+            "stop_spell",
+            &[("a cast stopped", 36), ("no cast stopped", 2)],
+        ),
         (
             "siege_attack",
             &[
                 ("the siege attacks, the rest guards", 9),
-                ("the siege walks up, the rest guards", 20),
+                ("the siege walks up, the rest guards", 13),
+                ("nobody ordered", 7),
             ],
         ),
         ("cheat_increase_buckets", &[("the purse changed", 38)]),
@@ -726,7 +737,7 @@ const FORTY_FIFTH_SKIPS: [&[(&str, usize)]; 8] = [
     // row 2078
     &[],
     // row 2079
-    &[],
+    &[("attack_ground", 1)],
 ];
 
 /// **The forty-fifth's rows, as declared** (item 5709, before any file): each
@@ -2245,7 +2256,13 @@ pub(crate) const FORTY_FIFTH_SCORES: [Option<super::held_out::FirstScore>; 8] = 
             first: &[("leaders", (11544, Some(1249299073), 2120796802))],
             over: None,
         },
-        moved: None,
+        // Item 5725: a closed Library's Disband is not unqueued.
+        moved: Some(super::held_out::Score {
+            states: 24001,
+            agreed: [24001; 12],
+            first: &[],
+            over: None,
+        }),
     }),
     // run3045: row 2079
     Some(super::held_out::FirstScore {
@@ -2270,7 +2287,14 @@ pub(crate) const FORTY_FIFTH_SCORES: [Option<super::held_out::FirstScore>; 8] = 
             ],
             over: None,
         },
-        moved: None,
+        // Item 5725: 5/4 twice in a taken city (10,870), the Farm's workers lose
+        // their orders as it goes (22,160), and a re-typed figure its turn mark.
+        moved: Some(super::held_out::Score {
+            states: 24001,
+            agreed: [24001; 12],
+            first: &[],
+            over: None,
+        }),
     }),
 ];
 

@@ -1812,10 +1812,12 @@ impl Sim {
         }
         if self.buildings[at].queue.items[slot].disband {
             // `Build::finished`'s spell arm, then `do_queue`'s unqueue of
-            // the entry, which the disband's close has already emptied but
-            // for a Library with another of the seat's standing. There the
-            // original returns ahead of the unqueue and the count stays 1;
-            // ours unqueues (`docs/RECGAME.md` §277, the ledger's A-26).
+            // the entry, where the cast was refused and the building
+            // stands. The close has emptied every other queue but a
+            // Library's with another of the seat's standing, and there
+            // `Build::do_queue@0061e410:357` returns on the closed building
+            // ahead of the unqueue: the entry stays, and with it its 1 in
+            // `num_queued[0x29a]`, for good (`docs/RECGAME.md` §288).
             let done = crate::cities::production::advance(
                 &mut self.buildings[at].queue.items[slot],
                 target,
@@ -1825,12 +1827,7 @@ impl Sim {
                 return Advanced::Pending;
             }
             self.finish_disband(at);
-            if self.buildings[at]
-                .queue
-                .items
-                .get(slot)
-                .is_some_and(|i| i.disband)
-            {
+            if self.buildings[at].alive {
                 let mut ledger = economy::Ledger::default();
                 self.buildings[at].queue.unqueue(slot, false, &mut ledger);
             }

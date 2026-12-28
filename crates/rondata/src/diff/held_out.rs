@@ -22009,6 +22009,36 @@ pub(crate) mod tests {
         window_agrees(forty_fifth, 5, "run3052/map-20", 12200, 12453);
     }
 
+    /// **Row 2078's razed Library leaves its Disband counted** (item 5725,
+    /// `docs/RECGAME.md` §288): on 11,544 leader 0's `num_queued[0x29a]`
+    /// reads 1, ours 0, another Library of the seat's standing. Every line of
+    /// run3049's ranges, 11,542 to 11,793.
+    #[test]
+    fn row_2078_s_razed_library_leaves_its_count_on_run3049_s_ranges() {
+        let forty_fifth = &super::super::held_forty_fifth::FORTY_FIFTH;
+        window_agrees(forty_fifth, 6, "run3049/map-6", 11542, 11793);
+    }
+
+    /// **Row 2079's Farm in a taken city is 119 calls under its Disband**
+    /// (item 5725, `docs/RECGAME.md` §288): on 10,827 the original's stands
+    /// where ours had closed it after 76. Every line of run3053's ranges,
+    /// 10,825 to 11,076.
+    #[test]
+    fn row_2079_s_farm_in_a_taken_city_stands_longer_on_run3053_s_ranges() {
+        let forty_fifth = &super::super::held_forty_fifth::FORTY_FIFTH;
+        window_agrees(forty_fifth, 7, "run3053/map-17", 10825, 11076);
+    }
+
+    /// **Row 2079's Armored Car takes its own turn after its re-type** (item
+    /// 5725, `docs/RECGAME.md` §288): on 22,160 the figure of `1/100` stands
+    /// at -270,171,520, ours at -427,206,016. Every line of run3054's ranges,
+    /// 22,158 to 22,409.
+    #[test]
+    fn row_2079_s_re_typed_car_takes_its_own_turn_on_run3054_s_ranges() {
+        let forty_fifth = &super::super::held_forty_fifth::FORTY_FIFTH;
+        window_agrees(forty_fifth, 7, "run3054/map-17", 22158, 22409);
+    }
+
     /// Game `k` of battery `b` against the ranges take under `run`, every line
     /// on every state of `lo..=hi`, each with a set.
     fn window_agrees(b: &Battery, k: usize, run: &str, lo: i32, hi: i32) {

@@ -8903,8 +8903,9 @@ calls it on every figure: the squad from 0 (line 187) and the crew from the type
 figure pushed in `Objects::process_all` and re-typed by `gain_tech` later in the frame ends the frame with the bit
 clear. Ours' `reinit_guys_begin` dropped the `0x20` mark there (item 3287) and kept `turned`.
 
-**Built** (`crates/sim/src/units/anim.rs`): `Sim::reinit_guys_begin` clears `Movement::turned`. `turned` is read
-only by the units and guys lines, so nothing else moves.
+**Built** (`crates/sim/src/units/anim.rs`): `Sim::reinit_guys_begin` clears `Movement::turned`. ~~`turned` is read
+only by the units and guys lines, so nothing else moves.~~ Stale since item 5196 (§79): the figure's own turn is gated
+on it and on `frame_facing`, and the second half was missed here. Both go since item 5725 (§288).
 
 **Tests**: `a_set_type_clears_the_push_s_turn` (sim, `cities_tests`); the nineteenth's score (row 120's `moved`
 24001 on every line, `NINETEENTH_LINE` (5, 8) → (6, 8)).
@@ -21708,8 +21709,8 @@ Ours keeps no counter: the leaders line counts the entries off the queues (`chec
 first library that hands its queue on keeps the Disband at its head and moves no count (`Build::close@00628980:488`, `docs/GOLDEN.md` §175).
 
 **A Library's own finish is another** (run, the pass of 2026-12-28, `pass-1242/reader-a/lib2.py`): `Build::do_queue@0061e410` returns ahead of the unqueue where the
-Library is closed by then, so with another of the seat's standing the word stays 1 for good; an only Library, a Market, a Senate go 1 → 0. Ours takes every kind's to 0
-(read; the ledger's A-26). `a_queued_disband_is_counted` closes its Libraries by hand and passes either way.
+Library is closed by then, so with another of the seat's standing the word stays 1 for good; an only Library, a Market, a Senate go 1 → 0. ~~Ours takes every kind's to 0
+(read; the ledger's A-26).~~ Built, item 5725: §288. `a_queued_disband_is_counted` closes its Libraries by hand and passes either way.
 
 **2. The refusal.** `BuildTypeData::blocked_location@006375b0` walks the queue of the city a type would belong to and answers `RAZING_TOWN` (0x21) at a
 Disband (`docs/CITIES.md` §2.6.4). Run on state 11,026 for the site at (46272, 23616), `cells2.py`: a Farm and a Granary are refused; a Barracks, which
@@ -22446,12 +22447,73 @@ stops there. `pop_issues` counts that frame's visits of a train held at the cap 
   without the Granary call: both are held by `a_lost_level_leaves_the_cap` alone. The original's cap still reads 75 on 12,453, the window's last state; when it falls was not looked for.
 - The order of a level set's tail (the ledger's A-26 row on it) is not touched: no line of the two rows reaches it.
 
-## 288. Reserved for the next item on the parity track
+## 288. A Library's own Disband leaves its count, one in a taken city is 25/16 as long, and a disbanded Farm's workers stop: rows 2078 and 2079 (item 5725)
 
-A stub the pass lands so two rows' sections never touch adjacent lines
-(DECISIONS 184 §5): the booking assigns it by number in the queue's own
-words and edits nothing here; the item's worker renames the heading and
-writes the section in the stub's place.
+**Row 2078 goes 11,544 → whole; row 2079 goes 10,827 → 10,870 → 22,160 → whole.** Four rules: two of one press, and two that stood behind them.
+
+**The value diff**, on the original's own ranges (run3049, run3053):
+
+| row, state | the field | the original | ours, before |
+|---|---|---|---|
+| 2078, 11,544 | leader 0's `num_queued[0x29a]`, the state's one byte | 1 | 0 |
+| 2079, 10,827 | the Farm `0/2017`; leader 0's `num_queued[0x29a]` | stands, its Disband at 7,600 of 11,718; 1 | closed; 0 |
+| 2079, 10,870 | the Citizen `0/27`, on the road to that Farm | no order, no path | a walk and the gather, 17 path points |
+| 2079, 22,160 (run3054) | the figure's `angle` of the Armored Car `1/100` | -270,171,520 | -427,206,016 |
+
+**The direction**: on 11,544 and 10,827 ours acted (the unqueue, the close) and the original did not; on 10,870 both close the Farm and the original acts besides;
+on 22,160 both turn the car and the original turns it twice.
+
+**1. The Library.** `Build::do_queue@0061e410`, in its Library arm (`:347`–`:361`), calls `finished` and returns when the building is closed by then, ahead of
+the `unqueue`. `Build::close` empties the queue of every other building, and an only Library's (`clean_queue`); a Library's with another standing keeps its
+Disband. So the word stays 1, for good, and nothing in the simulation reads it. Run in the original on three takes' states (`pass-1242/runner-8/libpress.py`):
+
+| the Library | `num_queued[0x29a]` over the finish |
+|---|---|
+| a second one, another standing (rows 2066, 2070, 2071) | 1 → 1 |
+| an only one (row 2064) | 1 → 0 |
+
+Ours leaves the entry on the closed building, which the leaders line already counts (§277). A refused cast, whose building stands, is unqueued as before.
+
+**2. The taken city.** `ObjectData::train_time@006508c0`'s tail (`:600`–`:615`) takes 5/4 where the city's `race` (`+0x5f`) is not the building's owner and the
+building is a city or its type lacks `NO_CITY`. The Disband block calls the function again for the building's own type, so the factor falls twice, each time
+truncated. Run (`razetime.py`, row 2070's 14,842):
+
+| building | time | calls |
+|---|---|---|
+| a Farm of the taken city | 11,718 | 119 |
+| a Farm of the capital; the same Farm with `race` poked to the owner | 7,500 | 76 |
+| a Woodcutter (`NO_CITY`) of the taken city | 7,500 | 76 |
+| the taken city itself | 187,500 for 120,000 | not ticked |
+
+The time is asked at each call, so a city that assimilates under the Disband drops to the short one. Ours' seam asked the city's *owner*, which is always the
+building's, so it could not open; it is gone.
+
+**3. The workers.** `Object::disband@006455c0` opens with a loop: for an active building of a gather type (`BuildTypeData::is_gather_type@00472bb0`, vslot
+`+0x90`), each of the owner's Citizens and Scholars whose action is a gather (`UnitData::get_action`, kind 7) at it takes `Unit::clear_orders`. The action is the
+order behind the walk, so a man still on the road stops too, on the state the building closes. The loop stood in ours' steps and was swept
+(`sweep/object_disband.rs`); ours' building answered its gate no, on a note that these were builders, who drop their order by themselves.
+
+**What backs it.** Diff-backed: both rows' twelve sums to 24,000, and every line of run3049 on 11,542 to 11,793, of run3053 on 10,825 to 11,076 and of run3054 on
+22,158 to 22,409 (`row_2078_s_razed_library_leaves_its_count_on_run3049_s_ranges`, `row_2079_s_farm_in_a_taken_city_stands_longer_on_run3053_s_ranges`,
+`row_2079_s_re_typed_car_takes_its_own_turn_on_run3054_s_ranges`). Run: the three tables of rules 1, 2 and 4. Held by `a_library_s_own_disband_leaves_its_count`,
+`a_disband_in_a_taken_city_is_longer`, `a_disbanded_farm_s_gatherers_lose_their_orders_with_it` and `a_re_typed_figure_takes_its_own_turn_after_a_shove`.
+
+**4. The re-type.** On 22,158 who 1's Armored Car `1/100` is shoved by its wagon `1/103` and re-typed (TI 190 to 216) in one frame. `Unit::set_type@00612fa0` zeroes
+the figure's `guy_flags` (§54), `& 2` with them, the bit that says the figure has turned; so on the next frame `Guy::move` gives it its own turn ahead of the next
+shove. Run in the original on a packet at the take's angles (`pass-1243/runner-turn/rig.py`):
+
+| the figure on 22,160, from -564,406,272 | its own turn | the shove's | it stands at |
+|---|---|---|---|
+| the original | 157,034,496 | 137,200,256 | -270,171,520, the take's |
+| the original, the bit put back after the re-type; ours, before | 0 | 137,200,256 | -427,206,016 |
+
+Ours keeps the bit in two fields: `Movement::turned`, a shove's, and the facing against `Movement::frame_facing`. The re-type cleared the first alone (item 5167).
+
+**Not established**
+
+- Two Libraries razed so leave 2: read, not run.
+- A city that assimilates under a Disband: the clock is asked at each call, read, and no file enters it.
+- A Scholar inside a University that is disbanded takes the third rule by its type and his: read, and no file enters it.
 
 ## 289. Reserved for the next item on the parity track
 
