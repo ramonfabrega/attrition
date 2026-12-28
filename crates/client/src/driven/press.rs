@@ -1546,6 +1546,7 @@ fn the_library_s_w_queues_the_line_s_next() {
     assert_eq!(got, [one(572), one(573), vec![]]);
 }
 
+mod air_sea_picks;
 mod allied;
 mod ally_garrison;
 mod ally_repair;

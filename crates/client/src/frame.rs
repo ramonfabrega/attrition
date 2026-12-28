@@ -2268,9 +2268,10 @@ pub fn feedback_layers(
 ) -> Vec<crate::gpu::ScreenLayer> {
     let laid = || {
         let (face, scroll) = f.feedback.as_ref()?;
-        let line = input.feedback.standing(world.graphic_tick)?;
+        let said = input.feedback.standing(world.graphic_tick);
+        let line = said.or_else(|| input.feedback.asked(input.picking))?;
         let laid = feedback::lay(face, line, size.0)?;
-        let t = feedback::compose(scroll, &f.civ, face, &laid).ok()?;
+        let t = feedback::compose(scroll, &f.civ, face, &laid, said.is_some()).ok()?;
         Some(texel_layers(size, &t, (laid.span.0, laid.span.1)))
     };
     laid().unwrap_or_default()
