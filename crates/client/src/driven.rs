@@ -233,14 +233,23 @@ impl Driver {
         self.app.tick(ms);
     }
 
-    /// The centre of the menu's button for `action`, at the driver's size.
-    pub fn menu_button(&self, action: playfeel::MenuAction) -> (i32, i32) {
+    /// The centre of the menu's button for `item`, at the driver's size.
+    pub fn menu_button(&self, item: gamemenu::Item) -> (i32, i32) {
         let size = self.app.size().expect("the driver has a size");
-        let b = playfeel::escape_menu_buttons(size, self.app.input.paused)
+        let (_, r) = gamemenu::buttons(size)
             .into_iter()
-            .find(|b| b.action == action)
+            .find(|&(i, _)| i == item)
             .expect("the menu has the button");
-        (b.rect.x + b.rect.w / 2, b.rect.y + b.rect.h / 2)
+        (r.x + r.w / 2, r.y + r.h / 2)
+    }
+
+    /// The game left for the page by the menu's Quit Game and its yes.
+    pub fn quit_game(&mut self) {
+        self.open_menu();
+        let (x, y) = self.menu_button(gamemenu::Item::Quit);
+        self.click(MouseButton::Left, x, y);
+        assert!(self.app.input.quitting && self.app.page.is_none());
+        self.key(named(NamedKey::Enter));
     }
 
     /// Open the menu with Escape on an empty selection.
@@ -269,8 +278,8 @@ fn a_headless_driver_runs_no_sampler() {
 }
 
 /// **The driver drives**: the page starts a game by its keys, a tick at
-/// the lobby's speed steps it, Escape opens the menu and its QUIT asks the
-/// window to close, all with no window.
+/// the lobby's speed steps it, Escape opens the menu, its Quit Game asks and
+/// the yes opens the page, whose Escape closes the window; all with none.
 #[test]
 fn the_driver_starts_steps_and_quits() {
     let Some(mut d) = Driver::game() else {
@@ -284,13 +293,13 @@ fn the_driver_starts_steps_and_quits() {
         d.app.world.runner.frame() > f0,
         "two seconds of ticks stepped no frame (at {f0})"
     );
-    d.open_menu();
-    let (x, y) = d.menu_button(playfeel::MenuAction::Quit);
-    d.click(MouseButton::Left, x, y);
+    d.quit_game();
     assert!(
-        d.app.quit,
-        "the menu's QUIT did not ask the window to close"
+        d.app.page.is_some() && !d.app.playing && !d.app.quit,
+        "the menu's Quit Game, answered yes, is the page"
     );
+    d.key(named(NamedKey::Escape));
+    assert!(d.app.quit, "the page's Escape closes the window");
 }
 
 /// **P5**: an arrow let go under the console stops the pan. Right held, `~`
@@ -324,7 +333,7 @@ fn an_arrow_let_go_under_the_console_stops() {
 }
 
 /// **P4**: a press on a button of the menu leaves no click, no drag and no
-/// box behind it. RESUME closes the menu on the press; its release reaches
+/// box behind it. Return to Game closes the menu on the press; its release reaches
 /// no layer as a press, leaves no marquee's anchor, and a middle button
 /// let go under the menu leaves no drag that pans the camera after.
 #[test]
@@ -338,10 +347,13 @@ fn a_menu_press_leaves_nothing_behind() {
     d.open_menu();
     d.release(MouseButton::Middle);
     let fed = d.app.fed.len();
-    let (x, y) = d.menu_button(playfeel::MenuAction::Resume);
+    let (x, y) = d.menu_button(gamemenu::Item::Return);
     d.move_to(x, y);
     d.press(MouseButton::Left);
-    assert!(!d.app.input.menu, "RESUME closes the menu on the press");
+    assert!(
+        !d.app.input.menu,
+        "Return to Game closes the menu on the press"
+    );
     d.release(MouseButton::Left);
     assert_eq!(
         &d.app.fed[fed..],
@@ -381,7 +393,7 @@ fn play_a_while(d: &mut Driver) {
 }
 
 /// **P3**: a second game from the menu opens unpaused, with nothing
-/// selected. Paused by P, a unit selected, RETURN TO LOBBY, Start on the
+/// selected. Paused by P, a unit selected, Quit Game and its yes, Start on the
 /// same choices: the game is a new one at its first frame, not the old one
 /// resumed, its pause is the sim's, and its selection is empty.
 #[test]
@@ -406,9 +418,10 @@ fn a_second_game_from_the_menu_opens_fresh() {
         .expect("slot 0 has a unit")
         .id;
     d.app.input.selection = vec![own];
-    let (x, y) = d.menu_button(playfeel::MenuAction::Lobby);
+    let (x, y) = d.menu_button(gamemenu::Item::Quit);
     d.click(MouseButton::Left, x, y);
-    assert!(d.app.page.is_some(), "RETURN TO LOBBY opens the page");
+    d.key(named(NamedKey::Enter));
+    assert!(d.app.page.is_some(), "Quit Game's yes opens the page");
     d.start();
     assert_eq!(
         d.app.world.runner.frame(),
@@ -435,7 +448,7 @@ fn a_second_game_from_the_menu_opens_fresh() {
 }
 
 /// **P3**: a recording is closed before another is opened. Under
-/// `--record`, RETURN TO LOBBY saves the first game's file, and the second
+/// `--record`, Quit Game's yes saves the first game's file, and the second
 /// game's Start opens no recording onto it.
 #[test]
 fn a_recording_is_closed_at_the_lobby() {
@@ -447,12 +460,10 @@ fn a_recording_is_closed_at_the_lobby() {
     assert!(d.app.recording.is_some(), "Start under --record records");
     play_a_while(&mut d);
     d.key(ch("p"));
-    d.open_menu();
-    let (x, y) = d.menu_button(playfeel::MenuAction::Lobby);
-    d.click(MouseButton::Left, x, y);
+    d.quit_game();
     assert!(
         d.app.recording.is_none() && path.exists(),
-        "RETURN TO LOBBY left the recording open, unsaved (page up {}, menu {}, recording live {}, \
+        "Quit Game left the recording open, unsaved (page up {}, menu {}, recording live {}, \
          file {} exists {})",
         d.app.page.is_some(),
         d.app.input.menu,
@@ -997,9 +1008,7 @@ fn the_speed_keys_and_home_do_what_the_original_s_do() {
         "Home on no selection selected something"
     );
 
-    d.open_menu();
-    let (x, y) = d.menu_button(playfeel::MenuAction::Lobby);
-    d.click(MouseButton::Left, x, y);
+    d.quit_game();
     let rec = rondata::recgame::read(path.to_str().unwrap()).expect("the saved file reads");
     let names: Vec<&str> = rec
         .packages
@@ -1053,7 +1062,7 @@ fn a_game_saved_from_the_menu_loads_on_its_frame() {
     );
     d.tick(1_000);
     d.open_menu();
-    let (sx, sy) = d.menu_button(playfeel::MenuAction::Save);
+    let (sx, sy) = d.menu_button(gamemenu::Item::Save);
     d.click(MouseButton::Left, sx, sy);
     let saved = state(&d);
     let file = tmp.join("game-0001.rcx");
@@ -1062,7 +1071,7 @@ fn a_game_saved_from_the_menu_loads_on_its_frame() {
     d.tick(2_000);
     assert!(d.app.world.runner.frame() > saved.0, "the game went on");
     d.open_menu();
-    let (lx, ly) = d.menu_button(playfeel::MenuAction::Load);
+    let (lx, ly) = d.menu_button(gamemenu::Item::Load);
     d.click(MouseButton::Left, lx, ly);
     let _ = std::fs::remove_dir_all(&tmp);
     assert!(

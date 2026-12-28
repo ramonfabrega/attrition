@@ -24,6 +24,10 @@ impl App {
             // §111).
             self.end.captured_key();
         }
+        if console {
+            // The game menu's focus too (item 5697, §162.2).
+            self.game_menu.focus = None;
+        }
         // Ctrl Q's question, while up, is asked first: it is `BasePop::
         // current_popup`, the key window ahead of the modal one
         // (`get_key_window` :13 to :26, a reading; item 5552, §122.4). Under
@@ -335,7 +339,7 @@ impl App {
             if let Key::Character(c) = key
                 && c.eq_ignore_ascii_case("q")
             {
-                return self.ask_to_quit();
+                return self.ask(false);
             }
         }
         // The diplomacy screen (item 5333, `docs/CLIENT_INPUT.md` §54): F9
