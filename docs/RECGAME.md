@@ -22217,7 +22217,8 @@ Each kind's arm is `FORTY_FIFTH_ARMS`, and the gates are `FORTY_FIFTH_GATES`, re
 ### 284.6 What is not established
 
 - What the original does on any of the eight.
-- **The gates are ours' reading of the original's predicates.** One wrong in a clause would open here and stay shut there.
+- **The gates are ours' reading of the original's predicates.** One wrong in a clause would open here and stay shut there. The ninth point's
+  "on the map and not busy" is held by no file: every click finds its members both.
 - Behind its first opening a row goes on in a state the original does not have, since each rule's effect stays: the later openings are ours' alone.
 - The reserves were not walked: a Refinery in no city (no walk opened its gate), the Despot's plunder, the Spanish map bit.
 
