@@ -42,6 +42,8 @@ pub const OPTION_ALL_CLEAR: i32 = 29;
 pub const OPTION_UPGRADE: i32 = 50;
 /// `OPTION_GATHER`, the rally point at (3, 3).
 pub const OPTION_GATHER: i32 = 51;
+/// `OPTION_CLEAR_GATHER`, beside the rally pick's `CANCEL` (item 5698).
+pub const OPTION_CLEAR_GATHER: i32 = 52;
 /// `OPTION_RENAME_CITY` at (3, 0).
 pub const OPTION_RENAME_CITY: i32 = 279;
 
@@ -669,10 +671,7 @@ pub fn disbands(sim: &sim::Sim, bty: usize) -> bool {
 ///
 /// Item 5696: any other type's too where it `holds` somebody, or may (a
 /// Tower's garrison limit), or another of the selection does; a site's
-/// among them.
-///
-/// SEAM: with the rally being placed (`selecting_spot`) the bar is another
-/// (item 5698).
+/// among them. With a pick armed the bar is [`under_a_pick`]'s.
 fn rally(sim: &sim::Sim, ti: i32, market: bool, silo: bool, holds: bool) -> Option<Slot> {
     let types = &sim.tables.build_types;
     let mut basic = usize::try_from(ti - BASE_BUILDTYPES).ok()?;
@@ -687,6 +686,42 @@ fn rally(sim: &sim::Sim, ti: i32, market: bool, silo: bool, holds: bool) -> Opti
         return Some(Slot::typeless(OPTION_GATHER, (4, 0)));
     }
     (!silo && ti != UNIVERSITY).then(|| Slot::typeless(OPTION_GATHER, (3, 3)))
+}
+
+/// **The bar under an armed pick** (item 5698, `docs/CLIENT_INPUT.md` §163),
+/// `Options::selecting_spot`, of `who`'s selection `sel`, which lays `laid`
+/// with none: `CANCEL` at (4, 3) alone, behind the rally pick's
+/// (`rally`) `OPTION_CLEAR_GATHER` at (0, 0), for a building, finished or
+/// not, a unit or a group. An ally's building returns ahead of the question
+/// and keeps `laid`; another's is asked where it holds one of `who`'s. A
+/// unit whose type has `0x8000000` of `obj_masks` adds nothing.
+pub fn under_a_pick(
+    sim: &sim::Sim,
+    who: sim::Player,
+    sel: &[sim::observe::ObjId],
+    laid: Vec<Slot>,
+    rally: bool,
+) -> Vec<Slot> {
+    if let Some(theirs) = sel.iter().find(|id| id.who != who)
+        && (laid.is_empty() || sim.is_ally(who, theirs.who))
+    {
+        return laid;
+    }
+    let types = &sim.tables.unit_types;
+    let adds = |id: &sim::observe::ObjId| {
+        sim.building_by_o(id.who, id.o).is_some()
+            || sim.units.iter().any(|u| {
+                let silent = |t: usize| types[t].combat.obj_masks & 0x800_0000 != 0;
+                let this = u.owner == id.who && u.index == id.o;
+                this && u.alive() && u.captain && !u.ty.is_some_and(silent)
+            })
+    };
+    if !sel.iter().any(adds) {
+        return Vec::new();
+    }
+    let clear = rally.then(|| Slot::typeless(OPTION_CLEAR_GATHER, (0, 0)));
+    let cancel = Slot::typeless(crate::input::OPTION_CANCEL, (4, 3));
+    clear.into_iter().chain([cancel]).collect()
 }
 
 /// **The technologies' research** (item 4926): `make_options`' research

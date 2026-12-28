@@ -1429,7 +1429,10 @@ pub fn display_button(
 
 /// **The slots the window lays for `input`** (item 5392,
 /// `docs/RENDERER.md` §6.28): a citizen's build page while one is open
-/// ([`slots::page_arm`]), else the selection's ([`bar_slots`]).
+/// ([`slots::page_arm`]), else the selection's ([`bar_slots`]), or what a
+/// pick leaves of them ([`slots::under_a_pick`]; item 5698). The page stands
+/// whole under a pick (run), and the Library's window, which hides the
+/// options' (read).
 pub fn laid_slots(world: &crate::world::World, input: &crate::input::Input) -> Vec<slots::Slot> {
     let sim = world.runner.sim();
     if let Some(page) = input.bar_page(sim)
@@ -1437,7 +1440,12 @@ pub fn laid_slots(world: &crate::world::World, input: &crate::input::Input) -> V
     {
         return slots::page_arm(sim, &world.names.roster, &art, input.player, page);
     }
-    bar_slots(world, input.player, input.bar_selection())
+    let laid = bar_slots(world, input.player, input.bar_selection());
+    if !input.armed() || panels(world, input).library {
+        return laid;
+    }
+    let rally = input.picking == Some(slots::OPTION_GATHER);
+    slots::under_a_pick(sim, input.player, input.bar_selection(), laid, rally)
 }
 
 /// **The cells the window lays for `input` on a `size` window** (item

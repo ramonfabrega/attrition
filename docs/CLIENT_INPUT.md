@@ -15660,7 +15660,7 @@ four: `drawn`; `**not drawn**`; `**not drawn**, takes the mouse`; `**not drawn**
 | 8 | the mini library's toggle, shut | drawn | 5686, §118.5; its act, `toggle@00813860`, is not built |
 | 9 | the score list, page 0 | drawn |  |
 | 10 | the score list, pages 5 to 7 | drawn | 5601, 5604 |
-| 11 | the options' cells | **not drawn**, takes the mouse | left: the bar under a pick, `CANCEL` and `CLEAR_GATHER` (item 5698), where ours keeps the selection's cells; drawn: every building's and a group's (item 5696, §158.5), and a unit's |
+| 11 | the options' cells | **not drawn**, takes the mouse | left: another slot's building, no ally's, that holds the console's own (5696a) or is infiltrated (§158.4): 4 to 13 options in the original, of which ours lays 30 and 31 or none; drawn: every building's and a group's (item 5696, §158.5), a unit's, and the bar under a pick (item 5698, §163) |
 | 12 | cells 30 and 31 of any building that holds somebody (§131.1) | drawn | 5650; ~~an ally's building lays 31 in the original and nothing in ours (the ledger's A-23)~~ an ally's, 5655 |
 | 13 | the pause button | drawn |  |
 | 14 | the map | drawn |  |
@@ -15689,8 +15689,8 @@ four: `drawn`; `**not drawn**`; `**not drawn**, takes the mouse`; `**not drawn**
   University 2, Granary 2, Lumber Mill 2, Smelter 2, Temple 2, Senate 4, Tower, Keep and Stockade 3, Bunker 2, Fort 7, Castle and
   Fortress 6, Redoubt 5, and the rally point of the Terra Cotta Army and the Kremlin. The buttons' presses from `OnLButtonDown`, in the
   ordinary window: runner 12's L2 (`pass-1241/runner-12/`). ~~Ours lays the way out alone there (`frame/slots.rs:332`), the empty options'
-  window takes the press where a cell stands, and the trains and technologies are §32's rows of text (5676a, 5676b).~~ Ours lays them all since item 5696 (§158.5): **what is left of the area is
-  the bar under a pick**, item 5698's.
+  window takes the press where a cell stands, and the trains and technologies are §32's rows of text (5676a, 5676b).~~ Ours lays them all since item 5696 (§158.5): ~~**what is left of the area is
+  the bar under a pick**, item 5698's.~~ The bar under a pick stands since item 5698 (§163); **what is left is another slot's building**, 5696a.
 - **Area 32** (the pass of 2026-12-25; the reader's D5): `IFaceMain::update_visibility@00809980` :180 to :190 hides `iface_options`
   and shows this second window in its place, with the garrison's, for one selected building of the types `0x1ab` to `0x1b2`:
   Barracks, Stable, Auto Plant, Siege Factory, Factory, Dock, Anchorage, Shipyard; :222 to :227 shows it for an Airbase
@@ -16511,7 +16511,8 @@ button in either. Ours: `slots::selected`, the columns off the rules' `GRID_X` a
 - ~~`make_options`' second loop over the units (:453 to :720) offers an upgrade on a cell of row 1 the first left empty: its case was not
   met.~~ Met twice, a Missile Silo's and a Tower's, and built: §158.5.
 - **With a pick armed the bar is `CANCEL` alone**, at (4, 3), and `CLEAR_GATHER` at (0, 0) beside it under the rally pick (run, the pass of
-  2026-12-27, evening, `pass-1241/reader-d/pick_grid.py`; the 144 bars pose no pick). Ours keeps the whole window and its cells act: item 5698.
+  2026-12-27, evening, `pass-1241/reader-d/pick_grid.py`; the 144 bars pose no pick). ~~Ours keeps the whole window and its cells act: item
+  5698.~~ Built: §163.
 - An infiltrated enemy's trainer shows its trains, disabled, each with its owner's count, in the original (read); ours lays the headings alone.
 - No picture was compared with the original's: no photograph of this window was looked for in the captures. The headings' face and ink
   are one reading.
@@ -16742,12 +16743,75 @@ lines (DECISIONS 192 §3): the booking assigns it by number in the queue's
 own words and edits nothing here; the item's worker renames the heading
 and writes the section in the stub's place.
 
-## 163. Reserved for the next item on the client track
+## 163. The bar under a pick: CANCEL, and the rally pick's clear (item 5698)
 
-A stub the pass lands so two client items' sections never touch adjacent
-lines (DECISIONS 192 §3): the booking assigns it by number in the queue's
-own words and edits nothing here; the item's worker renames the heading
-and writes the section in the stub's place.
+*Item 5698, 2026-12-28; the finding is the pass's reader D's D1. Run on run1164's packet from slot 1's seat
+(`tools/recomp/pick_grid.py`, `~/ron-data/train-grid/run1164-pick.tsv`: 76 bars, 15 presses, all returned). A pick is
+`Options::selecting_spot`; ours is `Input::armed`.*
+
+### 163.1 What the options hold
+
+`SelectGroup::make_options@00716320` whole, the option armed poked:
+
+| the selection | no pick | under a pick | under the rally pick (51) |
+|---|---|---|---|
+| a Barracks, an Airbase, a Dock, a Market, a silo, a city; a site; two Barracks | its own | **`CANCEL` (67) at (4, 3) alone** | **`CLEAR_GATHER` (52) at (0, 0)**, then `CANCEL` |
+| a Citizen, a Scout, a soldier, a Citizen with a soldier | its own | `CANCEL` alone | not armed by a unit |
+| **a build page open** (pages 0 and 2) | the page | **the page, whole** | |
+| **an ally's building with one's own inside** | `EJECT_ALL` at (2, 3) | **the same** | |
+| another's, no ally's, with one's own inside | its own | `CANCEL` alone | |
+
+- **The page is asked first**: `UnitOut::make_options@00615fc0` asks `selecting_spot` in the standard mode alone, so a build page
+  stands under a placement or a ping. The item's order, the pick ahead of the page, was wrong there.
+- A Library's adds are `CANCEL` too, but in a city its own window hides the options' (`IFaceMain::update_visibility@00809980`; read).
+- A unit whose type has `0x8000000` of `+0x1e4` returns ahead of the question and adds nothing (read).
+
+### 163.2 The picks ours arms
+
+| pick | armed from |
+|---|---|
+| the rally point, 51 | buildings: the cell, R |
+| attack ground, 34 | buildings: a Missile Silo's cell, B; units: B |
+| airstrike, 36 | units: A on planes alone |
+| move, 9; attack, 10; repair, 3 | units: the cell; M, A, V |
+| garrison, 26 (`garrisoning`) | units: the cell, G |
+| a spell, 4 (`casting`) | units: the cell, its key |
+| a placement (`placing`) | units: a page's cell, which stands on its page; a build key |
+| the ping, 86 | any selection and none: Insert |
+
+`OPTION_PATROL` is taken by the minimap (§134) and armed by nothing.
+
+### 163.3 The presses
+
+`Options::exec@0072c4b0(option, -1, 0)`, from each state:
+
+| pressed | the pick | the page | the selection | sent |
+|---|---|---|---|---|
+| `CANCEL` under a pick (a Barracks, a city, a Citizen; three picks) | dropped | closed | stands | nothing |
+| `CANCEL` on a page, no pick | | closed | stands | nothing |
+| `CANCEL` with neither (no cell lays it: Escape) | | | **cleared** | nothing |
+| `CLEAR_GATHER`, one Barracks and two | dropped | | stands | `group`, `gather_point(-1, -1, 0, 0)` |
+
+`exec`'s common block drops the pick for every option, so `NEXT` and `BACK` under a ping drop it as they turn (read); ours did not.
+Ours: `frame::laid_slots` and `slots::under_a_pick`; `Input::cancel`, which Escape and the cell share; `Event::ClearGather`.
+
+### 163.4 How it is held
+
+`driven::press::beside`:
+
+- `under_a_pick_the_bar_is_cancel_alone`, `PICK_GRID`: **8 of 45 bars as found, 45 of 45 now**; the item's four, 0 of 4 → 4 of 4. The
+  8 are those a pick leaves alone, the page's six, the ally's and the Library's.
+- `the_cells_under_a_pick_act`, through the window: on a Barracks, an Airbase, a Market and a city, `CLEAR_GATHER` sends the
+  original's bytes and the simulation's rally point is gone after; `CANCEL` drops the pick and the bar is as it was; **a press where
+  any other cell stood sends nothing and the pick stands**. A soldier's, and a page's `NEXT` under a ping.
+
+### 163.5 What is not established
+
+- **`IFaceOptions::options_disabled`'s filter** is not built (§6.28 of `docs/RENDERER.md`): for a building it names (an unassimilated
+  city), `setup_selected@008165b0` shows seven options, the rally point among them and neither `CANCEL` nor the clear, so there the bar
+  under the rally pick would be empty (read). Ours shows both.
+- The original's options list is `CANCEL` alone under a pick for the keys that look in it too (5698a).
+- `SelectGroup::flash` on the clear is not drawn; no picture of either cell was compared.
 
 ## 164. Reserved for the next item on the client track
 
