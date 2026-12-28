@@ -53,6 +53,10 @@ impl Stage {
         let mut setup = sim.setup();
         self.plain = setup.init_build(0, (ty - BUILD0) as usize, at, false);
         setup.activate(self.plain, false, true);
+        // In the capital's, where it stands too far for one (item 5710).
+        let city = sim.buildings[self.capital].city;
+        let plain = &mut sim.buildings[self.plain];
+        plain.city = plain.city.or(city);
         self.select(Sel::Building(ty));
     }
 
