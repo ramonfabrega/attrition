@@ -139,6 +139,7 @@ fn the_emulated_original_agrees_on_every_row() {
             }
             fn target_city(&mut self, k: usize) {
                 let (who, bld) = (self.who(), rd16(self.city(k), 8));
+                // port: TransSim::target_city: +0x34 +0x20 +0x30
                 wr(self.m, 0x34, who);
                 wr(self.m, 0x20, k as i32);
                 wr(self.m, 0x30, bld);

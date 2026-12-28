@@ -159,6 +159,16 @@ struct Scene {
     units: Vec<SceneUnit>,
 }
 
+impl Scene {
+    /// The cooldown stamp after the call (`7107d0:26`-`:27`), from the row's
+    /// own frame and stamp: written before any member is read, so a row
+    /// whose members the crate cannot be held to is held to this.
+    fn stamp(&self) -> i32 {
+        let open = self.frame - self.last > 0xe;
+        i32::try_from(if open { self.frame } else { self.last }).expect("four bytes")
+    }
+}
+
 /// One unit as its window says it is.
 struct SceneUnit {
     owner: u8,
@@ -382,10 +392,12 @@ fn the_emulated_original_agrees_on_every_row() {
             let want_stamp = i64::from(rd(&after_m, 0x38));
             if conflict {
                 skipped_dup += 1;
-                wr(m, 0x38, rd(&after_m, 0x38));
+                // port: Sim::group_target_opportunity: +0x38 -- the stamp comes before any member
+                wr(m, 0x38, sc.stamp());
             } else if dead_up && !sc.from_think {
                 parted_dead_up += 1;
-                wr(m, 0x38, rd(&after_m, 0x38));
+                // port: Sim::group_target_opportunity: +0x38 -- the stamp comes before any member
+                wr(m, 0x38, sc.stamp());
             } else {
                 let attacker = Obj::Unit(sc.attacker);
                 // The replay first, noting the members each callee changed
@@ -414,7 +426,8 @@ fn the_emulated_original_agrees_on_every_row() {
                 }
                 if handoff {
                     skipped_handoff += 1;
-                    wr(m, 0x38, rd(&after_m, 0x38));
+                    // port: Sim::group_target_opportunity: +0x38 -- the stamp comes before any member
+                    wr(m, 0x38, sc.stamp());
                     for l in &want_log {
                         log.push((*l).to_string());
                     }

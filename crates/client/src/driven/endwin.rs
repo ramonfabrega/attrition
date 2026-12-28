@@ -1066,6 +1066,96 @@ fn the_end_window_s_buttons_act_on_the_release() {
     }
 }
 
+/// What `tools/recomp/end_focus.py`'s question rows printed on run1164's
+/// packet (item 5684, `docs/CLIENT_INPUT.md` §81.6), as
+/// [`ORIGINAL_END_MOUSE`]'s: `?` opens ctrl Q's question, `!` answers it no,
+/// and `k` is a point on it.
+const ORIGINAL_QUESTION_MOUSE: &str = "\
+? L+x L-x=00 ; ? L+q L-q=00 ; ? L+p L-p=00 ; ? L+k L-x=00 ; L+x ? L-x=00 ;
+L+x ? L-k=00 ; ? L+x ! L-x=00 ; ? L+k ! L-x=00 ; L+x ? ! L-x=00 ;
+L+x ? L-x ! L+o L-x=0000 ; L+x ? L-x ! L+x L-x=000x ;
+? L+x L-x ! L+x L-x=000x ; ? L+q L-q ! L+q L-q=000q";
+
+/// **A press under ctrl Q's question over the end window does nothing**
+/// (item 5684, F38; the ledger's A-24): the question takes the press and
+/// the release, and its opening drops a press the end window held. The
+/// original's popup is poked, so the rows say nothing of the keys. **Red
+/// first**: 10 of 13, each button acting under the question, and a press
+/// it held acting at the release after it.
+#[test]
+fn a_question_over_the_end_window_takes_the_press() {
+    use crate::endwin::Button;
+    let mut parted = Vec::new();
+    for row in ORIGINAL_QUESTION_MOUSE.split(';') {
+        let (chain, theirs) = row.trim().split_once('=').unwrap();
+        let Some(mut d) = Driver::game_with(&["--cheat-keys"]) else {
+            return;
+        };
+        d.tick(0);
+        d.tick(100);
+        d.app.world.runner.sim_mut_for_a_test().resign(0);
+        d.tick(200);
+        // Ctrl Q reaches the game from the console alone: Examine Map, `~`,
+        // and F10 open the end window again under it.
+        d.key(named(NamedKey::Escape));
+        super::console::press(&mut d, "~");
+        super::console::press(&mut d, "f10");
+        assert!(d.app.end.open && d.app.input.console);
+        let size = d.app.size().unwrap();
+        let mut ours = String::new();
+        for step in chain.split(' ') {
+            match step {
+                "?" => {
+                    super::console::press(&mut d, "ctrl+q");
+                    super::console::press(&mut d, "escape");
+                    assert!(d.app.input.quitting && !d.app.input.console);
+                    continue;
+                }
+                "!" => {
+                    super::console::press(&mut d, "escape");
+                    assert!(!d.app.input.quitting);
+                    continue;
+                }
+                _ => {}
+            }
+            let (x, y) = match &step[2..] {
+                "x" => centre(&d, Button::ExamineMap),
+                "p" => centre(&d, Button::ViewPlayback),
+                "q" => centre(&d, Button::Quit),
+                "k" => {
+                    let r = crate::hud::notice_rect(size, crate::hud::QUIT_TEXT);
+                    (r.x + r.w / 2, r.y + r.h / 2)
+                }
+                _ => (20, 20),
+            };
+            d.move_to(x, y);
+            let before = d.app.end.open;
+            match &step[..2] {
+                "L+" => d.press(MouseButton::Left),
+                _ => d.release(MouseButton::Left),
+            }
+            let left = d.app.page.is_some();
+            ours.push(match (before && !d.app.end.open, left) {
+                (_, true) => 'q',
+                (true, _) if d.app.playback.is_some() => 'p',
+                (true, _) => 'x',
+                _ => '0',
+            });
+            if left || d.app.playback.is_some() {
+                break;
+            }
+        }
+        if ours != theirs {
+            parted.push(format!("{chain}: ours {ours}, the original's {theirs}"));
+        }
+    }
+    assert!(
+        parted.is_empty(),
+        "{} of 13 chains part: {parted:#?}",
+        parted.len()
+    );
+}
+
 /// **A declaration asked and not answered is declared as the game ends**
 /// (item 5667, `docs/CLIENT_INPUT.md` §154, F38; the ledger's A-20).
 /// `Game::process_end_game@00591ce0` hides the popup ahead of the end

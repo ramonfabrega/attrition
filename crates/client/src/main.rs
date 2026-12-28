@@ -573,6 +573,9 @@ struct App {
     /// The key at hand is one the `~` console handed to the game
     /// ([`Self::modal_with_keys`]).
     forwarded: bool,
+    /// The windows that stood as ctrl Q's question was asked and stand yet,
+    /// so are under it ([`Self::modal`]; item 5684).
+    under_question: Vec<Modal>,
     /// Whether the last present stepped under the clock: a resume rebases
     /// it, so a pause or the page is never caught up.
     running: bool,

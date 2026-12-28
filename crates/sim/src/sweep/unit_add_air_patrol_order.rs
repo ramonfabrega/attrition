@@ -55,6 +55,8 @@ fn the_emulated_original_agrees_on_every_row() {
                 ));
             },
             |(m, ..)| {
+                // port: Sim::close_orders: +0x68 +0xc0 -- the bit is `explore_queued`, cleared by
+                // the next step; the path is the adder's own closure
                 wr(m, 0x68, rd(m, 0x68) & !0x0400_0000);
                 wr(m, 0xc0, 0);
             },

@@ -53,6 +53,8 @@ fn the_emulated_original_agrees_on_every_row() {
                 // port: CollGrid::set: +0x8 -- `blocks`, held as a bool
                 wr(m, 8, 0);
             } else if rd(m, 8) == 0 {
+                // port: none: +0x8 -- 2 tells `process_coll_blocks@00731f90`, the one reader,
+                // to scan the bits, and `CollGrid::process_coll_blocks` scans them always
                 wr(m, 8, 2);
             }
             0

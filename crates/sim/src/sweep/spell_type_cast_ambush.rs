@@ -74,6 +74,9 @@ fn the_emulated_original_agrees_on_every_row() {
                     self.log.push(format!("s1:p{}+0x4,{step}", 6 + h));
                 }
                 let at = 12 * count as usize;
+                // port: none: +at +at+4 +at+8 +0x8 -- `SimAmbush::push_active_spell` pushes the
+                // spell and its end; `start` (`+4`) is read by the drawing alone
+                // (`draw_underlays@00614100`, `process_spells@00739ad0`)
                 wr(&mut self.p[10 + h], at, crate::orders::spell::AMBUSH);
                 wr(&mut self.p[10 + h], at + 4, start);
                 wr(&mut self.p[10 + h], at + 8, end);
