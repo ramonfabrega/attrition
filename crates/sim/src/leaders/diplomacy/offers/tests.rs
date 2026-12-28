@@ -689,8 +689,14 @@ fn a_person_who_leads_is_turned_on() {
     assert_eq!(pass(&|s| s.ai.lobby.difficulty = 4), turned);
     // A person, and the top score: a tie goes to the higher slot.
     assert_eq!(pass(&|s| s.cities.nation[0].human = false), not);
-    assert_eq!(pass(&|s| s.leaders.score[5].score = 100), not, "a tie");
-    assert_eq!(pass(&|s| s.leaders.score[5].score = 99), not, "three above");
+    // who=2 is over who=1 already, so the count stands at two throughout.
+    assert_eq!(pass(&|s| s.leaders.score[2].score = 99), turned);
+    assert_eq!(pass(&|s| s.leaders.score[2].score = 100), not, "a tie");
+    assert_eq!(
+        pass(&|s| s.leaders.score[2].score = 101),
+        not,
+        "not the top"
+    );
     // Under three above: an equal is not above, an ally of mine is, the
     // defeated are not.
     assert_eq!(pass(&|s| s.leaders.score[3].score = 11), not, "three above");
