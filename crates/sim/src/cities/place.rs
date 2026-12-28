@@ -389,6 +389,21 @@ impl Sim {
             .count() as i32
     }
 
+    /// `LeaderData::city_mark` (`+0x408`): one past the player's last live
+    /// slot. `Cities::init_city` raises it to the slot it fills and
+    /// `Cities::close_city@00733310` lowers it past every dead tail slot, so
+    /// a dead slot below the tail is still under it (item 5658).
+    pub fn city_mark(&self, who: Player) -> i32 {
+        self.cities
+            .cities
+            .iter()
+            .filter(|c| c.owner == who)
+            .zip(1..)
+            .filter(|(c, _)| c.alive)
+            .last()
+            .map_or(0, |(_, mark)| mark)
+    }
+
     /// `reg_cities[reg]`: the player's live cities in a region.
     pub fn reg_cities(&self, who: Player, reg: u16) -> i32 {
         if reg >= REGION_COUNTERS {

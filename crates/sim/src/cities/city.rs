@@ -3491,7 +3491,7 @@ impl Sim {
             self.economy.ledgers[who as usize] = ledger;
         }
         let pos = self.buildings[b].pos;
-        let n = self.init_build(a, ty, pos, true);
+        let n = self.init_build(a, self.newest_of_line(a, ty), pos, true);
         self.swap_team_copy(b, n);
         self.update_hits(n);
         self.update_build_los(n);

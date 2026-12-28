@@ -1629,7 +1629,7 @@ impl Sim {
         taken
     }
 
-    /// **`Unit::close@0060ee50`'s two economy arms** (`:142`-`:170`), inside
+    /// **`Unit::close@0060ee50`'s three economy arms** (`:142`-`:194`), inside
     /// the active block, ahead of the count and ungated by the squad or the
     /// decoy bit, so a decoy's close ([`Sim::close_decoy`]) takes them as a
     /// death does. `:142`-`:155`: a Lakota unit the food term counts
@@ -1637,7 +1637,12 @@ impl Sim {
     /// birth did — item 4916, `docs/AI.md` §401.7: the Mesa game's decoy
     /// Light Horse `1/67` closes on 16956 and theirs' leaders line carries
     /// the bit on 16957. `:157`-`:170`: an American Barracks unit that is
-    /// not a scout raises it too (item 3384, `docs/AI.md` §292).
+    /// not a scout raises it too (item 3384, `docs/AI.md` §292). `:170`-`:194`:
+    /// any merchant raises it, and one neither packed nor packing gives back
+    /// the footprint `cast_unpack` blocked (`docs/MERCHANT.md` §3.2). **Asked
+    /// ahead of `close_orders`** (`:601`): one killed as it packs is packing
+    /// still, and its square stays blocked for good (item 5706, row 2066's
+    /// `1/28` on 23,589).
     pub(crate) fn close_economy_arms(&mut self, i: usize) {
         let Some(ty) = self.units[i].ty else { return };
         let who = self.units[i].owner;
@@ -1646,6 +1651,12 @@ impl Sim {
         }
         if self.american_barracks_unit(who, i, ty) {
             self.economy_changed(who);
+        }
+        if self.is_merchant(i) {
+            self.economy_changed(who);
+            if !self.units[i].combat.packed && !self.is_packing(i) {
+                self.merchant_footprint(i, false);
+            }
         }
     }
 

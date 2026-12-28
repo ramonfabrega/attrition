@@ -1973,7 +1973,16 @@ pub(crate) const FORTY_FOURTH_SCORES: [Option<super::held_out::FirstScore>; 8] =
             ],
             over: None,
         },
-        moved: None,
+        // Item 5706 (`docs/RECGAME.md` §281): a trainer handed to a captor an
+        // age ahead is made again as the captor's newest,
+        // (10,265 → 23,589), and a Merchant killed as it packs leaves its square
+        // blocked (`world`, 23,589 → whole).
+        moved: Some(super::held_out::Score {
+            states: 24001,
+            agreed: [24001; 12],
+            first: &[],
+            over: None,
+        }),
     }),
     // run3011: row 2067
     Some(super::held_out::FirstScore {
@@ -2064,7 +2073,14 @@ pub(crate) const FORTY_FOURTH_SCORES: [Option<super::held_out::FirstScore>; 8] =
             ],
             over: None,
         },
-        moved: None,
+        // Item 5706 (`docs/RECGAME.md` §281): a trainer handed to a captor an
+        // age ahead is made again as the captor's newest.
+        moved: Some(super::held_out::Score {
+            states: 24001,
+            agreed: [24001; 12],
+            first: &[],
+            over: None,
+        }),
     }),
     // run3015: row 2071
     Some(super::held_out::FirstScore {
@@ -2080,7 +2096,14 @@ pub(crate) const FORTY_FOURTH_SCORES: [Option<super::held_out::FirstScore>; 8] =
             ],
             over: None,
         },
-        moved: None,
+        // Item 5706 (`docs/RECGAME.md` §281): a trainer handed to a captor an
+        // age ahead is made again as the captor's newest.
+        moved: Some(super::held_out::Score {
+            states: 24001,
+            agreed: [24001; 12],
+            first: &[],
+            over: None,
+        }),
     }),
 ];
 

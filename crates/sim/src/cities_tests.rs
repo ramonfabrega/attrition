@@ -5337,6 +5337,167 @@ fn a_hand_over_carries_the_old_half_s_build_masks() {
     assert!(!bd.queue.infinite);
 }
 
+/// The trainers' lines, each tier owned as the tests poke it: `(types, tree)`
+/// for Stable to Auto Plant, Siege Factory to Factory, Dock to Anchorage to
+/// Shipyard, in that order.
+fn trainer_lines(sim: &mut Sim) -> ([usize; 7], [usize; 7]) {
+    use crate::tech::{Kind, TechTree, TypeDef};
+    let names = [
+        ("Stable", Ident::Stable, None),
+        ("Auto Plant", Ident::AutoPlant, Some(0)),
+        ("Siege Factory", Ident::SiegeFactory, None),
+        ("Factory", Ident::Factory, Some(2)),
+        ("Dock", Ident::Dock, None),
+        ("Anchorage", Ident::Dock, Some(4)),
+        ("Shipyard", Ident::Dock, Some(5)),
+    ];
+    let mut tree = TechTree::new();
+    let mut ids = [0; 7];
+    for (k, &(name, _, from)) in names.iter().enumerate() {
+        let mut def = TypeDef::building(name);
+        if let Some(f) = from {
+            def = def.from(ids[f]);
+            def.kind = Kind::Building {
+                auto: true,
+                wonder: false,
+            };
+        }
+        ids[k] = tree.add(def);
+        if let Some(f) = from {
+            tree.types[ids[f]].upgrade = Some(ids[k]);
+        }
+    }
+    sim.set_tech_tree(tree);
+    let recs = std::array::from_fn(|k| {
+        let mut ty = bt(
+            names[k].1,
+            None,
+            "ean",
+            4,
+            4,
+            420,
+            1200 + 100 * k as i32,
+            10,
+        );
+        ty.tree = Some(ids[k]);
+        sim.add_build_type(ty)
+    });
+    (recs, ids)
+}
+
+/// **A trainer handed to a captor an age ahead is made again as the captor's
+/// newest** (item 5706, ledger A-20; `docs/CITIES.md` §7.5):
+/// `Wall::swap_team@00640c00` hands `Objects::init_build` the new owner's
+/// `current_upgrade` of the old type. Each line is the original's
+/// (`pass-1241/runner-8/swap.py` on run2906's packet, the tiers poked): what
+/// the captor holds, the loser's building, the copy's type.
+#[test]
+fn a_stable_handed_to_a_captor_an_age_ahead_is_an_auto_plant() {
+    const NAMES: [&str; 7] = [
+        "Stable",
+        "Auto Plant",
+        "Siege Factory",
+        "Factory",
+        "Dock",
+        "Anchorage",
+        "Shipyard",
+    ];
+    // `(the captor's tiers, the loser's building, the copy)`, by `NAMES`.
+    let table: [(&[usize], usize, usize); 11] = [
+        (&[1], 0, 1),
+        (&[1], 1, 1),
+        (&[], 0, 0),
+        // A captor a tier behind takes it as it stands.
+        (&[], 1, 1),
+        (&[3], 2, 3),
+        (&[], 2, 2),
+        (&[3], 3, 3),
+        // The other line's tier says nothing.
+        (&[1], 2, 2),
+        // Two tiers in one.
+        (&[5, 6], 4, 6),
+        (&[5, 6], 5, 6),
+        (&[], 4, 4),
+    ];
+    let mut parted = Vec::new();
+    for (held, was, theirs) in table {
+        let mut sim = world_sim();
+        let t = install_types(&mut sim);
+        let (recs, ids) = trainer_lines(&mut sim);
+        let _ = city_at(&mut sim, &t, 1, 32, 32);
+        for &k in held {
+            sim.tech[0].tech[ids[k]] = true;
+        }
+        let b = sim
+            .setup()
+            .init_build(1, recs[was], tile_pos(40, 32), false);
+        // Started already: `do_construct` refuses a Dock its ground on land.
+        sim.buildings[b].started = true;
+        finish(&mut sim, b);
+        sim.buildings[b].damage = 23;
+        sim.buildings[b].recharging = 7;
+        sim.buildings[b].ever_seen = 0x5a;
+        let n = sim.swap_team(b, 0).expect("the swap");
+        let (old, new) = (&sim.buildings[b], &sim.buildings[n]);
+        if new.ty != Some(recs[theirs]) {
+            let ours = recs
+                .iter()
+                .position(|&r| Some(r) == new.ty)
+                .expect("a tier");
+            parted.push(format!(
+                "a {} to a holder of {held:?}: ours {}, theirs {}",
+                NAMES[was], NAMES[ours], NAMES[theirs]
+            ));
+            continue;
+        }
+        // `orig_type` is the new record's own, and the hits are made again.
+        assert_eq!(new.orig_ty, new.ty);
+        assert_eq!(new.hits, sim.tables.build_types[recs[theirs]].hits);
+        assert_eq!(
+            (new.damage, new.recharging, new.founder, new.ever_seen),
+            (23, 7, 1, 0x5a),
+            "what comes over"
+        );
+        assert_eq!(new.pos, old.pos, "it stands where it stood");
+        assert_eq!(
+            (old.alive, old.active, new.active, new.queue.items.len()),
+            (true, true, true, 0),
+            "a {} to a holder of {held:?}",
+            NAMES[was]
+        );
+    }
+    assert!(parted.is_empty(), "{}", parted.join("\n"));
+}
+
+/// **The defeat's walk whole** (item 5706; `pass-1241/runner-8/swap2.py`:
+/// `Leader::defeat@006ecb00`'s captor counts an Auto Plant and no Stable for
+/// the Stable it is handed). The captor's `num_buildings` is the count the
+/// leaders line folds.
+#[test]
+fn a_beaten_leader_s_stable_counts_as_the_captor_s_auto_plant() {
+    for ahead in [true, false] {
+        let mut sim = world_sim();
+        let t = install_types(&mut sim);
+        let (recs, ids) = trainer_lines(&mut sim);
+        sim.tech[0].tech[ids[1]] = ahead;
+        let _ = city_at(&mut sim, &t, 1, 32, 32);
+        let stable = sim.setup().init_build(1, recs[0], tile_pos(40, 32), false);
+        finish(&mut sim, stable);
+        assert_eq!(sim.num_buildings_of(1, recs[0]), 1);
+        sim.frame = 2000;
+        sim.in_play = true;
+        sim.defeat(
+            1,
+            crate::leaders::endgame::DEFEAT_ELIMINATION,
+            Some(0),
+            false,
+        );
+        let counts = [recs[0], recs[1]].map(|r| sim.num_buildings_of(0, r));
+        let want = if ahead { [0, 1] } else { [1, 0] };
+        assert_eq!(counts, want, "ahead {ahead}: Stables, Auto Plants");
+    }
+}
+
 /// **A capture closes the members before the old city** (item 4466,
 /// run1724's 3887: the Inca capital's library held an epoch). The close
 /// loop of `Cities::capture_city@00733380` skips the city centre, so the

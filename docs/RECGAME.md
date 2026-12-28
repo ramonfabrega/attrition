@@ -21919,12 +21919,54 @@ each beside its control.
 - Team style 7 with a leader of team 8 on either side, which shuts the gate: read, not run.
 - A target hired against the asker inside 13,500 frames answers no and declares (cell R6): run, and no test of ours holds it.
 
-## 281. Reserved for the next item on the parity track
+## 281. A captor an age ahead, and a Merchant killed as it packs: rows 2066, 2070, 2071 (item 5706)
 
-A stub the pass lands so two rows' sections never touch adjacent lines
-(DECISIONS 184 §5): the booking assigns it by number in the queue's own
-words and edits nothing here; the item's worker renames the heading and
-writes the section in the stub's place.
+**Row 2070 goes 14,842 → whole, row 2071 13,679 → whole, and row 2066 10,265 → 23,589 → whole**, twelve lines on all 24,001 states (run3010, run3014,
+run3015). The forty-fourth is 4 of 8.
+
+**A trainer handed over is made again as the captor's newest** (`Wall::swap_team@00640c00`, from `Build::swap_team@00628210`): the copy's type is the new
+owner's `current_upgrade` of the old one (`Sim::newest_of_line`). Run in the original, the tiers poked on run2906's packet (the pass of 2026-12-27, evening,
+`pass-1241/runner-8`: `swap.py`, 12 cells of the swap and 4 of `Leader::defeat` whole):
+
+- A Stable is an Auto Plant to a captor who holds one, a Siege Factory a Factory, a Dock or an Anchorage a Shipyard, two tiers in one. On the same tier, or handed
+  to a captor behind, the type stays.
+- `orig_type` is the new type and `hits` are made again by the new owner's bonuses; `damage`, `ever_seen`, `founder`, `recharging` and `max_age` come over; the
+  queue is emptied and repaid ahead of the copy (`docs/CITIES.md` §7.5).
+- Only a defeat with a captor hands one over, and never under `ELIMINATION` 3. It leaves Towers, Lookouts and forts standing, a city's capture hands no trainer
+  over, and no other building has a newer type to become.
+
+**A Merchant killed as it packs leaves its square blocked for good** (`Unit::close@0060ee50`): the four tiles are given back only where it is neither packed nor
+packing, asked at `:170` to `:173`, ahead of `close_orders` at `:601`. Ours held the predicate and asked it after the orders were closed, so the Merchant read as
+standing (`docs/MERCHANT.md` §3.2). The arm stands in `Sim::close_economy_arms`, where `close` has it. **Read, not run.**
+
+**The value diffs**, off the ranges takes run3016, run3021, run3022 and run3023:
+
+| row, state | record | field | ours, before | the original |
+|---|---|---|---|---|
+| 2066, 10,265 | builds 2031 (founder 6) | `type`, `orig_type`; `gpiece` | 428, 428; 56771 | 429, 429; 56772 |
+| | leaders 0 | `num_buildings` of 428 and 429 (`+0x557a` on), and the same in the words at `+0x15fc` on | 1, 0 | 0, 1 |
+| 2070, 14,842 | builds 2038, 2040, 2042 | `type`, `orig_type` | 428 | 429 |
+| | builds 2041, 2044 | the same | 430 | 431 |
+| | leaders 0 | the counts of 428 to 431 | 3, 0, 2, 1 | 0, 3, 0, 3 |
+| 2071, 13,679 | builds 2039, 2044, 2045 | `type`, `orig_type` | 428 | 429 |
+| | builds 2041, 2042, 2046 | the same | 430 | 431 |
+| | leaders 0 | the counts of 428 to 431 | 3, 0, 3, 1 | 0, 3, 0, 4 |
+| 2066, 23,589 | world 5722 and 5812, cells (52, 63) and (52, 64) | `bad` | 0 | 2 |
+| | world 5723 and 5813, cells (53, 63) and (53, 64) | `blocked`, `bad`, `solid` | 0, 0, 0 | 2, 5, 2 and 2, 6, 2 |
+| | world `mask`, tiles (211, 254) to (214, 257) | `BLOCKED` on four, `BAD_PATH` on fifteen | clear | set |
+
+428 is the Stable, 429 the Auto Plant, 430 the Siege Factory, 431 the Factory. The Merchant is slot 1's `1/28`, the Dutch `0x3e`, three figures, under a cast of
+spell 655 (`PACK_MERCHANT`); `units`, `guys` and `deaths` agreed on that state, since the death draw asks `is_packing` ahead of the orders on both sides.
+
+**What backs it.** Diff-backed: the three rows' twelve sums on every state, and every line of the four windows, 254 states each. The Merchant's square stands to the
+end of row 2066's game, 412 states.
+
+**Not established**
+
+- A Dock handed over: run in the original alone, no scored row holds one.
+- A garrisoned trainer across the swap: nobody ran one, and nothing is built for it.
+- The purse after the queue's refund, which the run did not read.
+- A Merchant killed as it packs, run in the original. The diff holds one death, of the Dutch type; the Merchant and the Fur Trapper are the same test (`0x3d`, `400`).
 
 ## 282. A typed level cheat is obeyed, and a split's second half: rows 2068 and 2069 (item 5707)
 
@@ -22001,6 +22043,13 @@ words and edits nothing here; the item's worker renames the heading and
 writes the section in the stub's place.
 
 ## 285. Reserved for the next item on the parity track
+
+A stub the pass lands so two rows' sections never touch adjacent lines
+(DECISIONS 184 §5): the booking assigns it by number in the queue's own
+words and edits nothing here; the item's worker renames the heading and
+writes the section in the stub's place.
+
+## 286. Reserved for the next item on the parity track
 
 A stub the pass lands so two rows' sections never touch adjacent lines
 (DECISIONS 184 §5): the booking assigns it by number in the queue's own

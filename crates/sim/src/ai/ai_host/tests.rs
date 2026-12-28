@@ -273,6 +273,140 @@ fn the_empty_city_name_asks_the_first_live_city_alone() {
     );
 }
 
+/// **A script's city number is a slot, dead ones counted** (item 5658;
+/// `ScenarioFuncSet::find_city_with_num@009eff00`: slot n - 1 under
+/// `city_mark`, its live bit asked, else `""`). The rows are the original's
+/// own answers on three packets (`pass-1239/runner-4/city_slots.py b6`), an
+/// empty answer `None`. What a caller makes of `""` is the first live city:
+/// `get_city_index@009e2ba0` run on run1857b's two answers gives slot 0 for
+/// n = 2 and slot 3 for n = 4.
+#[test]
+fn a_script_s_city_number_is_its_slot() {
+    let stage = |live: &[bool]| {
+        let mut sim = Sim::new(crate::Tuning::RON, crate::World::new(2, 2), 1);
+        for &alive in live {
+            // Another leader's record between each two: a slot is no pool index.
+            for owner in [1, 0] {
+                sim.cities.cities.push(crate::cities::city::City {
+                    alive,
+                    owner,
+                    race: Some(owner),
+                    founder: owner,
+                    building: 0,
+                    members: Vec::new(),
+                    reg: None,
+                    pos: Pos::new(0, 0),
+                    capital: false,
+                    founding_capital: false,
+                    was_founding_capital: false,
+                    unassimilated: false,
+                    no_heal: false,
+                    attacking: false,
+                    ever_attacked: false,
+                    alarm: false,
+                    no_muster: false,
+                    was_capital: 0,
+                    capture_stamp: 0,
+                    assimilation_timer: 0,
+                    attack_stamp: 0,
+                    reduce_stamp: 0,
+                    raid_stamp: 0,
+                    scouted: 0,
+                    capture_strength: 0,
+                    pop: 0,
+                    source: None,
+                    trade_val: 0,
+                    traded_with: [0; 8],
+                });
+            }
+        }
+        sim
+    };
+    let slots = |n: usize, live: &[usize]| (0..n).map(|k| live.contains(&k)).collect::<Vec<_>>();
+    type Row = (
+        &'static str,
+        usize,
+        &'static [usize],
+        &'static [Option<usize>],
+    );
+    let rows: [Row; 5] = [
+        (
+            "run1857b",
+            4,
+            &[0, 3],
+            &[Some(0), None, None, Some(3), None],
+        ),
+        (
+            "run1973",
+            5,
+            &[0, 1, 4],
+            &[Some(0), Some(1), None, None, Some(4), None],
+        ),
+        (
+            "run2030",
+            8,
+            &[0, 1, 2, 4, 5, 7],
+            &[
+                Some(0),
+                Some(1),
+                Some(2),
+                None,
+                Some(4),
+                Some(5),
+                None,
+                Some(7),
+                None,
+            ],
+        ),
+        (
+            "run2030, slot 0 closed",
+            8,
+            &[1, 2, 4, 5, 7],
+            &[None, Some(1)],
+        ),
+        ("a lost tail", 3, &[0], &[Some(0), None, None, None]),
+    ];
+    for (run, n, live, want) in rows {
+        let mut sim = stage(&slots(n, live));
+        let mut h = ScriptHost {
+            sim: &mut sim,
+            who: 0,
+        };
+        let mut ask = |num: i32| {
+            h.call("find_city_with_num", &[Value::Int(1), Value::Int(num)])
+                .unwrap()
+        };
+        let got: Vec<_> = (1..=want.len() as i32).map(&mut ask).collect();
+        let want: Vec<_> = want
+            .iter()
+            .map(|slot| Value::Str(slot.map_or(String::new(), |k| city_name(2 * k + 1))))
+            .collect();
+        assert_eq!(got, want, "{run}: numbers 1 on");
+        assert_eq!(ask(0), Value::Str(String::new()), "{run}: no slot -1");
+    }
+
+    // The answer handed on, asked of the raid stamps: one slot stamped.
+    for (num, slot) in [(2, 0), (4, 3)] {
+        for stamped in 0..4 {
+            let mut sim = stage(&slots(4, &[0, 3]));
+            sim.cities.cities[2 * stamped + 1].raid_stamp = 1;
+            let mut h = ScriptHost {
+                sim: &mut sim,
+                who: 0,
+            };
+            let name = h
+                .call("find_city_with_num", &[Value::Int(1), Value::Int(num)])
+                .unwrap();
+            assert_eq!(
+                h.call("was_city_raided", &[Value::Int(1), name, Value::Int(-1)])
+                    .unwrap(),
+                if stamped == slot { OK } else { NO },
+                "run1857b, number {num}: read at slot {slot}, slot {stamped} stamped"
+            );
+        }
+    }
+}
+
 /// **A cursor past the leader's last object restarts the lap at `base + 1`**
 /// (item 4546; `ScenarioFuncSet::find_build@009e2970`'s and
 /// `find_unit@009e2850`'s opening: a counter at or past the player's count,

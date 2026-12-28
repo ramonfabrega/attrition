@@ -1772,9 +1772,16 @@ from its first commit.
   that scopes them per leader will agree with the original for a
   one-AI game and diverge for two.
 - `String` in the scripts is a city name or a type name, compared and
-  passed by value; `find_city_with_num` returns a `String`, and `""` is
-  the not-found value the scripts test with `== ""`? — unverified, read
-  `ScenarioFuncSet::find_city_with_num` first.
+  passed by value; `find_city_with_num(who, n)` returns the name of the city
+  in **slot n − 1** of the leader's list, dead slots counted, and `""` where
+  that slot is dead or past `city_mark` (`009eff00`; item 5658, the original
+  run on three packets: run1857b's slots 0 and 3 live, 2 gives `""` and 4
+  slot 3). ~~`""` is the not-found value the scripts test with `== ""`~~: none
+  does. They hand it on, and `get_city_index@009e2ba0` finds the leader's
+  first live city in it (§3.1), so a build at "my second city" goes to the
+  first live city once slot 1 is lost. The one test is `economic`'s and
+  `defensive`'s `my_capital > -1`, false on `""`: with slot 0 lost the
+  Woodcutter's Camp step blocks where it would have ended the script.
 - The `_global` hits for `CommandManager::issue_*` were all unwind
   funclets (`docs/INPUT.md` §1 re-verified today); expect the same noise
   for any `grep -rl` over `funcs/_global`.
@@ -1796,7 +1803,7 @@ right to left, **and auto-casts every argument to its declared parameter
 type** (the `set_timer(who, 300)` int→String); `SyntaxNode::eval_binary_op`
 casts the right operand to the left's type first, else the left to the
 right's — so `my_capital > -1` is a case-insensitive string compare, true
-whenever a capital exists. Taken on the report's listing checks: `OP_BIT_SET`
+while the leader's city in slot 0 stands (item 5658; ~~whenever a capital exists~~). Taken on the report's listing checks: `OP_BIT_SET`
 is a `btrl` (a trigger disarms on firing), `OP_JUMP_IF_INITED` guards a
 static's initialiser once ever, `String::==` is `_wcsicmp` after a length
 check. **One correction**: the report calls a timer's unit "game ticks
