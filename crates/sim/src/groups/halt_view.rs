@@ -105,9 +105,6 @@ fn halt_member<V: HaltView>(v: &mut V, p: i32, m: i32, mask: i32) {
 ///   not (item 4973, parked 4973a, `docs/RECGAME.md` §19.1).
 ///   [`SimHalt::command`] builds it for a `halt` command alone, whose
 ///   caller is the package's (item 5490, `docs/CLIENT_INPUT.md` §110).
-/// - SEAM: mask bit `1` exempts no one here. The Spy's type is known
-///   (`Sim::unit_is_spy`, item 5673), and the original's halt spares it
-///   (`docs/RECGAME.md` §271.2; the readings' ledger, A-25).
 /// - Every group in the simulation is a unit group.
 pub struct SimHalt<'a> {
     pub sim: &'a mut crate::Sim,
@@ -169,8 +166,10 @@ impl HaltView for SimHalt<'_> {
     fn unit_special(&mut self, _p: i32, u: i32) -> bool {
         self.sim.is_special_unit(u as usize)
     }
-    fn unit_is_3a(&mut self, _p: i32, _u: i32) -> bool {
-        false
+    /// The Spy, whom an `attack` with `ignore & 1` leaves its orders (item
+    /// 5723, `docs/RECGAME.md` §286).
+    fn unit_is_3a(&mut self, _p: i32, u: i32) -> bool {
+        self.sim.unit_is_spy(u as usize)
     }
     fn clear_orders(&mut self, _p: i32, u: i32) {
         self.sim.clear_orders(u as usize);

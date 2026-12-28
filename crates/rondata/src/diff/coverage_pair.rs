@@ -2271,10 +2271,13 @@ fn run1066_s_plane_patrols_a_point_relative_to_its_carrier() {
             .iter()
             .find(|o| o.index == i64::from(sim::orders::index::AIR_PATROL));
         let u = built.sim.unit_by_o(0, 15).expect("ours");
-        let ours = built.sim.units[u].orders.iter().find_map(|o| match o.body {
-            sim::orders::Body::AirPatrol(p) => Some(p),
-            _ => None,
-        });
+        let ours = built.sim.units[u]
+            .orders
+            .iter()
+            .find_map(|o| match o.body.clone() {
+                sim::orders::Body::AirPatrol(p) => Some(p),
+                _ => None,
+            });
         if let (Some(t), Some(p)) = (theirs, ours) {
             both += 1;
             let home = p.home.map(|h| built.sim.object_ids(h));

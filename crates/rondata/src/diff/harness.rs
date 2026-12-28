@@ -1536,7 +1536,7 @@ pub(crate) fn debug_gap(
                 let stack: Vec<String> = x
                     .orders
                     .iter()
-                    .map(|o| match o.body {
+                    .map(|o| match o.body.clone() {
                         sim::orders::Body::Move(m) => {
                             format!("{}:{:?}({},{})", o.index(), m.kind, m.dest.x, m.dest.y)
                         }

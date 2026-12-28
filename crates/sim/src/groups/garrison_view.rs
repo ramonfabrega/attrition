@@ -474,7 +474,7 @@ impl GarrisonView for SimGarrison<'_> {
         // The original's tail is the front of the native execution queue.
     }
     fn list_current(&self, _p: i32, u: i32) -> Self::SavedOrder {
-        self.sim.units[u as usize].orders[0]
+        self.sim.units[u as usize].orders[0].clone()
     }
     fn list_remove_current(&mut self, _p: i32, u: i32) {
         self.sim.units[u as usize].orders.pop_front();

@@ -135,7 +135,7 @@ fn a_copied_plain_move_replays_to_its_click_not_its_slot() {
         MoveKind::ExploreTo,
         true,
     );
-    let first = match s.units[a].orders.front().map(|o| o.body) {
+    let first = match s.units[a].orders.front().map(|o| o.body.clone()) {
         Some(crate::orders::Body::Move(m)) => m,
         other => panic!("an explore, not {other:?}"),
     };
@@ -152,7 +152,7 @@ fn a_copied_plain_move_replays_to_its_click_not_its_slot() {
         false,
     );
     assert_eq!(s.units[a].orders.len(), 2, "the leg and the replay");
-    let replay = match s.units[a].orders.back().map(|o| (o.flags, o.body)) {
+    let replay = match s.units[a].orders.back().map(|o| (o.flags, o.body.clone())) {
         Some((f, crate::orders::Body::Move(m))) => {
             assert_ne!(
                 f & crate::orders::flag::ACTION,

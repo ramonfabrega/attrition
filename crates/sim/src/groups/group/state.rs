@@ -53,14 +53,14 @@ pub(crate) struct Insert {
 /// a patrol's copy has the room its order kept, and an air patrol's null
 /// copy loses the order it was handed ([`crate::orders::PatrolPools`]).
 pub(super) fn copy_order(o: &Order, pools: &mut crate::orders::PatrolPools) -> Option<Order> {
-    let mut copy = *o;
+    let mut copy = o.clone();
     match &mut copy.body {
         Body::Trade(_) => return None,
         Body::AirPatrol(_) => {
             pools.get(true);
             return None;
         }
-        Body::Patrol(p) => p.size = crate::orders::patrol_size(pools.get(false), p.len),
+        Body::Patrol(p) => p.size = crate::orders::patrol_size(pools.get(false), p.points.len()),
         _ => {}
     }
     Some(copy)
@@ -117,7 +117,7 @@ impl crate::groups::finish_insert_view::FinishInsertView for SimInsert<'_> {
     }
 
     fn kind(&mut self) -> i32 {
-        let Some(o) = self.cur else { return 0 };
+        let Some(o) = self.cur.clone() else { return 0 };
         match o.body {
             Body::Move(m) => match (m.kind, m.group.is_some()) {
                 (MoveKind::MoveTo, false) => 1,
@@ -143,7 +143,7 @@ impl crate::groups::finish_insert_view::FinishInsertView for SimInsert<'_> {
     }
 
     fn word(&mut self, _slot: u32, off: u32) -> i32 {
-        match self.cur.map(|o| o.body) {
+        match self.cur.clone().map(|o| o.body) {
             Some(Body::Move(m)) => {
                 let orig = m.group.map(|gm| gm.orig).or(m.orig);
                 match off {
@@ -172,7 +172,7 @@ impl crate::groups::finish_insert_view::FinishInsertView for SimInsert<'_> {
     }
 
     fn flags4(&mut self, _slot: u32) -> i32 {
-        match self.cur {
+        match self.cur.clone() {
             Some(o) if o.has(flag::ACTION) => 4,
             _ => 0,
         }
@@ -213,7 +213,7 @@ impl crate::groups::finish_insert_view::FinishInsertView for SimInsert<'_> {
     // (`docs/AI.md` §215); this crate holds the pair as the building index
     // and re-looks it up by its owner and number.
     fn action_swarm_around(&mut self, a: [i32; 5]) {
-        let Some(Body::Build(b) | Body::Repair(b)) = self.cur.map(|o| o.body) else {
+        let Some(Body::Build(b) | Body::Repair(b)) = self.cur.clone().map(|o| o.body) else {
             return;
         };
         let bd = &self.sim.buildings[b];
@@ -233,7 +233,7 @@ impl crate::groups::finish_insert_view::FinishInsertView for SimInsert<'_> {
     /// number alone, so the building is looked up among **the group's own
     /// player's** (item 5665, `docs/RECGAME.md` §267).
     fn action_gather(&mut self, _a: [i32; 2]) {
-        let Some(Body::Gather(o)) = self.cur.map(|o| o.body) else {
+        let Some(Body::Gather(o)) = self.cur.as_ref().map(|o| &o.body) else {
             return;
         };
         let ox = self.sim.buildings[o.building].index;
@@ -254,7 +254,7 @@ impl crate::groups::finish_insert_view::FinishInsertView for SimInsert<'_> {
     /// by `disembark_squad`'s insert, sends its Bowmen at the building
     /// when the barge itself holds no target (`docs/RECGAME.md` §25.2).
     fn action_attack(&mut self, _a: [i32; 5]) {
-        let Some(Body::Attack(a)) = self.cur.map(|o| o.body) else {
+        let Some(Body::Attack(a)) = self.cur.as_ref().map(|o| &o.body) else {
             return;
         };
         let Some(t) = a
@@ -270,14 +270,14 @@ impl crate::groups::finish_insert_view::FinishInsertView for SimInsert<'_> {
     /// Case 11 (`:130`): the copy's `ox` and `whom`, the host a swapped
     /// follow rides and not its leader (item 5665).
     fn action_follow(&mut self, _a: [i32; 3]) {
-        if let Some(Body::Follow(f)) = self.cur.map(|o| o.body) {
+        if let Some(Body::Follow(f)) = self.cur.as_ref().map(|o| &o.body) {
             self.sim
                 .group_action_follow(&self.g, Some(f.target), QueuePos::Last);
         }
     }
 
     fn action_guard(&mut self, _a: [i32; 4]) {
-        if let Some(Body::Guard(gd)) = self.cur.map(|o| o.body) {
+        if let Some(Body::Guard(gd)) = self.cur.as_ref().map(|o| &o.body) {
             self.sim
                 .group_action_guard(&self.g, gd.target, QueuePos::Last, false);
         }
@@ -287,7 +287,7 @@ impl crate::groups::finish_insert_view::FinishInsertView for SimInsert<'_> {
     /// at `QUEUE_NEW`, or in front for one that casts first, so it is given
     /// over the inserted order and not behind it (item 5665).
     fn action_spell(&mut self, _a: [i32; 5]) {
-        if let Some(Body::Cast(c)) = self.cur.map(|o| o.body) {
+        if let Some(Body::Cast(c)) = self.cur.as_ref().map(|o| &o.body) {
             self.sim
                 .group_action_spell(&self.g, c.spell, c.target, c.at);
         }
@@ -306,14 +306,14 @@ impl crate::groups::finish_insert_view::FinishInsertView for SimInsert<'_> {
     }
 
     fn redo_patrol_order(&mut self, _a: [i32; 2]) {
-        if let Some(Body::Patrol(p)) = self.cur.map(|o| o.body) {
+        if let Some(Body::Patrol(p)) = self.cur.clone().map(|o| o.body) {
             self.sim.group_redo_patrol_order(&self.g, p);
         }
     }
 
     /// Case 23 (`:190`): the copy's own point (item 5516).
     fn action_attack_ground(&mut self, _a: [i32; 3]) {
-        if let Some(Body::AttackGround(a)) = self.cur.map(|o| o.body) {
+        if let Some(Body::AttackGround(a)) = self.cur.as_ref().map(|o| &o.body) {
             self.sim
                 .group_action_attack_ground(&self.g, a.at, QueuePos::Last);
         }
@@ -322,7 +322,7 @@ impl crate::groups::finish_insert_view::FinishInsertView for SimInsert<'_> {
     /// Case 26 (`:201`): `action_garrison(+8, +0xc, QUEUE_LAST, 0)`, the
     /// copy's `search` dropped (item 5665).
     fn action_garrison(&mut self, _a: [i32; 4]) {
-        let Some(Body::Garrison { building, .. }) = self.cur.map(|o| o.body) else {
+        let Some(Body::Garrison { building, .. }) = self.cur.clone().map(|o| o.body) else {
             return;
         };
         let bd = &self.sim.buildings[building];

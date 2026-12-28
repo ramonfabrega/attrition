@@ -209,7 +209,7 @@ impl Sim {
                     !self.is_moving(u)
                         && (self.profile(target).combat_role
                             || matches!(
-                                self.current_order(u).map(|o| o.body),
+                                self.current_order(u).map(|o| &o.body),
                                 Some(crate::orders::Body::Cast(_))
                             ))
                 }

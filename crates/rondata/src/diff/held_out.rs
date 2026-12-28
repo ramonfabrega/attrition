@@ -2631,7 +2631,7 @@ pub(crate) mod tests {
             .position(|u| u.alive() && u.owner == 2 && u.index == 82)
             .expect("2/82 stands");
         let Some(sim::orders::Body::Move(m)) =
-            built.sim.units[wagon].orders.front().map(|o| o.body)
+            built.sim.units[wagon].orders.front().map(|o| &o.body)
         else {
             panic!("2/82 walks on 4595: {:?}", built.sim.units[wagon].orders);
         };
@@ -4245,17 +4245,17 @@ pub(crate) mod tests {
             assert_eq!(x.type_index, 322, "a Transport Freighter on {to}");
             assert_eq!(built.sim.pool_group_of(boat), -1, "in no group on {to}");
             assert_eq!(built.sim.units[rider].inside_unit, Some(boat));
-            let orders: Vec<_> = x.orders.iter().map(|o| (o.flags, o.body)).collect();
+            let orders: Vec<_> = x.orders.iter().map(|o| (o.flags, o.body.clone())).collect();
             let lines = crate::checksum::state::ranges(&built.sim, &look, &tribes);
             (orders, lines[0].as_ref().expect("the units line").adler())
         };
         let (orders, _) = walk(9_180);
-        let [(4, Body::Patrol(before))] = orders[..] else {
+        let [(4, Body::Patrol(before))] = &orders[..] else {
             panic!("the patrol alone on 9,180: {orders:?}");
         };
         assert_eq!(before.waypoint, 0);
         let (orders, sum) = walk(9_181);
-        let [(0, Body::Move(leg)), (4, Body::Patrol(after))] = orders[..] else {
+        let [(0, Body::Move(leg)), (4, Body::Patrol(after))] = &orders[..] else {
             panic!("a leg over the patrol on 9,181: {orders:?}");
         };
         assert_eq!(
@@ -5389,7 +5389,7 @@ pub(crate) mod tests {
         stream.apply(built.sim.frame as i32, &mut built);
         built.sim.command().tick();
         for &u in &bowmen {
-            let orders: Vec<_> = built.sim.units[u].orders.iter().map(|o| o.body).collect();
+            let orders: Vec<_> = built.sim.units[u].orders.iter().map(|o| &o.body).collect();
             assert!(
                 matches!(orders[..], [sim::orders::Body::Attack(a)] if a.target == Some(target)),
                 "2/{} on 11041: {orders:?}",
@@ -5447,7 +5447,7 @@ pub(crate) mod tests {
             built.sim.buildings[city].health, 0,
             "the city at its ceiling"
         );
-        let strike = built.sim.units[fighter].orders.front().map(|o| o.body);
+        let strike = built.sim.units[fighter].orders.front().map(|o| &o.body);
         assert!(
             matches!(strike, Some(sim::orders::Body::Strafe(sf))
                 if sf.target == Some(sim::combat::Obj::Building(city))),
@@ -5646,7 +5646,7 @@ pub(crate) mod tests {
             .expect("2/133");
         assert!(!sim.buildings[tikal].alive, "the Tikal has closed");
         assert_eq!(sim.buildings[tikal].damage, 0, "a closed site's damage");
-        let held: Vec<_> = sim.units[u].orders.iter().map(|o| o.body).collect();
+        let held: Vec<_> = sim.units[u].orders.iter().map(|o| &o.body).collect();
         assert!(
             matches!(held.as_slice(), [Body::Repair(b)] if *b == tikal),
             "2/133 on 5033: {held:?}"
@@ -5657,10 +5657,10 @@ pub(crate) mod tests {
         let held: Vec<_> = sim.units[u]
             .orders
             .iter()
-            .map(|o| (o.flags, o.body))
+            .map(|o| (o.flags, o.body.clone()))
             .collect();
         assert_eq!(held.len(), 2, "theirs' orders.count on 5034: {held:?}");
-        let (Body::Move(m), Body::Repair(b)) = (held[0].1, held[1].1) else {
+        let (Body::Move(m), Body::Repair(b)) = (held[0].1.clone(), held[1].1.clone()) else {
             panic!("2/133 on 5034: {held:?}");
         };
         assert_eq!((m.dest.x, m.dest.y), (2520, 32904), "the approach move");
@@ -5777,7 +5777,7 @@ pub(crate) mod tests {
         stream.apply(built.sim.frame as i32, &mut built);
         built.sim.command().tick();
         let sim = &built.sim;
-        let pause = match sim.units[me].orders.front().map(|o| o.body) {
+        let pause = match sim.units[me].orders.front().map(|o| &o.body) {
             Some(sim::orders::Body::Move(m)) => Some(m.pause),
             _ => None,
         };
@@ -5840,7 +5840,7 @@ pub(crate) mod tests {
         let orders = &built.sim.units[b3].orders;
         assert_eq!(orders.len(), 4, "1/3 holds four orders on 4183");
         assert!(
-            matches!(orders.back().map(|o| o.body), Some(sim::orders::Body::Build(b)) if b == site),
+            matches!(orders.back().map(|o| o.body.clone()), Some(sim::orders::Body::Build(b)) if b == site),
             "1/3's last order builds 1/2026"
         );
         assert_eq!(built.sim.units[b63].orders.len(), 1, "1/63 keeps its one");
@@ -6046,7 +6046,7 @@ pub(crate) mod tests {
         let u = built.sim.unit_by_o(1, 87).expect("1/87 stands on 5343");
         assert_eq!(built.sim.units[u].type_index, 59, "1/87 is the Caravan");
         assert!(matches!(
-            built.sim.units[u].orders.front().map(|o| o.body),
+            built.sim.units[u].orders.front().map(|o| &o.body),
             Some(sim::orders::Body::Trade(sim::orders::TradeOrder {
                 dest: None,
                 ..
@@ -6055,7 +6055,7 @@ pub(crate) mod tests {
         stream.apply(built.sim.frame as i32, &mut built);
         built.sim.command().tick();
         let unit = &built.sim.units[u];
-        let Some(sim::orders::Body::Move(m)) = unit.orders.front().map(|o| o.body) else {
+        let Some(sim::orders::Body::Move(m)) = unit.orders.front().map(|o| &o.body) else {
             panic!(
                 "1/87 holds a move on 5344, theirs': {:?}",
                 unit.orders.front()
@@ -6100,7 +6100,7 @@ pub(crate) mod tests {
         }
         let u = built.sim.unit_by_o(1, 109).expect("1/109 stands on 6244");
         assert_eq!(built.sim.units[u].type_index, 304, "1/109 is the Bomber");
-        let Some(sim::orders::Body::Strafe(s)) = built.sim.units[u].orders.front().map(|o| o.body)
+        let Some(sim::orders::Body::Strafe(s)) = built.sim.units[u].orders.front().map(|o| &o.body)
         else {
             panic!(
                 "1/109 holds a strafe on 6244, theirs': {:?}",
@@ -6323,7 +6323,7 @@ pub(crate) mod tests {
         }
         let u = built.sim.unit_by_o(1, 3).expect("1/3 stands on 9361");
         assert_eq!(built.sim.units[u].type_index, 293, "1/3's TypeIndex");
-        let Some(sim::orders::Body::Strafe(s)) = built.sim.units[u].orders.front().map(|o| o.body)
+        let Some(sim::orders::Body::Strafe(s)) = built.sim.units[u].orders.front().map(|o| &o.body)
         else {
             panic!(
                 "1/3 holds a strafe on 9361: {:?}",
@@ -8635,7 +8635,7 @@ pub(crate) mod tests {
             "2/116's heading entering 3789"
         );
         assert!(built.sim.units[jet].airframe.bank.is_zero(), "2/116 level");
-        match built.sim.units[jet].orders.front().map(|o| o.body) {
+        match built.sim.units[jet].orders.front().map(|o| &o.body) {
             Some(sim::orders::Body::Strafe(sf)) => assert_eq!(
                 sf.target,
                 Some(sim::combat::Obj::Unit(heli)),
@@ -13933,7 +13933,7 @@ pub(crate) mod tests {
                     .filter(|u| u.alive() && u.index == 77)
                     .filter(|u| {
                         matches!(
-                            u.orders.front().map(|o| o.body),
+                            u.orders.front().map(|o| &o.body),
                             Some(sim::orders::Body::AttackGround(_))
                         )
                     })
@@ -15245,7 +15245,7 @@ pub(crate) mod tests {
                 sim::territory::attrition::Domain::Land
             );
             if state == 6651 {
-                let head = built.sim.units[mg].orders.front().map(|o| o.body);
+                let head = built.sim.units[mg].orders.front().map(|o| &o.body);
                 let Some(sim::orders::Body::Move(m)) = head else {
                     panic!("1/29's head on 6651 is no move: {head:?}");
                 };

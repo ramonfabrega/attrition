@@ -186,7 +186,7 @@ fn the_emulated_original_agrees_on_every_row() {
                 }
                 if ordered {
                     let Some(crate::orders::Body::Move(mo)) =
-                        sim.units[u].orders.front().map(|o| o.body)
+                        sim.units[u].orders.front().map(|o| &o.body)
                     else {
                         panic!("a MOVE_TO, row `{line}`")
                     };

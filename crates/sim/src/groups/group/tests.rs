@@ -104,7 +104,7 @@ fn a_flight_home_is_one_strafe_with_no_target_going_home() {
     let u = spawn(&mut s, 0, t, Pos::new(11616, 16224));
     let (base, _) = airbase_and_target(&mut s);
     s.group_action_flight(&group_of(0, &[u]), Obj::Building(base), Flight::Home);
-    let o: Vec<Order> = s.units[u].orders.iter().copied().collect();
+    let o: Vec<Order> = s.units[u].orders.iter().cloned().collect();
     assert_eq!(o.len(), 1, "one order");
     assert_eq!(o[0].index(), index::STRAFE);
     assert!(o[0].has(flag::ACTION), "the action bit");
@@ -148,7 +148,7 @@ fn a_strike_re_points_a_flying_strafe() {
     let g = group_of(0, &[u]);
     s.group_action_flight(&g, Obj::Building(base), Flight::Home);
     s.group_action_flight(&g, Obj::Building(target), Flight::Strike);
-    let o: Vec<Order> = s.units[u].orders.iter().copied().collect();
+    let o: Vec<Order> = s.units[u].orders.iter().cloned().collect();
     assert_eq!(o.len(), 1, "still one order");
     let Body::Strafe(sf) = o[0].body else {
         panic!("a strafe")
@@ -287,7 +287,7 @@ fn only_a_non_bomber_redraws_its_altitude_and_only_on_its_eighth_frame() {
     let f = plane(&mut s, Pos::new(11640, 16248), Angle(0x5555_5555), false);
     assert_eq!((s.units[b].index, s.units[f].index), (0, 1));
     s.group_action_flight(&group_of(0, &[f, b]), Obj::Building(base), Flight::Home);
-    let alt = |s: &Sim, u: usize| match s.units[u].orders.front().map(|o| o.body) {
+    let alt = |s: &Sim, u: usize| match s.units[u].orders.front().map(|o| &o.body) {
         Some(Body::Strafe(sf)) => sf.cruising_alt,
         _ => panic!("a strafe"),
     };
@@ -453,11 +453,11 @@ fn a_strike_it_may_not_take_is_a_patrol_flown_the_same_frame() {
         af.z = 24;
     }
     s.work(u, 665);
-    let o: Vec<Order> = s.units[u].orders.iter().copied().collect();
+    let o: Vec<Order> = s.units[u].orders.iter().cloned().collect();
     assert_eq!(o.len(), 1, "the patrol alone");
     assert_eq!(o[0].index(), index::AIR_PATROL);
     assert_eq!(o[0].flags, 0, "no action bit: slot +0x2c is xor eax, eax");
-    let Body::AirPatrol(p) = o[0].body else {
+    let Body::AirPatrol(p) = o[0].body.clone() else {
         panic!("an air patrol")
     };
     assert_eq!(p.live(), [Pos::new(21120, 16512)], "the strike's xx/yy");
@@ -507,7 +507,7 @@ fn the_patrol_s_search_pushes_its_strike_first_without_update_action() {
     let before = s.units[u].pos;
     s.work(u, 784);
     assert_ne!(s.units[u].pos, before, "it flew first");
-    let o: Vec<Order> = s.units[u].orders.iter().copied().collect();
+    let o: Vec<Order> = s.units[u].orders.iter().cloned().collect();
     assert_eq!(o.len(), 2, "the strike in front of the patrol");
     assert_eq!(o[0].index(), index::STRAFE);
     assert_eq!(o[0].flags, 0, "no action bit");
@@ -557,7 +557,7 @@ fn strafing_over_a_patrol(s: &mut Sim, mandatory: bool) -> (usize, usize, usize)
 }
 
 fn head_strafe(s: &Sim, u: usize) -> crate::orders::StrafeOrder {
-    match s.units[u].orders.front().map(|o| o.body) {
+    match s.units[u].orders.front().map(|o| o.body.clone()) {
         Some(Body::Strafe(sf)) => sf,
         o => panic!("a strafe at the head, not {o:?}"),
     }
@@ -3038,7 +3038,7 @@ fn get_final_loc_reads_a_guard_s_target() {
     s.add_guard_order(u, ward, 0, 960, QueuePos::Last);
     assert!(
         matches!(
-            s.units[u].orders.back().map(|o| o.body),
+            s.units[u].orders.back().map(|o| &o.body),
             Some(Body::Guard(_))
         ),
         "the guard is at the bottom"
@@ -3526,7 +3526,7 @@ fn an_ungroup_puts_the_plain_move_at_the_head_of_the_list() {
     s.add_attack_order(sub, Obj::Unit(prey), QueuePos::First, false, true);
     assert!(
         matches!(
-            s.current_order(sub).map(|o| o.body),
+            s.current_order(sub).map(|o| &o.body),
             Some(crate::orders::Body::Attack(_))
         ),
         "the attack is the head order before the ungroup"
@@ -3625,7 +3625,7 @@ fn action_form_writes_the_byte_and_moves_the_group_it_does_not_order_a_form() {
     for u in [a, b] {
         assert_eq!(s.units[u].form, 2, "the byte is written");
         assert_eq!(s.units[u].orders.len(), 1, "one move, no FormOrder");
-        let o = *s.current_order(u).expect("a move order");
+        let o = s.current_order(u).expect("a move order").clone();
         assert_ne!(o.index(), index::CHANGE_FORM);
         assert!(o.move_dest().is_some());
         assert!(
@@ -3657,7 +3657,7 @@ fn action_form_writes_the_byte_and_moves_the_group_it_does_not_order_a_form() {
     for u in [a, b] {
         assert_eq!(s.units[u].form, 0);
         assert_eq!(s.units[u].orders.len(), 1, "halted, then one replay");
-        let o = *s.current_order(u).expect("the replayed move");
+        let o = s.current_order(u).expect("the replayed move").clone();
         assert!(
             o.has(crate::orders::flag::ACTION),
             "the replay keeps the action bit"
@@ -3687,7 +3687,7 @@ fn action_move_to_gives_every_member_the_destination() {
         true,
     );
     for u in [a, b] {
-        let o = *s.current_order(u).expect("a move order");
+        let o = s.current_order(u).expect("a move order").clone();
         assert_eq!(o.index(), index::GROUP_ATTACK_TO);
         assert!(o.has(crate::orders::flag::ACTION));
     }
@@ -3839,7 +3839,7 @@ fn a_follow_is_one_follow_order_a_member_and_none_on_the_leader_itself() {
     assert!(s.push_group(&mut g, true));
     s.group_action_follow(&g, Some(lead), QueuePos::New);
     for u in [a, b, c] {
-        let [o] = s.units[u].orders.iter().copied().collect::<Vec<_>>()[..] else {
+        let [o] = &s.units[u].orders.iter().collect::<Vec<_>>()[..] else {
             panic!("one order on {u}: {:?}", s.units[u].orders);
         };
         assert_eq!(o.body, Body::Follow(crate::orders::FollowOrder::new(lead)));
@@ -3875,7 +3875,7 @@ fn a_follower_stands_inside_its_standoff_and_walks_when_the_leader_does() {
         true,
     );
     s.work(f, 2 - o);
-    let head = s.units[f].orders[0];
+    let head = s.units[f].orders[0].clone();
     let Body::Move(m) = head.body else {
         panic!("no leg: {:?}", s.units[f].orders);
     };
@@ -4037,7 +4037,7 @@ fn patrol(s: &Sim, u: usize) -> Vec<crate::orders::PatrolOrder> {
     s.units[u]
         .orders
         .iter()
-        .filter_map(|o| match o.body {
+        .filter_map(|o| match o.body.clone() {
             Body::Patrol(p) => Some(p),
             _ => None,
         })
@@ -4054,7 +4054,7 @@ fn a_patrol_is_one_group_patrol_order_a_member_from_the_group_s_place() {
     for (i, u) in [a, b, c].into_iter().enumerate() {
         let p = patrol(&s, u);
         assert_eq!(p.len(), 1, "one patrol on member {i}");
-        let p = p[0];
+        let p = p[0].clone();
         assert_eq!(s.order_type(u), index::GROUP_PATROL);
         assert_eq!(
             p.live(),
@@ -4092,7 +4092,7 @@ fn a_patrol_under_shift_appends_where_the_leader_patrols() {
     assert_eq!(s.group_order_num(&g), num + 1);
     // The legs walk all three, and the first back again.
     for step in [1, 2, 0] {
-        let p = patrol(&s, a)[0];
+        let p = patrol(&s, a)[0].clone();
         s.do_patrol(a, p);
         for u in [a, b, c] {
             let p = patrol(&s, u);
@@ -4114,7 +4114,16 @@ fn a_patrol_takes_a_tenth_point() {
     let (mut s, [a, b, c], _) = patrolling_squad();
     let g = s.group_of(a).expect("the pushed squad");
     let mut all = patrol(&s, a)[0].live().to_vec();
-    for (num, size) in [(3, 4), (4, 4), (5, 8), (6, 8), (7, 8), (8, 8), (9, 16), (10, 16)] {
+    for (num, size) in [
+        (3, 4),
+        (4, 4),
+        (5, 8),
+        (6, 8),
+        (7, 8),
+        (8, 8),
+        (9, 16),
+        (10, 16),
+    ] {
         let to = Pos::new(SHIFTED.x - 200 * num, SHIFTED.y + 100 * num);
         s.group_action_patrol(&g, to, QueuePos::Last);
         all.push(to);
@@ -4122,7 +4131,7 @@ fn a_patrol_takes_a_tenth_point() {
             let p = patrol(&s, u);
             assert_eq!(p.len(), 1, "one patrol on {u}");
             assert_eq!(p[0].live(), all, "point {num} of {u}, as clicked");
-            assert_eq!(i32::from(p[0].size), size, "the room at {num}");
+            assert_eq!(p[0].size, size, "the room at {num}");
         }
     }
     for step in (1..10).chain([0]) {
@@ -4151,7 +4160,7 @@ fn a_patrol_under_shift_is_a_new_one_where_the_member_has_none() {
     }
     let p = patrol(&s, b);
     assert_eq!(p.len(), 1, "its own");
-    assert_eq!((p[0].len, p[0].points[1]), (2, SHIFTED_CELL));
+    assert_eq!((p[0].points.len(), p[0].points[1]), (2, SHIFTED_CELL));
 }
 
 /// **Where the leader does not patrol every member takes a new one**, one
@@ -4167,7 +4176,7 @@ fn a_patrol_under_shift_is_a_new_one_for_all_where_the_leader_has_none() {
     for u in [b, c] {
         let p = patrol(&s, u);
         assert_eq!(p.len(), 2, "a second patrol on {u}, queued last");
-        assert_eq!((p[0].len, p[1].len), (2, 2));
+        assert_eq!((p[0].points.len(), p[1].points.len()), (2, 2));
         assert_eq!(p[1].points[1], SHIFTED_CELL);
     }
 }
@@ -4218,10 +4227,10 @@ fn a_leg_s_copy_comes_out_of_the_pool_and_goes_back() {
     let (mut s, [a, ..], _) = patrolling_squad();
     let g = s.group_of(a).expect("the pushed squad");
     s.group_action_patrol(&g, SHIFTED, QueuePos::Last);
-    let p = patrol(&s, a)[0];
+    let p = patrol(&s, a)[0].clone();
     s.do_patrol(a, p);
     s.orders.patrols.cycle();
-    let mut out: Vec<u8> = (0..5).map(|_| s.orders.patrols.get(false)).collect();
+    let mut out: Vec<usize> = (0..5).map(|_| s.orders.patrols.get(false)).collect();
     assert_eq!(out.pop(), Some(1), "three patrols and the copy were given");
     assert_eq!(out, [4, 4, 4, 3], "the copy was given last");
 }
@@ -4241,7 +4250,7 @@ fn a_leg_s_copy_keeps_the_room_of_the_order_it_was_handed() {
     s.orders.patrols.cycle();
     // Three at 4 in the pool: the copy takes the first of them, the members
     // the other two and a new one.
-    let p = patrol(&s, a)[0];
+    let p = patrol(&s, a)[0].clone();
     s.do_patrol(a, p);
     assert_eq!(sizes(&s), [4, 4, 2]);
     for u in [a, b, c] {
@@ -4250,7 +4259,7 @@ fn a_leg_s_copy_keeps_the_room_of_the_order_it_was_handed() {
     s.orders.patrols.cycle();
     // The members' dead three at 2, then the copy: the next leg's copy and
     // the first two members take the 2s, the last member the copy's.
-    let p = patrol(&s, a)[0];
+    let p = patrol(&s, a)[0].clone();
     s.do_patrol(a, p);
     assert_eq!(sizes(&s), [2, 2, 4], "the first leg's copy came back at 4");
 }
@@ -4314,7 +4323,7 @@ fn a_lone_member_mid_bribe_takes_the_patrol_and_one_mid_pack_does_not() {
 #[test]
 fn the_leader_s_leg_rebuilds_every_patrol_with_its_step() {
     let (mut s, [a, b, c], _) = patrolling_squad();
-    let Some(Body::Patrol(p)) = s.current_order(b).map(|o| o.body) else {
+    let Some(Body::Patrol(p)) = s.current_order(b).map(|o| o.body.clone()) else {
         panic!("the follower's head is its patrol");
     };
     s.do_patrol(b, p);
@@ -4323,7 +4332,7 @@ fn the_leader_s_leg_rebuilds_every_patrol_with_its_step() {
         index::GROUP_PATROL,
         "a follower only idles"
     );
-    let Some(Body::Patrol(p)) = s.current_order(a).map(|o| o.body) else {
+    let Some(Body::Patrol(p)) = s.current_order(a).map(|o| o.body.clone()) else {
         panic!("the leader's head is its patrol");
     };
     s.do_patrol(a, p);
@@ -4338,7 +4347,7 @@ fn the_leader_s_leg_rebuilds_every_patrol_with_its_step() {
         assert_eq!((ps[0].waypoint, ps[0].form_id), (1, 0));
         assert!(s.units[u].orders[1].has(flag::ACTION));
     }
-    let Some(Body::Move(m)) = s.current_order(a).map(|o| o.body) else {
+    let Some(Body::Move(m)) = s.current_order(a).map(|o| o.body.clone()) else {
         panic!("a move");
     };
     assert_eq!(m.kind, MoveKind::AttackTo);
@@ -4367,7 +4376,7 @@ fn a_patroller_in_no_group_lays_its_own_leg() {
     }
     let others = [a, c].map(|u| s.units[u].orders.clone());
     for (step, to, dest) in [(1, raw, Pos::new(11160, 11928)), (0, first, first)] {
-        let p = patrol(&s, b)[0];
+        let p = patrol(&s, b)[0].clone();
         assert_ne!(p.leader, b, "a follower's patrol");
         s.do_patrol(b, p);
         let here = s.units[b].pos;
@@ -4649,7 +4658,7 @@ fn a_siegeless_army_s_wagon_is_the_anchor_and_the_rest_guard_it() {
     assert_eq!(s.order_type(w), index::ATTACK_TO, "the wagon walks in");
     let mut dy = None;
     for u in [a, b, c] {
-        let Some(Body::Guard(o)) = s.units[u].orders.front().map(|o| o.body) else {
+        let Some(Body::Guard(o)) = s.units[u].orders.front().map(|o| &o.body) else {
             panic!("{u} does not guard: {:?}", s.units[u].orders);
         };
         assert_eq!(o.target, w);
@@ -4692,7 +4701,7 @@ fn a_hero_with_the_supply_bit_is_the_anchor_before_a_later_wagon() {
     s.group_action_siege_attack_to(&g, Pos::new(0x4000, 0x4000), Angle(0));
     assert_eq!(s.order_type(h), index::ATTACK_TO, "the Citizen walks in");
     for u in [a, w] {
-        let Some(Body::Guard(o)) = s.units[u].orders.front().map(|o| o.body) else {
+        let Some(Body::Guard(o)) = s.units[u].orders.front().map(|o| &o.body) else {
             panic!("{u} does not guard: {:?}", s.units[u].orders);
         };
         assert_eq!(o.target, h, "{u} guards the Citizen");
@@ -5100,7 +5109,7 @@ fn a_guard_off_its_post_walks_to_it_on_a_timed_leg_the_same_frame() {
         let o = i64::from(s.units[a].index);
         s.work(a, 1 - o);
         let post = Pos::new(px, py);
-        let head = s.units[a].orders[0];
+        let head = s.units[a].orders[0].clone();
         let Body::Move(m) = head.body else {
             panic!("no leg: {:?}", s.units[a].orders);
         };
@@ -5832,7 +5841,7 @@ fn an_army_group_s_look_hands_its_find_to_the_group() {
     let Some(Order {
         body: Body::Move(m),
         ..
-    }) = s.current_order(a).copied()
+    }) = s.current_order(a).cloned()
     else {
         panic!("a group move");
     };
@@ -5903,7 +5912,7 @@ fn a_blocked_follower_hands_its_enemy_collider_to_the_group() {
     let Some(Order {
         body: Body::Move(m),
         ..
-    }) = s.current_order(a).copied()
+    }) = s.current_order(a).cloned()
     else {
         panic!("a group move");
     };
@@ -6036,7 +6045,7 @@ fn a_group_s_mirror_is_the_last_layout_s_and_not_the_march_s() {
     // window, so the block is **not** mirrored — and the order carries
     // that answer out with it.
     let first = deg(80);
-    let order_facing = |s: &Sim, u: usize| match s.current_order(u).map(|o| o.body) {
+    let order_facing = |s: &Sim, u: usize| match s.current_order(u).map(|o| &o.body) {
         Some(crate::orders::Body::Move(m)) => m.facing,
         _ => panic!("the unit took a move"),
     };
@@ -6131,7 +6140,7 @@ fn a_flight_home_is_refused_by_ten_homed_planes_none_of_them_inside() {
     );
     assert!(s.units[late].orders.is_empty(), "the eleventh is refused");
     assert!(
-        matches!(s.units[ten[0]].orders.front().map(|o| o.body),
+        matches!(s.units[ten[0]].orders.front().map(|o| &o.body),
             Some(Body::Strafe(sf)) if sf.home == Some(crate::combat::Obj::Building(base)) && sf.returning),
         "its own home still takes it"
     );
@@ -8003,7 +8012,7 @@ fn the_siege_loops_take_a_member_open_past_its_hits() {
     let g = group_of(1, &[a, w]);
     s.group_action_siege_attack_to(&g, Pos::new(0x4000, 0x4000), Angle(0));
     assert_eq!(s.order_type(w), index::ATTACK_TO, "the open wagon walks in");
-    let Some(Body::Guard(o)) = s.units[a].orders.front().map(|o| o.body) else {
+    let Some(Body::Guard(o)) = s.units[a].orders.front().map(|o| &o.body) else {
         panic!("{a} does not guard: {:?}", s.units[a].orders);
     };
     assert_eq!(
@@ -8025,7 +8034,7 @@ fn the_siege_loops_take_a_member_open_past_its_hits() {
     let g = group_of(1, &[b, h]);
     s.group_action_siege_attack_to(&g, Pos::new(0x4000, 0x4000), Angle(0));
     assert_eq!(s.order_type(h), index::ATTACK_TO, "the open hero walks in");
-    let Some(Body::Guard(o)) = s.units[b].orders.front().map(|o| o.body) else {
+    let Some(Body::Guard(o)) = s.units[b].orders.front().map(|o| &o.body) else {
         panic!("{b} does not guard: {:?}", s.units[b].orders);
     };
     assert_eq!(o.target, h, "the open hero is the sub-group the rest guard");
@@ -8065,7 +8074,7 @@ fn a_guard_and_its_captain_count_take_a_unit_open_past_its_hits() {
     }
     let g = group_of(1, &[a]);
     s.group_action_guard(&g, w, QueuePos::New, true);
-    let Some(Body::Guard(o)) = s.units[a].orders.front().map(|o| o.body) else {
+    let Some(Body::Guard(o)) = s.units[a].orders.front().map(|o| &o.body) else {
         panic!("{a} does not guard: {:?}", s.units[a].orders);
     };
     assert_eq!(o.target, w, "the open escort guards the open target");
@@ -8417,7 +8426,7 @@ fn a_siege_attack_on_a_fallen_city_moves_its_pieces_as_a_group() {
         assert!(m.iter().all(|&u| s.units[u].group_ptr.is_none()));
         let moves: Vec<_> = m
             .iter()
-            .map(|&u| match s.units[u].orders[0].body {
+            .map(|&u| match s.units[u].orders[0].body.clone() {
                 Body::Move(mv) => mv.group.map(|gm| (gm.id, gm.orig)),
                 b => panic!("a move: {b:?}"),
             })

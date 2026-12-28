@@ -93,7 +93,7 @@ fn ai_general() -> (Sim, usize, [u32; 2]) {
 fn a_moving_general_throws_the_hero_coin() {
     use crate::orders::{Body, spell};
     use crate::world::Owner;
-    let cast = |sim: &Sim, g: usize| match sim.units[g].orders.front().map(|o| o.body) {
+    let cast = |sim: &Sim, g: usize| match sim.units[g].orders.front().map(|o| &o.body) {
         Some(Body::Cast(c)) => Some(c.spell),
         _ => None,
     };
@@ -144,7 +144,7 @@ fn a_forced_march_holds_the_coin_until_it_runs_out() {
     sim.orders.spells[row].duration = 150;
     sim.rng = crate::combat::Rng::new(odd);
     assert!(sim.think_spellcaster(g));
-    let Some(Body::Cast(c)) = sim.units[g].orders.front().map(|o| o.body) else {
+    let Some(Body::Cast(c)) = sim.units[g].orders.front().map(|o| o.body.clone()) else {
         panic!("a cast order");
     };
     let before = sim.rng;
@@ -314,7 +314,7 @@ fn a_general_standing_draws_nothing_and_a_still_one_makes_decoys() {
     assert!(sim.think_spellcaster(g));
     assert_eq!(sim.rng, before, "the decoy arm draws nothing");
     assert!(matches!(
-        sim.units[g].orders.front().map(|o| o.body),
+        sim.units[g].orders.front().map(|o| &o.body),
         Some(Body::Cast(c)) if c.spell == spell::CREATE_DECOY
     ));
 

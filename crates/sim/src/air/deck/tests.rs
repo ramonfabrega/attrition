@@ -211,7 +211,7 @@ fn a_carrier_gone_touches_no_other_carrier_s_patrol() {
     s.add_air_patrol_order(p[1], Pos::new(9000, 9100), Some(Obj::Unit(c)), true);
     s.units[p[1]].owner = 1;
     let points = |s: &Sim| {
-        [0, 1].map(|k| match s.units[p[k]].orders.front().map(|o| o.body) {
+        [0, 1].map(|k| match s.units[p[k]].orders.front().map(|o| &o.body) {
             Some(Body::AirPatrol(q)) => q.points[0],
             other => panic!("{other:?}"),
         })
@@ -248,18 +248,18 @@ fn an_order_without_the_action_bit_goes_up_only_under_the_carrier_s_repeat() {
 #[test]
 fn a_patrol_off_a_carrier_is_relative_until_the_carrier_goes() {
     let (mut s, c, p) = deck(1);
-    let at = |s: &Sim| match s.units[p[0]].orders.front().map(|o| o.body) {
+    let at = |s: &Sim| match s.units[p[0]].orders.front().map(|o| o.body.clone()) {
         Some(Body::AirPatrol(q)) => q.points[0],
         other => panic!("{other:?}"),
     };
     s.add_air_patrol_order(p[0], Pos::new(9000, 9100), Some(Obj::Unit(c)), true);
     assert_eq!(at(&s), Pos::new(3000, 3100));
-    let Some(Body::AirPatrol(q)) = s.units[p[0]].orders.front().map(|o| o.body) else {
+    let Some(Body::AirPatrol(q)) = s.units[p[0]].orders.front().map(|o| o.body.clone()) else {
         unreachable!()
     };
     assert_eq!(s.patrol_last(p[0], &q), Pos::new(9000, 9100));
     // Clamped into the world while the home is open, and raw once it is not.
-    let mut far = q;
+    let mut far = q.clone();
     far.points[0] = Pos::new(200_000, 3100);
     let edge = s.restrict_pos(Pos::new(206_000, 9100));
     assert_ne!(edge, Pos::new(206_000, 9100));

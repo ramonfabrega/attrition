@@ -288,7 +288,7 @@ impl Sim {
                     && s.order_type(u) == crate::orders::index::ATTACK
                     // `get_order`'s (the head's) `+8`/`+0xc` and `+0x1c`
                     // (`valid_target@00648ba0:52`–`:58`; item 4797).
-                    && matches!(s.current_order(u).map(|o| o.body),
+                    && matches!(s.current_order(u).map(|o| &o.body),
                         Some(crate::orders::Body::Attack(a))
                             if a.mandatory
                                 && a.target.map(|(ox, whom, _)| (ox, whom)) == Some({

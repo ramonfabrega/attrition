@@ -1110,7 +1110,7 @@ fn a_computer_s_city_past_half_its_hits_recruits_a_citizen_to_repair_it() {
     assert_eq!(repairs(s), 0, "off the phase");
     s.process_building_tail(b, frame);
     assert_eq!(repairs(s), 1, "the recruit's repair");
-    let order = s.units[u].orders.back().copied().expect("an order");
+    let order = s.units[u].orders.back().cloned().expect("an order");
     assert_eq!(
         order.flags & crate::orders::flag::ACTION,
         0,

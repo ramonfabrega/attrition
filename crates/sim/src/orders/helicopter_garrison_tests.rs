@@ -57,7 +57,7 @@ fn a_helicopter_ordered_into_an_airbase_takes_a_strafe_home_to_it() {
     s.add_garrison_order(u, base, false, QueuePos::Last, false);
     s.do_garrison_order(u);
     assert_eq!(s.units[u].orders.len(), 1, "the garrison order killed");
-    let o = s.units[u].orders.front().copied().unwrap();
+    let o = s.units[u].orders.front().cloned().unwrap();
     assert_eq!(o.flags & flag::ACTION, flag::ACTION, "the action bit");
     let Body::Strafe(sf) = o.body else {
         panic!("a strafe, not {:?}", o.body)
@@ -86,7 +86,7 @@ fn an_airbase_s_zero_limit_admits_a_helicopter_s_garrison() {
     s.group_action_garrison(&g, base, QueuePos::Last);
     assert!(
         matches!(
-            s.units[u].orders.front().map(|o| o.body),
+            s.units[u].orders.front().map(|o| o.body.clone()),
             Some(Body::Garrison { building, .. }) if building == base
         ),
         "a garrison order on the Airbase, not {:?}",

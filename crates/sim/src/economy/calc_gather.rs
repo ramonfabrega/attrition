@@ -656,7 +656,7 @@ impl Sim {
     /// is a craft whose spell `TypeData::is_unpack` (`+0x54`) accepts.
     pub(crate) fn is_unpacking(&self, u: usize) -> bool {
         matches!(
-            self.units[u].orders.front().map(|o| o.body),
+            self.units[u].orders.front().map(|o| &o.body),
             Some(orders::Body::Cast(c)) if orders::spell::is_unpack(c.spell)
         )
     }

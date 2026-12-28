@@ -88,7 +88,7 @@ fn rearm(s: &mut Sim, u: usize) {
 /// carries the 48-snapped point, so the comparison is against the
 /// snap of each good in turn.
 fn walking_to(s: &Sim, u: usize) -> Option<usize> {
-    let Some(Body::Move(m)) = s.current_order(u).map(|o| o.body) else {
+    let Some(Body::Move(m)) = s.current_order(u).map(|o| &o.body) else {
         return None;
     };
     (0..s.world.goods().len()).find(|&i| crate::orders::snapped(s.world.goods()[i].pos) == m.dest)
@@ -145,7 +145,7 @@ fn the_unpack_s_first_frame_seats_the_merchant_s_crew() {
     merchant_job_time(&mut s);
 
     s.add_cast_order_at(u, crate::orders::spell::UNPACK, QueuePos::New);
-    let Some(Body::Cast(c)) = s.current_order(u).map(|o| o.body) else {
+    let Some(Body::Cast(c)) = s.current_order(u).map(|o| o.body.clone()) else {
         panic!("a cast order")
     };
     s.do_cast(u, c);
@@ -252,7 +252,7 @@ fn a_deployed_merchant_sits_on_its_corner_and_blocks_its_square() {
     s.economy.ledgers[1].dirty = false;
     // No craft table: a `JOB_TIME` of 0, so the first frame casts.
     s.add_cast_order_at(u, crate::orders::spell::UNPACK, QueuePos::New);
-    let Some(Body::Cast(c)) = s.current_order(u).map(|o| o.body) else {
+    let Some(Body::Cast(c)) = s.current_order(u).map(|o| o.body.clone()) else {
         panic!("a cast order")
     };
     s.do_cast(u, c);
@@ -301,7 +301,7 @@ fn an_unpack_on_a_bad_spot_dies_on_its_first_frame() {
     let (mut s, u) = merchant_sim();
     merchant_job_time(&mut s);
     s.add_cast_order_at(u, crate::orders::spell::UNPACK, QueuePos::New);
-    let Some(Body::Cast(c)) = s.current_order(u).map(|o| o.body) else {
+    let Some(Body::Cast(c)) = s.current_order(u).map(|o| o.body.clone()) else {
         panic!("a cast order")
     };
     s.do_cast(u, c);
@@ -473,7 +473,7 @@ fn the_own_region_bonus_outweighs_the_list_position() {
         vec![west, east],
         "200 against 190 + 100: the winner is taken out and appended"
     );
-    let dest = match s.current_order(u).map(|o| o.body) {
+    let dest = match s.current_order(u).map(|o| &o.body) {
         Some(Body::Move(m)) => m.dest,
         other => panic!("a MOVE_TO, not {other:?}"),
     };

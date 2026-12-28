@@ -97,7 +97,7 @@ fn sample(sim: &Sim) -> Sample {
         for o in &u.orders {
             h.eat(i64::from(o.index()));
             h.eat(i64::from(o.flags));
-            h.eat(match o.body {
+            h.eat(match o.body.clone() {
                 orders::Body::Build(b) | orders::Body::Repair(b) => b as i64,
                 orders::Body::Garrison { building, .. } => building as i64,
                 orders::Body::Gather(g) => g.building as i64,

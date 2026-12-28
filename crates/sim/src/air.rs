@@ -2024,7 +2024,7 @@ impl Sim {
         // test asks `is_ally(who, who)`, which always holds.
         if self.air_line_is(u, crate::air::airbase::NUCLEARMISSILE)
             && matches!(
-                self.current_order(u).map(|o| o.body),
+                self.current_order(u).map(|o| &o.body),
                 Some(crate::orders::Body::AirAttackGround(_))
             )
         {
@@ -2067,7 +2067,8 @@ impl Sim {
     /// SEAM: the Bomber's `BOMBING_MANA_COST` (0 in the shipped rules, and
     /// the tank is not carried — the strike's same seam).
     pub(crate) fn do_air_attack_ground(&mut self, u: usize, frame: i64) {
-        let Some(crate::orders::Body::AirAttackGround(g)) = self.current_order(u).map(|o| o.body)
+        let Some(crate::orders::Body::AirAttackGround(g)) =
+            self.current_order(u).map(|o| o.body.clone())
         else {
             return;
         };
@@ -2402,7 +2403,7 @@ impl Sim {
     }
 
     fn current_strafe(&self, u: usize) -> Option<crate::orders::StrafeOrder> {
-        match self.current_order(u).map(|o| o.body) {
+        match self.current_order(u).map(|o| o.body.clone()) {
             Some(crate::orders::Body::Strafe(sf)) => Some(sf),
             _ => None,
         }
@@ -2412,7 +2413,7 @@ impl Sim {
     /// `+0x84`/`+0xfc`), which the three air classes answer and every
     /// other order answers 0.
     pub(crate) fn current_air(&self, u: usize) -> Option<AirBase> {
-        match self.current_order(u).map(|o| o.body) {
+        match self.current_order(u).map(|o| &o.body) {
             Some(crate::orders::Body::Strafe(sf)) => Some(AirBase {
                 home: sf.home,
                 cruising_alt: sf.cruising_alt,
@@ -3094,7 +3095,7 @@ impl Sim {
     /// is not low, and nor is any order that is not an air order.
     pub(crate) fn is_flying_low(&self, u: usize) -> bool {
         let unit = &self.units[u];
-        let front = || self.current_order(u).map(|o| o.body);
+        let front = || self.current_order(u).map(|o| &o.body);
         flying_low_steps(
             &mut (),
             self.is_fixed_wing(u),
@@ -3585,13 +3586,14 @@ struct SimPatrol<'a> {
 }
 
 impl SimPatrol<'_> {
-    fn patrol(&self) -> crate::orders::AirPatrolOrder {
-        match self.sim.current_order(self.u).map(|o| o.body) {
+    fn patrol(&self) -> &crate::orders::AirPatrolOrder {
+        match self.sim.current_order(self.u).map(|o| &o.body) {
             Some(Body::AirPatrol(p)) => p,
             _ => unreachable!("do_air_patrol runs on a patrol"),
         }
     }
 
+    /// `x_pos[i]`/`y_pos[i]`, `i` a step within the live points.
     fn point(&self, i: i32) -> Pos {
         let p = self.patrol();
         p.points[usize::try_from(i).unwrap_or(0).min(p.points.len() - 1)]
@@ -3604,7 +3606,7 @@ impl PatrolView for SimPatrol<'_> {
     fn think(&mut self) {}
 
     fn len(&self) -> i32 {
-        i32::from(self.patrol().len)
+        self.patrol().points.len() as i32
     }
 
     fn ylen(&self) -> i32 {

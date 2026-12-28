@@ -681,7 +681,7 @@ impl Sim {
                 if !self.is_enemy(unit.owner, at) || !unit.alive() || !unit.on_map {
                     continue;
                 }
-                let front = unit.orders.front().map(|o| o.body);
+                let front = unit.orders.front().map(|o| o.body.clone());
                 if !matches!(front, Some(crate::orders::Body::Build(x) | crate::orders::Body::Repair(x)) if x == b)
                 {
                     continue;

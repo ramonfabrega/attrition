@@ -181,7 +181,7 @@ fn queued_arm(
 ) -> &'static str {
     use sim::orders::Body;
     let lists = |s: &sim::Sim| -> Vec<Vec<sim::orders::Order>> {
-        let of = |&u: &usize| s.units[u].orders.iter().copied().collect();
+        let of = |&u: &usize| s.units[u].orders.iter().cloned().collect();
         members.iter().map(of).collect()
     };
     let (before, after) = (lists(was), lists(is));

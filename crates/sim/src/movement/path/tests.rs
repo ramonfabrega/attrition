@@ -583,7 +583,7 @@ fn a_gatherer_on_a_suspended_search_gives_its_walk_up_near_its_point() {
         sim.units[u].collide = 6;
         sim.units[u].collide_frame = 1000;
         sim.work(u, 1000 + elapsed);
-        let dest = match sim.units[u].orders.front().map(|o| o.body) {
+        let dest = match sim.units[u].orders.front().map(|o| &o.body) {
             Some(Body::Move(m)) => Some(m.dest),
             _ => None,
         };
@@ -592,7 +592,7 @@ fn a_gatherer_on_a_suspended_search_gives_its_walk_up_near_its_point() {
 
     let (sim, u, front) = run(6, 240, true);
     assert_eq!(front, None, "the walk is gone");
-    let Some(Body::Gather(g)) = sim.units[u].orders.front().map(|o| o.body) else {
+    let Some(Body::Gather(g)) = sim.units[u].orders.front().map(|o| &o.body) else {
         panic!(
             "the gather order is the front order: {:?}",
             sim.units[u].orders

@@ -3531,7 +3531,7 @@ impl Sim {
         let its_transport_cast = its_order == index::CAST_SPELL
             && slot.is_some_and(|o| {
                 matches!(
-                    self.current_order(o).map(|x| x.body),
+                    self.current_order(o).map(|x| &x.body),
                     Some(Body::Cast(c)) if c.spell == crate::orders::spell::TRANSPORT
                 )
             });
