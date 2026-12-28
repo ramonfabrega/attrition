@@ -1,0 +1,280 @@
+bomber aboard	enemy unit	fog	-	10	group 1:45 flight(8,0,keys 000,orders 0xa)	
+bomber aboard	enemy unit	fog	s	10	group 1:45 flight(8,0,keys 000,orders 0xa)	
+bomber aboard	enemy unit	fog	c	-1	group 1:45 move_to(6600,31512,angle 0/0,orders 2,queued 2)	
+bomber aboard	enemy unit	fog	a	-1	group 1:45 flight(8,0,keys 000,orders 0xa)	
+bomber aboard	enemy unit	reveal-unseen	-	10	group 1:45 flight(8,0,keys 000,orders 0xa)	
+bomber aboard	enemy city	fog	-	10	group 1:45 flight(2000,0,keys 000,orders 0xa)	
+bomber aboard	enemy city	reveal-unseen	-	10	group 1:45 flight(2000,0,keys 000,orders 0xa)	
+bomber aboard	peace unit	fog	-	27	nothing	tell_no_war
+bomber aboard	peace unit	reveal-unseen	-	27	nothing	tell_no_war
+bomber aboard	peace city	fog	-	27	nothing	tell_no_war
+bomber aboard	peace city	reveal-unseen	-	27	nothing	tell_no_war
+bomber aboard	one-way ally unit	fog	-	27	nothing	tell_no_war
+bomber aboard	one-way ally unit	reveal-unseen	-	27	nothing	tell_no_war
+bomber aboard	ally unit	fog	-	30	group 1:45 flight(8,0,keys 000,orders 0xa)	
+bomber aboard	ally unit	reveal-unseen	-	30	group 1:45 flight(8,0,keys 000,orders 0xa)	
+bomber aboard	ally city	fog	-	30	group 1:45 flight(2000,0,keys 000,orders 0xa)	
+bomber aboard	ally city	reveal-unseen	-	30	group 1:45 flight(2000,0,keys 000,orders 0xa)	
+bomber aboard	ally's Airbase (type poked)	fog	-	43	group 1:45 flight(2001,0,keys 000,orders 0xa)	
+bomber aboard	ally's Airbase (type poked)	reveal-unseen	-	43	group 1:45 flight(2001,0,keys 000,orders 0xa)	
+bomber aboard	own unit	fog	-	30	group 1:45 flight(130,1,keys 000,orders 0xa)	
+bomber aboard	own city	fog	-	30	group 1:45 flight(2000,1,keys 000,orders 0xa)	
+bomber aboard	own Airbase	fog	-	11	group 1:45 flight(2022,1,keys 000,orders 0x1)	
+bomber aboard	own Airbase 2	fog	-	11	group 1:45 flight(2031,1,keys 000,orders 0x1)	
+bomber aboard	ground	fog	-	-1	group 1:45 patrol(6600,31512,queued 2)	
+bomber aboard	ground	fog	s	-1	group 1:45 patrol(6600,31512,queued 1)	
+bomber aboard	ground	fog	c	-1	group 1:45 move_to(6600,31512,angle 0/0,orders 2,queued 2)	
+bomber aboard	ground	fog	a	-1	group 1:45 patrol(6600,31512,queued 2)	
+fighter aboard	enemy unit	fog	-	10	group 1:68 flight(8,0,keys 000,orders 0xa)	
+fighter aboard	enemy unit	fog	s	10	group 1:68 flight(8,0,keys 000,orders 0xa)	
+fighter aboard	enemy unit	fog	c	-1	group 1:68 move_to(6600,31512,angle 0/0,orders 2,queued 2)	
+fighter aboard	enemy unit	fog	a	-1	group 1:68 flight(8,0,keys 000,orders 0xa)	
+fighter aboard	enemy unit	reveal-unseen	-	10	group 1:68 flight(8,0,keys 000,orders 0xa)	
+fighter aboard	enemy city	fog	-	10	group 1:68 flight(2000,0,keys 000,orders 0xa)	
+fighter aboard	enemy city	reveal-unseen	-	10	group 1:68 flight(2000,0,keys 000,orders 0xa)	
+fighter aboard	peace unit	fog	-	27	nothing	tell_no_war
+fighter aboard	peace unit	reveal-unseen	-	27	nothing	tell_no_war
+fighter aboard	peace city	fog	-	27	nothing	tell_no_war
+fighter aboard	peace city	reveal-unseen	-	27	nothing	tell_no_war
+fighter aboard	one-way ally unit	fog	-	27	nothing	tell_no_war
+fighter aboard	one-way ally unit	reveal-unseen	-	27	nothing	tell_no_war
+fighter aboard	ally unit	fog	-	30	group 1:68 flight(8,0,keys 000,orders 0xa)	
+fighter aboard	ally unit	reveal-unseen	-	30	group 1:68 flight(8,0,keys 000,orders 0xa)	
+fighter aboard	ally city	fog	-	30	group 1:68 flight(2000,0,keys 000,orders 0xa)	
+fighter aboard	ally city	reveal-unseen	-	30	group 1:68 flight(2000,0,keys 000,orders 0xa)	
+fighter aboard	ally's Airbase (type poked)	fog	-	43	group 1:68 flight(2001,0,keys 000,orders 0xa)	
+fighter aboard	ally's Airbase (type poked)	reveal-unseen	-	43	group 1:68 flight(2001,0,keys 000,orders 0xa)	
+fighter aboard	own unit	fog	-	30	group 1:68 flight(130,1,keys 000,orders 0xa)	
+fighter aboard	own city	fog	-	30	group 1:68 flight(2000,1,keys 000,orders 0xa)	
+fighter aboard	own Airbase	fog	-	11	group 1:68 flight(2022,1,keys 000,orders 0x1)	
+fighter aboard	own Airbase 2	fog	-	11	group 1:68 flight(2031,1,keys 000,orders 0x1)	
+fighter aboard	ground	fog	-	-1	group 1:68 patrol(6600,31512,queued 2)	
+fighter aboard	ground	fog	s	-1	group 1:68 patrol(6600,31512,queued 1)	
+fighter aboard	ground	fog	c	-1	group 1:68 move_to(6600,31512,angle 0/0,orders 2,queued 2)	
+fighter aboard	ground	fog	a	-1	group 1:68 patrol(6600,31512,queued 2)	
+bomber flying	enemy unit	fog	-	10	group 1:115 flight(8,0,keys 000,orders 0xa)	
+bomber flying	enemy unit	fog	s	10	group 1:115 flight(8,0,keys 000,orders 0xa)	
+bomber flying	enemy unit	fog	c	-1	group 1:115 move_to(6600,31512,angle 0/0,orders 2,queued 2)	
+bomber flying	enemy unit	fog	a	-1	group 1:115 flight(8,0,keys 000,orders 0xa)	
+bomber flying	enemy unit	reveal-unseen	-	10	group 1:115 flight(8,0,keys 000,orders 0xa)	
+bomber flying	enemy city	fog	-	10	group 1:115 flight(2000,0,keys 000,orders 0xa)	
+bomber flying	enemy city	reveal-unseen	-	10	group 1:115 flight(2000,0,keys 000,orders 0xa)	
+bomber flying	peace unit	fog	-	27	nothing	tell_no_war
+bomber flying	peace unit	reveal-unseen	-	27	nothing	tell_no_war
+bomber flying	peace city	fog	-	27	nothing	tell_no_war
+bomber flying	peace city	reveal-unseen	-	27	nothing	tell_no_war
+bomber flying	one-way ally unit	fog	-	27	nothing	tell_no_war
+bomber flying	one-way ally unit	reveal-unseen	-	27	nothing	tell_no_war
+bomber flying	ally unit	fog	-	30	group 1:115 flight(8,0,keys 000,orders 0xa)	
+bomber flying	ally unit	reveal-unseen	-	30	group 1:115 flight(8,0,keys 000,orders 0xa)	
+bomber flying	ally city	fog	-	30	group 1:115 flight(2000,0,keys 000,orders 0xa)	
+bomber flying	ally city	reveal-unseen	-	30	group 1:115 flight(2000,0,keys 000,orders 0xa)	
+bomber flying	ally's Airbase (type poked)	fog	-	43	group 1:115 flight(2001,0,keys 000,orders 0xa)	
+bomber flying	ally's Airbase (type poked)	reveal-unseen	-	43	group 1:115 flight(2001,0,keys 000,orders 0xa)	
+bomber flying	own unit	fog	-	30	group 1:115 flight(130,1,keys 000,orders 0xa)	
+bomber flying	own city	fog	-	30	group 1:115 flight(2000,1,keys 000,orders 0xa)	
+bomber flying	own Airbase	fog	-	11	group 1:115 flight(2022,1,keys 000,orders 0x1)	
+bomber flying	own Airbase 2	fog	-	11	group 1:115 flight(2031,1,keys 000,orders 0x1)	
+bomber flying	ground	fog	-	-1	group 1:115 patrol(6600,31512,queued 2)	
+bomber flying	ground	fog	s	-1	group 1:115 patrol(6600,31512,queued 1)	
+bomber flying	ground	fog	c	-1	group 1:115 move_to(6600,31512,angle 0/0,orders 2,queued 2)	
+bomber flying	ground	fog	a	-1	group 1:115 patrol(6600,31512,queued 2)	
+bomber flying 2	enemy unit	fog	-	10	group 1:127 flight(8,0,keys 000,orders 0xa)	
+bomber flying 2	enemy unit	fog	s	10	group 1:127 flight(8,0,keys 000,orders 0xa)	
+bomber flying 2	enemy unit	fog	c	-1	group 1:127 move_to(6600,31512,angle 0/0,orders 2,queued 2)	
+bomber flying 2	enemy unit	fog	a	-1	group 1:127 flight(8,0,keys 000,orders 0xa)	
+bomber flying 2	enemy unit	reveal-unseen	-	10	group 1:127 flight(8,0,keys 000,orders 0xa)	
+bomber flying 2	enemy city	fog	-	10	group 1:127 flight(2000,0,keys 000,orders 0xa)	
+bomber flying 2	enemy city	reveal-unseen	-	10	group 1:127 flight(2000,0,keys 000,orders 0xa)	
+bomber flying 2	peace unit	fog	-	27	nothing	tell_no_war
+bomber flying 2	peace unit	reveal-unseen	-	27	nothing	tell_no_war
+bomber flying 2	peace city	fog	-	27	nothing	tell_no_war
+bomber flying 2	peace city	reveal-unseen	-	27	nothing	tell_no_war
+bomber flying 2	one-way ally unit	fog	-	27	nothing	tell_no_war
+bomber flying 2	one-way ally unit	reveal-unseen	-	27	nothing	tell_no_war
+bomber flying 2	ally unit	fog	-	30	group 1:127 flight(8,0,keys 000,orders 0xa)	
+bomber flying 2	ally unit	reveal-unseen	-	30	group 1:127 flight(8,0,keys 000,orders 0xa)	
+bomber flying 2	ally city	fog	-	30	group 1:127 flight(2000,0,keys 000,orders 0xa)	
+bomber flying 2	ally city	reveal-unseen	-	30	group 1:127 flight(2000,0,keys 000,orders 0xa)	
+bomber flying 2	ally's Airbase (type poked)	fog	-	43	group 1:127 flight(2001,0,keys 000,orders 0xa)	
+bomber flying 2	ally's Airbase (type poked)	reveal-unseen	-	43	group 1:127 flight(2001,0,keys 000,orders 0xa)	
+bomber flying 2	own unit	fog	-	30	group 1:127 flight(130,1,keys 000,orders 0xa)	
+bomber flying 2	own city	fog	-	30	group 1:127 flight(2000,1,keys 000,orders 0xa)	
+bomber flying 2	own Airbase	fog	-	11	group 1:127 flight(2022,1,keys 000,orders 0x1)	
+bomber flying 2	own Airbase 2	fog	-	11	group 1:127 flight(2031,1,keys 000,orders 0x1)	
+bomber flying 2	ground	fog	-	-1	group 1:127 patrol(6600,31512,queued 2)	
+bomber flying 2	ground	fog	s	-1	group 1:127 patrol(6600,31512,queued 1)	
+bomber flying 2	ground	fog	c	-1	group 1:127 move_to(6600,31512,angle 0/0,orders 2,queued 2)	
+bomber flying 2	ground	fog	a	-1	group 1:127 patrol(6600,31512,queued 2)	
+helicopter flying	enemy unit	fog	-	14	group 1:157 attack(8,0,0,2)	
+helicopter flying	enemy unit	fog	s	14	group 1:157 attack(8,0,0,1)	
+helicopter flying	enemy unit	fog	c	-1	group 1:157 move_to(6600,31512,angle 0/0,orders 2,queued 2)	
+helicopter flying	enemy unit	fog	a	-1	group 1:157 attack(8,0,0,2)	
+helicopter flying	enemy unit	reveal-unseen	-	27	group 1:157 move_to(6600,31512,angle 0/0,orders 1,queued 2)	
+helicopter flying	enemy city	fog	-	14	group 1:157 attack(2000,0,0,2)	
+helicopter flying	enemy city	reveal-unseen	-	27	group 1:157 move_to(6240,30048,angle 0/0,orders 1,queued 2)	
+helicopter flying	peace unit	fog	-	27	nothing	tell_no_war
+helicopter flying	peace unit	reveal-unseen	-	27	nothing	tell_no_war
+helicopter flying	peace city	fog	-	27	nothing	tell_no_war
+helicopter flying	peace city	reveal-unseen	-	27	nothing	tell_no_war
+helicopter flying	one-way ally unit	fog	-	27	nothing	tell_no_war
+helicopter flying	one-way ally unit	reveal-unseen	-	27	nothing	tell_no_war
+helicopter flying	ally unit	fog	-	-1	group 1:157 guard(8,0,2)	
+helicopter flying	ally unit	reveal-unseen	-	-1	group 1:157 guard(8,0,2)	
+helicopter flying	ally city	fog	-	-1	group 1:157 move_to(6240,30048,angle 0/0,orders 1,queued 2)	
+helicopter flying	ally city	reveal-unseen	-	-1	group 1:157 move_to(6240,30048,angle 0/0,orders 1,queued 2)	
+helicopter flying	ally's Airbase (type poked)	fog	-	43	group 1:157 move_to(4224,28032,angle 0/0,orders 1,queued 2)	
+helicopter flying	ally's Airbase (type poked)	reveal-unseen	-	43	group 1:157 move_to(4224,28032,angle 0/0,orders 1,queued 2)	
+helicopter flying	own unit	fog	-	-1	group 1:157 guard(130,1,2)	
+helicopter flying	own city	fog	-	-1	group 1:157 move_to(40800,16992,angle 0/0,orders 1,queued 2)	
+helicopter flying	own Airbase	fog	-	11	group 1:157 flight(2022,1,keys 000,orders 0x1)	
+helicopter flying	own Airbase 2	fog	-	11	group 1:157 flight(2031,1,keys 000,orders 0x1)	
+helicopter flying	ground	fog	-	-1	group 1:157 move_to(6600,31512,angle 0/0,orders 1,queued 2)	
+helicopter flying	ground	fog	s	-1	group 1:157 move_to(6600,31512,angle 0/0,orders 1,queued 1)	
+helicopter flying	ground	fog	c	-1	group 1:157 move_to(6600,31512,angle 0/0,orders 2,queued 2)	
+helicopter flying	ground	fog	a	-1	group 1:157 move_to(6600,31512,angle 0/0,orders 1,queued 2)	
+helicopter aboard (poke)	enemy unit	fog	-	10	group 1:157 flight(8,0,keys 000,orders 0xa)	
+helicopter aboard (poke)	enemy unit	fog	s	10	group 1:157 flight(8,0,keys 000,orders 0xa)	
+helicopter aboard (poke)	enemy unit	fog	c	-1	group 1:157 move_to(6600,31512,angle 0/0,orders 2,queued 2)	
+helicopter aboard (poke)	enemy unit	fog	a	-1	group 1:157 flight(8,0,keys 000,orders 0xa)	
+helicopter aboard (poke)	enemy unit	reveal-unseen	-	10	group 1:157 flight(8,0,keys 000,orders 0xa)	
+helicopter aboard (poke)	enemy city	fog	-	10	group 1:157 flight(2000,0,keys 000,orders 0xa)	
+helicopter aboard (poke)	enemy city	reveal-unseen	-	10	group 1:157 flight(2000,0,keys 000,orders 0xa)	
+helicopter aboard (poke)	peace unit	fog	-	27	nothing	tell_no_war
+helicopter aboard (poke)	peace unit	reveal-unseen	-	27	nothing	tell_no_war
+helicopter aboard (poke)	peace city	fog	-	27	nothing	tell_no_war
+helicopter aboard (poke)	peace city	reveal-unseen	-	27	nothing	tell_no_war
+helicopter aboard (poke)	one-way ally unit	fog	-	27	nothing	tell_no_war
+helicopter aboard (poke)	one-way ally unit	reveal-unseen	-	27	nothing	tell_no_war
+helicopter aboard (poke)	ally unit	fog	-	30	group 1:157 flight(8,0,keys 000,orders 0xa)	
+helicopter aboard (poke)	ally unit	reveal-unseen	-	30	group 1:157 flight(8,0,keys 000,orders 0xa)	
+helicopter aboard (poke)	ally city	fog	-	30	group 1:157 flight(2000,0,keys 000,orders 0xa)	
+helicopter aboard (poke)	ally city	reveal-unseen	-	30	group 1:157 flight(2000,0,keys 000,orders 0xa)	
+helicopter aboard (poke)	ally's Airbase (type poked)	fog	-	43	group 1:157 flight(2001,0,keys 000,orders 0xa)	
+helicopter aboard (poke)	ally's Airbase (type poked)	reveal-unseen	-	43	group 1:157 flight(2001,0,keys 000,orders 0xa)	
+helicopter aboard (poke)	own unit	fog	-	30	group 1:157 flight(130,1,keys 000,orders 0xa)	
+helicopter aboard (poke)	own city	fog	-	30	group 1:157 flight(2000,1,keys 000,orders 0xa)	
+helicopter aboard (poke)	ground	fog	-	-1	group 1:157 patrol(6600,31512,queued 2)	
+helicopter aboard (poke)	ground	fog	s	-1	group 1:157 patrol(6600,31512,queued 1)	
+helicopter aboard (poke)	ground	fog	c	-1	group 1:157 move_to(6600,31512,angle 0/0,orders 2,queued 2)	
+helicopter aboard (poke)	ground	fog	a	-1	group 1:157 patrol(6600,31512,queued 2)	
+bomber aboard+infantry	enemy unit	fog	-	10	group 1:45,130 flight(8,0,keys 000,orders 0xa)	
+bomber aboard+infantry	enemy unit	fog	s	10	group 1:45,130 flight(8,0,keys 000,orders 0xa)	
+bomber aboard+infantry	enemy unit	fog	c	-1	group 1:45,130 move_to(6600,31512,angle 0/0,orders 2,queued 2)	
+bomber aboard+infantry	enemy unit	fog	a	-1	group 1:45,130 flight(8,0,keys 000,orders 0xa)	
+bomber aboard+infantry	enemy unit	reveal-unseen	-	10	group 1:45,130 flight(8,0,keys 000,orders 0xa)	
+bomber aboard+infantry	enemy city	fog	-	10	group 1:45,130 flight(2000,0,keys 000,orders 0xa)	
+bomber aboard+infantry	enemy city	reveal-unseen	-	10	group 1:45,130 flight(2000,0,keys 000,orders 0xa)	
+bomber aboard+infantry	peace unit	fog	-	27	nothing	tell_no_war
+bomber aboard+infantry	peace unit	reveal-unseen	-	27	nothing	tell_no_war
+bomber aboard+infantry	peace city	fog	-	27	nothing	tell_no_war
+bomber aboard+infantry	peace city	reveal-unseen	-	27	nothing	tell_no_war
+bomber aboard+infantry	one-way ally unit	fog	-	27	nothing	tell_no_war
+bomber aboard+infantry	one-way ally unit	reveal-unseen	-	27	nothing	tell_no_war
+bomber aboard+infantry	ally unit	fog	-	30	group 1:45,130 flight(8,0,keys 000,orders 0xa)	
+bomber aboard+infantry	ally unit	reveal-unseen	-	30	group 1:45,130 flight(8,0,keys 000,orders 0xa)	
+bomber aboard+infantry	ally city	fog	-	30	group 1:45,130 flight(2000,0,keys 000,orders 0xa)	
+bomber aboard+infantry	ally city	reveal-unseen	-	30	group 1:45,130 flight(2000,0,keys 000,orders 0xa)	
+bomber aboard+infantry	ally's Airbase (type poked)	fog	-	43	group 1:45,130 flight(2001,0,keys 000,orders 0xa)	
+bomber aboard+infantry	ally's Airbase (type poked)	reveal-unseen	-	43	group 1:45,130 flight(2001,0,keys 000,orders 0xa)	
+bomber aboard+infantry	own unit	fog	-	30	group 1:45,130 flight(130,1,keys 000,orders 0xa)	
+bomber aboard+infantry	own city	fog	-	30	group 1:45,130 flight(2000,1,keys 000,orders 0xa)	
+bomber aboard+infantry	own Airbase	fog	-	11	group 1:45,130 flight(2022,1,keys 000,orders 0x1)	
+bomber aboard+infantry	own Airbase 2	fog	-	11	group 1:45,130 flight(2031,1,keys 000,orders 0x1)	
+bomber aboard+infantry	ground	fog	-	-1	group 1:45,130 patrol(6600,31512,queued 2)	
+bomber aboard+infantry	ground	fog	s	-1	group 1:45,130 patrol(6600,31512,queued 1)	
+bomber aboard+infantry	ground	fog	c	-1	group 1:45,130 move_to(6600,31512,angle 0/0,orders 2,queued 2)	
+bomber aboard+infantry	ground	fog	a	-1	group 1:45,130 patrol(6600,31512,queued 2)	
+infantry+bomber aboard	enemy unit	fog	-	10	group 1:130,45 flight(8,0,keys 000,orders 0xa)	
+infantry+bomber aboard	enemy unit	fog	s	10	group 1:130,45 flight(8,0,keys 000,orders 0xa)	
+infantry+bomber aboard	enemy unit	fog	c	-1	group 1:130,45 move_to(6600,31512,angle 0/0,orders 2,queued 2)	
+infantry+bomber aboard	enemy unit	fog	a	-1	group 1:130,45 flight(8,0,keys 000,orders 0xa)	
+infantry+bomber aboard	enemy unit	reveal-unseen	-	10	group 1:130,45 flight(8,0,keys 000,orders 0xa)	
+infantry+bomber aboard	enemy city	fog	-	10	group 1:130,45 flight(2000,0,keys 000,orders 0xa)	
+infantry+bomber aboard	enemy city	reveal-unseen	-	10	group 1:130,45 flight(2000,0,keys 000,orders 0xa)	
+infantry+bomber aboard	peace unit	fog	-	27	nothing	tell_no_war
+infantry+bomber aboard	peace unit	reveal-unseen	-	27	nothing	tell_no_war
+infantry+bomber aboard	peace city	fog	-	27	nothing	tell_no_war
+infantry+bomber aboard	peace city	reveal-unseen	-	27	nothing	tell_no_war
+infantry+bomber aboard	one-way ally unit	fog	-	27	nothing	tell_no_war
+infantry+bomber aboard	one-way ally unit	reveal-unseen	-	27	nothing	tell_no_war
+infantry+bomber aboard	ally unit	fog	-	30	group 1:130,45 flight(8,0,keys 000,orders 0xa)	
+infantry+bomber aboard	ally unit	reveal-unseen	-	30	group 1:130,45 flight(8,0,keys 000,orders 0xa)	
+infantry+bomber aboard	ally city	fog	-	30	group 1:130,45 flight(2000,0,keys 000,orders 0xa)	
+infantry+bomber aboard	ally city	reveal-unseen	-	30	group 1:130,45 flight(2000,0,keys 000,orders 0xa)	
+infantry+bomber aboard	ally's Airbase (type poked)	fog	-	43	group 1:130,45 flight(2001,0,keys 000,orders 0xa)	
+infantry+bomber aboard	ally's Airbase (type poked)	reveal-unseen	-	43	group 1:130,45 flight(2001,0,keys 000,orders 0xa)	
+infantry+bomber aboard	own unit	fog	-	30	group 1:130,45 flight(130,1,keys 000,orders 0xa)	
+infantry+bomber aboard	own city	fog	-	30	group 1:130,45 flight(2000,1,keys 000,orders 0xa)	
+infantry+bomber aboard	own Airbase	fog	-	43	group 1:130,45 flight(2022,1,keys 000,orders 0xa)	
+infantry+bomber aboard	own Airbase 2	fog	-	43	group 1:130,45 flight(2031,1,keys 000,orders 0xa)	
+infantry+bomber aboard	ground	fog	-	-1	group 1:130,45 patrol(6600,31512,queued 2)	
+infantry+bomber aboard	ground	fog	s	-1	group 1:130,45 patrol(6600,31512,queued 1)	
+infantry+bomber aboard	ground	fog	c	-1	group 1:130,45 move_to(6600,31512,angle 0/0,orders 2,queued 2)	
+infantry+bomber aboard	ground	fog	a	-1	group 1:130,45 patrol(6600,31512,queued 2)	
+bomber+helicopter flying	enemy unit	fog	-	10	group 1:115,157 flight(8,0,keys 000,orders 0xa)	
+bomber+helicopter flying	enemy unit	fog	s	10	group 1:115,157 flight(8,0,keys 000,orders 0xa)	
+bomber+helicopter flying	enemy unit	fog	c	-1	group 1:115,157 move_to(6600,31512,angle 0/0,orders 2,queued 2)	
+bomber+helicopter flying	enemy unit	fog	a	-1	group 1:115,157 flight(8,0,keys 000,orders 0xa)	
+bomber+helicopter flying	enemy unit	reveal-unseen	-	10	group 1:115,157 flight(8,0,keys 000,orders 0xa)	
+bomber+helicopter flying	enemy city	fog	-	10	group 1:115,157 flight(2000,0,keys 000,orders 0xa)	
+bomber+helicopter flying	enemy city	reveal-unseen	-	10	group 1:115,157 flight(2000,0,keys 000,orders 0xa)	
+bomber+helicopter flying	peace unit	fog	-	27	nothing	tell_no_war
+bomber+helicopter flying	peace unit	reveal-unseen	-	27	nothing	tell_no_war
+bomber+helicopter flying	peace city	fog	-	27	nothing	tell_no_war
+bomber+helicopter flying	peace city	reveal-unseen	-	27	nothing	tell_no_war
+bomber+helicopter flying	one-way ally unit	fog	-	27	nothing	tell_no_war
+bomber+helicopter flying	one-way ally unit	reveal-unseen	-	27	nothing	tell_no_war
+bomber+helicopter flying	ally unit	fog	-	30	group 1:115,157 flight(8,0,keys 000,orders 0xa)	
+bomber+helicopter flying	ally unit	reveal-unseen	-	30	group 1:115,157 flight(8,0,keys 000,orders 0xa)	
+bomber+helicopter flying	ally city	fog	-	30	group 1:115,157 flight(2000,0,keys 000,orders 0xa)	
+bomber+helicopter flying	ally city	reveal-unseen	-	30	group 1:115,157 flight(2000,0,keys 000,orders 0xa)	
+bomber+helicopter flying	ally's Airbase (type poked)	fog	-	43	group 1:115,157 flight(2001,0,keys 000,orders 0xa)	
+bomber+helicopter flying	ally's Airbase (type poked)	reveal-unseen	-	43	group 1:115,157 flight(2001,0,keys 000,orders 0xa)	
+bomber+helicopter flying	own unit	fog	-	30	group 1:115,157 flight(130,1,keys 000,orders 0xa)	
+bomber+helicopter flying	own city	fog	-	30	group 1:115,157 flight(2000,1,keys 000,orders 0xa)	
+bomber+helicopter flying	own Airbase	fog	-	11	group 1:115,157 flight(2022,1,keys 000,orders 0x1)	
+bomber+helicopter flying	own Airbase 2	fog	-	11	group 1:115,157 flight(2031,1,keys 000,orders 0x1)	
+bomber+helicopter flying	ground	fog	-	-1	group 1:115,157 patrol(6600,31512,queued 2)	
+bomber+helicopter flying	ground	fog	s	-1	group 1:115,157 patrol(6600,31512,queued 1)	
+bomber+helicopter flying	ground	fog	c	-1	group 1:115,157 move_to(6600,31512,angle 0/0,orders 2,queued 2)	
+bomber+helicopter flying	ground	fog	a	-1	group 1:115,157 patrol(6600,31512,queued 2)	
+infantry	enemy unit	fog	-	14	group 1:130 attack(8,0,0,2)	
+infantry	enemy unit	fog	s	14	group 1:130 attack(8,0,0,1)	
+infantry	enemy unit	fog	c	-1	group 1:130 move_to(6600,31512,angle 0/0,orders 2,queued 2)	
+infantry	enemy unit	fog	a	-1	group 1:130 attack(8,0,0,2)	
+infantry	enemy unit	reveal-unseen	-	27	group 1:130 move_to(6600,31512,angle 0/0,orders 1,queued 2)	
+infantry	enemy city	fog	-	14	group 1:130 attack(2000,0,0,2)	
+infantry	enemy city	reveal-unseen	-	27	group 1:130 move_to(6240,30048,angle 0/0,orders 1,queued 2)	
+infantry	peace unit	fog	-	27	nothing	tell_no_war
+infantry	peace unit	reveal-unseen	-	27	nothing	tell_no_war
+infantry	peace city	fog	-	27	nothing	tell_no_war
+infantry	peace city	reveal-unseen	-	27	nothing	tell_no_war
+infantry	one-way ally unit	fog	-	27	nothing	tell_no_war
+infantry	one-way ally unit	reveal-unseen	-	27	nothing	tell_no_war
+infantry	ally unit	fog	-	-1	group 1:130 guard(8,0,2)	
+infantry	ally unit	reveal-unseen	-	-1	group 1:130 guard(8,0,2)	
+infantry	ally city	fog	-	-1	group 1:130 move_to(6240,30048,angle 0/0,orders 1,queued 2)	
+infantry	ally city	reveal-unseen	-	-1	group 1:130 move_to(6240,30048,angle 0/0,orders 1,queued 2)	
+infantry	ally's Airbase (type poked)	fog	-	-1	group 1:130 move_to(4224,28032,angle 0/0,orders 1,queued 2)	
+infantry	ally's Airbase (type poked)	reveal-unseen	-	-1	group 1:130 move_to(4224,28032,angle 0/0,orders 1,queued 2)	
+infantry	own unit	fog	-	-1	group 1:130 guard(130,1,2)	
+infantry	own city	fog	-	-1	group 1:130 move_to(40800,16992,angle 0/0,orders 1,queued 2)	
+infantry	own Airbase	fog	-	-1	group 1:130 move_to(35040,15456,angle 0/0,orders 1,queued 2)	
+infantry	own Airbase 2	fog	-	-1	group 1:130 move_to(40416,21024,angle 0/0,orders 1,queued 2)	
+infantry	ground	fog	-	-1	group 1:130 move_to(6600,31512,angle 0/0,orders 1,queued 2)	
+infantry	ground	fog	s	-1	group 1:130 move_to(6600,31512,angle 0/0,orders 1,queued 1)	
+infantry	ground	fog	c	-1	group 1:130 move_to(6600,31512,angle 0/0,orders 2,queued 2)	
+infantry	ground	fog	a	-1	group 1:130 move_to(6600,31512,angle 0/0,orders 1,queued 2)	
+a plane 45	2022 full	fog	-	11	group 1:45 flight(2022,1,keys 000,orders 0x1)	
+a plane 45	2025 full	fog	-	43	group 1:45 flight(2025,1,keys 000,orders 0xa)	
+a plane 45	2031 full	fog	-	43	group 1:45 flight(2031,1,keys 000,orders 0xa)	
+a plane 163	2022 full	fog	-	43	group 1:163 flight(2022,1,keys 000,orders 0xa)	
+a plane 163	2025 full	fog	-	11	group 1:163 flight(2025,1,keys 000,orders 0x1)	
+a plane 163	2031 full	fog	-	43	group 1:163 flight(2031,1,keys 000,orders 0xa)	
+a plane 164	2022 full	fog	-	43	group 1:164 flight(2022,1,keys 000,orders 0xa)	
+a plane 164	2025 full	fog	-	43	group 1:164 flight(2025,1,keys 000,orders 0xa)	
+a plane 164	2031 full	fog	-	11	group 1:164 flight(2031,1,keys 000,orders 0x1)	
+helicopter 157	2022 full	fog	-	43	group 1:157 move_to(35040,15456,angle 0/0,orders 1,queued 2)	
+plane 45 and infantry 130	2022 full	fog	-	11	group 1:45,130 flight(2022,1,keys 000,orders 0x1)	
+a plane 45	2025 unfinished	fog	-	30	group 1:45 flight(2025,1,keys 000,orders 0xa)	
