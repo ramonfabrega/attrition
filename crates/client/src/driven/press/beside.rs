@@ -516,11 +516,17 @@ fn a_building_s_buttons_answer_beside_a_decoy_and_on_a_site() {
             let cells = s.cells();
             let mut page: Vec<_> = cells.iter().map(|c| c.rect).collect();
             page.extend(s.rows(&cells).iter().map(|r| r.rect));
-            let sent: Vec<_> = page.iter().map(|&r| s.click_at(r)).collect();
+            // The rally cell's pick would lay another bar (item 5698).
+            let press = |s: &mut Stage, r| {
+                let sent = s.click_at(r);
+                s.d.app.input.exec_no_option();
+                sent
+            };
+            let sent: Vec<_> = page.iter().map(|&r| press(&mut s, r)).collect();
             s.hold(Some(SOLDIER));
             for (r, was) in page.iter().zip(&sent) {
                 pressed += 1;
-                let now = s.click_at(*r);
+                let now = press(&mut s, *r);
                 if now != *was {
                     wrong.push(format!("{ty:#x}, {done}, {r:?}: {now:?}, not {was:?}"));
                 }
@@ -1029,3 +1035,201 @@ fn every_selection_of_buildings_lays_the_original_s_cells() {
 /// ([(alike, of) alone, in a group], the groups that lay more than the way
 /// out) of [`every_selection_of_buildings_lays_the_original_s_cells`].
 const OPTION_GRID: ([(usize, usize); 2], usize) = ([(826, 826), (563, 563)], 278);
+
+/// **Under a pick the bar is `CANCEL` alone, and the rally pick adds its
+/// clear** (item 5698, `docs/CLIENT_INPUT.md` §163):
+/// `SelectGroup::make_options@00716320` run whole on each selection with the
+/// spot armed (`tools/recomp/pick_grid.py` on run1164's packet). A build page
+/// stands whole under any pick, an ally's building keeps its way out, and a
+/// Library in a city its own window.
+#[test]
+fn under_a_pick_the_bar_is_cancel_alone() {
+    let Some(mut s) = medieval() else {
+        return;
+    };
+    let cancel = Slot::typeless(input::OPTION_CANCEL, (4, 3));
+    let clear = Slot::typeless(52, (0, 0));
+    let slots = |s: &Stage| frame::laid_slots(&s.d.app.world, &s.d.app.input);
+    let (mut count, mut wrong) = ([0; 2], Vec::new());
+    let mut tell = |s: &mut Stage, what: String, picks: &[i32], keeps: bool| {
+        let stood = slots(s);
+        for &pick in picks {
+            let i = &mut s.d.app.input;
+            i.picking = Some(pick).filter(|&p| p != input::OPTION_GARRISON);
+            i.garrisoning = pick == input::OPTION_GARRISON;
+            let mut want = vec![cancel];
+            if keeps {
+                want.clone_from(&stood);
+            } else if pick == input::OPTION_GATHER {
+                want.insert(0, clear);
+            }
+            let ours = slots(s);
+            count[0] += usize::from(ours == want);
+            count[1] += 1;
+            if ours != want {
+                wrong.push(format!("{what} under {pick}: {ours:?}"));
+            }
+            s.d.app.input.exec_no_option();
+        }
+        assert_eq!(slots(s), stood, "{what}: the pick gone, the bar as it was");
+    };
+    let picks = [
+        input::OPTION_ATTACK_GROUND,
+        input::OPTION_GATHER,
+        input::OPTION_PING,
+    ];
+    let types = [BARRACKS, 0x1bf, 0x1b0, MARKET, input::MISSILE_SILO];
+    for ty in types {
+        s.plant(ty);
+        tell(&mut s, format!("{ty:#x}"), &picks, false);
+    }
+    s.select(Sel::City);
+    tell(&mut s, "a city".into(), &picks, false);
+    let two = s.plant_group(BARRACKS, 2);
+    tell(&mut s, "two Barracks".into(), &picks, false);
+    s.pose_group(&two[..1], &[(BARRACKS, false, 0)]);
+    tell(&mut s, "a site".into(), &picks, false);
+    // The Library's own window hides the options' (read, §163.2).
+    s.plant(LIBRARY);
+    let city = s.d.app.world.runner.sim().buildings[s.capital].city;
+    let sim = s.d.app.world.runner.sim_mut_for_a_test();
+    sim.buildings[s.plain].city = city;
+    tell(&mut s, "a Library".into(), &[input::OPTION_PING], true);
+    let picks = [
+        input::OPTION_MOVE_TO,
+        input::OPTION_GARRISON,
+        input::OPTION_PING,
+    ];
+    for ty in [CITIZEN, 0x3a, SOLDIER] {
+        s.select(Sel::Unit(ty));
+        tell(&mut s, format!("unit {ty:#x}"), &picks, false);
+    }
+    s.select(Sel::Unit(CITIZEN));
+    for page in [0, 2] {
+        s.d.app.input.page = Some(page);
+        tell(&mut s, format!("page {page}"), &picks, true);
+    }
+    s.d.app.input.page = None;
+    let other = s.placed[&SOLDIER];
+    s.d.app.input.selection.push(other);
+    tell(&mut s, "a group".into(), &picks, false);
+    // Another slot's, with one of the seat's own inside it.
+    let u = s.placed[&SOLDIER].o;
+    let sim = s.d.app.world.runner.sim_mut_for_a_test();
+    let u = sim.unit_by_o(0, u).expect("the soldier");
+    let theirs = |b: &sim::Building| b.owner == 1 && b.alive;
+    let b = sim.buildings.iter().position(theirs).expect("slot 1's");
+    sim.buildings[b].garrison = vec![u];
+    let o = sim.buildings[b].index;
+    s.d.app.input.building = true;
+    s.d.app.input.selection = vec![ObjId { who: 1, o }];
+    for ally in [true, false] {
+        let sim = s.d.app.world.runner.sim_mut_for_a_test();
+        (sim.leaders.allied[0][1], sim.leaders.allied[1][0]) = (ally, ally);
+        tell(&mut s, format!("ally {ally}"), &[input::OPTION_PING], ally);
+    }
+    let _ = std::fs::remove_dir_all(&s.saves);
+    println!("PICK_GRID {count:?}");
+    assert!(wrong.is_empty(), "{}:\n{}", wrong.len(), wrong.join("\n"));
+    assert_eq!(count, PICK_GRID);
+}
+
+/// [bars alike, bars] of [`under_a_pick_the_bar_is_cancel_alone`].
+const PICK_GRID: [usize; 2] = [45, 45];
+
+/// `gather_point(−1, −1, 0, 0)` on slot 0's building 2000, as the cell's
+/// press writes it (`Options::exec(52, −1, 0)`, run on slot 1's Barracks).
+const CLEARED: &str = "000100d00716ffffffffffffffff0000000000000000";
+
+/// **The two cells under a pick act, and nothing else of the window does**
+/// (item 5698, `docs/CLIENT_INPUT.md` §163.3), pressed through the window:
+/// `CLEAR_GATHER` clears the rally point and spends the pick, `CANCEL` drops
+/// it and keeps the selection, and a press where a cell stood sends nothing
+/// and leaves the pick armed.
+#[test]
+fn the_cells_under_a_pick_act() {
+    let Some(mut s) = medieval() else {
+        return;
+    };
+    let cell = |s: &Stage, option: i32| {
+        let mut all = s.cells().into_iter();
+        let of = all.find(|c| c.slot.option == option);
+        of.map(|c| c.rect)
+    };
+    let mut ms = 100;
+    for ty in [BARRACKS, 0x1bf, MARKET, 0x19e] {
+        if ty == 0x19e {
+            s.plain = s.capital;
+            s.select(Sel::City);
+        } else {
+            s.plant(ty);
+        }
+        let what = format!("{ty:#x}");
+        let b = s.plain;
+        let sim = s.d.app.world.runner.sim_mut_for_a_test();
+        let pos = sim.buildings[b].pos;
+        sim.buildings[b].gather = vec![sim::cities::rally::GatherPoint { pos, action: 0 }];
+        let o = sim.buildings[b].index;
+        let stood = s.cells();
+        let arm = |s: &mut Stage| {
+            let rally = cell(s, input::OPTION_GATHER).expect("the rally cell");
+            assert_eq!(s.click_at(rally), None, "{what}");
+            assert_eq!(s.d.app.input.picking, Some(input::OPTION_GATHER), "{what}");
+        };
+        arm(&mut s);
+        let under = s.cells();
+        let gone = stood.iter().filter(|c| {
+            let meet = |u: &hud::Cell| meets(u.rect, c.rect);
+            !under.iter().any(meet)
+        });
+        let gone = Vec::from_iter(gone.map(|c| c.rect));
+        assert!(!gone.is_empty(), "{what}: a cell's place");
+        for r in gone {
+            assert_eq!(s.click_at(r), None, "{what}: where a cell stood");
+            assert_eq!(s.d.app.input.picking, Some(input::OPTION_GATHER), "{what}");
+        }
+        let cancel = cell(&s, input::OPTION_CANCEL).expect("CANCEL");
+        assert_eq!(s.click_at(cancel), None, "{what}");
+        assert_eq!(s.d.app.input.picking, None, "{what}: the pick dropped");
+        assert_eq!(s.cells(), stood, "{what}: the bar as it was");
+        arm(&mut s);
+        s.d.app.input.sent = Default::default();
+        let n = s.d.app.minted.len();
+        let clear = cell(&s, frame::slots::OPTION_CLEAR_GATHER).expect("the clear");
+        assert!(s.click_at(clear).is_some(), "{what}");
+        assert_eq!(s.d.app.input.picking, None, "{what}: the pick is spent");
+        let got = rondata::commands::encode(&s.d.app.minted[n].2);
+        let mut want = super::six::bytes(CLEARED);
+        want[3..5].copy_from_slice(&o.to_le_bytes());
+        assert_eq!(got, want, "{what}");
+        for _ in 0..40 {
+            ms += 67;
+            s.d.tick(ms);
+        }
+        let left = &s.d.app.world.runner.sim().buildings[b].gather;
+        assert!(left.is_empty(), "{what}: {left:?}");
+    }
+    // A unit's: the Move pick's own cell is gone under it, and CANCEL drops it.
+    s.select(Sel::Unit(SOLDIER));
+    let stood = s.cells();
+    let go = cell(&s, input::OPTION_MOVE_TO).expect("the Move cell");
+    for _ in 0..2 {
+        assert_eq!(s.click_at(go), None);
+        assert_eq!(s.d.app.input.picking, Some(input::OPTION_MOVE_TO));
+    }
+    let halt = stood.iter().find(|c| c.slot.option == input::OPTION_HALT);
+    assert_eq!(s.click_at(halt.expect("the Halt cell").rect), None);
+    let cancel = cell(&s, input::OPTION_CANCEL).expect("CANCEL");
+    assert_eq!(s.click_at(cancel), None);
+    assert_eq!(s.d.app.input.picking, None);
+    assert_eq!(s.cells(), stood);
+    // A build page stands under the ping's pick, and its turn drops it.
+    s.select(Sel::Unit(CITIZEN));
+    s.d.app.input.page = Some(0);
+    s.d.app.input.picking = Some(input::OPTION_PING);
+    let next = cell(&s, input::OPTION_NEXT).expect("NEXT");
+    assert_eq!(s.click_at(next), None);
+    let i = &s.d.app.input;
+    assert_eq!((i.page, i.picking), (Some(1), None));
+    let _ = std::fs::remove_dir_all(&s.saves);
+}
