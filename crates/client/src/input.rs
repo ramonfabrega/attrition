@@ -21417,36 +21417,31 @@ pub(crate) mod tests {
     /// group: its `who` byte, members, order and kind.
     const DOUBLE_CLICK_AGREED: [(usize, usize); 2] = [(100, 100), (22, 22)];
 
-    /// **A double click selects the type on screen, under ctrl too, and
-    /// under shift adds it** (item 5704, §66.4): every row of
-    /// [`DOUBLE_CLICK_RUN2393`], the press at the target's own pixel. A
-    /// stage holds the target's slot and type and the group held, each
-    /// 200 world units from the next and the target apart, all on screen.
-    /// The rig poses the pick, so the target is always seen here; every
-    /// other object is as slot 4 sees it.
-    #[test]
-    fn a_double_click_selects_the_type_by_the_keys() {
-        if lobby().is_err() {
-            println!("skipping: no lobby for a building's record");
-            return;
-        }
-        struct Member {
-            id: ObjId,
-            ti: i32,
-            active: bool,
-            on_map: bool,
-            seen: bool,
-            up: i16,
-            decoy: bool,
-        }
-        let lines = |t: &'static str| t.lines().filter(|l| !l.starts_with('#'));
-        let cast: Vec<Member> = lines(DOUBLE_CLICK_CAST)
+    /// A row of [`DOUBLE_CLICK_CAST`].
+    #[derive(Clone)]
+    struct DoubleMember {
+        id: ObjId,
+        ti: i32,
+        active: bool,
+        on_map: bool,
+        seen: bool,
+        up: i16,
+        decoy: bool,
+    }
+
+    /// A run's table without its header.
+    fn double_lines(t: &'static str) -> impl Iterator<Item = &'static str> {
+        t.lines().filter(|l| !l.starts_with('#'))
+    }
+
+    fn double_cast() -> Vec<DoubleMember> {
+        double_lines(DOUBLE_CLICK_CAST)
             .map(|l| {
                 let f: Vec<i32> = l
                     .split('\t')
                     .map(|n| n.parse().expect("a number"))
                     .collect();
-                Member {
+                DoubleMember {
                     id: ObjId {
                         who: f[0] as u8,
                         o: f[1] as i16,
@@ -21459,107 +21454,152 @@ pub(crate) mod tests {
                     decoy: f[7] != 0,
                 }
             })
-            .collect();
-        let group = |f: &str| -> (u8, Vec<ObjId>) {
-            let (who, os) = f.split_once(':').expect("a slot and its members");
-            let who = who.parse().expect("a slot");
-            let members = os.split(',').filter(|o| *o != "-").map(|o| ObjId {
-                who,
-                o: o.parse().expect("an object"),
-            });
-            (who, members.collect())
-        };
+            .collect()
+    }
+
+    /// `4:1,2`, a group's `who` byte and its members.
+    fn double_group(f: &str) -> (u8, Vec<ObjId>) {
+        let (who, os) = f.split_once(':').expect("a slot and its members");
+        let who = who.parse().expect("a slot");
+        let members = os.split(',').filter(|o| *o != "-").map(|o| ObjId {
+            who,
+            o: o.parse().expect("an object"),
+        });
+        (who, members.collect())
+    }
+
+    /// **A double on a stage of `on`**, by [`Event::Press`] and by
+    /// [`Event::Click`], which must leave one state and mint one order:
+    /// `held` held, under `sight` and `keys`, `arm` run on the input ahead
+    /// of the press. The members stand 200 world units apart, the target
+    /// apart from them, all on the screen; the press is on the target's own
+    /// pixel, or on ground no object stands on. The rig poses the pick, so
+    /// the target is always seen here; every other object is as slot 4
+    /// sees it.
+    fn double_clicked(
+        on: &[&DoubleMember],
+        (sight, keys): (&str, &str),
+        held: (u8, Vec<ObjId>),
+        target: Option<ObjId>,
+        arm: impl Fn(&mut Input),
+    ) -> (Input, Option<Order>) {
+        let of = |id: ObjId| *on.iter().find(|m| m.id == id).expect("in the cast");
         let (c, terrain) = (pick_camera(1.0), TerrainScene::default());
+        let (mut input, mut sim, mut scene, _) = click_stage(
+            &on.iter()
+                .map(|m| (m.id.who, m.id.o, m.ti))
+                .collect::<Vec<_>>(),
+            &[],
+        );
+        for m in on.iter().filter(|m| m.up >= 0) {
+            let at = |o| sim.unit_by_o_open(m.id.who, o).expect("a figure");
+            let (i, up) = (at(m.id.o), at(m.up));
+            (sim.units[i].o_up, sim.units[up].o_down) = (Some(up), Some(i));
+        }
+        for m in on.iter().filter(|m| m.id.o < 2000) {
+            let i = sim.unit_by_o_open(m.id.who, m.id.o).expect("a figure");
+            sim.units[i].decoy = m.decoy;
+        }
+        let captain = |m: &DoubleMember| {
+            let mut m = m;
+            while m.up >= 0 {
+                m = of(ObjId { o: m.up, ..m.id });
+            }
+            m.id.o
+        };
+        let place = |id: ObjId| {
+            let k = on.iter().position(|o| o.id == id).expect("in the cast") as i32;
+            let (x, y) = if Some(id) == target {
+                (0, -1500)
+            } else {
+                (200 * (k % 12 - 6), 200 * (k / 12))
+            };
+            Pos {
+                x: PICK_AT.x + x,
+                y: PICK_AT.y + y,
+            }
+        };
+        for m in on {
+            let at = place(m.id);
+            let seen = m.seen || Some(m.id) == target;
+            if let Some(u) = scene.units.iter_mut().find(|u| u.id == m.id) {
+                (u.pos, u.seen, u.captain, u.figures[0].pos) = (at, seen, captain(m), at);
+                u.ty = Some(m.ti as usize);
+            }
+            if let Some(b) = scene.buildings.iter_mut().find(|b| b.id == m.id) {
+                (b.pos, b.seen, b.active) = (at, seen, m.active);
+            }
+        }
+        scene.units.retain(|u| of(u.id).on_map);
+        let v = View {
+            sim: Some(&sim),
+            ..view(&c, &scene, &terrain)
+        };
+        let (w, h) = (v.screen.scaled_xs, v.screen.scaled_ys);
+        for m in on {
+            let p = place(m.id);
+            let (x, y) = v.pixel(p.x, p.y, 0);
+            assert!(
+                (0..w).contains(&x) && (0..h).contains(&y),
+                "{:?} is off the screen",
+                m.id
+            );
+        }
+        input.player = 4;
+        input.reveal = sight == "reveal";
+        (input.group_who, input.selection) = held;
+        input.building = input.selection.first().is_some_and(|id| id.o >= 2000);
+        (input.mods.shift, input.mods.ctrl) = (keys.contains('s'), keys.contains('c'));
+        input.double = true;
+        arm(&mut input);
+        let (x, y) = match target {
+            None => v.pixel(PICK_AT.x, PICK_AT.y - 6000, 0),
+            Some(t) if t.o >= 2000 => {
+                let p = place(t);
+                v.pixel(p.x, p.y, 180)
+            }
+            Some(t) => {
+                let [x, y, z] = gunner_centre(place(t));
+                v.pixel(x, y, z)
+            }
+        };
+        assert_eq!(
+            input.walk_pick(&v, x, y, false, true),
+            target.map(|t| (t, t.o >= 2000)),
+            "the pick"
+        );
+        let mut slipped = input.clone();
+        let order = input.event(0, Event::Press { x, y }, &v);
+        let (px, py) = (x, y);
+        assert_eq!(slipped.event(0, Event::Click { x, y, px, py }, &v), order);
+        let left = |i: &Input| (i.group_who, i.selection.clone(), i.building, i.armed());
+        assert_eq!(left(&slipped), left(&input), "a click's");
+        (input, order)
+    }
+
+    /// **A double click selects the type on screen, under ctrl too, and
+    /// under shift adds it** (item 5704, §66.4): every row of
+    /// [`DOUBLE_CLICK_RUN2393`], the press at the target's own pixel, the
+    /// stage of the target's slot and type and the group held.
+    #[test]
+    fn a_double_click_selects_the_type_by_the_keys() {
+        if lobby().is_err() {
+            println!("skipping: no lobby for a building's record");
+            return;
+        }
+        let (cast, group) = (double_cast(), double_group);
         let mut got = [(0, 0); 2];
         let mut parted = Vec::new();
-        for (n, l) in lines(DOUBLE_CLICK_RUN2393).enumerate() {
+        for (n, l) in double_lines(DOUBLE_CLICK_RUN2393).enumerate() {
             let f: Vec<&str> = l.split('\t').collect();
             let (held, target) = (group(f[2]), group(f[3]).1[0]);
-            let of = |id: ObjId| cast.iter().find(|m| m.id == id).expect("in the cast");
-            let ti = of(target).ti;
-            let on: Vec<&Member> = cast
+            let ti = cast.iter().find(|m| m.id == target).expect("in it").ti;
+            let on: Vec<&DoubleMember> = cast
                 .iter()
                 .filter(|m| m.id.who == target.who && m.ti == ti || held.1.contains(&m.id))
                 .collect();
-            let (mut input, mut sim, mut scene, _) = click_stage(
-                &on.iter()
-                    .map(|m| (m.id.who, m.id.o, m.ti))
-                    .collect::<Vec<_>>(),
-                &[],
-            );
-            for m in on.iter().filter(|m| m.up >= 0) {
-                let at = |o| sim.unit_by_o_open(m.id.who, o).expect("a figure");
-                let (i, up) = (at(m.id.o), at(m.up));
-                (sim.units[i].o_up, sim.units[up].o_down) = (Some(up), Some(i));
-            }
-            for m in on.iter().filter(|m| m.id.o < 2000) {
-                let i = sim.unit_by_o_open(m.id.who, m.id.o).expect("a figure");
-                sim.units[i].decoy = m.decoy;
-            }
-            let captain = |m: &Member| {
-                let mut m = m;
-                while m.up >= 0 {
-                    m = of(ObjId { o: m.up, ..m.id });
-                }
-                m.id.o
-            };
-            let place = |k: usize, id: ObjId| {
-                let k = k as i32;
-                let (x, y) = if id == target {
-                    (0, -1500)
-                } else {
-                    (200 * (k % 12 - 6), 200 * (k / 12))
-                };
-                Pos {
-                    x: PICK_AT.x + x,
-                    y: PICK_AT.y + y,
-                }
-            };
-            for (k, m) in on.iter().enumerate() {
-                let at = place(k, m.id);
-                let seen = m.seen || m.id == target;
-                if let Some(u) = scene.units.iter_mut().find(|u| u.id == m.id) {
-                    (u.pos, u.seen, u.captain, u.figures[0].pos) = (at, seen, captain(m), at);
-                    u.ty = Some(m.ti as usize);
-                }
-                if let Some(b) = scene.buildings.iter_mut().find(|b| b.id == m.id) {
-                    (b.pos, b.seen, b.active) = (at, seen, m.active);
-                }
-            }
-            scene.units.retain(|u| of(u.id).on_map);
-            let v = View {
-                sim: Some(&sim),
-                ..view(&c, &scene, &terrain)
-            };
-            let (w, h) = (v.screen.scaled_xs, v.screen.scaled_ys);
-            for m in &on {
-                let p = place(on.iter().position(|o| o.id == m.id).unwrap(), m.id);
-                let (x, y) = v.pixel(p.x, p.y, 0);
-                assert!(
-                    (0..w).contains(&x) && (0..h).contains(&y),
-                    "{:?} is off the screen",
-                    m.id
-                );
-            }
-            input.player = 4;
-            input.reveal = f[0] == "reveal";
-            (input.group_who, input.selection) = held.clone();
-            input.building = held.1.first().is_some_and(|id| id.o >= 2000);
-            (input.mods.shift, input.mods.ctrl) = (f[1].contains('s'), f[1].contains('c'));
-            input.double = true;
-            let p = place(on.iter().position(|o| o.id == target).unwrap(), target);
-            let at = if target.o >= 2000 {
-                v.pixel(p.x, p.y, 180)
-            } else {
-                let [x, y, z] = gunner_centre(p);
-                v.pixel(x, y, z)
-            };
-            assert_eq!(
-                input.walk_pick(&v, at.0, at.1, false, true),
-                Some((target, target.o >= 2000)),
-                "{l}: the pick"
-            );
-            pressed(&mut input, &v, at.0, at.1);
+            let (input, order) = double_clicked(&on, (f[0], f[1]), held, Some(target), |_| ());
+            assert_eq!(order, None, "{l}");
             let (who, members) = group(f[4]);
             let building = members.first().is_some_and(|id| id.o >= 2000);
             let k = usize::from(n >= 100);
@@ -21590,6 +21630,134 @@ pub(crate) mod tests {
             "{} parted: {parted:#?}",
             parted.len()
         );
+    }
+
+    /// **A double's arms** (item 5714, `docs/CLIENT_INPUT.md` §66.6): the
+    /// same press of the same rig, on a decoy, on nothing and under an
+    /// armed pick; the table's own header names its columns. The first
+    /// seven rows are the pass of 2026-12-28's, reader E's.
+    const DOUBLE_ARMS_RUN2393: &str = include_str!("double_click_arms_run2393.tsv");
+
+    /// The rows of [`DOUBLE_ARMS_RUN2393`] that `of` takes by the object
+    /// picked and the pick armed, played on ours: how many, and those that
+    /// part, theirs against ours in the table's own words.
+    fn double_arms(of: impl Fn(Option<ObjId>, Option<i32>) -> bool) -> (usize, Vec<String>) {
+        let (mut rows, mut parted) = (0, Vec::new());
+        for l in double_lines(DOUBLE_ARMS_RUN2393) {
+            let f: Vec<&str> = l.split('\t').collect();
+            let target = (f[3] != "-").then(|| double_group(f[3]).1[0]);
+            let option: Option<i32> = f[5].parse().ok();
+            if !of(target, option) {
+                continue;
+            }
+            rows += 1;
+            let held = double_group(f[2]);
+            let mut cast = double_cast();
+            for o in f[4].split(',').filter_map(|o| o.parse().ok()) {
+                let id = ObjId { who: 4, o };
+                cast.iter_mut().find(|m| m.id == id).expect("in it").decoy = true;
+            }
+            // Slot 3's rows on the whole of its cast; the seat's on its
+            // Citizens and Archers, and the group held.
+            let who = target.map_or(held.0, |t| t.who);
+            let on: Vec<&DoubleMember> = cast
+                .iter()
+                .filter(|m| m.id.who == who && m.id.o < 2000 || held.1.contains(&m.id))
+                .collect();
+            let (ours, order) = double_clicked(&on, (f[0], f[1]), held, target, |i| {
+                (i.picking, i.placing_gather_points) = (option, true);
+            });
+            let os: Vec<String> = ours.selection.iter().map(|m| m.o.to_string()).collect();
+            let os = if os.is_empty() {
+                "-".into()
+            } else {
+                os.join(",")
+            };
+            let theirs = f[6..].join(" ");
+            let ours = format!(
+                "{}:{os} {} {} {}",
+                ours.group_who,
+                i32::from(ours.armed()),
+                i32::from(ours.placing_gather_points),
+                i32::from(order.is_some())
+            );
+            if ours != theirs {
+                parted.push(format!(
+                    "{}: theirs {theirs}, ours {ours}",
+                    f[..6].join(" ")
+                ));
+            }
+        }
+        (rows, parted)
+    }
+
+    /// **A double on a decoy takes the slot's decoys, of every type**
+    /// (`Console::left_click@007c3bc0` :573 to :583; item 5714, §66.6):
+    /// slot 3's decoy 246 takes 251 and 253 of another type; a Citizen and
+    /// an Archers' captain posed take each other. The bit asked is the
+    /// captain's, whichever figure is picked.
+    #[test]
+    fn a_double_on_a_decoy_takes_the_slot_s_decoys() {
+        let (rows, parted) = double_arms(|t, pick| t.is_some() && pick.is_none());
+        assert!(parted.is_empty(), "{} of {rows}: {parted:#?}", parted.len());
+        assert_eq!(rows, 10);
+    }
+
+    /// **A double on nothing keeps the selection** (:145 to :150, the clear
+    /// is a single click's alone; item 5714, §66.6), under no key, ctrl or
+    /// shift. The click's own end still closes a build page and clears the
+    /// feedback line (`Options::reset`, `MessageWin::clear_feedback`).
+    #[test]
+    fn a_double_on_nothing_keeps_the_selection() {
+        let (rows, parted) = double_arms(|t, pick| t.is_none() && pick.is_none());
+        assert!(parted.is_empty(), "{} of {rows}: {parted:#?}", parted.len());
+        assert_eq!(rows, 4);
+        let cast = double_cast();
+        let on: Vec<&DoubleMember> = cast.iter().filter(|m| m.id.who == 4).collect();
+        let on = &on[..2];
+        for (keys, double) in [("-", true), ("c", true), ("s", true), ("-", false)] {
+            let held = (4, on.iter().map(|m| m.id).collect::<Vec<_>>());
+            let (input, _) = double_clicked(on, ("fog", keys), held.clone(), None, |i| {
+                i.double = double;
+                i.page = Some(0);
+                i.good = Some(7);
+                i.feedback.text = "a refusal".into();
+            });
+            let stands = if double { held.1 } else { vec![] };
+            assert_eq!(input.selection, stands, "{keys} {double}");
+            assert_eq!(input.good, double.then_some(7), "{keys} {double}: the good");
+            assert_eq!(input.page, None, "{keys} {double}: the page");
+            assert_eq!(input.feedback.text, "", "{keys} {double}: the line");
+        }
+    }
+
+    /// **A double under an armed pick does nothing** (:130 to :133; item
+    /// 5714, §66.6): the pick stands, nobody is taken and nothing is sent;
+    /// `placing_gather_points` alone goes to 0. The original asks
+    /// `selecting_spot` and no option, so ours' every arm is asked too.
+    #[test]
+    fn a_double_under_a_pick_does_nothing() {
+        let (rows, parted) = double_arms(|_, pick| pick.is_some());
+        assert!(parted.is_empty(), "{} of {rows}: {parted:#?}", parted.len());
+        assert_eq!(rows, 5);
+        let cast = double_cast();
+        let on: Vec<&DoubleMember> = cast.iter().filter(|m| m.id.who == 4).collect();
+        let on = &on[..2];
+        let arms: [(&str, fn(&mut Input)); 4] = [
+            ("attack", |i| i.picking = Some(OPTION_ATTACK_TO)),
+            ("garrison", |i| i.garrisoning = true),
+            ("a craft", |i| i.casting = Some(0)),
+            ("a building", |i| i.placing = Some(0x1b7)),
+        ];
+        for (what, arm) in arms {
+            for target in [Some(on[1].id), None] {
+                let held = (4, vec![on[0].id]);
+                let (input, order) = double_clicked(on, ("fog", "-"), held.clone(), target, arm);
+                assert_eq!(order, None, "{what}, {target:?}");
+                assert!(input.armed(), "{what}, {target:?}: the arm is spent");
+                assert_eq!(input.selection, held.1, "{what}, {target:?}");
+            }
+        }
     }
 
     /// **What a double takes at the screen's edge** (item 5704, §66.6):
