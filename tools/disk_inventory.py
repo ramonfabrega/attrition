@@ -73,13 +73,14 @@ BUDGET = (
     # 20 → 23 at the pass of 2026-12-20 (DECISIONS 201 §7): the emulator's
     # cache is 15 of the 20.8 and live, 14.2 a tranche before; each packet
     # sweep a client lane adds is a keyed entry a gate reads. The rest is 5.8.
-    ("the caches", 23, ("caches ",), False),                            # 21
+    # 23 → 30 and the project's 220 → 245 on 2026-12-28 (DECISIONS 219 §3).
+    ("the caches", 30, ("caches ",), False),                            # 26.6
     ("the temp directory", 6, ("temp ",), False),                       # 4
     ("prefixes, Ghidra, scratch", 8,                                    # 7
      ("wine prefix", "capture lanes", "ghidra", "scratch"), False),
 )
 # Everything the walk finds, the transcripts among it (205 that day).
-PROJECT = 220
+PROJECT = 245
 # The volume's free space at rest (147 that day). A tranche stands on it:
 # four lanes' trees at 10, a gate's swing of 18 and a take's raw peak of 12
 # leave 30, the line under which the runner refuses a ranges take.
