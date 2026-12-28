@@ -263,8 +263,8 @@ impl App {
         };
         // The host's double (`docs/CLIENT_INPUT.md` §66), which the pick of
         // the second press reads.
-        self.input.double =
-            matches!(ev, input::Event::Press { .. }) && self.double_click.take_left();
+        self.input.double = matches!(ev, input::Event::Press { .. } | input::Event::Click { .. })
+            && self.double_click.take_left();
         #[cfg(test)]
         {
             self.input.picked = None;

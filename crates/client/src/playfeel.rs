@@ -924,43 +924,6 @@ impl DoubleClick {
     }
 }
 
-/// Collect every own living unit of the same type as `anchor` whose screen
-/// projection lies inside `screen`, keeping `anchor` first.
-pub fn visible_same_type(
-    anchor: ObjId,
-    player: sim::Player,
-    scene: &Scene,
-    screen: (i32, i32),
-    project: &dyn Fn(i32, i32, i32) -> Option<(i32, i32)>,
-) -> Vec<ObjId> {
-    let Some(base) = scene
-        .units
-        .iter()
-        .find(|u| u.id == anchor && u.owner == player && u.health > 0)
-    else {
-        return Vec::new();
-    };
-    let Some(ty) = base.ty else {
-        return vec![anchor];
-    };
-    let mut out = vec![anchor];
-    for u in &scene.units {
-        if u.id == anchor || u.owner != player || u.health <= 0 || u.ty != Some(ty) {
-            continue;
-        }
-        if let Some((px, py)) = project(u.pos.x, u.pos.y, u.z)
-            && (0..screen.0).contains(&px)
-            && (0..screen.1).contains(&py)
-        {
-            out.push(u.id);
-        }
-    }
-    // `SelectGroup::add` takes no member past its cap, and a box's selection
-    // is cut to it; a group longer than that is one the original cannot mint.
-    out.truncate(crate::input::SELECT_CAP);
-    out
-}
-
 /// **The building cycles, `KEYMAP_OPTION_CYCLE_*`** (item 5309,
 /// `docs/CLIENT_INPUT.md` §43): `(key, virtual key, TypeIndex)` of each
 /// plain entry, option 101 with its building type as the param

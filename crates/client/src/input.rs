@@ -2595,6 +2595,79 @@ impl View<'_> {
         group.into_iter().map(|(m, _)| m).collect()
     }
 
+    /// **A double click's join** (`Console::left_click@007c3bc0(1, 0)`;
+    /// item 5704, `docs/CLIENT_INPUT.md` §66.4): `held` with every object
+    /// of `id`'s slot, type and `is_active` put in as [`View::add`] does,
+    /// in index order. Of units those on the map that are captains, each
+    /// with its squad, and a decoy's (`unit_masks & 1`) are the decoys
+    /// alone, as an unfinished building's are the unfinished ones.
+    /// Each is the viewer's own, or seen, or any under the reveal, and its
+    /// own point is on the screen (the point is ours, §66.5). What was
+    /// picked is on it wherever its point falls.
+    pub(crate) fn joined_type(
+        &self,
+        held: &[ObjId],
+        id: ObjId,
+        building: bool,
+        eyes: Eyes,
+    ) -> Vec<ObjId> {
+        let (w, h) = self
+            .size
+            .unwrap_or((self.screen.scaled_xs, self.screen.scaled_ys));
+        let on_screen = |p: Pos, z: i32| {
+            let (m, s) = (&self.matrix, &self.screen);
+            let a = render::camera::world_to_screen(m, s, p.x, p.y, z, Some((w, h)));
+            !a.off_screen && (0..w).contains(&a.x) && (0..h).contains(&a.y)
+        };
+        let picked = if building { id } else { self.squad(id)[0] };
+        let mut all: Vec<ObjId> = if building {
+            let builds = &self.scene.buildings;
+            let base = builds.iter().find(|b| b.id == id);
+            let like = |b: &&sim::observe::BuildingScene| {
+                base.is_some_and(|a| {
+                    b.id.who == id.who && b.ty.is_some() && (b.ty, b.active) == (a.ty, a.active)
+                })
+            };
+            builds
+                .iter()
+                .filter(like)
+                .filter(|b| b.id == picked || eyes.admit(b.id.who, b.seen) && on_screen(b.pos, b.z))
+                .map(|b| b.id)
+                .collect()
+        } else {
+            let units = &self.scene.units;
+            let base = units.iter().find(|u| u.id == id);
+            let like = |u: &&sim::observe::UnitScene| {
+                base.is_some_and(|a| {
+                    u.id.who == id.who && u.ty.is_some() && u.type_index == a.type_index
+                })
+            };
+            let decoy = |id: ObjId| {
+                let unit = self.sim.zip(self.unit_index(id));
+                unit.is_some_and(|(s, i)| s.units[i].decoy)
+            };
+            units
+                .iter()
+                .filter(like)
+                .filter(|u| u.captain == u.id.o)
+                .filter(|u| decoy(u.id) == decoy(id))
+                .filter(|u| u.id == picked || eyes.admit(u.id.who, u.seen) && on_screen(u.pos, u.z))
+                .map(|u| u.id)
+                .collect()
+        };
+        // An object of no type is a group of itself.
+        if all.is_empty() {
+            all.push(picked);
+        }
+        all.sort_by_key(|m| m.o);
+        let of = |&m| (m, self.order_type(m, building));
+        let mut group: Vec<_> = held.iter().map(of).collect();
+        for m in all {
+            self.add(&mut group, m, building);
+        }
+        group.into_iter().map(|(m, _)| m).collect()
+    }
+
     /// **A click's toggle** (`Console::left_click@007c3bc0` under ctrl;
     /// item 5683, §60.5): a member goes with its whole squad, and an object
     /// that is none goes in at the end with its own, whatever the types,
@@ -5569,6 +5642,9 @@ impl Input {
     ///   empty group or one of its own kind and slot, and nothing leaves.
     /// - **Ctrl**, shift or not: a toggle ([`View::toggled`]) in a group of
     ///   its kind and slot. An empty group stays empty.
+    /// - **A double** ([`Input::double`]; item 5704, §66.4), ctrl or not:
+    ///   the object's whole type ([`View::joined_type`]) in its place, into
+    ///   the cleared group, or under shift into the one that stands.
     fn press_select(&mut self, view: &View, x: i32, y: i32) {
         self.press_select_at(view, (x, y), (x, y));
     }
@@ -5605,43 +5681,21 @@ impl Input {
         }
         self.page = None;
         let Mods { shift, ctrl, .. } = self.mods;
-        if self.double
-            && !shift
-            && !ctrl
-            && let Some((anchor, false)) = hit
-        {
-            let screen = view
-                .size
-                .unwrap_or((view.screen.scaled_xs, view.screen.scaled_ys));
-            let project = |x: i32, y: i32, z: i32| {
-                let a = render::camera::world_to_screen(
-                    &view.matrix,
-                    &view.screen,
-                    x,
-                    y,
-                    z,
-                    Some(screen),
-                );
-                (!a.off_screen).then_some((a.x, a.y))
-            };
-            let all = crate::playfeel::visible_same_type(
-                anchor,
-                self.player,
-                view.scene,
-                screen,
-                &project,
-            );
-            if all.len() > 1 {
-                let group = view.joined(&[], anchor, false);
-                self.take(group, false);
-                self.selection = all;
-                return;
+        // A double that hit reads ctrl as no key (item 5704, §66.4).
+        let double = self.double && hit.is_some();
+        let ctrl = ctrl && !double;
+        let eyes = self.eyes();
+        let joined = |held: &[ObjId], id: ObjId, b: bool| {
+            if double {
+                view.joined_type(held, id, b, eyes)
+            } else {
+                view.joined(held, id, b)
             }
-        }
+        };
         if !shift && !ctrl {
             // `SelectGroup::clear`, then the add into the empty group: each
             // writes `good_ox` and `item_ox` −1 (§101, §103).
-            let group = hit.map_or_else(Vec::new, |(id, b)| view.joined(&[], id, b));
+            let group = hit.map_or_else(Vec::new, |(id, b)| joined(&[], id, b));
             return self.take(group, hit.is_some_and(|(_, b)| b));
         }
         // Under a key the group stands over nothing, over the other kind
@@ -5654,7 +5708,7 @@ impl Input {
         let group = match (ctrl, held) {
             (true, None) => return,
             (true, Some(_)) => view.toggled(&self.selection, id, b),
-            (false, _) => view.joined(&self.selection, id, b),
+            (false, _) => joined(&self.selection, id, b),
         };
         self.take(group, b);
     }
@@ -21214,17 +21268,17 @@ pub(crate) mod tests {
     /// **The original's double click** (item 5704, `docs/CLIENT_INPUT.md`
     /// §66.4): `Console::left_click@007c3bc0(1, 0)` run on run2393's packet
     /// from seat 4 with every object on screen: 100 rows of five groups
-    /// held, five targets and four key states, then twenty of the fog
-    /// against the reveal and of a site against finished buildings.
+    /// held, five targets and four key states, then twenty-two of the fog
+    /// against the reveal, a site against finished buildings and decoys.
     const DOUBLE_CLICK_RUN2393: &str = include_str!("double_click_run2393.tsv");
 
     /// Every object in use of the rows' slots and types on that packet.
     const DOUBLE_CLICK_CAST: &str = include_str!("double_click_run2393_cast.tsv");
 
     /// **`DOUBLE_CLICK_AGREED`** (item 5704, §66.4): of the hundred rows
-    /// and of the twenty, those where ours' double leaves the original's
+    /// and of the twenty-two, those where ours' double leaves the original's
     /// group: its `who` byte, members, order and kind.
-    const DOUBLE_CLICK_AGREED: [(usize, usize); 2] = [(100, 100), (20, 20)];
+    const DOUBLE_CLICK_AGREED: [(usize, usize); 2] = [(100, 100), (22, 22)];
 
     /// **A double click selects the type on screen, under ctrl too, and
     /// under shift adds it** (item 5704, §66.4): every row of
@@ -21246,6 +21300,7 @@ pub(crate) mod tests {
             on_map: bool,
             seen: bool,
             up: i16,
+            decoy: bool,
         }
         let lines = |t: &'static str| t.lines().filter(|l| !l.starts_with('#'));
         let cast: Vec<Member> = lines(DOUBLE_CLICK_CAST)
@@ -21264,6 +21319,7 @@ pub(crate) mod tests {
                     on_map: f[4] != 0,
                     seen: f[5] != 0,
                     up: f[6] as i16,
+                    decoy: f[7] != 0,
                 }
             })
             .collect();
@@ -21298,6 +21354,10 @@ pub(crate) mod tests {
                 let at = |o| sim.unit_by_o_open(m.id.who, o).expect("a figure");
                 let (i, up) = (at(m.id.o), at(m.up));
                 (sim.units[i].o_up, sim.units[up].o_down) = (Some(up), Some(i));
+            }
+            for m in on.iter().filter(|m| m.id.o < 2000) {
+                let i = sim.unit_by_o_open(m.id.who, m.id.o).expect("a figure");
+                sim.units[i].decoy = m.decoy;
             }
             let captain = |m: &Member| {
                 let mut m = m;
@@ -21393,6 +21453,47 @@ pub(crate) mod tests {
             "{} parted: {parted:#?}",
             parted.len()
         );
+    }
+
+    /// **What a double takes at the screen's edge** (item 5704, §66.6):
+    /// ours, where the original's rows had everything on the screen. An
+    /// object is asked by its own point, a squad by its captain's; the
+    /// object picked is taken wherever its point falls.
+    #[test]
+    fn a_double_click_asks_the_captain_s_point_of_the_screen() {
+        let id = |o| ObjId { who: 4, o };
+        let cast: Vec<(u8, i16, i32)> = [1, 2, 3, 23, 24, 25].map(|o| (4, o, 0xab)).to_vec();
+        let (mut input, sim, mut scene, pixels) = click_stage(&cast, &[23, 24, 25].map(id));
+        input.player = 4;
+        input.double = true;
+        let (c, terrain) = (pick_camera(1.0), TerrainScene::default());
+        for u in &mut scene.units {
+            u.ty = Some(0xab);
+            u.captain = if u.id.o > 23 { 23 } else { u.id.o };
+        }
+        let mut took = |off: &[i16], target: i16| {
+            let mut scene = scene.clone();
+            for u in scene.units.iter_mut().filter(|u| off.contains(&u.id.o)) {
+                u.pos.x += 60_000;
+            }
+            let v = View {
+                sim: Some(&sim),
+                ..view(&c, &scene, &terrain)
+            };
+            let at = pixels[&id(target)];
+            let after = pressed(&mut input, &v, at.0, at.1);
+            after.iter().map(|m| m.o).collect::<Vec<_>>()
+        };
+        assert_eq!(took(&[], 1), [1, 2, 3, 23, 24, 25], "all on it");
+        assert_eq!(took(&[2], 1), [1, 3, 23, 24, 25], "one off it");
+        assert_eq!(
+            took(&[24, 25], 1),
+            [1, 2, 3, 23, 24, 25],
+            "the captain on it"
+        );
+        assert_eq!(took(&[23], 1), [1, 2, 3], "the captain off it");
+        // The figure is picked by its body, its point off the screen.
+        assert_eq!(took(&[1, 3], 1), [1, 2, 23, 24, 25], "the one picked");
     }
 
     /// **A click's bound** (item 5683, §60.5; `ak2.py` on run2393's

@@ -488,34 +488,37 @@ fn a_recording_is_closed_at_the_lobby() {
 }
 
 /// **P2**: a double click takes the visible units of one type, never more
-/// than a selection holds. The harness scene's first unit of slot 0 and
-/// three hundred more of its type, all on screen: the take is
-/// [`input::SELECT_CAP`] long, the anchor first.
+/// than a selection holds. A unit on the opening screen and three hundred
+/// more of its type on its point: the take is [`input::SELECT_CAP`] long
+/// and holds the unit.
 #[test]
 fn a_double_click_takes_no_more_than_a_selection_holds() {
     let Some(d) = Driver::game() else {
         return;
     };
+    let (id, _) = *pairable(&d).first().expect("two units of one type");
     let mut scene = d.app.world.runner.scene(Some(0));
-    let u = scene
-        .units
-        .iter()
-        .find(|u| u.owner == 0 && u.ty.is_some() && u.health > 0)
-        .expect("slot 0 has a typed unit")
-        .clone();
+    let of = |u: &&sim::observe::UnitScene| u.id == id;
+    let u = scene.units.iter().find(of).expect("the unit").clone();
     for k in 0..300 {
         let mut c = u.clone();
         c.id.o = 10_000 + k;
+        c.captain = c.id.o;
         scene.units.push(c);
     }
-    let all = playfeel::visible_same_type(u.id, 0, &scene, (1920, 1080), &|_, _, _| Some((5, 5)));
-    assert_eq!(all.first(), Some(&u.id), "the anchor is first");
-    assert_eq!(
-        all.len(),
-        input::SELECT_CAP,
-        "a double click took {} of 301",
-        all.len()
-    );
+    let view = input::View {
+        matrix: d.app.camera.to_screen_matrix(),
+        screen: pinned_screen(),
+        size: d.app.size(),
+        scene: &scene,
+        terrain: &d.app.world.runner.terrain(),
+        sim: Some(d.app.world.runner.sim()),
+        cells: &[],
+        bar: false,
+    };
+    let all = view.joined_type(&[], id, false, d.app.input.eyes());
+    assert!(all.contains(&id), "the unit picked is taken");
+    assert_eq!(all.len(), input::SELECT_CAP, "of 301");
 }
 
 /// Slot 0's units on the opening screen with another of their type on it
@@ -653,6 +656,51 @@ fn a_double_click_is_the_hosts_from_press_to_press() {
     assert_eq!(pair(&mut d, 0, 500, 0), [u], "500 ms is two clicks");
     let took = pair(&mut d, 0, 100, 2);
     assert_eq!(took.len(), 1, "two pixels across is two clicks: {took:?}");
+}
+
+/// **A double click through the window, under the keys** (item 5704,
+/// `docs/CLIENT_INPUT.md` §66.6): under ctrl it takes the plain double's
+/// type, where two single clicks take nothing; under shift the same, by
+/// the join; and a second press let go one pixel off is a double still.
+#[test]
+fn a_double_click_under_the_keys_takes_the_type() {
+    use winit::keyboard::ModifiersState;
+    let Some(mut d) = Driver::game() else {
+        return;
+    };
+    let (u, (x, y)) = *pairable(&d)
+        .first()
+        .expect("the opening screen holds two units of one type");
+    let left = MouseButton::Left;
+    let mut clock = 0;
+    let mut twice = |d: &mut Driver, keys: ModifiersState, gap: u64, slip: i32| {
+        clock += 5_000;
+        d.app.deliver(crate::Delivered::Modifiers(keys));
+        d.app.input.selection.clear();
+        for (ms, slip) in [(clock, 0), (clock + gap, slip)] {
+            d.app.bare.as_mut().expect("bare").ms = ms;
+            d.move_to(x, y);
+            d.press(left);
+            d.move_to(x + slip, y);
+            d.release(left);
+        }
+        d.app
+            .deliver(crate::Delivered::Modifiers(ModifiersState::empty()));
+        d.app.input.selection.clone()
+    };
+    let none = ModifiersState::empty();
+    let plain = twice(&mut d, none, 100, 0);
+    assert!(
+        plain.len() > 1 && plain.contains(&u),
+        "a plain double took {plain:?}"
+    );
+    let ctrl = ModifiersState::CONTROL;
+    assert_eq!(twice(&mut d, ctrl, 100, 0), plain, "under ctrl");
+    assert_eq!(twice(&mut d, ctrl, 500, 0), [], "two clicks under ctrl");
+    let shift = ModifiersState::SHIFT;
+    assert_eq!(twice(&mut d, shift, 100, 0), plain, "under shift");
+    assert_eq!(twice(&mut d, shift, 500, 0), [u], "two clicks under shift");
+    assert_eq!(twice(&mut d, none, 100, 1), plain, "let go a pixel off");
 }
 
 /// **P10**: two clicks on a button of the panel, one unit selected, take
