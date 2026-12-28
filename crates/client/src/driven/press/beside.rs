@@ -173,22 +173,112 @@ fn a_building_s_rows_answer_with_somebody_inside_and_with_a_queue() {
     assert!(wrong.is_empty(), "{}:\n{}", wrong.len(), wrong.join("\n"));
 }
 
-/// **Two buildings' rows stand beside the way out they share**, as one's do.
+/// **Two or three Barracks lay one's cells** (item 5696,
+/// `docs/CLIENT_INPUT.md` §131.1), in the ordinary window, whose first row
+/// stands above the trainers' own, with no row of text and none on the
+/// minimap; a train's press names every one, and the way out stands beside
+/// them where one holds somebody.
 #[test]
-fn two_buildings_rows_stand_beside_the_way_out() {
+fn two_barracks_lay_one_s_cells_in_the_ordinary_window() {
     let Some(mut s) = medieval() else {
         return;
     };
-    s.plant(BARRACKS);
-    let first = s.d.app.input.selection.clone();
-    s.plant(BARRACKS);
-    s.d.app.input.selection.extend(first);
-    let whole = s.rows(&s.cells());
-    assert_eq!((s.cells(), whole.len()), (vec![], 7));
-    s.hold(Some(SOLDIER));
-    assert!(!s.cells().is_empty(), "the way out");
-    assert_eq!(s.rows(&s.cells()), whole);
+    let options = |cells: &[hud::Cell]| Vec::from_iter(cells.iter().map(|c| c.slot));
+    s.plant_group(BARRACKS, 1);
+    let one = s.cells();
+    assert_eq!(one.len(), 8, "seven of its own and the rally point");
+    for n in [2, 3] {
+        let bodies = s.plant_group(BARRACKS, n);
+        let cells = s.cells();
+        assert_eq!(options(&cells), options(&one), "{n}");
+        assert_eq!(s.rows(&cells), [], "{n}: rows of text");
+        let map = s.minimap();
+        assert!(cells.iter().all(|c| !meets(c.rect, map)), "{n}");
+        for (c, alone) in cells.iter().zip(&one) {
+            let above = alone.rect.y - c.rect.y;
+            // `window.py`: a first row at 916 for a group's, 937 for one's,
+            // and the last at 1039 for both.
+            assert_eq!(above > 0, c.slot.grid.1 < 2, "{n}: {c:?}, {alone:?}");
+        }
+        let objects = bodies
+            .iter()
+            .map(|&b| s.d.app.world.runner.sim().buildings[b].index);
+        let objects = Vec::from_iter(objects);
+        let live = cells
+            .iter()
+            .filter(|c| c.slot.option == input::OPTION_TRAIN);
+        for (k, c) in live.enumerate() {
+            let sent = s.d.app.minted.len();
+            let unit = c.slot.ty;
+            assert_eq!(s.click_at(c.rect), Some(Command::QueueUp { unit, num: 1 }));
+            let objects = if k == 0 { objects.clone() } else { vec![] };
+            let group = Command::Group { who: 0, objects };
+            assert_eq!(s.d.app.minted[sent].2[0], group, "{n}, {unit}");
+        }
+        s.pose_group(&bodies, &vec![(BARRACKS, true, 0); n]);
+        s.plain = bodies[n - 1];
+        s.hold(Some(SOLDIER));
+        let held = options(&s.cells());
+        let more = Vec::from_iter(held.iter().filter(|c| !options(&one).contains(c)));
+        assert_eq!(more.len(), 1, "{n}: {more:?}");
+        assert_eq!(
+            (more[0].option, more[0].grid),
+            (input::OPTION_EJECT_ALL, (2, 3))
+        );
+    }
     let _ = std::fs::remove_dir_all(&s.saves);
+}
+
+/// **Two Libraries open the Library's own window** (item 5696), and one that
+/// is not finished, or a Barracks beside them, does not.
+#[test]
+fn two_libraries_open_the_library_s_window() {
+    let Some(mut s) = medieval() else {
+        return;
+    };
+    let bodies = s.plant_group(LIBRARY, 2);
+    let city = s.d.app.world.runner.sim().buildings[s.capital].city;
+    for &b in &bodies {
+        s.d.app.world.runner.sim_mut_for_a_test().buildings[b].city = city;
+    }
+    let mut told = Vec::new();
+    for (second, done) in [(LIBRARY, true), (LIBRARY, false), (BARRACKS, true)] {
+        s.pose_group(&bodies, &[(LIBRARY, true, 0), (second, done, 0)]);
+        let library = frame::panels(&s.d.app.world, &s.d.app.input).library;
+        let cells = s.cells();
+        let own = cells.iter().filter(|c| frame::library::is_window(&c.slot));
+        told.push((library, own.count(), cells.len()));
+        assert_eq!(s.rows(&cells), [], "{second:#x}, {done}");
+    }
+    s.pose_group(&bodies[..1], &[(LIBRARY, true, 0)]);
+    let one = s.cells();
+    let _ = std::fs::remove_dir_all(&s.saves);
+    let whole = one.iter().filter(|c| frame::library::is_window(&c.slot));
+    assert!(!one.is_empty());
+    let whole = (true, whole.count(), told[0].2);
+    assert_eq!(told, [whole, (false, 0, 0), (false, 0, 0)]);
+}
+
+/// **A Missile Silo's ground attack is its B** (item 5696): the cell at
+/// (2, 0), with somebody inside, arms the pick and sends nothing.
+#[test]
+fn a_silo_s_cell_arms_the_ground_attack() {
+    let Some(mut s) = medieval() else {
+        return;
+    };
+    s.age(7);
+    s.plant(input::MISSILE_SILO);
+    let ground = |s: &Stage| {
+        let mut cells = s.cells().into_iter();
+        cells.find(|c| c.slot.option == input::OPTION_ATTACK_GROUND)
+    };
+    assert_eq!(ground(&s), None, "nobody inside");
+    s.hold(Some(SOLDIER));
+    let cell = ground(&s).expect("the ground attack");
+    assert_eq!(cell.slot.grid, (2, 0));
+    assert_eq!(s.click_at(cell.rect), None);
+    let _ = std::fs::remove_dir_all(&s.saves);
+    assert_eq!(s.d.app.input.picking, Some(input::OPTION_ATTACK_GROUND));
 }
 
 /// **A page of the bar's own stands its rows down**: a city's, a Library's
@@ -240,20 +330,19 @@ fn a_page_of_the_bar_s_own_has_no_rows_beside_it() {
     assert!(wrong.is_empty(), "{wrong:?}");
 }
 
-/// The buildings outside the trainers' window with a row on the minimap
-/// (5676a): theirs are the ordinary options' cells, which ours does not lay.
-const ON_THE_MINIMAP: [i32; 5] = [0x1b6, 0x1bb, 0x1bc, 0x1bd, 0x1be];
+/// The buildings with a box on the minimap: five before item 5696, the
+/// Senate and the four forts, whose rows of text ran under it.
+const ON_THE_MINIMAP: [i32; 0] = [];
 
-/// **Every building that is no page of the bar's keeps its rows, whatever
-/// heads its queue** (§150.2), in each age and under either bar; and none
-/// shares a pixel with a cell: the sixth row, which did, was a trainer's
-/// (item 5676). [`ON_THE_MINIMAP`]'s still stand on the minimap.
+/// **Every building's options are its cells, and none stands on the
+/// minimap, whatever heads its queue** (item 5696, §158.4; §150.2), in each
+/// age and under either bar: no row of text, and no two boxes share a pixel.
 #[test]
-fn every_building_keeps_its_rows_and_none_meets_a_cell() {
+fn every_building_lays_its_cells_and_no_row() {
     let Some(mut s) = medieval() else {
         return;
     };
-    let (mut bars, mut met, mut wrong) = (0, BTreeMap::new(), Vec::new());
+    let (mut bars, mut wrong) = (0, Vec::new());
     let mut refused = std::collections::BTreeSet::new();
     let mut over_map = std::collections::BTreeSet::new();
     for age in 0..8 {
@@ -262,41 +351,37 @@ fn every_building_keeps_its_rows_and_none_meets_a_cell() {
             .filter(|t| ![LIBRARY, MARKET].contains(t) && !frame::slots::windowed(*t))
         {
             s.plant(ty);
-            let live: Vec<_> = s.rows(&[]).into_iter().filter(|b| !b.greyed()).collect();
-            let trains = live
-                .iter()
-                .find(|b| b.ty() < BUILD0 && b.button.option == input::OPTION_TRAIN);
-            for head in &live {
+            let live = Vec::from_iter(s.cells().into_iter().filter(|c| c.slot.disable == 0));
+            let typed = live.iter().filter(|c| c.slot.ty >= 0);
+            let trains = live.iter().find(|c| c.slot.option == input::OPTION_TRAIN);
+            for head in typed.map(|c| c.slot.ty) {
                 let sim = s.d.app.world.runner.sim_mut_for_a_test();
                 sim.buildings[s.plain].queue.items.clear();
-                if !s.queue(head.ty(), 1) {
-                    refused.insert(head.ty());
+                if !s.queue(head, 1) {
+                    refused.insert(head);
                     continue;
-                }
-                // The rows of this state, a research queued out of them.
-                let whole = s.rows(&[]);
-                let map = s.minimap();
-                if whole.iter().any(|r| meets(r.rect, map)) {
-                    over_map.insert(ty);
                 }
                 for more in [0, 1, 3] {
                     match trains {
-                        Some(t) if more > 0 => assert!(s.queue(t.ty(), more)),
+                        Some(t) if more > 0 => assert!(s.queue(t.slot.ty, more)),
                         _ if more > 0 => continue,
                         _ => {}
                     }
+                    let map = s.minimap();
                     for closed in [false, true] {
                         s.d.app.input.bar_closed = closed;
                         let cells = s.cells();
                         bars += 1;
-                        if cells.is_empty() || s.rows(&cells) != whole {
-                            wrong.push(format!("age {age}, {ty:#x}, {} queued", head.ty()));
+                        let rows = s.rows(&cells);
+                        let boxes = cells.iter().map(|c| c.rect);
+                        let boxes = Vec::from_iter(boxes.chain(rows.iter().map(|r| r.rect)));
+                        let shared = (1..boxes.len())
+                            .any(|i| boxes[..i].iter().any(|b| meets(*b, boxes[i])));
+                        if cells.is_empty() || !rows.is_empty() || shared {
+                            wrong.push(format!("age {age}, {ty:#x}, {head} queued, {closed}"));
                         }
-                        for (k, row) in whole.iter().enumerate() {
-                            let over = |c: &&hud::Cell| meets(c.rect, row.rect);
-                            for c in cells.iter().filter(over) {
-                                *met.entry((k + 1, closed, c.slot.option)).or_insert(0) += 1;
-                            }
+                        if !closed && boxes.iter().any(|b| meets(*b, map)) {
+                            over_map.insert(ty);
                         }
                     }
                     s.d.app.input.bar_closed = false;
@@ -307,10 +392,12 @@ fn every_building_keeps_its_rows_and_none_meets_a_cell() {
         }
     }
     let _ = std::fs::remove_dir_all(&s.saves);
-    println!("{bars} bars, the rows that meet a cell: {met:?}, refused {refused:?}");
-    assert!(wrong.is_empty(), "{} of {bars}: {wrong:#?}", wrong.len());
-    assert!(met.is_empty(), "{met:?}");
-    println!("on the minimap: {over_map:x?}");
+    println!("{bars} bars, refused {refused:?}, on the minimap: {over_map:x?}");
+    assert!(
+        bars > 0 && wrong.is_empty(),
+        "{} of {bars}: {wrong:#?}",
+        wrong.len()
+    );
     assert_eq!(Vec::from_iter(over_map), ON_THE_MINIMAP);
     // The Senate's second choices, which wait for the first of their pair.
     assert_eq!(Vec::from_iter(refused), [624, 626, 628]);
@@ -681,3 +768,264 @@ fn every_cell_of_a_trainer_s_window_answers() {
     println!("{told:?}");
     assert!(wrong.is_empty(), "{}:\n{}", wrong.len(), wrong.join("\n"));
 }
+
+/// A building of a posed selection: its type, whether it is finished, and
+/// who is inside (0 nobody, 1 a Citizen, 2 a soldier).
+type Member = (i32, bool, i32);
+
+/// Every selection of [`every_selection_of_buildings_lays_the_original_s_cells`],
+/// `tools/recomp/option_grid.py`'s input: each type alone in every age, held
+/// and as a site; then the 559 groups of the pass of 2026-12-27
+/// (`pass-1241/runner-12/group.py`), the first 366 on the packet's own
+/// technologies.
+fn selections(s: &mut Stage) -> String {
+    let line = |state: &str, members: &[Member]| {
+        let one = |&(t, a, i): &Member| format!(" {t:x}:{}:{i}", i32::from(a));
+        format!("{state}{}\n", members.iter().map(one).collect::<String>())
+    };
+    let mut state = |age: i32, units: bool| {
+        s.age(age);
+        if !units {
+            let sim = s.d.app.world.runner.sim_mut_for_a_test();
+            for t in sim.tables.unit_types.iter().filter_map(|u| u.tree) {
+                sim.tech[0].tech[t] = false;
+            }
+        }
+        s.train_case().trim_end().to_owned()
+    };
+    let mut out = String::new();
+    let alone =
+        (0x19e..0x21f).filter(|t| ![LIBRARY, MARKET].contains(t) && !(0x1c4..0x208).contains(t));
+    let alone = Vec::from_iter(alone);
+    for age in 0..8 {
+        let state = state(age, true);
+        for &t in &alone {
+            out += &line(&state, &[(t, true, 0)]);
+            if [2, 6].contains(&age) {
+                out += &line(&state, &[(t, true, 1)]);
+                out += &line(&state, &[(t, true, 2)]);
+            }
+            if age == 3 && t == 0x1b7 {
+                // The Militia's next, which a Tower adds twice.
+                let (tower, bunker, camp) = ((t, true, 0), (0x1ba, true, 0), (BARRACKS, true, 0));
+                out += &line(&state, &[tower, camp]);
+                out += &line(&state, &[camp, tower]);
+                out += &line(&state, &[tower, camp, camp]);
+                out += &line(&state, &[tower, bunker, camp]);
+            }
+            if age == 6 {
+                out += &line(&state, &[(t, false, 0)]);
+                out += &line(&state, &[(t, false, 2)]);
+            }
+        }
+    }
+    // The packet's own: how many of each, and who holds somebody.
+    let own = [
+        (0x1a0, 2),
+        (0x1a2, 2),
+        (0x1a1, 3),
+        (LIBRARY, 2),
+        (UNIVERSITY, 1),
+        (0x1a5, 3),
+        (0x1b6, 1),
+        (0x1ba, 2),
+        (0x1ad, 3),
+        (BARRACKS, 3),
+        (0x1a3, 1),
+        (MARKET, 3),
+        (0x1af, 3),
+        (0x208, 3),
+        (0x19e, 2),
+        (0x1bf, 3),
+        (0x1b5, 3),
+        (0x219, 1),
+        (0x1be, 2),
+        (0x1a7, 1),
+    ];
+    let of = |t: i32| {
+        (
+            t,
+            true,
+            if [UNIVERSITY, 0x1bf].contains(&t) {
+                2
+            } else {
+                0
+            },
+        )
+    };
+    for (t, n) in own {
+        for k in 2..=n {
+            out += &line("own", &vec![of(t); k]);
+        }
+    }
+    let kinds = own.iter().map(|o| o.0).filter(|&t| t != LIBRARY);
+    let kinds = Vec::from_iter(kinds);
+    for &a in &kinds {
+        for &b in kinds.iter().filter(|&&b| b != a) {
+            out += &line("own", &[of(a), of(b)]);
+        }
+    }
+    let few = [UNIVERSITY, BARRACKS, 0x1ac, 0x1b7, 0x1bb, 0x1bf, 0x1b5];
+    let many = [
+        0x19e, 0x1a1, UNIVERSITY, 0x1a7, 0x1a8, 0x1a9, BARRACKS, 0x1ac, 0x1ad, 0x1ae, 0x1af, 0x1b0,
+        0x1b2, LIBRARY, MARKET, 0x1b5, 0x1b6, 0x1b7, 0x1b8, 0x1b9, 0x1ba, 0x1bb, 0x1bc, 0x1bd,
+        0x1be, 0x1bf, 0x208, 0x209,
+    ];
+    for (age, units, types) in [
+        (2, true, &few[..]),
+        (6, true, &many[..]),
+        (6, false, &few[..]),
+    ] {
+        let state = state(age, units);
+        for &t in types {
+            out += &line(&state, &[(t, true, 0); 2]);
+            out += &line(&state, &[(t, true, 0); 3]);
+        }
+    }
+    let state = state(6, true);
+    let two = [
+        UNIVERSITY, 0x1a7, BARRACKS, 0x1ac, 0x1af, 0x1b0, LIBRARY, MARKET, 0x1b5, 0x1b6, 0x1b7,
+        0x1ba, 0x1bb, 0x1be, 0x1bf,
+    ];
+    for a in two {
+        for b in two {
+            if a < b || [(0x1bb, BARRACKS), (0x1ac, BARRACKS)].contains(&(a, b)) {
+                out += &line(&state, &[(a, true, 0), (b, true, 0)]);
+            }
+        }
+    }
+    for done in [true, false] {
+        out += &line(&state, &[(BARRACKS, done, 0), (BARRACKS, !done, 0)]);
+    }
+    out
+}
+
+impl Stage {
+    /// Slot 0's age, nation, technologies and lobby off one of the file's
+    /// lines ([`Stage::train_case`]'s five words).
+    fn pose_case(&mut self, words: &[&str]) {
+        let n = |i: usize| words[i].parse::<i32>().expect("a number");
+        let had: Vec<u8> = (0..words[2].len())
+            .step_by(2)
+            .map(|i| u8::from_str_radix(&words[2][i..i + 2], 16).expect("hex"))
+            .collect();
+        let techs = &self.d.app.world.names.roster.techs;
+        let techs = Vec::from_iter(techs.iter().map(|t| (Some(t.1), t.0)));
+        let sim = self.d.app.world.runner.sim_mut_for_a_test();
+        let units = sim.tables.unit_types.iter().map(|u| u.tree).zip(UNIT0..);
+        let builds = sim.tables.build_types.iter().map(|b| b.tree).zip(BUILD0..);
+        let p = &mut sim.tech[0];
+        for (tree, ty) in units.chain(builds).chain(techs) {
+            if let Some(t) = tree {
+                p.tech[t] = had[ty as usize / 8] >> (ty % 8) & 1 != 0;
+            }
+        }
+        (p.ages, p.tribe) = (n(0), n(1) as _);
+        sim.tables.setup.starting_age = n(3) as _;
+        sim.tables.setup.ending = n(4) as _;
+    }
+
+    /// `members` standing and selected, on the stage's `bodies`.
+    fn pose_group(&mut self, bodies: &[usize], members: &[Member]) {
+        let units = [CITIZEN, SOLDIER].map(|t| self.placed[&t].o);
+        let sim = self.d.app.world.runner.sim_mut_for_a_test();
+        let units = units.map(|o| sim.unit_by_o(0, o).expect("placed"));
+        let mut selection = Vec::new();
+        for (&b, &(ty, active, inside)) in bodies.iter().zip(members) {
+            let b = &mut sim.buildings[b];
+            (b.ty, b.active) = (Some((ty - BUILD0) as usize), active);
+            b.garrison = usize::try_from(inside - 1).map_or(vec![], |i| vec![units[i]]);
+            selection.push(ObjId { who: 0, o: b.index });
+        }
+        self.d.app.input.building = true;
+        self.d.app.input.selection = selection;
+    }
+
+    /// `n` finished buildings of `ty`, selected together.
+    fn plant_group(&mut self, ty: i32, n: usize) -> Vec<usize> {
+        let bodies = Vec::from_iter((0..n).map(|_| {
+            self.plant(ty);
+            self.plain
+        }));
+        self.pose_group(&bodies, &vec![(ty, true, 0); n]);
+        bodies
+    }
+}
+
+/// **Every building's options, and a group's, are the original's grid**
+/// (item 5696, `docs/CLIENT_INPUT.md` §158.4, §131.1): option, type,
+/// `disable` and cell of each selection of [`selections`] against
+/// `make_options` run whole on it (`tools/recomp/option_grid.py` on
+/// run1164's packet, `~/ron-data/train-grid/run1164-every.tsv`).
+#[test]
+fn every_selection_of_buildings_lays_the_original_s_cells() {
+    let Some(mut s) = medieval() else {
+        return;
+    };
+    if let Some(path) = std::env::var_os("RON_OPTION_CASES") {
+        std::fs::write(path, selections(&mut s)).expect("the cases' file");
+    }
+    let home = std::path::PathBuf::from(std::env::var_os("HOME").unwrap_or_default());
+    let file = home.join("ron-data/train-grid/run1164-every.tsv");
+    let Ok(text) = std::fs::read_to_string(file) else {
+        println!("skipping: no ~/ron-data/train-grid/run1164-every.tsv");
+        return;
+    };
+    let bodies = s.plant_group(BARRACKS, 3);
+    let (mut count, mut more, mut wrong) = ([(0, 0); 2], 0, Vec::new());
+    for run in text.split("# ").skip(1) {
+        let mut lines = run.lines();
+        let words: Vec<&str> = lines.next().expect("a head").split(' ').collect();
+        let members = Vec::from_iter(words[5..].iter().map(|m| {
+            let v = Vec::from_iter(m.split(':'));
+            let ty = i32::from_str_radix(v[0], 16).expect("a type");
+            (ty, v[1] == "1", v[2].parse().expect("who is inside"))
+        }));
+        let theirs = Vec::from_iter(lines.map(|l| {
+            let v = Vec::from_iter(l.split('\t').map(|v| v.parse::<i32>().expect("a number")));
+            assert_ne!(v[0], -1, "a run that did not return: {words:?}");
+            Slot {
+                option: v[0],
+                ty: v[3],
+                disable: v[4],
+                grid: (v[1], v[2]),
+            }
+        }));
+        s.pose_case(&words);
+        s.pose_group(&bodies, &members);
+        let mut ours = frame::laid_slots(&s.d.app.world, &s.d.app.input);
+        let mut want = frame::slots::place(&theirs, (5, 4));
+        let group = usize::from(members.len() > 1);
+        if members.iter().all(|m| m.0 == LIBRARY) {
+            // The Library's own window, whole (`window.py`'s run).
+            let sim = s.d.app.world.runner.sim();
+            want = frame::library::window(sim, &s.d.app.world.names.roster, 0);
+            assert!(want.iter().all(frame::library::is_window));
+        }
+        let way_out =
+            |c: &Slot| [input::OPTION_BACK_TO_WORK, input::OPTION_EJECT_ALL].contains(&c.option);
+        more += group * usize::from(!theirs.iter().all(way_out));
+        ours.sort_by_key(|c| (c.grid.1, c.grid.0));
+        want.sort_by_key(|c| (c.grid.1, c.grid.0));
+        count[group].0 += usize::from(ours == want);
+        count[group].1 += 1;
+        if ours != want {
+            let but = |a: &[Slot], b: &[Slot]| {
+                Vec::from_iter(a.iter().filter(|s| !b.contains(s)).copied())
+            };
+            let (more, less) = (but(&ours, &want), but(&want, &ours));
+            wrong.push(format!(
+                "age {}, {members:x?}: ours {more:?}, theirs {less:?}",
+                words[0]
+            ));
+        }
+    }
+    let _ = std::fs::remove_dir_all(&s.saves);
+    println!("OPTION_GRID {count:?}, {more} groups lay more than the way out");
+    assert!(wrong.is_empty(), "{}:\n{}", wrong.len(), wrong.join("\n"));
+    assert_eq!((count, more), OPTION_GRID);
+}
+
+/// ([(alike, of) alone, in a group], the groups that lay more than the way
+/// out) of [`every_selection_of_buildings_lays_the_original_s_cells`].
+const OPTION_GRID: ([(usize, usize); 2], usize) = ([(826, 826), (563, 563)], 278);
