@@ -89,6 +89,14 @@ impl Sim {
             Ident::OilPlatform => Some(Ident::OilWell),
             _ => None,
         };
+        if std::env::var("RON_5708_OLD").is_ok() {
+            return (self.buildings.iter())
+                .filter(|b| b.alive && b.owner == who)
+                .filter(|b| {
+                    b.ty.is_some_and(|k| k == ty || Some(types[k].ident) == twin)
+                })
+                .count() as i32;
+        }
         let line = (0..types.len()).filter(|&k| k == ty || Some(types[k].ident) == twin);
         line.map(|k| self.num_buildings_of(who, k) + self.num_sites_of(who, k))
             .sum()

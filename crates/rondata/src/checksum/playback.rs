@@ -335,3 +335,76 @@ mod tests {
         assert_eq!(s.agreed, [9476; 12]);
     }
 }
+
+#[test]
+fn probe_5708() {
+    let Ok(rcx) = std::env::var("P_RCX") else {
+        return;
+    };
+    let take = std::env::var("P_TAKE").unwrap();
+    let (lo, hi): (i64, i64) = (
+        std::env::var("P_LO").unwrap().parse().unwrap(),
+        std::env::var("P_HI").unwrap().parse().unwrap(),
+    );
+    let inst = crate::testenv::install().unwrap();
+    let rec = crate::recgame::read(&rcx).unwrap();
+    let bytes = crate::trace::Log::read(Path::new(&take)).unwrap();
+    let sets = complete_sets(&bytes, None).unwrap();
+    let first = per_frame(&sets);
+    let loaded = crate::load::load(&inst).unwrap();
+    let mut built = recording_start(&loaded, &rec);
+    let mut stream = crate::input::Stream::pump(&rec);
+    let mut was: Vec<(i16, String, Vec<i64>)> = Vec::new();
+    while built.sim.frame <= hi {
+        let f = built.sim.frame;
+        if f >= lo {
+            let o = i64::from(built.sim.checksum_leaders_adler());
+            let t = &first[&(f - 1)];
+            let t = i64::from(t.lines[7]);
+            let m = |x: i64| x.rem_euclid(65521);
+            println!(
+                "STATE {f} dA {} dB {}",
+                m((t & 0xffff) - (o & 0xffff)),
+                m((t >> 16) - (o >> 16))
+            );
+            let mut now = Vec::new();
+            for w in 0..8 {
+                for r in built.sim.leader_image(w) {
+                    for l in r.leaves {
+                        now.push((
+                            w as i16,
+                            l.name.clone(),
+                            l.values.clone().unwrap_or_default(),
+                        ));
+                    }
+                }
+            }
+            if !was.is_empty() {
+                for (a, b) in was.iter().zip(&now) {
+                    if a.2 != b.2 {
+                        let d: Vec<_> =
+                            a.2.iter()
+                                .zip(&b.2)
+                                .enumerate()
+                                .filter(|(_, (x, y))| x != y)
+                                .take(6)
+                                .collect();
+                        println!("  {} {} {d:?}", a.0, a.1);
+                    }
+                }
+            }
+            was = now;
+            println!("  taken {:?}", built.sim.cities.sites_taken);
+            for (i, b) in built.sim.buildings.iter().enumerate() {
+                if b.owner == 0 && b.alive && !b.active {
+                    println!(
+                        "  site {i} o {} ty {:?} city {:?} pos {:?} job {}",
+                        b.index, b.ty, b.city, b.pos, b.job_counter
+                    );
+                }
+            }
+        }
+        stream.apply(built.sim.frame as i32, &mut built);
+        built.sim.command().tick();
+    }
+}
