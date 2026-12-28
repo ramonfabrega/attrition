@@ -1958,7 +1958,17 @@ pub(crate) const FORTY_FOURTH_SCORES: [Option<super::held_out::FirstScore>; 8] =
             ],
             over: None,
         },
-        moved: None,
+        // Item 5706 (`docs/RECGAME.md` §281): a trainer handed to a captor an
+        // age ahead is made again as the captor's newest,
+        // `builds` and `leaders` whole; `world` on 23,589 is another cause.
+        moved: Some(super::held_out::Score {
+            states: 24001,
+            agreed: [
+                24001, 24001, 24001, 24001, 24001, 24001, 24001, 24001, 24001, 24001, 24001, 23589,
+            ],
+            first: &[("world", (23589, Some(3347703393), 725674328))],
+            over: None,
+        }),
     }),
     // run3011: row 2067
     Some(super::held_out::FirstScore {
@@ -2035,7 +2045,14 @@ pub(crate) const FORTY_FOURTH_SCORES: [Option<super::held_out::FirstScore>; 8] =
             ],
             over: None,
         },
-        moved: None,
+        // Item 5706 (`docs/RECGAME.md` §281): a trainer handed to a captor an
+        // age ahead is made again as the captor's newest.
+        moved: Some(super::held_out::Score {
+            states: 24001,
+            agreed: [24001; 12],
+            first: &[],
+            over: None,
+        }),
     }),
     // run3015: row 2071
     Some(super::held_out::FirstScore {
@@ -2051,7 +2068,14 @@ pub(crate) const FORTY_FOURTH_SCORES: [Option<super::held_out::FirstScore>; 8] =
             ],
             over: None,
         },
-        moved: None,
+        // Item 5706 (`docs/RECGAME.md` §281): a trainer handed to a captor an
+        // age ahead is made again as the captor's newest.
+        moved: Some(super::held_out::Score {
+            states: 24001,
+            agreed: [24001; 12],
+            first: &[],
+            over: None,
+        }),
     }),
 ];
 
