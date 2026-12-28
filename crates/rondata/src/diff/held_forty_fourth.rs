@@ -1918,14 +1918,141 @@ pub(crate) const FORTY_FOURTH_WARS: [Option<(usize, u64)>; 8] = [
 /// and `repin_held.py` key on.
 pub(crate) const FORTY_FOURTH_SCORES: [Option<super::held_out::FirstScore>; 8] = [
     // run3008: row 2064
-    None, // run3009: row 2065
-    None, // run3010: row 2066
-    None, // run3011: row 2067
-    None, // run3012: row 2068
-    None, // run3013: row 2069
-    None, // run3014: row 2070
-    None, // run3015: row 2071
-    None,
+    Some(super::held_out::FirstScore {
+        last: None,
+        found: super::held_out::Score {
+            states: 24001,
+            agreed: [
+                24001, 24001, 24001, 24001, 24001, 24001, 24001, 13798, 24001, 24001, 24001, 24001,
+            ],
+            first: &[("leaders", (12427, Some(471651197), 3840136060))],
+            over: None,
+        },
+        moved: None,
+    }),
+    // run3009: row 2065
+    Some(super::held_out::FirstScore {
+        last: None,
+        found: super::held_out::Score {
+            states: 24001,
+            agreed: [
+                24001, 24001, 24001, 24001, 24001, 24001, 24001, 17023, 24001, 24001, 24001, 24001,
+            ],
+            first: &[("leaders", (14520, Some(1811158020), 887231491))],
+            over: None,
+        },
+        moved: None,
+    }),
+    // run3010: row 2066
+    Some(super::held_out::FirstScore {
+        last: None,
+        found: super::held_out::Score {
+            states: 24001,
+            agreed: [
+                24001, 10265, 24001, 24001, 24001, 24001, 24001, 10265, 24001, 24001, 24001, 23589,
+            ],
+            first: &[
+                ("builds", (10265, Some(994233852), 722980351)),
+                ("leaders", (10265, Some(3896953434), 3896691290)),
+                ("world", (23589, Some(3347703393), 725674328)),
+            ],
+            over: None,
+        },
+        moved: None,
+    }),
+    // run3011: row 2067
+    Some(super::held_out::FirstScore {
+        last: None,
+        found: super::held_out::Score {
+            states: 24001,
+            agreed: [
+                24001, 24001, 24001, 24001, 24001, 24001, 24001, 24001, 24001, 24001, 24001, 24001,
+            ],
+            first: &[],
+            over: None,
+        },
+        moved: None,
+    }),
+    // run3012: row 2068
+    Some(super::held_out::FirstScore {
+        last: None,
+        found: super::held_out::Score {
+            states: 24001,
+            agreed: [
+                12203, 12203, 24001, 17782, 12309, 12280, 12258, 12203, 12265, 24001, 21256, 12209,
+            ],
+            first: &[
+                ("units", (12203, Some(4199472740), 866573912)),
+                ("builds", (12203, Some(1086568129), 4125144727)),
+                ("ammo", (12258, Some(2494831778), 3339458899)),
+                ("deaths", (12285, Some(2315577004), 3514811578)),
+                ("groups", (12280, Some(3542917986), 791585757)),
+                ("guys", (12258, Some(4154828775), 395544483)),
+                ("leaders", (12203, Some(1304793954), 2268827142)),
+                ("cities", (12203, Some(2041360403), 464171015)),
+                ("goods", (13154, Some(1503575878), 1500692293)),
+                ("world", (12209, Some(9108866), 951713131)),
+            ],
+            over: None,
+        },
+        moved: None,
+    }),
+    // run3013: row 2069
+    Some(super::held_out::FirstScore {
+        last: None,
+        found: super::held_out::Score {
+            states: 24001,
+            agreed: [
+                12203, 12203, 24001, 15445, 15212, 15186, 15186, 12203, 15299, 24001, 13000, 12211,
+            ],
+            first: &[
+                ("units", (12203, Some(2143976171), 1379957471)),
+                ("builds", (12203, Some(3089497492), 988740970)),
+                ("ammo", (15186, Some(292122762), 3142086638)),
+                ("deaths", (15212, Some(1134566775), 1143217531)),
+                ("groups", (15186, Some(2857196436), 2183224413)),
+                ("guys", (15186, Some(1911491895), 1367124802)),
+                ("leaders", (12203, Some(2453387691), 1525265457)),
+                ("cities", (15201, Some(2634265562), 2487923673)),
+                ("goods", (12249, Some(2762806583), 2745505078)),
+                ("world", (12211, Some(1000981500), 3904357371)),
+            ],
+            over: None,
+        },
+        moved: None,
+    }),
+    // run3014: row 2070
+    Some(super::held_out::FirstScore {
+        last: None,
+        found: super::held_out::Score {
+            states: 24001,
+            agreed: [
+                24001, 14842, 24001, 24001, 24001, 24001, 24001, 14842, 24001, 24001, 24001, 24001,
+            ],
+            first: &[
+                ("builds", (14842, Some(1154918349), 3675301852)),
+                ("leaders", (14842, Some(3607927078), 3606616358)),
+            ],
+            over: None,
+        },
+        moved: None,
+    }),
+    // run3015: row 2071
+    Some(super::held_out::FirstScore {
+        last: None,
+        found: super::held_out::Score {
+            states: 24001,
+            agreed: [
+                24001, 13679, 24001, 24001, 24001, 24001, 24001, 13679, 24001, 24001, 24001, 24001,
+            ],
+            first: &[
+                ("builds", (13679, Some(1625722234), 3618803084)),
+                ("leaders", (13679, Some(1116173456), 1114600592)),
+            ],
+            over: None,
+        },
+        moved: None,
+    }),
 ];
 
 /// The battery's line, off its pins.
