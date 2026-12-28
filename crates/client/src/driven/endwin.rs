@@ -923,16 +923,15 @@ fn the_end_window_s_title_is_the_console_s_leader_s() {
 /// `docs/CLIENT_INPUT.md` §122.4, F38; reader C's C8). The key's road
 /// through the `~` console to `Options::exec@007188c0`'s `OPTION_QUIT` is a
 /// run (`pass-1233/c/ctrlq_end.py`, live and decided alike); that the
-/// question then has the keys ahead of the window under it is a **reading**
-/// (`Window::get_key_window@00a4f5b0` :13 to :26), and so are the rows of
-/// these chains, a step a row: what stands after it, `c` the console, `q`
+/// question then has the keys ahead of the window under it is run since
+/// (item 5700, §156.6). The chains, a step a row: what stands after it, `c` the console, `q`
 /// the question, `e` the end window, `m` the menu, `p` the page. **Red
 /// first**: Escape examined the map and left the question up, and F10 did
 /// not release it.
 #[test]
 fn ctrl_q_s_question_has_the_keys_over_the_end_window() {
     let quit = "ctrl+q";
-    let chains: [&[(&str, &str)]; 6] = [
+    let chains: [&[(&str, &str)]; 7] = [
         // The question answered no, the end window as it stood; then its own.
         &[
             ("~", "ce"),
@@ -947,6 +946,13 @@ fn ctrl_q_s_question_has_the_keys_over_the_end_window() {
         &[("~", "ce"), (quit, "cqe"), ("f10", "cp")],
         // Answered yes.
         &[("~", "ce"), (quit, "cqe"), ("escape", "qe"), ("enter", "p")],
+        // Shift Enter is a yes too (run, item 5700, §156.6).
+        &[
+            ("~", "ce"),
+            (quit, "cqe"),
+            ("escape", "qe"),
+            ("shift+enter", "p"),
+        ],
         // No other key is the question's, nor the end window's, nor the game's.
         &[
             ("~", "ce"),
@@ -958,7 +964,6 @@ fn ctrl_q_s_question_has_the_keys_over_the_end_window() {
             ("a", "qe"),
             ("~", "qe"),
             ("shift+escape", "qe"),
-            ("shift+enter", "qe"),
             ("ctrl+enter", "qe"),
             ("escape", "e"),
         ],
@@ -1010,7 +1015,7 @@ fn ctrl_q_s_question_has_the_keys_over_the_end_window() {
     }
     assert!(
         parted.is_empty(),
-        "{} of 6 chains part: {parted:#?}",
+        "{} of 7 chains part: {parted:#?}",
         parted.len()
     );
 }
@@ -1192,7 +1197,7 @@ fn a_question_over_the_end_window_takes_the_press() {
                 "p" => centre(&d, Button::ViewPlayback),
                 "q" => centre(&d, Button::Quit),
                 "k" => {
-                    let asked = d.app.game_menu.words.question(false);
+                    let asked = d.app.game_menu.words.question(false, d.app.question_focus);
                     let r = crate::hud::notice_rect(size, &asked);
                     (r.x + r.w / 2, r.y + r.h / 2)
                 }

@@ -22,6 +22,35 @@ pub(crate) enum Modal {
     Diplomacy,
 }
 
+/// A question's two buttons, `Popup`'s, and so its answers.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum Answer {
+    Yes,
+    No,
+}
+
+/// **A whole key on a question**, whichever `popup_id` it is (items 5669
+/// and 5700, `docs/CLIENT_INPUT.md` §156.2, §156.6; run), and the answer it
+/// gives: Enter and shift Enter are the yes and Escape the no from any
+/// focus (`Popup::on_key_click@007c1960`, `Window::key_click_event
+/// @00a509d0`), Space the focused button, and Tab and shift Tab walk the
+/// two. With no focus Space and Tab do nothing. Every other key is taken.
+fn popup_key(whole: i32, focus: &mut Option<Answer>) -> Option<Answer> {
+    match whole {
+        0x0d | 0x1000d => Some(Answer::Yes),
+        0x1b => Some(Answer::No),
+        0x20 => *focus,
+        0x09 | 0x10009 => {
+            *focus = focus.map(|at| match at {
+                Answer::Yes => Answer::No,
+                Answer::No => Answer::Yes,
+            });
+            None
+        }
+        _ => None,
+    }
+}
+
 impl App {
     /// **The end window opened** (item 5416, §81): `process_end_game`
     /// hides the game menu and the other windows, and `EndGameWin::exec`
@@ -168,36 +197,40 @@ impl App {
         }
     }
 
-    /// The question asked ([`Self::ask`]) takes the keys until it is
-    /// answered: Enter is its yes, Escape its no, each compared
-    /// whole (`Popup::on_key_click@007c1960`); a key it declines goes no
-    /// further, the popup being modal (`Window::key_down_event`). An end
-    /// window under it goes with the game.
+    /// The question asked ([`Self::ask`]) takes every key while it is the
+    /// modal window ([`popup_key`]; item 5700, §156.6). Its yes takes an end
+    /// window under it with the game. Its no gives that window its focus
+    /// back: `Window::release_modal@00a552c0` ends in `set_focus` on the
+    /// window that is modal again (run).
     pub(super) fn question_key(&mut self, key: &Key) {
         let vk = wholekey::virtual_key(key, self.bare_key).unwrap_or(0);
-        match wholekey::whole(vk, self.input.mods) {
-            0x0d => self.question_yes(),
-            0x1b => (self.input.quitting, self.resigning) = (false, false),
-            _ => {}
+        let whole = wholekey::whole(vk, self.input.mods);
+        match popup_key(whole, &mut self.question_focus) {
+            Some(Answer::Yes) => self.question_yes(),
+            Some(Answer::No) => {
+                (self.input.quitting, self.resigning) = (false, false);
+                self.end.modal_again();
+            }
+            None => {}
         }
     }
 
     /// **A key under a declaration's question** (item 5669, §156.2; run):
-    /// Enter and shift Enter are its yes and Escape its no from either
-    /// button, Space is the focused button, and Tab and shift Tab walk the
-    /// two. The question takes every other key and does nothing.
+    /// [`popup_key`]'s, its focus [`diplomacy::Diplomacy::on_no`].
     pub(super) fn declaration_key(&mut self, key: &Key) {
         let vk = wholekey::virtual_key(key, self.bare_key).unwrap_or(0);
-        let yes = match wholekey::whole(vk, self.input.mods) {
-            0x0d | 0x1000d => true,
-            0x1b => false,
-            0x20 => !self.diplomacy.on_no,
-            0x09 | 0x10009 => {
-                self.diplomacy.on_no = !self.diplomacy.on_no;
-                return;
-            }
-            _ => return,
+        let on = if self.diplomacy.on_no {
+            Answer::No
+        } else {
+            Answer::Yes
         };
+        let mut focus = Some(on);
+        let answer = popup_key(wholekey::whole(vk, self.input.mods), &mut focus);
+        self.diplomacy.on_no = focus == Some(Answer::No);
+        let Some(answer) = answer else {
+            return;
+        };
+        let yes = answer == Answer::Yes;
         let frame = self.world.runner.frame() as i32;
         let (sim, me) = (self.world.runner.sim(), self.input.player);
         if let Some(order) = self.diplomacy.answer(sim, me, frame, yes) {
@@ -329,6 +362,8 @@ impl App {
         self.input.menu = false;
         self.input.quitting = true;
         self.resigning = resigning;
+        // `Window::set_modal`'s `set_focus`, the first button's.
+        self.question_focus = Some(Answer::Yes);
         self.under_question = vec![Modal::Chat, Modal::Diplomacy];
         self.drop_shut_windows();
     }
@@ -363,12 +398,17 @@ impl App {
     /// and leaves `dragging`; the menu's alone writes `moving_cam` 0 first
     /// (`MainMenuBase::exec@0059ac80` :24-26, a reading; the diplomacy
     /// screen's and the chat box's leave it, §115.4, §115.8). The middle
-    /// button's pan is ours, and stops.
+    /// button's pan is ours, and stops. Ctrl Q's question, modal again as
+    /// the window over it shuts, has its focus on the yes (item 5700,
+    /// §156.7, run).
     pub(super) fn modal_opened(&mut self, stood: Option<Modal>) {
         self.drop_shut_windows();
         let now = self.modal();
         if now.is_none() || now == stood {
             return;
+        }
+        if now == Some(Modal::Quit) {
+            self.question_focus = Some(Answer::Yes);
         }
         if now == Some(Modal::Menu) {
             self.minimap_held = false;

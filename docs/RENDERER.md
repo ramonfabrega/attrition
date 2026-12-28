@@ -8289,8 +8289,8 @@ fresh profile (`input::other_unit_adds`): GARRISON (1, 3) under
 `unit_flags & 0x1800` or a Barracks, Stable or Siege Factory trainer;
 HALT (0, 3); TRANSPORT (1, 2) on the map, greyed as a citizen's; MOVE_TO
 (0, 0); ATTACK_TO (1, 0) under an attack; AUTO_EXPLORE (0, 2) but for a
-caravan. `HUD_UNIT_CELLS`: 67 of 67 units, 334 of 334 cells
-(`panels.py --units`), as found none.
+caravan. `HUD_UNIT_CELLS`: 67 of 67 units, 334 of 334 cells. Sea and
+air: CLIENT_INPUT §32.16.
 
 **A group's panel (item 4908).** `group_panel` is
 `update_selected@00823790`'s `multi` arm: an `object` button per live
@@ -8399,7 +8399,7 @@ notes' unseen arms (4977). Case 9 (by eye on run1913's still). A
   (run1935, run1936). A unit's figures (run1913) are not counted.
 - Not what puts a group's corner at (4, 4) (4936a). A held bar (4964a); a
   `_generic` back (4966).
-- A sea or air unit's arm, a building's cells but a centre's, a
+- ~~A sea or air unit's arm~~ (§32.16), a building's cells but a centre's, a
   Library's, a Market's and a trainer's (5676); a spell's grey (`has_spell`),
   no held add greyed; the rally with units inside, a garrison limit or
   `selecting_spot` (4928).

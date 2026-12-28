@@ -9,8 +9,17 @@ use crate::*;
 
 /// A sim on dry land, two players at war, and one building type.
 fn sim_with(ty: BuildType) -> (Sim, usize) {
-    let mut world = World::new(60, 60);
-    world.fill_region(Terrain::Land, Cell::new(0, 0), Cell::new(59, 59));
+    sim_on(60, ty)
+}
+
+/// [`sim_with`] on a map `side` cells a side.
+fn sim_on(side: i32, ty: BuildType) -> (Sim, usize) {
+    let mut world = World::new(side, side);
+    world.fill_region(
+        Terrain::Land,
+        Cell::new(0, 0),
+        Cell::new(side - 1, side - 1),
+    );
     let mut sim = Sim::new(crate::core::tuning::Tuning::RON, world, 2);
     sim.leaders.at_war[0][1] = true;
     sim.leaders.at_war[1][0] = true;
@@ -56,6 +65,27 @@ fn the_probe_s_farm_tie_goes_to_the_later_number() {
     let late = put(&mut sim, farm, 0, tiles(36, 40));
     renumber(&mut sim, early, late);
     assert_eq!(sim.find_probe_farm(tiles(40, 40), 0), Some(early));
+
+    // **And a farm site is no candidate** (item 5616, `docs/RECGAME.md`
+    // §275): run2906's leader 7 asked at its unfinished farm 2050 answers
+    // 2042, finished, 4 tiles off; 2050 itself once it is finished; and
+    // 2023, 5 tiles off, with 2042 unfinished. Made to fail with every
+    // farm a candidate: 2050 each time.
+    let spot = Pos::new(25_152, 60_288);
+    let (mut sim, farm) = sim_on(90, sim.tables.build_types[farm].clone());
+    let off = |x: i32| Pos::new(spot.x + x * UNITS_PER_TILE, spot.y);
+    let [f2023, f2042, f2050] = [5, -4, 0].map(|x| put(&mut sim, farm, 1, off(x)));
+    let ask = |unfinished: &[usize]| {
+        let mut s = sim.clone();
+        for &b in unfinished {
+            s.buildings[b].active = false;
+        }
+        s.find_probe_farm(spot, 1)
+    };
+    assert_eq!(ask(&[f2050]), Some(f2042), "the nearest finished");
+    assert_eq!(ask(&[]), Some(f2050), "the site, finished");
+    assert_eq!(ask(&[f2050, f2042]), Some(f2023), "a farther one");
+    assert_eq!(ask(&[f2050, f2042, f2023]), None, "sites alone");
 }
 
 /// **4.19: the repair search's list arm ties by number**
