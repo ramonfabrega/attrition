@@ -3534,17 +3534,14 @@ impl View<'_> {
 
     /// **What enters the plane arm** (`execute_at_cursor` :1511 to :1518; item
     /// 5695, §157.4): any member that [`View::has_plane`] counts, aboard or in
-    /// the air, or a captain off the map whose type flies like a helicopter.
+    /// the air, or the group's leader ([`View::leader`]) where it is off the
+    /// map and flies like a helicopter: a figure on the map leads before it,
+    /// and the arm is not entered (item 5711).
     pub fn flies(&self, selection: &[ObjId]) -> bool {
         self.has_plane(selection)
-            || self.sim.is_some_and(|sim| {
-                let mut members = selection.iter();
-                members.any(|id| {
-                    sim.unit_by_o(id.who, id.o).is_some_and(|u| {
-                        sim.units[u].captain && !sim.units[u].on_map && sim.unit_is_air(u)
-                    })
-                })
-            })
+            || (selection.first())
+                .and_then(|first| self.leader(first.who, selection))
+                .is_some_and(|(sim, u)| !sim.units[u].on_map && sim.unit_is_air(u))
     }
 
     /// **`SubObjectData::is_seen` (vslot `+0x48`) of an object on the
@@ -3606,9 +3603,21 @@ impl View<'_> {
     /// reads it. Ours: `false` where the view has no walk, a scene built
     /// by hand, whose trade `verify_trade` would refuse in any case.
     pub fn leads_caravan(&self, who: u8, selection: &[ObjId]) -> bool {
-        let Some(sim) = self.sim else {
-            return false;
-        };
+        self.leader(who, selection).is_some_and(|(sim, u)| {
+            sim.units[u].ty.is_some_and(|t| {
+                sim.tables.unit_types[t]
+                    .cols
+                    .flag2(sim::ai::ai_load::uflags2::FLAG2_CARAVAN)
+            })
+        })
+    }
+
+    /// `GroupData::find_leader@0070ccb0` ([`sim::Sim::group_find_leader`])
+    /// of `who`'s units the selection names, with the walk it is of: a
+    /// captain on the map before any off it. Each object number is the
+    /// newest unit given it. `None` with no walk.
+    fn leader(&self, who: u8, selection: &[ObjId]) -> Option<(&sim::Sim, usize)> {
+        let sim = self.sim?;
         let mut group = sim::groups::group::Group::stack(who);
         group.list = selection
             .iter()
@@ -3619,13 +3628,7 @@ impl View<'_> {
                     .rposition(|u| u.owner == who && u.index == id.o)
             })
             .collect();
-        sim.group_find_leader(&group)
-            .and_then(|u| sim.units[u].ty)
-            .is_some_and(|t| {
-                sim.tables.unit_types[t]
-                    .cols
-                    .flag2(sim::ai::ai_load::uflags2::FLAG2_CARAVAN)
-            })
+        Some((sim, sim.group_find_leader(&group)?))
     }
 
     /// **`ObjectsData::find_building@0065d260(x, y, 0, −1, 0xc00, 0, 2,
@@ -6007,22 +6010,8 @@ impl Input {
     /// Whether the selected units' leader (`GroupData::find_leader`) is of a
     /// type that can attack the ground.
     fn leader_attacks_ground(&self, view: &View) -> bool {
-        let Some(sim) = view.sim else {
-            return false;
-        };
-        let who = self.selection[0].who;
-        let mut g = sim::groups::group::Group::stack(who);
-        g.list = self
-            .selection
-            .iter()
-            .filter_map(|id| {
-                sim.units
-                    .iter()
-                    .rposition(|u| u.owner == id.who && u.index == id.o)
-            })
-            .collect();
-        sim.group_find_leader(&g)
-            .is_some_and(|u| sim.can_attack_ground(u))
+        view.leader(self.selection[0].who, &self.selection)
+            .is_some_and(|(sim, u)| sim.can_attack_ground(u))
     }
 
     /// **A's reach, `KeyMap::lookup@007d4780`** (item 5421,
@@ -6573,7 +6562,8 @@ impl Input {
 
     /// **The Airbase arm** (`execute_at_cursor` :1412 to :1476,
     /// `COUNT_CAN_AIR_GARRISON`; item 5695, §157.4), ahead of the plane's, of a
-    /// selection with a member of the air: the finished hangar of an ally or
+    /// selection with a member of the air that is no carrier's plane
+    /// ([`sim::Sim::is_carrier_plane`], item 5711): the finished hangar of an ally or
     /// one's own at the pixel, whatever else stands nearer, and whether the
     /// selection lands there ([`sim::Sim::lands_at`] of its first member).
     /// Refused, the pointer is still this arm's and the press goes on.
@@ -6587,7 +6577,7 @@ impl Input {
         let mut members = self.selection.iter();
         let airborne = members.any(|id| {
             sim.unit_by_o(id.who, id.o)
-                .is_some_and(|u| sim.unit_is_air(u))
+                .is_some_and(|u| sim.unit_is_air(u) && !sim.is_carrier_plane(u))
         });
         if !airborne || self.gatherers_building(view, target) {
             return None;
@@ -24873,17 +24863,69 @@ figure2 0 0/2001 seen 1130,146 - -";
     /// that point is read as the run's.
     #[test]
     fn a_plane_s_right_press_flies_it() {
-        use sim::ids::ty::AIRBASE;
-        let Some(r) = run1164_walk() else {
+        let Some((counted, parted)) = flown(PLANE_PRESS.lines()) else {
             return;
         };
+        println!("PLANE_PRESSED {counted:?}\n{}", parted.join("\n"));
+        assert_eq!(counted, PLANE_PRESSED);
+    }
+
+    /// **The leader's rows** (item 5711, §157.4), the run's as it wrote them:
+    /// `~/ron-data/right-press/run1164-seat1-plane-leader.tsv`, the same
+    /// packet and seat, without the six that faulted (a Helicopter aboard
+    /// over one's own Airbase). A Bomber given type `0x134` is the carrier's
+    /// plane, and a Helicopter put off the map the one aboard.
+    const PLANE_LEADER: &str = include_str!("input/plane_leader.tsv");
+
+    /// The rows of [`PLANE_LEADER`] whose selection holds a carrier's plane,
+    /// or those that hold a Helicopter: all of each are ours too.
+    fn led(carrier_s: bool, rows: usize) {
+        let kept = PLANE_LEADER
+            .lines()
+            .filter(|l| l.contains("0x134") == carrier_s);
+        let Some((counted, parted)) = flown(kept) else {
+            return;
+        };
+        println!(
+            "PLANE_LEADER {counted:?}, {} part\n{}",
+            parted.len(),
+            parted.join("\n")
+        );
+        assert_eq!(counted, (rows, rows, rows));
+    }
+
+    /// **A carrier's plane does not land at an Airbase** (item 5711, §157.4):
+    /// `COUNT_CAN_AIR_GARRISON` leaves the line of `0x134` out, so its pointer
+    /// and press there are the plane arm's; a Bomber beside it is counted, and
+    /// the two land where the Bomber is first.
+    #[test]
+    fn a_carrier_s_plane_does_not_land_at_an_airbase() {
+        led(true, 36);
+    }
+
+    /// **A Helicopter aboard brings the plane's arm only where it leads**
+    /// (item 5711, §157.4): one figure on the map beside it, in either order,
+    /// or a second Helicopter in the air, and the arm is not entered.
+    #[test]
+    fn a_helicopter_aboard_flies_only_where_it_leads() {
+        led(false, 39);
+    }
+
+    /// `(presses, pointers, rows)` of a run's rows that are ours too, on
+    /// ours' walk of run1164's packet, and those that part.
+    #[allow(clippy::type_complexity)]
+    fn flown<'a>(
+        table: impl Iterator<Item = &'a str>,
+    ) -> Option<((usize, usize, usize), Vec<String>)> {
+        use sim::ids::ty::AIRBASE;
+        let r = run1164_walk()?;
         let terrain = r.terrain();
         let volumes = std::sync::Arc::new(unit_volumes().unwrap());
         let dressed = keyed_input(&r.scene(Some(1)), 1).unwrap();
         let airbase = AIRBASE - rondata::load::BASE_BUILDTYPES as usize;
         let (mut rows, mut presses, mut pointers) = (0, 0, 0);
         let mut parted = Vec::new();
-        for row in PLANE_PRESS.lines() {
+        for row in table {
             let f: Vec<&str> = row.split('\t').collect();
             let [case, target, sight, keys, cursor, package, said] = f[..] else {
                 panic!("{row}")
@@ -24893,7 +24935,15 @@ figure2 0 0/2001 seen 1130,146 - -";
                 "fighter aboard" => &[68],
                 "bomber flying" => &[115],
                 "bomber flying 2" => &[127],
-                "helicopter flying" | "helicopter aboard (poke)" | "helicopter 157" => &[157],
+                "helicopter flying" | "helicopter 157" => &[157],
+                "helicopter aboard" | "helicopter aboard (poke)" => &[157],
+                "infantry+helicopter aboard" => &[130, 157],
+                "helicopter aboard+infantry" | "helicopter flying+infantry" => &[157, 130],
+                "two helicopters, one aboard" => &[157, 115],
+                "type 0x134 aboard (poke)" => &[45],
+                "type 0x134 flying (poke)" => &[115],
+                "0x134 then bomber (poke)" => &[45, 115],
+                "bomber then 0x134 (poke)" => &[115, 45],
                 "bomber aboard+infantry" | "plane 45 and infantry 130" => &[45, 130],
                 "infantry+bomber aboard" => &[130, 45],
                 "bomber+helicopter flying" => &[115, 157],
@@ -24912,6 +24962,7 @@ figure2 0 0/2001 seen 1130,146 - -";
                 "enemy city" | "peace city" | "ally city" => (0, 2000),
                 "ally's Airbase (type poked)" => (0, 2001),
                 "own unit" => (1, 130),
+                "own unit 1/1" => (1, 1),
                 "own city" => (1, 2000),
                 "own Airbase" => (1, 2022),
                 "own Airbase 2" => (1, 2031),
@@ -24927,9 +24978,21 @@ figure2 0 0/2001 seen 1130,146 - -";
                 sim.leaders.allied[0][1] = matches!(word, "ally" | "one-way");
                 sim.leaders.allied[1][0] = word == "ally";
             }
-            if case == "helicopter aboard (poke)" {
-                let u = sim.unit_by_o(1, 157).unwrap();
-                sim.units[u].on_map = false;
+            let helicopter = sim.unit_by_o(1, 157).unwrap();
+            if case.contains("helicopter aboard") || case.contains("one aboard") {
+                sim.units[helicopter].on_map = false;
+            }
+            if case.starts_with("two helicopters") {
+                let u = sim.unit_by_o(1, 115).unwrap();
+                sim.units[u].ty = sim.units[helicopter].ty;
+            }
+            if case.contains("0x134") {
+                let o = if case.contains("flying") { 115 } else { 45 };
+                let u = sim.unit_by_o(1, o).unwrap();
+                let types = &sim.tables.unit_types;
+                let ty = types.iter().position(|t| t.tree == Some(0x134));
+                assert!(ty.is_some(), "no type 0x134");
+                sim.units[u].ty = ty;
             }
             if let Some(b) = sim.building_by_o(who, o) {
                 if target.starts_with("ally's") {
@@ -25039,12 +25102,7 @@ figure2 0 0/2001 seen 1130,146 - -";
                 parted.push(format!("{row}: ours {shown} {got}"));
             }
         }
-        println!(
-            "PLANE_PRESSED {:?}\n{}",
-            (presses, pointers, rows),
-            parted.join("\n")
-        );
-        assert_eq!((presses, pointers, rows), PLANE_PRESSED);
+        Some(((presses, pointers, rows), parted))
     }
 
     /// Each row of [`RIGHT_PRESS`] or [`ALT_PRESS`] pressed on ours' walk:
