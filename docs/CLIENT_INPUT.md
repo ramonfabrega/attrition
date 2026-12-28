@@ -16166,6 +16166,8 @@ of a slot at peace (`GroupOut::issue_attack_ground@0070ae60`). Which press calls
 (`driven::press::resource::a_full_camp_s_press_says_so_and_plays_the_invalid_sound`, the run's sentence and the sound on each cell,
 silence on the other 12); the texts said, 0 of 12 → 12. The text's corner, its lines and its box equal the run's on eight
 (text, width) pairs, four widths and one line that wraps, and the pieces are F1's and F9's quads one for one (`frame/feedback/tests.rs`).
+Broken on purpose, each red: one tick less, a well with room that speaks, a word at war past a plane's reach, a box one pixel taller, and
+a right click that empties nothing.
 
 ### 155.5 What is not established of the line
 
