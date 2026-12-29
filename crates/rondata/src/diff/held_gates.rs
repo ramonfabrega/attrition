@@ -2086,6 +2086,7 @@ mod tests {
             (1, "CHEAT library 3 1"),
             (1, "CHEAT library 0"),
             (1, "CHEAT science 7 1"),
+            (1, "CHEAT science 7"),
             (1, "CHEAT science -1 1"),
             (-1, "CHEAT science 1 1"),
             (0, "CHEAT science 1 1"),
