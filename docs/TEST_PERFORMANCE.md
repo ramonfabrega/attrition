@@ -1986,10 +1986,11 @@ alone and 1 the documents alone.
 
 **What the measures say.**
 
-1. **One walk a game halves the held-out cost and no more.** Batteries, `game_end` and `coverage` are 10,997
-   CPU-seconds; one dense walk is 4,846. The five walks of a late battery follow one trajectory (read:
-   `held_orders::effects` with no twin, `play`, `game_end::tests::walk` and `playback::score` all pump the same
-   file into the same start), so each is a rider on it. The arms' rider clones the state on a frame with a named
+1. **One walk a game halves the held-out cost and no more.** Batteries and `game_end` are 9,160 CPU-seconds; one
+   dense walk is 4,846. (~~10,997 with `coverage`~~: its long test walks the captures' windows and no held-out
+   game, DECISIONS 224 §1.) The five walks of a late battery share a start and not a trajectory
+   (~~"follow one trajectory"~~, read and wrong, 224 §1): they stop on three different states, feed the stream
+   two ways and look at two points of a frame. Each is a rider on one spine with a horizon of its own (224 §2). The arms' rider clones the state on a frame with a named
    order: 113 CPU-s on the forty-fifth against 96 for its plain end walk.
 2. **The sums are half of a walk.** Compared on every sixteenth state, the first and the last, the arithmetic is
    2,463 + 2,383 / 16, about 2,600 CPU-seconds, 3.7 minutes on twelve cores. Not run.
@@ -2035,13 +2036,32 @@ minutes if the client's 278 s of tests are run twelve wide; a landing's gate wit
 7 minutes of dense walking and the rest, under twenty. Today's are 18 (a lane's median), 30 (a booking's) and
 44 (whole).
 
-**How the old tests retire.** A battery's readers are written against the pins as they stand, and the old test
-and the new reader are run once on the same mutant of the sim (`tools/mutate.py`): both red on the same rows,
-then the old test goes. A reader that has not been seen red retires nothing.
+**How the old tests retire.** ~~One mutant seen red by both.~~ By its assertions (DECISIONS 224 §7): they are
+listed by family, the unsaid ones included; on the unchanged sim every value the old test observes equals the
+row's, dense and cold; every family is seen red on both sides at the same coordinate, the reader's by perturbing
+the row or the pin and the walker's by a mutant of the sim a rider; and the outside attacks are ruled on. A
+family with no witness keeps its old test.
 
 **Not established.** The riders' cost in one walk (estimated from the drain's separate walks); the sparse walk's
-time; whether a line has ever parted and healed inside sixteen states (the kept takes can be searched for it);
+time; ~~whether a line has ever parted and healed inside sixteen states~~ (it has: 34 of 1,725 parted lines
+disagreed on fifteen states or fewer and two games on one state alone, 224 §1);
 the captures' cost walked once (their 2,848 CPU-seconds today are under the kept walk and the whole gate's
 verifier); whether the walker's executable is byte-identical across two builds of an unchanged tree in two
 worktrees (it need not be for part 3 to be sound, only for a lane to share the gate's rows); the client's tests
 twelve wide.
+
+**What two outside readings changed** (the pass of 2026-12-29, evening; DECISIONS 224; each claim's verdict is
+`docs/audit/2026-12-29-tests-design-readings.md`). The parts stand; four of their sentences did not.
+
+- **Part 1**: a check on a kept game is a rider (reads, may clone, never ticks), a reader (reads a row or joins
+  it with evidence outside the walk, and always runs) or a registered fork (ticks off the spine, counted apart).
+  The guard counts the games and the forks.
+- **Part 2**: a row says its stride and holds the twelve lines' agreement state by state; a moved pin's row and
+  an open row are dense at the landing's gate; what a sparse walk missed is placed by walking that one game on
+  each landing between. Which lines are dense at a landing waits on the sums' cost a line.
+- **Part 3**: a row is kept under the walker's executable, its ask, every file opened with its role and hash,
+  every absence branched on, and its stride. An expected answer is never in it. **A test binary's verdict is not
+  kept** until an opener lists what the binary reads and fails a read outside it: the fixture audit is
+  test-only code in rondata and lists nothing for the client, the sim or the sweeps.
+- **Part 4**: the gate's script reserves from the host's one budget, caps a reflex under it, and reads a row
+  for every game asked or is red (224 §9).

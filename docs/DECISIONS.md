@@ -249,7 +249,8 @@ is append-only and amended in place, as it always was.
 - 220 standing — No booked number wrong, a mint that left a sweep file's rules in eight games and the three checks that now stand before a battery's games, the forty-sixth's four terms, and a rule whose two sides are on disk is an item (2026-12-28, evening)
 - 221 standing — No booked parity number wrong and two booked test counts that are, a take of the original can be odd and a leaf stands on two, the forty-seventh's four terms, and an archive a rig can no longer write (2026-12-29, morning)
 - 222 standing — General work pauses and the next pass's one subject is the test system (2026-12-29, afternoon)
-- 223 standing — The tests' two missing measures, a design in five parts, and Ramon's rulings on it: rows kept under hashes, one gate a landing (2026-12-29, afternoon)
+- 223 amended by 224 — The tests' two missing measures, a design in five parts, and Ramon's rulings on it: rows kept under hashes, one gate a landing (2026-12-29, afternoon)
+- 224 standing — Two outside readings of the tests' design: one start is not one trajectory, four hashes do not make a row, a sparse walk has missed whole games, and an old test retires by its assertions (2026-12-29, evening)
 
 ## 1. Fidelity before divergence
 
@@ -27572,7 +27573,9 @@ on every state, all 368 whole. The sums cost what the ticking costs.
 
 **§2. One walk a game is ruled and is half of the answer.** The
 batteries, `game_end` and `coverage` are 10,997 of the drain gate's
-15,538 CPU-seconds and one dense walk is 4,846. The rest is in three
+15,538 CPU-seconds and one dense walk is 4,846 (**amended by 224 §1**:
+coverage's 1,837 are the captures', so the held-out families are 9,160).
+The rest is in three
 things no walk gives: sums compared sparse outside the pass, a row
 kept while what made it has not changed, and one gate a landing. The
 second and third are Ramon's (entry 222).
@@ -27581,8 +27584,9 @@ second and third are Ramon's (entry 222).
 - **A check on a kept game is a rider on its one walk or a reader of
   its row**, and a test that ticks a kept game itself is what the new
   guard refuses, once the walk stands.
-- **An old test retires when its reader has been seen red beside it
-  on one mutant**, never on a green pair.
+- ~~**An old test retires when its reader has been seen red beside it
+  on one mutant**, never on a green pair.~~ Overturned by 224 §7: by
+  its assertions, each family seen red on both sides.
 - **A closed battery is rows of data.** No module is written for the
   forty-seventh: item 5766 waits for the walk and is declared as rows.
 - **The clock leaves a landing's gate for the pass's.** It measures
@@ -27659,3 +27663,168 @@ the pass might run each headless (`codex exec`, `agy --print`), he
 wrote "yeah no headless lets do as normal since i dont want to have a
 1 prompt only". The pass gives him each one's line.
 
+## 224. Two outside readings of the tests' design: one start is not one trajectory, four hashes do not make a row, a sparse walk has missed whole games, and an old test retires by its assertions (2026-12-29, evening)
+
+*The pass of 2026-12-29, evening, the `steer` row on Fable 5.2, called
+by the first of its three triggers: Astra (Codex, GPT-6) and Neon
+(Gemini) had each read the design of entry 223 alone, neither seeing the
+other's note. The verdict on each claim, with its address, is
+`docs/audit/2026-12-29-tests-design-readings.md`. One lane was out and
+building (item 5767, Opus 5.6); what it was told is §8. No score moved.*
+
+**§1. Four things entry 223 and the design had wrong.** Each was found
+by both readers or by one and re-read by the pass at the address.
+
+- **"The five walks of a late battery follow one trajectory" is false as
+  written, and the pass of that afternoon had read it and said it was
+  so.** They share a start. They do not share a stop: the scorer
+  compares states 0 to the take's last and never ticks that last frame
+  of a recording; the arms, the gates and the orders held apply and tick
+  their last frame; the end's walk goes to our own close or 64 frames
+  past the original's. They do not feed the stream one way: one path
+  takes a command's seat through the recording's slots and the other
+  takes the play for the seat, after encoding and decoding the command
+  again. And the arms look between two commands of a frame where the
+  gates look ahead of the frame.
+- **The 10,997 CPU-seconds charged `diff::coverage` to the held-out
+  games.** Its one long test walks windows of the kept captures and
+  names no held-out game. The held-out families are 8,293 + 867 =
+  9,160, of which one dense walk is 4,846: 53 %, where 223 §2 said 44.
+  Coverage's 1,837 fall when the captures are walked once, not before.
+- **"The fixture audit already lists them" is true of one binary.** The
+  audit is test-only code inside rondata. The client's tests, the sim's
+  and the four sweeps write no row of it and read files by the dozen
+  (documents, sources, the export's index, the emulator's tables). This
+  was a premise of the first question put to Ramon (223 §4.1).
+- **"Whether a line has ever parted and healed inside sixteen states"
+  is established: it has.** Neon scanned the 575 committed scores: 34
+  of 1,725 parted lines disagreed on fifteen states or fewer in the
+  whole game, 9 on one state, and in five games that was every line
+  that parted. The pass re-read two: row 76 (run1953) parted `leaders`
+  on state 3971 alone and row 90 (run1734) `units` and `guys` on 4021
+  alone, neither a multiple of sixteen. A walk that compares every
+  sixteenth state reads both games whole. The scan's counts are Neon's
+  and were not run again.
+
+**§2. One spine, a horizon a consumer.** A game is stood up once and
+walked as far as its furthest consumer asks. The sums ride states 0 to
+the take's last; the arms, gates and orders held are frozen at their own
+last frame, ticked; the end reads over ahead of every tick to its own
+bound, and a game the original closes on its last tick is over in the
+end's section and not in the sums', both right. No section borrows
+another's last state.
+
+**§3. A check on a kept game is one of three kinds**, which amends 223
+§3's two.
+- A **rider** reads the walk's state and may clone it, and never ticks.
+- A **reader** reads a row, or joins it with evidence the walk does not
+  hold (the original's handler digest, a receipt, the runs' ledger). It
+  ticks nothing and it runs on every gate, kept row or fresh.
+- A **fork** ticks a state off the spine: a twin with one kind made
+  neutral, one tick with a cell's owner changed, a second policy, a
+  verifier's fresh walk. A fork is registered by its test's name and
+  its purpose, starts as late as its question allows, and is counted
+  against a budget of its own. The guard of 223 §3 reads: the stand-ups
+  in a run are the games and the registered forks.
+
+**§4. What makes a row is more than four hashes**, which amends the
+design's part 3. A row is kept under: the walker's executable; **the
+ask**, which is everything that tells the walker what to look at or
+where to stop; every file the walk opened, by role, with its hash;
+every absence it branched on (a receipt, a directory's first entry, a
+summed log taken for a whole one); the stride and the row's own form.
+An expected answer is never in it, so a pin's change walks nothing only
+because its reader always runs. Where it costs nothing the walker
+records what a reader can classify later (every gate's opening, in
+order) rather than what a pin names. The gate runs the walker under an
+environment it names, variable by variable.
+
+**§5. A test binary's verdict is not kept yet.** Ramon's ruling (223
+§6.1) stands as leave to keep one. The condition is this entry's: a
+binary's verdict is kept only when what it reads is listed by an opener
+that fails a test reading outside the list, and a guard, a verifier and
+a generator are run every time whatever is kept. Until an item builds
+that, a landing that moves the client alone saves the walks and still
+runs the sim's tests and the sweeps, so 223 §4.5's "under two minutes
+with the walker unchanged" is not reached by rows alone. Nor by width:
+Neon ran the client's 912 tests on one binary four wide and twelve, 204
+s and 144 s, since four wide already used 6.4 cores and two tests of
+over a minute each end the run alone
+(`driven::grid::the_map_s_window_at_every_pixel`,
+`the_score_list_s_pages_on_run2365`). The two minutes wait on those two
+tests being split, which is a client item.
+
+**§6. The sparse walk stands at a landing's gate, on three terms.**
+Ramon's targets (223 §6.3) are kept.
+- **A row says its stride and the states it compared, and holds the
+  twelve lines' agreement state by state**, not only counts and firsts.
+  A sparse row never answers a dense reader; a dense row answers a
+  sparse one by projection.
+- **A row whose pin a landing moves, and a row that is open, is walked
+  dense at that landing's gate.** A booked number is measured by the
+  gate that lets it in.
+- **What a sparse walk missed is found by the next dense walk and
+  placed by walking that one game on each landing between**: a game is
+  9 s dense at the median. Whether the dense walk waits for the pass or
+  trails each landing on an idle host, and which of the twelve lines are
+  cheap enough to compare on every state at a landing, wait on the
+  lane's measure of the sums' cost a line (§8).
+
+**§7. An old test retires by its assertions, not by one mutant**, which
+overturns 223 §3's second line. A reader that reads a rule's own
+openings and never a neighbour's is red beside the old test on a mutant
+of an own opening: one shared red proves one path. An old test goes
+when all four hold.
+1. **Its assertions are listed by family** in the item's journal, the
+   ones it makes without saying so included: the ground guard a replay
+   answers for when it is dropped, which is test-only code and is gone
+   from a walker outside the tests, and the fixtures it is credited.
+2. **On the unchanged sim, dense and cold, on the walker as released,
+   every value the old test observes equals the row's**, field for
+   field on every row it covers, printed as a value diff.
+3. **Every family has been seen red on both sides at the same
+   coordinate with the same two values.** For the reader's side, by
+   perturbing the row's field or the pin, which needs no walk; a field
+   no reader turns red on is a finding. For the walker's side, by at
+   least one mutant of the sim a rider, caught by the old test and the
+   reader on the same rows. A skip, a build that fails, a timeout, a
+   panic ahead of the comparison and another test's red are not reds.
+4. **Neon's and Astra's attacks on the finished system are ruled on**
+   (223 §6.4).
+
+A family with no witness keeps its old test.
+
+**§8. What the lane was told, while building**
+(`handover/seat-1246/note-5767-steer.md`): §2's edges with their
+addresses; that no coverage rider exists on a held-out game and the
+handlers' check is a reader, so its third stop is the end's rider and
+the handlers' reader; the commands of the two stream paths compared in
+order as a check that stays; the two phases of looking; the row of §4
+and §6's first term, with the ground guard's count in it; a row for
+every game asked or the run is red; and one measure more, the sums'
+cost a line. Its draft already put the ask in a row's head. It retires
+nothing.
+
+**§9. For the gate's script, which is Neon's build**, these are
+requirements and were Neon's own findings: a landing's gate reserves
+from the host's one budget and a reflex is capped under it with a short
+wait, since the gate's lock keeps gates from each other and from
+nothing else; a row for every game asked or an infrastructure red; the
+environment of §4. The script is `tools/gate.py` at `b5d7aae1f` on
+`neon/gate-1229`, three modes over a stubbed walker, **unread by the
+pass and merged by nothing**. It keeps a test binary's verdict under
+the binary, the install and the fixture paths it finds written out in
+the source; Neon says itself that a path built at run time escapes it.
+By §5 that keeping stays off until the opener exists, and the script's
+reader is told so.
+
+**§10. Before the forty-seventh is declared as rows** (223 §3): the
+check that reads each late battery's module for its rows' markers and
+its spent leaves is replaced by a check of the registry that has been
+seen red on a leaf absent, doubled, misplaced and unregistered. A
+battery's dense obligations on a ranges take stay tests of their own;
+twelve sampled sums do not stand in for one.
+
+**§11. Still deferred** (223 §5, unchanged): no reader has read the ten
+landings of the tranche of 2026-12-29; rows F11, F24, F46 and F49; the
+stills; the acts.
