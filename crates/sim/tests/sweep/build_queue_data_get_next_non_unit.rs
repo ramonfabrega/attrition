@@ -33,29 +33,41 @@ fn the_emulated_original_agrees_on_every_row() {
         // `0x32..0x19d` (slot +0xc laid as `TypeData::is_unit_type` is inlined, a[4] set; else
         // its stub answers a[2]) or whose owner does not have the tech (callee `0x6e0c80`, a[3]);
         // -1 when every entry holds (item 2837).
+        //
+        // The crate's `Queue::next_research` over the row's own entries (item 5747): a unit type
+        // is its record and `research` answers for the leader's bit; one that is none is a
+        // technology in an odd slot and a Disband (0x29a) in an even one.
         let limit = a[0].min(rd(m, 0));
-        let mut found = -1;
-        for k in 1..limit {
-            let at = 4 + 0x14 * k as usize;
-            let idx = i16::from_le_bytes([p[5][at], p[5][at + 1]]) as usize;
-            let id = rd(&p[1 + idx], 4);
+        let idx = |k: usize| {
+            let at = 4 + 0x14 * k;
+            i16::from_le_bytes([p[5][at], p[5][at + 1]]) as usize
+        };
+        let is_unit = |k: usize| {
             if a[4] != 0 {
-                if !(0x32..0x19e).contains(&id) {
-                    found = k;
-                    break;
-                }
+                (0x32..0x19e).contains(&rd(&p[1 + idx(k)], 4))
             } else {
-                log.push(format!("s0:p{}+0x0", 1 + idx));
-                if a[2] == 0 {
-                    found = k;
-                    break;
-                }
+                a[2] != 0
             }
-            if a[3] == 0 {
-                found = k;
-                break;
+        };
+        let mut q = sim::cities::production::Queue::new(0);
+        for k in 0..limit.max(0) as usize {
+            // The head is asked nothing, and its type is not read.
+            if k == 0 || is_unit(k) {
+                q.push(k, &[0; sim::economy::RESOURCES]);
+            } else if k % 2 == 1 {
+                q.push_tech(k, &[0; sim::economy::RESOURCES]);
+            } else {
+                q.push_disband();
             }
         }
+        let next = q.next_research(|_| a[3] == 0);
+        if a[4] == 0 {
+            // Every entry walked asks its type once, the one found last.
+            for k in 1..next.map_or(q.items.len(), |k| k + 1) {
+                log.push(format!("s0:p{}+0x0", 1 + idx(k)));
+            }
+        }
+        let found = next.map_or(-1, |k| k as i32);
         if log.is_empty() {
             log.push("-".into());
         }
