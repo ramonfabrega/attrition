@@ -1,0 +1,61 @@
+# Item 5742: the card of each craft, run on run1164's packet (Options::describe@00724460 whole, the help loader's key read):
+# the type, whether a building is selected, the first line, the help key.
+0x275	unit	{Bribe}	SPELLS/BRIBE
+0x276	unit	{Pilfer Resources}	SPELLS/PILFER
+0x277	unit	{Counterintelligence}	SPELLS/COUNTERINTEL
+0x278	unit	{Assimilate}	SPELLS/ASSIMILATE
+0x279	unit	{Rally!}	SPELLS/RALLY
+0x27a	unit	{Create Decoys}	SPELLS/CREATEDECOY
+0x27b	unit	{Ambush}	SPELLS/AMBUSH
+0x27c	unit	{Forced March}	SPELLS/FORCEDMARCH
+0x27d	unit	{Entrench}	SPELLS/ENTRENCH
+0x27e	unit	{Restock Supplies}	SPELLS/RESTOCK
+0x27f	unit	{Informer}	SPELLS/INFORMER
+0x280	unit	{Sabotage}	SPELLS/SABOTAGE
+0x281	unit	{Sniper}	SPELLS/SNIPER
+0x282	unit	{Blow Tread}	SPELLS/BLOWTREAD
+0x283	unit	{Jam Radar}	SPELLS/JAMRADAR
+0x284	unit	{Paradrop}	SPELLS/PARADROP
+0x285	unit	{Research Project}	SPELLS/RESEARCHPROJ
+0x286	unit	{Raze}	SPELLS/RAZE
+0x287	unit	{Move Capital Here}	SPELLS/MOVECAPITAL
+0x288	unit	{Lock Gate}	SPELLS/LOCK
+0x289	unit	{Unlock Gate}	SPELLS/UNLOCK
+0x28a	unit	{Transport}	SPELLS/TRANSPORT
+0x28b	unit	{Pack}	SPELLS/PACK
+0x28c	unit	{Deploy}	SPELLS/DEPLOY
+0x28d	unit	{Pack}	SPELLS/PACK
+0x28e	unit	{Deploy}	SPELLS/DEPLOY
+0x28f	unit	{Pack}	SPELLS/PACK
+0x290	unit	{Deploy}	SPELLS/DEPLOY
+0x291	unit	{Pack}	SPELLS/PACK
+0x292	unit	{Deploy}	SPELLS/DEPLOY
+0x293	unit	{Civilian}	SPELLS/CIVILIAN
+0x294	unit	{To Arms}	SPELLS/TOARMS
+0x295	unit	{Build Aircraft}	SPELLS/BUILDAIR
+0x296	unit	{Morph}	SPELLS/MORPH
+0x297	unit	{Go Ranged}	SPELLS/IMMORTAL_ARCH
+0x298	unit	{Go Melee}	SPELLS/IMMORTAL_HINF
+0x299	unit	{Upgrade to Radar Air Defense}	SPELLS/GORADAR
+0x29a	unit	{Disband}	SPELLS/DISBAND
+0x29b	unit	{Raze}	SPELLS/RAZE
+0x29c	unit	{Declare War}	SPELLS/DOW
+0x29d	unit	{Declare War}	SPELLS/DOW
+0x29e	unit	{Declare War}	SPELLS/DOW
+0x29f	unit	{Declare War}	SPELLS/DOW
+0x2a0	unit	{Declare War}	SPELLS/DOW
+0x2a1	unit	{Declare War}	SPELLS/DOW
+0x2a2	unit	{Declare War}	SPELLS/DOW
+0x2a3	unit	{Declare War}	SPELLS/DOW
+0x2a4	unit	{Cancel Alliance}	SPELLS/DOW2
+0x2a5	unit	{Cancel Alliance}	SPELLS/DOW2
+0x2a6	unit	{Cancel Alliance}	SPELLS/DOW2
+0x2a7	unit	{Cancel Alliance}	SPELLS/DOW2
+0x2a8	unit	{Cancel Alliance}	SPELLS/DOW2
+0x2a9	unit	{Cancel Alliance}	SPELLS/DOW2
+0x2aa	unit	{Cancel Alliance}	SPELLS/DOW2
+0x2ab	unit	{Cancel Alliance}	SPELLS/DOW2
+0x28a	building	{Transport}	SPELLS/TRANSPORTDOCK
+0x28b	building	{Pack}	SPELLS/PACK
+0x29a	building	{Disband}	SPELLS/RAZE
+0x29b	building	{Raze}	SPELLS/RAZE
