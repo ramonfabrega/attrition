@@ -52,7 +52,7 @@ In dependency order; **the roster is Ramon's** (DECISIONS 116, 128 §4). An item
 parenthesis: a `structure` item (`docs/STRUCTURE.md` §1), a `render` item (`docs/RENDERER.md` §6), a `start` item
 (`docs/START.md` §5), an `input` item (`docs/CLIENT_INPUT.md`) or a rules item, and **whole** or scoped, which is what its
 lane's gate reads (DECISIONS 133 §2). A residue or chapter item books only when another track's frame needs one.
-**The lanes** (the standing rules are `docs/LOOP.md`, "The lanes" and "The chain"; this line's retired clauses are `docs/audit/2026-11-09-loop-retired-clauses.md`): **out: 5738 and 5726 (parity), 5716 and 5734 (client).** Parity's next is the Library's panic (5738), then the forty-sixth's declaration (5726), the cap (5727) and the file writer (5728), then the ledger's families; the terms' and the reserves' ledger rows (A-21 a plane's home and the plunder; A-25 the `come_out`, the Spanish bit, the stance and the copied follow) are built by no lane ahead of the pin. The client's next is 5729 behind 5716 (one owner of `event_own`), then 5730 to 5737 in their order. Drafts: `pass-1243/items-draft.md` Part 2; one that says read is run first. **The capture lane is up and a row's item may take**; a stall before the window is sampled before it is relaunched (`docs/ORACLE.md`). **A booking is `book.py --message`, which makes the commit** (DECISIONS 209 §5). **A fidelity item strikes ledger rows and leaves its row's state to the pass** (DECISIONS 206 §3). The fifth seat, the gate lane's, stands empty with no item, Ramon's (DECISIONS 198 §6).
+**The lanes** (the standing rules are `docs/LOOP.md`, "The lanes" and "The chain"; this line's retired clauses are `docs/audit/2026-11-09-loop-retired-clauses.md`): **out: 5738 and 5726 (parity), 5734 and 5729 (client).** Parity's next is the Library's panic (5738), then the forty-sixth's declaration (5726), the cap (5727) and the file writer (5728), then the ledger's families; the terms' and the reserves' ledger rows (A-21 a plane's home and the plunder; A-25 the `come_out`, the Spanish bit, the stance and the copied follow) are built by no lane ahead of the pin. The client's next is 5730, 5732 and 5733 behind 5729 (one owner of `input.rs`'s press at a time), 5735 and 5736 behind 5734 (`window/modal.rs`), then 5737. Drafts: `pass-1243/items-draft.md` Part 2; one that says read is run first. **The capture lane is up and a row's item may take**; a stall before the window is sampled before it is relaunched (`docs/ORACLE.md`). **A booking is `book.py --message`, which makes the commit** (DECISIONS 209 §5). **A fidelity item strikes ledger rows and leaves its row's state to the pass** (DECISIONS 206 §3). The fifth seat, the gate lane's, stands empty with no item, Ramon's (DECISIONS 198 §6).
 
 5738. **A Disband behind a technology on the first of two Libraries moves to the next Library, and ours panics** (a rules item,
 whole; RECGAME §288, amended in place; a parity seat; the ledger's A-27 row). Run (`pass-1243/reader-c/slot1b.py`: row 2070's state 14,842 over
@@ -89,15 +89,6 @@ two starts: at 3 and 1, 244 levels part from the standard rules', Riflemen 4 for
 them by the function that wrote them (`:1722`). The build: the rules carried, that table behind the fixture door, `header_parts`
 (`diff/held_forty_fifth.rs:2527`) asked of every battery. Red first: `a_file_of_barbarians_takes_the_smaller_start`. Its count is
 the sections every battery compares, 7 of 9 → 9, the files held to the table, 0 → 371, and one ledger row struck.
-
-5716. **A trader's right press trades with a city and walks to any other building** (an input item, scoped; CLIENT_INPUT §32.10.6,
-§157.4; a client seat). Run on run2393 from seat 4 (`pass-1242/runner-7/trader.py`, 154 cells; a Merchant Fleet's type poked): on
-a city of its owner's, an ally's or a peace partner's `trade(o, who, −1, −1, queued)`, sound 0xad, pointer 24; refused
-(`Console::verify_trade@007c4fa0`) no order, sound 0x11f, pointer 53, text 683 (an enemy's) or 686 (no free route); on any other
-building, a damaged one too, `move_to`. With soldiers along the same, but at peace and at war theirs; with a Citizen, his. Ours,
-read: on one's own the repair, the build or nothing, on another's city the ground's move (`crates/client/src/input.rs:9013`),
-pointer −1, and 0x13f no trader (`:3500`). Red first: `a_caravan_s_right_press_trades_or_walks`. It takes parked 5695a. Its count
-is the cells that part, the press 53 of 88, the pointer 27 → 0.
 
 5729. **A refused press flashes what it names and says why, and a Helicopter's garrison pick on an Airbase is an order** (an input
 item, scoped; CLIENT_INPUT §23.6, §148.4, §155.4; a client seat; F26, P15). Run (`pass-1243/runner-4/refused.py`, relations and
