@@ -969,7 +969,7 @@ pub(crate) mod tests {
             return;
         }
         let b = BATTERIES[35];
-        let mut asks = crate::diff::held_rows::asks(36);
+        let mut asks = crate::diff::held_all::asks(36);
         asks.retain(|(k, a)| [2003, 2004].contains(&b.table[*k].row) && a.take.is_some());
         let (places, asks): (Vec<usize>, Vec<_>) = asks.into_iter().unzip();
         for (k, r) in places.iter().zip(crate::walk::reader::rows(&asks)) {

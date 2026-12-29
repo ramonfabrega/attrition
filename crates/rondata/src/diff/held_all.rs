@@ -11,7 +11,7 @@
 //!
 //! ```text
 //! export RON_WALK_STRIDE='16 on units, guys, world, leaders, builds'   # none: dense
-//! RON_WALK_ASKS=<asks> <rondata's test binary> --ignored --exact diff::held_rows::the_asks_are_written
+//! RON_WALK_ASKS=<asks> <rondata's test binary> --ignored --exact diff::held_all::the_asks_are_written
 //! target/release/walk --install <install> --out <rows> --threads 12 <asks>/*.ask
 //! RON_WALK_ROWS=<rows> <the tests>
 //! ```
@@ -242,9 +242,9 @@ fn a_game_is_asked_one_thing() {
         let own = LISTED.iter().find(|l| name == format!("held_{}", l.0));
         let own = own.is_some_and(|l| OWN.iter().any(|o| o.0 == l.1));
         // This file makes the rest.
-        if name != "held_rows" && unlisted(&text, own) {
+        if name != "held_all" && unlisted(&text, own) {
             wrong.push(format!(
-                "{name}.rs asks a walk and is not in diff::held_rows::OWN"
+                "{name}.rs asks a walk and is not in diff::held_all::OWN"
             ));
         }
     }
