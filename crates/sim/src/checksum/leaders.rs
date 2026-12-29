@@ -1565,9 +1565,11 @@ impl Sim {
             if w >= players {
                 continue;
             }
-            // `num_queued[0x29a]`, a closed building's too: a first library
-            // that hands its queue on keeps the Disband at its head, and no
-            // count moves (`Build::close@00628980:488`).
+            // `num_queued[0x29a]`, a closed building's too. A Library that
+            // was not its seat's first keeps its queue as it closes; the
+            // first, where there is a next one, hands its queue on and keeps
+            // a Disband at slot 0 alone, and no count moves
+            // (`Build::close@00628980:488`; `docs/RECGAME.md` §288).
             disbands[w] += bd.queue.count_disband();
             let Some(rec) = bd.ty else {
                 continue;

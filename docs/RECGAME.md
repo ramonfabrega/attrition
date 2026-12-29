@@ -22519,15 +22519,36 @@ the `unqueue`. `Build::close` empties the queue of every other building (`clean_
 (`LeaderData::get_first_library@006db6c0`, which passes over one in a city not yet assimilated) and whether there is a next one: a Library that was not the first keeps its queue; the first hands it to the next and
 keeps a Disband **at slot 0**; the first with no next is emptied. So a kept Disband's 1 stays in the word, for good, and nothing in the simulation reads it. ~~A Library's with another standing keeps its
 Disband~~ names the wrong predicate (reader C's C4 of the pass of 2026-12-28, evening; run, `pass-1243/reader-c/first.py`, races poked): the second Library razed with both cities taken, 1 → 1 with no assimilated
-Library left; the first razed with the other in a taken city, 1 → **0**. Ours' code asks the right one (`was_first_library`, read) and no test holds either. Run in the original on three takes' states (`pass-1242/runner-8/libpress.py`):
+Library left; the first razed with the other in a taken city, 1 → **0**. Ours asks the right one (`was_first_library`), held by `a_razed_library_s_disband_asks_the_seat_s_first_library`. Run in the original on three takes' states (`pass-1242/runner-8/libpress.py`):
 
 | the Library | `num_queued[0x29a]` over the finish |
 |---|---|
-| a second one, another standing (rows 2066, 2070, 2071) | 1 → 1 |
-| an only one (row 2064) | 1 → 0 |
+| not the seat's first (rows 2066, 2070, 2071) | 1 → 1 |
+| the first, and none next: an only one (row 2064) | 1 → 0 |
 
-**A Disband behind a running technology goes on** (run, C1 and C2, `slot1b.py`, run2906's own two Libraries, three pokes): the first Library closes, its queue goes to the next with the Disband's
-clock run out, and once the technology is done that one is razed too and the word ends at 0. Ours panics there, by reading: the queue's walk returns to slot 0 of an emptied list (the ledger's A-27).
+**A Disband behind a technology goes on to the next Library** (item 5738). The Library arm runs slot `i + 1` first, while the seat has another assimilated city with a Library, so the Disband at slot 1
+closes the building under slot 0. Run in the original on row 2070's state 14,842 over run2906's packet, its own two Libraries, the second city's `race`, the clocks and the console's seat poked
+(`pass-1243/reader-c/slot1b.py`); ours the same at each step:
+
+| step | the first Library | the next | `num_queued[0x29a]` |
+|---|---|---|---|
+| the package | technology, Disband | empty | 1 |
+| its `do_queue`, slot 1 done and slot 0 not | closed, `queued` 0 | the technology as it stood, the Disband with its clock run out | 1 |
+| the next one's, the technology done | | the Disband alone | 1 |
+| the next one's again | | closed, `clean_queue` | 0 |
+| the control, the Disband alone at slot 0 | closed, `queued` 1 | empty, stands | 1 |
+
+**What a shallower slot does on the closed building is told at its own head**, where `do_queue` reads the clock before the recursion. Still running: it returns (`:361`, the array is freed), and its copy goes on.
+**Already done: it is `finished` all the same**, by the type read at the head, and returns ahead of the unqueue. So the technology is gained there, its count stands, and the next Library finishes its copy again. Run
+(`gates/item-5738/both.py`, both clocks out on one call):
+
+| after | the technology's bit | its `num_queued` | the next Library |
+|---|---|---|---|
+| the first Library's `do_queue` | 1 | 1 | the technology and the Disband, both clocks out |
+| the next one's | 1 | 0 | the Disband alone |
+
+The second gain adds to no counter (`has_tech`, in both). The arm writes no counter on a done slot, so the copy's clock is the first's as it stood. Another call of a closed Library that kept its Disband moves
+nothing (run, the same file). Ours indexed the emptied queue and panicked at the second step.
 
 Ours leaves the entry on the closed building, which the leaders line already counts (§277). A refused cast, whose building stands, is unqueued as before.
 
@@ -22560,7 +22581,9 @@ gather types, nobody, and no list names one. **A man with a `GARRISON` ahead of 
 **What backs it.** Diff-backed: both rows' twelve sums to 24,000, and every line of run3049 on 11,542 to 11,793, of run3053 on 10,825 to 11,076 and of run3054 on
 22,158 to 22,409 (`row_2078_s_razed_library_leaves_its_count_on_run3049_s_ranges`, `row_2079_s_farm_in_a_taken_city_stands_longer_on_run3053_s_ranges`,
 `row_2079_s_re_typed_car_takes_its_own_turn_on_run3054_s_ranges`). Run: the three tables of rules 1, 2 and 4, and rule 3's loop. Held by `a_library_s_own_disband_leaves_its_count`,
-`a_disband_in_a_taken_city_is_longer`, `a_disbanded_farm_s_gatherers_lose_their_orders_with_it` and `a_re_typed_figure_takes_its_own_turn_after_a_shove`.
+`a_disband_in_a_taken_city_is_longer`, `a_disbanded_farm_s_gatherers_lose_their_orders_with_it` and `a_re_typed_figure_takes_its_own_turn_after_a_shove`;
+the two tables of a Disband behind a technology by `a_disband_behind_a_technology_moves_to_the_next_library` and `a_technology_done_under_a_disband_is_gained_at_both_libraries`. No diff
+backs those: the batteries' own gate lays a Library's Disband on an empty queue alone.
 
 **4. The re-type.** On 22,158 who 1's Armored Car `1/100` is shoved by its wagon `1/103` and re-typed (TI 190 to 216) in one frame. `Unit::set_type@00612fa0` zeroes
 the figure's `guy_flags` (§54), `& 2` with them, the bit that says the figure has turned; so on the next frame `Guy::move` gives it its own turn ahead of the next

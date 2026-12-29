@@ -1623,8 +1623,29 @@ impl Sim {
                 // `1/2005`: Electricity (slot 1) completes on 22935 and the
                 // Industrial Age (slot 0) still advances 95300 → 95400
                 // under the Science-4 target (item 3329, `docs/AI.md` §267).
-                let plans: Vec<_> = (0..slots).map(|slot| self.slot_plan(at, slot)).collect();
-                for (slot, plan) in plans.into_iter().enumerate().rev() {
+                let plans: Vec<_> = (0..slots)
+                    .map(|slot| {
+                        let plan = self.slot_plan(at, slot);
+                        (plan, self.tech_clock_out(at, slot, plan))
+                    })
+                    .collect();
+                for (slot, (plan, out_tech)) in plans.into_iter().enumerate().rev() {
+                    // **A deeper Disband closes the Library under the walk**
+                    // (item 5738, `docs/RECGAME.md` §288), and the queue has
+                    // gone to the next one. A slot still running returns
+                    // (`do_queue:361`, `+0x88` is 0). One whose clock was out
+                    // at its head is `finished` all the same, by the type it
+                    // read there, and returns ahead of the unqueue (`:357`):
+                    // the technology is gained here, its count and its copy
+                    // stand, and the next Library finishes it again.
+                    // A closed Library that kept its Disband moves nothing
+                    // here either: its array is freed.
+                    if !self.buildings[at].alive {
+                        if let Some(t) = out_tech {
+                            self.gain_tech(who, t);
+                        }
+                        continue;
+                    }
                     if let Advanced::Trained(p) = self.advance_slot_with(at, slot, plan) {
                         out.push(p);
                     }
@@ -1750,6 +1771,21 @@ impl Sim {
         Some((self.queue_target(at, slot), accel))
     }
 
+    /// The technology in `slot` whose clock is out as `do_queue` reads it at
+    /// its head (`bVar8`: `train_time <= job_counter`), if one is; `plan` is
+    /// the slot's [`Sim::slot_plan`].
+    fn tech_clock_out(
+        &self,
+        at: usize,
+        slot: usize,
+        plan: Option<(i32, i32)>,
+    ) -> Option<tech::TypeId> {
+        let mut item = self.buildings[at].queue.items[slot];
+        crate::cities::production::advance(&mut item, plan?.0, 0)
+            .then_some(item.tech)
+            .flatten()
+    }
+
     /// `LeaderData::get_building_cities@006e06f0(LIBRARY)`: the leader's
     /// cities that are live (`city_flags & 1`), **assimilated** (`race ==
     /// who`) and hold an active library (`CityData::count_buildings(LIBRARY,
@@ -1813,12 +1849,15 @@ impl Sim {
         if self.buildings[at].queue.items[slot].disband {
             // `Build::finished`'s spell arm, then `do_queue`'s unqueue of
             // the entry, where the cast was refused and the building
-            // stands. The close leaves a Library's own Disband at slot 0
-            // unless it was the seat's first and none is next, and there
-            // `Build::do_queue@0061e410:357` returns on the closed building
-            // ahead of the unqueue: the entry stays, and with it its 1 in
-            // `num_queued[0x29a]` (`docs/RECGAME.md` §288; behind a running
-            // technology it goes to the next Library, the ledger's A-27).
+            // stands. Where it closed, `Build::do_queue@0061e410:357`
+            // returns ahead of the unqueue, and what became of a Library's
+            // Disband is the close's (`docs/RECGAME.md` §288): was this the
+            // seat's first Library, and is there a next one? Not the first:
+            // the entry stays, and its 1 in `num_queued[0x29a]`. The first
+            // with no next: cleaned. The first with a next: it stays at slot
+            // 0, and behind a technology it goes to the next Library with
+            // its clock run out, and razes that one too.
+            let clock = self.buildings[at].queue.items[slot].job_counter;
             let done = crate::cities::production::advance(
                 &mut self.buildings[at].queue.items[slot],
                 target,
@@ -1826,6 +1865,11 @@ impl Sim {
             );
             if !done {
                 return Advanced::Pending;
+            }
+            // The Library arm writes no counter on a done slot, so the copy
+            // the next Library takes is the clock as it stood.
+            if self.buildings[at].is_library {
+                self.buildings[at].queue.items[slot].job_counter = clock;
             }
             self.finish_disband(at);
             if self.buildings[at].alive {
