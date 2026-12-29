@@ -1588,9 +1588,7 @@ impl Sim {
         {
             let who = self.buildings[at].owner;
             let queued = self.buildings[at].queue.items.len();
-            // A closed Library may keep its own Disband (below), and its
-            // array is freed: `do_queue` finds no entry there.
-            if queued == 0 || !self.buildings[at].alive {
+            if queued == 0 {
                 return;
             }
             if self.buildings[at].is_library {
@@ -1640,6 +1638,8 @@ impl Sim {
                     // read there, and returns ahead of the unqueue (`:357`):
                     // the technology is gained here, its count and its copy
                     // stand, and the next Library finishes it again.
+                    // A closed Library that kept its Disband moves nothing
+                    // here either: its array is freed.
                     if !self.buildings[at].alive {
                         if let Some(t) = out_tech {
                             self.gain_tech(who, t);
