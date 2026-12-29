@@ -196,6 +196,8 @@ pub(crate) mod held_orders;
 pub(crate) mod held_out;
 #[cfg(test)]
 mod held_probe;
+#[cfg(test)]
+mod held_rows;
 #[cfg(all(test, feature = "seam-count"))]
 mod held_seams;
 #[cfg(test)]
