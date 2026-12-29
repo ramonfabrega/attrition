@@ -723,6 +723,7 @@ pub fn background(world: &mut crate::world::World, gpu: &crate::gpu::Gpu) -> Bac
         overlay: (&[], &[]),
         underlay: &[],
         screen: &[],
+        top: &[],
         sprites: &[],
         shadows: &[],
         particles: &[],
