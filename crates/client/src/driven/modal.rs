@@ -1788,7 +1788,8 @@ fn modal_name(d: &Driver) -> String {
 /// alone of 380 keys sets `show_optionswin`, or the menu's Options; an armed
 /// pick is dropped; nothing under the menu, ctrl Q's question or the chat
 /// line; no frame runs under it, in a solo game or a playback, and one does
-/// at the next pass once it shuts. **Red first**: 14 of the 17 rows.
+/// at the next pass once it shuts. **Red first** on the base, where F11
+/// opened nothing; with the opening alone stubbed out, 19 of the 27 rows.
 #[test]
 fn f11_opens_the_options_and_the_game_stands() {
     let Some(mut d) = game() else {
@@ -1952,7 +1953,8 @@ fn sent(d: &mut Driver) -> Vec<rondata::commands::Command> {
 /// on run1923b): `peasants`, `peasants_wait`, `buildings`, the mask and its
 /// `flags` word in the `0x49`, and the profile's bits, its Game tab's from
 /// `0x1e201015` and its Control tab's from `0x1f0e5055`. The speed's order
-/// goes first. **Red first**: every row, F11 opening nothing.
+/// goes first. **Red** with the opening stubbed out, and on all 37 rows with
+/// one bit of the mask moved.
 #[test]
 fn the_options_window_s_ok_sends_the_leader_s_options() {
     use optionswin::{Button, Tab};
