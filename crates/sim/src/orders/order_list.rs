@@ -1087,7 +1087,8 @@ impl Sim {
             // never answers; an open Carrier's does, and the point is stored
             // relative to it (item 5515, run1066's 1021).
             |s| {
-                home.and_then(Obj::unit)
+                home.map(|h| s.home_holder(h))
+                    .and_then(Obj::unit)
                     .filter(|&c| s.units[c].open())
                     .map(|c| s.units[c].pos)
             },

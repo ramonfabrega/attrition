@@ -246,6 +246,132 @@ fn the_recall_sends_every_plane_homed_at_the_base_home() {
     assert!(patrol_of(&s, f6).is_some(), "homed at another base");
 }
 
+/// A building of `ident` for who=0 on the lowest free number: a bare site.
+fn site(s: &mut Sim, ident: crate::cities::build::Ident, at: Pos) -> usize {
+    let ty = s.add_build_type(crate::cities::build::BuildType {
+        ident,
+        ..crate::cities::build::BuildType::default()
+    });
+    let b = s.add_building(0, at, 0);
+    s.buildings[b].ty = Some(ty);
+    s.buildings[b].active = false;
+    b
+}
+
+/// The Airbase `b` razed and its thirty frames behind it, so its number is
+/// the next building's.
+fn razed(s: &mut Sim, b: usize) {
+    // The deaths inside ask the line's record, and no tree is loaded.
+    for t in &mut s.tables.unit_types {
+        t.tree = None;
+    }
+    s.close_building(b, false);
+    assert!(!s.buildings[b].alive, "the fixture: razed");
+    s.buildings[b].hold_frames = 0;
+}
+
+/// **A Recall finds the planes of the number it names** (item 5743,
+/// `docs/RECGAME.md` §290; `Group::action_recall@006fa7e0`,
+/// `pass-1243/runner-3/home2.py` on run2906 and run2821): a plane's home is
+/// an owner and a number. The Airbase razed with its planes out, the next
+/// building laid takes its number, and the recall there turns each plane
+/// home, a Farm's site as well as an Airbase's. The number dead, another
+/// building named, or a plane homed elsewhere: nothing.
+#[test]
+fn a_recall_finds_the_planes_of_the_number_it_names() {
+    use crate::cities::build::Ident;
+    let to = Pos::new(13440, 9600);
+    // The base razed, `f6` and `f9` out from it, `b8` from another.
+    let out = || {
+        let (mut s, b, [b8, _, f6, f9]) = hangar([0, 0, 0, 0]);
+        let other = second_base(&mut s, b, Pos::new(8544, 13920));
+        for (u, home) in [(b8, other), (f6, b), (f9, b)] {
+            s.come_out(u);
+            s.add_air_patrol_order(u, to, Some(Obj::Building(home)), true);
+        }
+        // `f9` is on a strike, as nine of run2821's twelve.
+        let foe = Obj::Building(enemy_barracks(&mut s, Pos::new(13824, 14976)));
+        let home = Some(Obj::Building(b));
+        s.add_strafe_order(f9, Some(foe), home, true, QueuePos::New, true);
+        razed(&mut s, b);
+        (s, b, other, [b8, f6, f9])
+    };
+    let kept = |s: &Sim, us: &[usize], case: &str| {
+        for &u in us {
+            let o = s.units[u].orders.front();
+            let air = s.current_air(u);
+            assert!(air.is_some_and(|a| !a.returning), "{case}: {u} on {o:?}");
+        }
+    };
+
+    for ident in [Ident::Farm, Ident::Airbase] {
+        let (mut s, b, _, [b8, f6, f9]) = out();
+        let new = site(&mut s, ident, Pos::new(9600, 9600));
+        assert_ne!(new, b, "a slot of its own");
+        assert_eq!(s.buildings[new].index, s.buildings[b].index, "the number");
+        s.group_action_recall_buildings(0, &[new]);
+        for u in [f6, f9] {
+            let o = s.units[u].orders.front().expect("an order");
+            let crate::orders::Body::Strafe(ref sf) = o.body else {
+                panic!("{ident:?}: a strafe home, not {:?}", o.body)
+            };
+            assert_eq!(s.units[u].orders.len(), 1);
+            assert_eq!((sf.target, sf.returning), (None, true));
+            let home = s.object_ids(sf.home.expect("a home"));
+            assert_eq!(home, (0, i64::from(s.buildings[b].index)));
+        }
+        kept(&s, &[b8], "homed elsewhere");
+    }
+
+    // The controls: the number dead, and another building named.
+    let (mut s, _, other, planes) = out();
+    s.group_action_recall_buildings(0, &[]);
+    kept(&s, &planes, "nobody holds the number");
+    let farm = site(&mut s, Ident::Farm, Pos::new(9600, 9600));
+    let third = site(&mut s, Ident::Farm, Pos::new(9600, 12000));
+    assert_ne!(s.buildings[third].index, s.buildings[farm].index);
+    s.group_action_recall_buildings(0, &[third]);
+    kept(&s, &planes, "another building named");
+    s.group_action_recall_buildings(0, &[other]);
+    kept(&s, &planes[1..], "the other base named");
+}
+
+/// **`UnitData::home_base@00609dc0` through a number's three holders** (item
+/// 5743, `home2.py` on `0/27`): −1 once the Airbase is razed, −1 under the
+/// next Airbase's site, and that base when it is finished. Behind the recall
+/// at the bare site `check_fuel@005e9be0` finds no base and the plane dies on
+/// its next frame; at the finished one it flies on.
+#[test]
+fn a_razed_airbase_s_planes_are_homed_at_the_next_base_of_its_number() {
+    for finished in [false, true] {
+        let (mut s, b, [_, _, f6, _]) = hangar([0, 0, 0, 0]);
+        s.come_out(f6);
+        let to = Pos::new(13440, 9600);
+        s.add_air_patrol_order(f6, to, Some(Obj::Building(b)), true);
+        assert_eq!(s.home_base(f6), Some(Obj::Building(b)));
+        razed(&mut s, b);
+        assert_eq!(s.home_base(f6), None, "nobody holds it");
+        let new = site(
+            &mut s,
+            crate::cities::build::Ident::Airbase,
+            Pos::new(9600, 9600),
+        );
+        s.buildings[new].ty = s.buildings[b].ty;
+        assert_eq!(
+            (s.home_base(f6), s.aircraft_homed(new)),
+            (None, 0),
+            "a site"
+        );
+        s.buildings[new].active = finished;
+        s.group_action_recall_buildings(0, &[new]);
+        let home = finished.then_some(Obj::Building(new));
+        assert_eq!(s.home_base(f6), home);
+        assert_eq!(s.aircraft_homed(new), usize::from(finished));
+        s.work(f6, 1);
+        assert_eq!(s.units[f6].alive(), finished, "finished: {finished}");
+    }
+}
+
 /// **The launch strike's choice** (`docs/GOLDEN.md` §42, the
 /// emulator's rows): on an enemy building the Bomber line's ÷ 4 puts
 /// the first Bomber ahead of the fighters; with both Bombers
@@ -1084,6 +1210,34 @@ fn a_missile_silo_queues_one_missile_at_a_time() {
     s.buildings[empty].ty = Some(silo_ty);
     s.buildings[empty].active = true;
     assert!(!s.silo_takes(empty, bomber), "not a missile: refused");
+}
+
+/// **`has_nuke@00643d40` compares a missile's home by its number** (item
+/// 5743, read): one on its strafe from a razed silo fills the next silo laid
+/// on that number, and no other.
+#[test]
+fn a_missile_out_of_a_razed_silo_fills_the_next_of_its_number() {
+    let (mut s, silo, m, _) = silo_with_a_v2();
+    s.come_out(m);
+    s.add_strafe_order(
+        m,
+        None,
+        Some(Obj::Building(silo)),
+        true,
+        QueuePos::New,
+        true,
+    );
+    assert!(s.has_nuke(silo), "the fixture: out on a strafe");
+    s.buildings[silo].alive = false;
+    s.buildings[silo].hold_frames = 0;
+    let ty = s.buildings[silo].ty;
+    let [next, other] = [9600, 12000].map(|y| {
+        let b = s.add_building(0, Pos::new(9600, y), 0);
+        s.buildings[b].ty = ty;
+        b
+    });
+    assert_eq!(s.buildings[next].index, s.buildings[silo].index);
+    assert_eq!((s.has_nuke(next), s.has_nuke(other)), (true, false));
 }
 
 /// **A silo with a missile inside holds its queue's clock** (item 2412,

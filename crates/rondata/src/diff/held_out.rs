@@ -22031,6 +22031,26 @@ pub(crate) mod tests {
         window_agrees(forty_fifth, 7, "run3054/map-17", 22158, 22409);
     }
 
+    /// **Row 2080's recall finds the planes of a razed Airbase's number** (item
+    /// 5743, `docs/RECGAME.md` §290): on 5,880 the original's Fighter
+    /// `0/56` (TI 291), called home to a bare site, is dead; ours' was on its
+    /// patrol.
+    /// Every line of run3063's ranges, 5,877 to 6,130.
+    #[test]
+    fn row_2080_s_recall_at_a_number_taken_again_on_run3063_s_ranges() {
+        let forty_sixth = &super::super::held_forty_sixth::FORTY_SIXTH;
+        window_agrees(forty_sixth, 0, "run3063/map-6", 5877, 6130);
+    }
+
+    /// **Row 2081's recall finds two** (item 5743, `docs/RECGAME.md` §290): on
+    /// 6,040 the original's `0/58` and `0/59` are dead, ours' on their patrols.
+    /// Every line of run3064's ranges, 6,037 to 6,290.
+    #[test]
+    fn row_2081_s_recall_at_a_number_taken_again_on_run3064_s_ranges() {
+        let forty_sixth = &super::super::held_forty_sixth::FORTY_SIXTH;
+        window_agrees(forty_sixth, 1, "run3064/map-15", 6037, 6290);
+    }
+
     /// **Row 2082's soldiers carry the move's last byte** (item 5744,
     /// `docs/RECGAME.md` §115): on 3,065 the orders of slot 0's 15 to 20 (types
     /// 139 and 102) read flags 37, ours 5, and nothing else parts. Every line
@@ -22120,11 +22140,10 @@ pub(crate) mod tests {
         )
         .expect("the window is walked");
         assert_eq!(differing, 0, "{said:#?}");
+        said.retain(|l| l.contains("holds no set") || l.contains("overflowed"));
         assert!(
-            !said
-                .iter()
-                .any(|l| l.contains("holds no set") || l.contains("overflowed")),
-            "a state of the window has no set"
+            said.is_empty(),
+            "a state of the window has no set: {said:#?}"
         );
     }
 

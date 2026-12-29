@@ -2415,19 +2415,19 @@ impl Sim {
     pub(crate) fn current_air(&self, u: usize) -> Option<AirBase> {
         match self.current_order(u).map(|o| &o.body) {
             Some(crate::orders::Body::Strafe(sf)) => Some(AirBase {
-                home: sf.home,
+                home: sf.home.map(|h| self.home_holder(h)),
                 cruising_alt: sf.cruising_alt,
                 sharp_turn: sf.sharp_turn,
                 returning: sf.returning,
             }),
             Some(crate::orders::Body::AirPatrol(p)) => Some(AirBase {
-                home: p.home,
+                home: p.home.map(|h| self.home_holder(h)),
                 cruising_alt: p.cruising_alt,
                 sharp_turn: p.sharp_turn,
                 returning: p.returning,
             }),
             Some(crate::orders::Body::AirAttackGround(g)) => Some(AirBase {
-                home: g.home,
+                home: g.home.map(|h| self.home_holder(h)),
                 cruising_alt: g.cruising_alt,
                 sharp_turn: g.sharp_turn,
                 returning: g.returning,
@@ -3637,13 +3637,13 @@ impl PatrolView for SimPatrol<'_> {
     }
 
     fn carrier(&mut self) -> Option<(i32, i32)> {
-        let c = self.patrol().home?.unit()?;
+        let c = self.sim.home_holder(self.patrol().home?).unit()?;
         let un = &self.sim.units[c];
         un.open().then_some((un.pos.x, un.pos.y))
     }
 
     fn home_flagged(&mut self) -> Home {
-        match self.patrol().home {
+        match self.patrol().home.map(|h| self.sim.home_holder(h)) {
             None => Home::Absent,
             Some(h) if self.sim.slot_live(h) => {
                 let at = self.sim.pos_of(h);

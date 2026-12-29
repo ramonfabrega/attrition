@@ -271,6 +271,44 @@ fn a_patrol_off_a_carrier_is_relative_until_the_carrier_goes() {
     assert_eq!(at(&s), Pos::new(9000, 9100), "its own point given back");
 }
 
+/// **A Carrier is a number to its planes too** (item 5743, `docs/RECGAME.md`
+/// §290; read, not run): one sunk with a plane out, and the next Carrier born
+/// on its number is the home of the plane's patrol, its points and its close.
+#[test]
+fn a_carrier_born_on_a_sunk_one_s_number_holds_its_planes() {
+    let (mut s, old, _) = deck(0);
+    let p = [put(
+        &mut s,
+        FIGHTERBOMBER,
+        Domain::Air,
+        Pos::new(5990, 6000),
+    )];
+    s.add_air_patrol_order(p[0], Pos::new(9000, 9100), Some(Obj::Unit(old)), true);
+    let first = |s: &Sim| match s.units[p[0]].orders.front().map(|o| o.body.clone()) {
+        Some(Body::AirPatrol(q)) => q,
+        other => panic!("{other:?}"),
+    };
+    let q = first(&s);
+    assert_eq!(q.points[0], Pos::new(3000, 3100), "relative to its home");
+    s.units[old].closed_with_hits = true;
+    assert_eq!(s.home_base(p[0]), None, "sunk");
+    let new = put(&mut s, CARRIER, Domain::Sea, Pos::new(2000, 2000));
+    s.units[new].index = s.units[old].index;
+    assert_eq!(s.home_base(p[0]), Some(Obj::Unit(new)));
+    assert_eq!(s.num_aircraft_here(new), 1);
+    assert_eq!(s.patrol_last(p[0], &q), Pos::new(5000, 5100));
+    // A patrol laid on the old home's pair is relative to the new one.
+    s.add_air_patrol_order(p[0], Pos::new(9000, 9100), Some(Obj::Unit(old)), true);
+    assert_eq!(first(&s).points[0], Pos::new(7000, 7100));
+    // So is a point added behind it.
+    let mut g = crate::groups::group::Group::stack(0);
+    g.list.push(p[0]);
+    s.group_action_air_patrol(&g, Pos::new(9000, 9400), QueuePos::Last);
+    assert_eq!(first(&s).points[1], Pos::new(7000, 7400));
+    s.close_carrier(new);
+    assert_eq!(first(&s).points[0], Pos::new(9000, 9100), "given back");
+}
+
 #[test]
 fn a_fighter_bomber_lands_on_a_carrier_and_on_no_airbase() {
     let (mut s, c, p) = deck(1);

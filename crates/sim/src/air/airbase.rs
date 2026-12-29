@@ -59,7 +59,10 @@ pub struct Keys {
 impl Sim {
     /// **`UnitData::home_base@00609dc0`**: the building a unit is inside,
     /// or else its front air order's home (`get_air_order`'s `oxx/whose`)
-    /// when that is alive and can carry it; `None` (−1) otherwise.
+    /// when whoever holds that number is finished (vslot `+0x4c`) and can
+    /// carry it; `None` (−1) otherwise. Run (item 5743, `home2.py`): a razed
+    /// Airbase's number answers −1 dead, −1 under the next Airbase's site and
+    /// 2011 when that one is finished.
     ///
     /// SEAM: the arm for an order of type `0x19` (the tail's order when
     /// its count is 1); no plane here holds one.
@@ -76,11 +79,23 @@ impl Sim {
         match home {
             Obj::Building(b) => {
                 let bd = &self.buildings[b];
-                bd.alive && bd.ty.is_some_and(|t| self.is_hangar(t))
+                bd.alive && bd.active && bd.ty.is_some_and(|t| self.is_hangar(t))
             }
             Obj::Unit(c) => self.units[c].open() && self.is_carrier(c) && self.is_carrier_plane(u),
         }
         .then_some(home)
+    }
+
+    /// **A plane's home is a number and an owner** (item 5743, the ledger's
+    /// A-21, `docs/RECGAME.md` §290): `AirOrder` keeps `oxx`/`whose` (`+0x4`,
+    /// `+0x8`) and no uid, and every reader of it takes `objects[whose][oxx]`
+    /// or compares the pair. This crate's order keeps the slot it was given,
+    /// so each reader asks who holds that number now: the building laid on a
+    /// razed Airbase's, a Farm's site as well as a base, or the closed one
+    /// itself while nobody has taken it. [`Sim::current_air`] hands out the holder.
+    pub(crate) fn home_holder(&self, home: Obj) -> Obj {
+        let (who, o) = self.object_ids(home);
+        self.object_holding(who as Player, o as i16).unwrap_or(home)
     }
 
     /// `ObjectData::get_inside@00651a80`: the building or the unit `u` is
@@ -302,6 +317,11 @@ impl Sim {
     /// `GroupData::member` alone: `hosts` are a group's buildings, or its
     /// units, a Carrier among them (item 5586).
     ///
+    /// **The home is a number** (item 5743, `docs/RECGAME.md` §290): the group
+    /// is asked for the pair alone, neither the kind nor whether it is
+    /// finished, so the planes of a razed Airbase answer a Recall at whatever
+    /// was laid on its number ([`Sim::home_holder`]).
+    ///
     /// SEAM: `home_base`'s order-`0x19` arm — the walk reads the order behind
     /// a head of type `0x19`; no plane here holds one.
     pub(crate) fn recall_homed_planes(&mut self, who: Player, hosts: &[Obj]) {
@@ -475,7 +495,8 @@ impl Sim {
                 && un.ty.is_some_and(missile)
                 && (un.inside == Some(b)
                     || matches!(un.orders.front().map(|o| &o.body),
-                        Some(crate::orders::Body::Strafe(sf)) if sf.home == Some(Obj::Building(b))))
+                        Some(crate::orders::Body::Strafe(sf))
+                            if sf.home.map(|h| self.home_holder(h)) == Some(Obj::Building(b))))
         })
     }
 

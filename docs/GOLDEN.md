@@ -7333,7 +7333,9 @@ first (`docs/PRODUCTION.md`, "The launch commands", the rows of item
 - **A plane's home is where its order says** (`UnitData::home_base@00609dc0`):
   inside a base, that base; flying, the air order's own home. So a plane
   flying to 0/2008 is not 0/2007's, and 0/2007's gather point passes it
-  over (`add_gather_point`'s hangar walk, `622fab`).
+  over (`add_gather_point`'s hangar walk, `622fab`). The home is a
+  number: whoever holds it now answers, once finished (item 5743,
+  `docs/RECGAME.md` §290).
 - **`[P1, A3, P2]`** (976's emulator row): P1 is a patrol for every homed
   plane; A3 a `STRAFEORDER` on the unit that closes it (`QUEUE_NEW`); P2
   is written into the walk's patrol pointer — the dead patrol — so the

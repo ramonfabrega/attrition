@@ -22850,7 +22850,7 @@ byte for byte the one its page writes, and its rules section and random-game blo
 *2026-12-29, the driver: run3055 to run3062, `docs/RUNS.md`, each scored on every state by `held_forty_sixth::`. None of the four rules is built in the tree
 that scored them.*
 
-**None of the eight is whole; 29 lines of 96 are, and every row parts first on the state declared for it.** The original closes none of the eight before
+~~**None of the eight is whole**~~ (as found; all eight are since: rows 2080 and 2081 by §290, 2082 to 2085 by §115, 2086 and 2087 by §192). **29 lines of 96 were, and every row parts first on the state declared for it.** The original closes none of the eight before
 24,000, and neither does ours.
 
 | row | the take | declared | first parting | on | the lines that part |
@@ -22872,9 +22872,57 @@ that scored them.*
 - `world` parts with `units` on rows 2080, 2081, 2084 and 2085, where §289.4 named `units`, or `units` and `guys`: a unit that stands elsewhere is on
   another tile.
 
-## 290. Reserved for the next item on the parity track
+## 290. A Recall finds the planes of the number it names: rows 2080 and 2081 (item 5743)
 
-A stub the pass lands so two rows' sections never touch adjacent lines
-(DECISIONS 184 §5): the booking assigns it by number in the queue's own
-words and edits nothing here; the item's worker renames the heading and
-writes the section in the stub's place.
+**Row 2080 goes 5,880 → whole; row 2081 goes 6,040 → whole.** One rule, the ledger's A-21: **a plane's home is an owner and a number, read at whoever holds that number now.**
+
+**The value diff**, on the original's own ranges (run3063, run3064), one state behind the `recall`:
+
+| row, state | the field | the original | ours, before |
+|---|---|---|---|
+| 2080, 5,880 | the Fighter `0/56` (TI 291), homed at a razed Airbase whose number an Airbase's site holds | dead, one shell more in `ammo` | alive, its `AIR_PATROL` kept |
+| 2081, 6,040 | the Fighters `0/58` and `0/59` (TI 291), the number a Farm's site | dead, two shells more | alive, both patrols kept |
+
+`leaders` and `world` part with the deaths (leader 0's counts, the cell a plane stood over). A few records of other nations part on the same state (a wait, a cruising height, a figure's animation); none was walked, and all agree with the rule in.
+
+**The direction**: the original acted. It gave each plane a strafe home, and the plane died of it.
+
+**The rule.** `AirOrder` keeps the home as `oxx` (`+0x4`) and `whose` (`+0x8`) with no uid. `Group::action_recall@006fa7e0` hands the pair to `GroupData::member` and asks nothing else of the building:
+neither its kind nor whether it is finished. So a bare site laid on a razed Airbase's number calls that Airbase's planes home: their orders close and one strafe home takes their place, `returning` 1.
+Behind it `Unit::check_fuel@005e9be0` asks the holder whether it is finished (vslot `+0x4c`) and can carry the plane, looks for the nearest base where it is not, and with none the plane dies.
+
+**Run in the original** (`pass-1243/runner-3/home2.py`, the pass of 2026-12-28, evening; run2906's two planes of a person, run2821's twelve of a computer):
+
+| who holds the number | the recall there | the plane, a frame on |
+|---|---|---|
+| nobody | the group is empty | patrols on |
+| nobody, another building named | no order | patrols on |
+| a Farm's site, or an Airbase's | a strafe home, `returning` 1 | dies, no base left |
+| the next Airbase, finished (its flags poked) | the same | flies to it |
+| a site, three planes homed at other bases | theirs kept | |
+
+`UnitData::home_base@00609dc0` through the same stages: the number, −1 razed, −1 under a site, the number again when the next Airbase is finished.
+
+**The readers of a home, ours.** The order keeps the slot it was given and `Sim::home_holder` answers who holds its number now, as `near_holding` does for a sighting (§82). A checksum writes the pair, the same before and after.
+
+| reader | the original's | ours | backed by |
+|---|---|---|---|
+| the recall | `action_recall@006fa7e0`, the pair in the group | `recall_homed_planes` | both rows; run |
+| the flight home and the empty tank | `check_fuel@005e9be0` | `plane_air_physics` | both rows; run |
+| the home itself, and through it the count of planes here, `can_carry` and the hangar's gather | `home_base@00609dc0` | `home_base`: `aircraft_homed`, `base_can_carry`, `num_aircraft_here`, `carrier_can_carry`, `homed_planes` | run; a unit test |
+| the landing, the low flight home | `land_plane@005e9950` | `SimLand::air_home`, the low flight's point | read |
+| the group's patrol, ground attack, return and flight | `action_air_patrol@007029d0`, `action_return@006fad40`, `action_flight@006fb260` | `current_air`'s home, handed on | read: the pair is copied |
+| a silo's missile | `has_nuke@00643d40` | `has_nuke` | read |
+| a Carrier's patrol: its points, its close | `do_air_patrol@005ea620`, `Unit::close@0060ee50` | `SimPatrol`, `patrol_last`, `close_carrier`, `add_air_patrol_order` | read |
+
+**`home_base` asks a finished building.** Ours asked a live hangar, which no state could tell apart while a home was a slot, since a base is finished before a plane leaves it. With the number, the next Airbase's *site* would have answered.
+
+**What backs it.** Diff-backed: both rows' twelve sums to 24,000, and every line of run3063 on 5,877 to 6,130 and of run3064 on 6,037 to 6,290
+(`row_2080_s_recall_at_a_number_taken_again_on_run3063_s_ranges`, `row_2081_s_recall_at_a_number_taken_again_on_run3064_s_ranges`). Held by
+`a_recall_finds_the_planes_of_the_number_it_names` and `a_razed_airbase_s_planes_are_homed_at_the_next_base_of_its_number`.
+
+**Not established**
+
+- **A number a *unit* holds**: a Carrier sunk with its planes out and the next unit born on its number. The table's last row is read and was run by nobody.
+- An order of type `0x19` at the head hands the question to the one behind it: still a seam, no plane here holds one.
+- The next Airbase finished while a plane of the old one still flies: run with the flags poked, held by a unit test; whether a scored row enters it was not asked.
