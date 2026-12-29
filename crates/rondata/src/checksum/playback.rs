@@ -216,6 +216,8 @@ fn score(
 }
 
 #[cfg(test)]
+mod cap;
+#[cfg(test)]
 mod combat;
 
 #[cfg(test)]

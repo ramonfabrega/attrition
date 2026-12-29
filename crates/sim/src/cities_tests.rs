@@ -9932,6 +9932,32 @@ fn a_nomad_has_no_power_between_its_cities() {
     assert!(sim.cities.nation[0].british);
 }
 
+/// **A city's site closed unfinished computes its owner's cap** (item 5727,
+/// `docs/RECGAME.md` §287): `Build::close@00628980:209` calls `calc_pop_cap`
+/// for the whole city lineage, built or not. A Nomad's 0 becomes the level's
+/// row, a cap a lost level left standing falls, and the other leader's stands.
+/// A Fort's site, no city, computes nothing. A reading: no take holds it.
+#[test]
+fn a_city_site_closed_unfinished_computes_the_cap() {
+    let mut sim = world_sim();
+    let t = install_types(&mut sim);
+    let row = sim.tables.tuning.pop_cap[0];
+    let mut closed = |ty: usize, before: i32| {
+        let b = sim
+            .place_building(0, ty, tile_pos(32, 32))
+            .expect("a site on open ground");
+        assert!(!sim.buildings[b].active);
+        for m in &mut sim.roster.muster {
+            m.cap = before;
+        }
+        sim.close_building(b, false);
+        [0, 1].map(|w: usize| sim.roster.muster[w].cap)
+    };
+    assert_eq!(closed(t.fort, 75), [75, 75], "no city");
+    assert_eq!(closed(t.village, 0), [row, 0], "a Nomad's first site");
+    assert_eq!(closed(t.village, 75), [row, 75], "a stale cap");
+}
+
 /// **A nation's first city is a Large City in a Nomad start** (item 5533,
 /// row 2021 of the thirty-eighth, `docs/RECGAME.md`):
 /// `Build::activate@00623e20` raises `city_num` by one before it asks for
