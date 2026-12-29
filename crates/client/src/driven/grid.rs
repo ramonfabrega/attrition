@@ -2459,8 +2459,9 @@ fn column_clicked(mut d: Driver) {
     let at = sim.building_by_o(id.who, id.o).expect("the site");
     (sim.buildings[at].ever_seen, sim.buildings[at].visible) = (0, 0);
     d.app.feel.pan_to = None;
-    d.app.input.garrisoning = true;
+    // A group taken drops what is armed (item 5754): armed after it.
     d.app.input.take(held.clone(), true);
+    d.app.input.garrisoning = true;
     d.click(MouseButton::Left, x, y);
     assert!(still(&d) && d.app.feedback == sounds + 3, "unseen");
     assert_eq!(d.app.minted.len(), minted, "no order");
