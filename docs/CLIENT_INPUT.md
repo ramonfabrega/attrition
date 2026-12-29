@@ -17615,8 +17615,8 @@ menu raised from the console, and each question's yes: one `resign` and the end 
     have are held by `driven::modal::a_solo_game_opens_on_a_tip`; the other 6 are a network game's, a campaign's and `semaphore[1] & 8`'s,
     which v1 has none of. **A loaded game opens it too**, one reading: a load runs the same function.
   - **The keys and the buttons**, 26 rows of 26: Enter, Escape and Close write the box to `show_tips`, step `tip_index` (76 to 0) and shut
-    it; Previous and Next turn it, round both ends; ~~Space,~~ F10 and Left do nothing. The box alone writes nothing. **Space presses where the focus stands**, which is the box as the window opens (reader H's H7; run on the laid window by runner 6 of the
-    pass of 2026-12-29, morning, `pass-1244/runner-6/tipkeys.py`): the three booked rows of Space were the handler's of a window with no child and no focus. Tab and shift Tab walk box, Previous, Next, Close. Ours has no focus, 12 rows of 80.
+    it; Previous and Next turn it, round both ends; ~~Space,~~ F10 and Left do nothing. The box alone writes nothing. **Space presses where the focus stands**, the box as it opens; Tab
+    and shift Tab walk box, Previous, Next, Close (`pass-1244/runner-6/tipkeys.py`).
     `driven::modal::the_tips_window_s_keys_and_buttons_are_the_original_s`, the buttons and the box by the mouse.
   - **The text**, 77 tips of 77: `Data/help.xml`'s `TIPS`, the entry `T<index>`, its marks not drawn, a `[ ]` run green and a `{ }` run as the
     rest; tip 73 is a line and three bulleted ones. `driven::modal::the_77_tips_are_shown_as_the_original_loads_them`: each entry's letters
@@ -17628,8 +17628,10 @@ menu raised from the console, and each question's yes: one `resign` and the end 
   - **Ours, not the original's**: the two words live as long as the client, no `Player.dat` being written (`TipWin::show` and `index`), so a box
     cleared holds until the client closes; 18 point under 1280 wide too, where the original has 14; a tip taller than its box is turned
     by the wheel, a line a notch.
-  - **Not established**: whether tip 13 scrolls in the original (ours lays 11 lines of it, 231 on a box of 230, and 61 is the only other taller); ~~the
-    focus and its keys; what Space does past the window's own handler, which hands it on;~~ the keys with a scroll bar up.
+  - **No mouse moves the focus, and a scroll bar adds no stop** (item 5751; run). `driven::modal::tab_walks_the_tips_window`: **23 of 109 rows part**.
+  - **One reading each** (item 5751): the bar is up where the text passes 230 on a box 396 wide (`StringBox::add_fixup@005232f0`), tips 13 and 61, as ours; the focused box is
+    drawn at twice (200, 200, 200) (`setup_render_states@0051e170`); the title is `georgiab.ttf` 22 (`FontFamily::get@00522810`).
+  - **Not established**: the border's left side, `edge1` or `edge3`.
 - Save Game writes the next file and Load Game takes the newest (§46), with no screen.
 - The panel's width (the rig answered the original's), its face, its colours, the focus's border, and each question drawn as one line
   with its two keys named.
