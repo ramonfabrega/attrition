@@ -1943,3 +1943,105 @@ the paired measurements above rather than measured across a full tranche yet. Ch
 proves (`game_end` tier-1 scope at 775–843 CPU s/gate, lane-gate reuse of same-commit `pregate` receipts, `check.sh
 test` 8-slot/32 GiB default reservation) were not landed and remain documented in the tranche handover note. See
 `journal/2026-12-22-neon-gates-and-stall.md`.
+
+## One walk a game: the measures, and the design put to Ramon (the pass of 2026-12-29, afternoon; DECISIONS 223)
+
+**Measured**, on the gated tip `63089f951`, the Studio (12 performance cores, 4 efficiency), beside another
+project's tests (load 7 to 18, so each figure is a ceiling). The builds are `cargo test --release --no-run` on a warm
+tree after a one-line edit of one function's body; the walks are a scratch test over `held_out::BATTERIES`, twelve
+threads, one process, never committed.
+
+| what | wall | CPU-s | note |
+|---|---|---|---|
+| build, one line in `crates/sim`, every workspace test binary | 26 to 29 s | 137 to 176 | 3 crates |
+| the same, rondata's library tests alone | 21 s | 42 | |
+| the same, the sim's library tests alone | 23 s | 105 | |
+| build, one line in `crates/client`, every workspace test binary | 9 to 17 s | 25 to 83 | 1 crate |
+| build, a new test file in rondata | 44 s | 283 | rondata and the client |
+| build, this tree as the tranche left it (ten landings behind) | 124 s | 935 | 7 crates |
+| **every held-out game walked once, no sums** | **207 s** | **2,463** | 368 games, 5,480,985 states, 575 MB peak |
+| **the same with the twelve sums compared on every state** | **406 s** | **4,846** | 368 of 368 whole, 1.7 GB peak |
+| both walks, the binary built with 16 code-generation units and no incremental cache | 200 s, 408 s | 2,392, 4,849 | its cold build 85 s: the profile is no lever |
+| both walks, that binary with thin link-time optimisation too | 202 s, 404 s | 2,404, 4,813 | cold build 76 s; a rebuild after one line in the sim 76 to 90 s against 21 |
+
+A state costs 0.45 ms to tick and 0.43 ms to sum. The slowest game is 73 s with sums (24,001 states on a Huge
+map), the median 9.4 s.
+
+**Where the drain's gate went** (`gate-drain-1245`, whole and alone on the host, its `measurements.jsonl`): the
+rondata library is 15,538 CPU-seconds in 1,151 processes and 2,112 s of wall, 7.4 cores on the mean.
+
+| share | CPU-s | what |
+|---|---|---|
+| the 36 battery modules | 8,293 | the scores 4,608 in 266 tests; the arms 892, the ends 800, the gates 353, the orders held 252 (batteries 39 to 46 alone); the rest 1,387 |
+| the nations' pairs, words and melees | 1,899 | 952 tests over the kept captures |
+| `diff::coverage` | 1,837 | one test is 1,794: the corpus walked again |
+| `diff::game_end` | 867 | the 179 closed games walked again |
+| `diff::golden`, `diff::harness` | 949 | |
+| everything else | 1,693 | 2,300 tests |
+
+Beside the library: the client's binary, 912 tests in 278 s; the sim's library, 3,394 in 123 s; the four emulator
+sweeps, 109 to 338 s each; the tools' own tests 3.4 minutes and the guard step 3.3. Of the 244 landings since
+2026-12-22, 121 moved the sim, 30 rondata outside `diff/`, 6 `diff/` alone, 76 the client alone, 10 the tools
+alone and 1 the documents alone.
+
+**What the measures say.**
+
+1. **One walk a game halves the held-out cost and no more.** Batteries, `game_end` and `coverage` are 10,997
+   CPU-seconds; one dense walk is 4,846. The five walks of a late battery follow one trajectory (read:
+   `held_orders::effects` with no twin, `play`, `game_end::tests::walk` and `playback::score` all pump the same
+   file into the same start), so each is a rider on it. The arms' rider clones the state on a frame with a named
+   order: 113 CPU-s on the forty-fifth against 96 for its plain end walk.
+2. **The sums are half of a walk.** Compared on every sixteenth state, the first and the last, the arithmetic is
+   2,463 + 2,383 / 16, about 2,600 CPU-seconds, 3.7 minutes on twelve cores. Not run.
+3. **No gate of a sim change is under a minute on this host while it walks every game**: 21 to 29 s of build and
+   3.5 minutes of ticking are the floor, sums or none. What is under a minute is a build and a part of the corpus.
+4. **A third of landings (87 of 244) move nothing a walk reads**, and their walks today cost what a sim landing's do.
+
+**The design.** Five parts; the first is ruled (DECISIONS 222: a game is walked once in a run), the third and
+fourth Ramon ruled that afternoon, each as written here (DECISIONS 223 §6).
+
+1. **`walk`: a game is stood up once and ticked to its end with every rider on it**, in one process on every
+   core, and leaves one row: the twelve lines' agreement and first parting, the state it is over on and who fell,
+   each kind's arm, each gate's opening, the orders held, the handlers and keys entered. A test reads rows. No
+   test ticks a kept game itself, and a new check on a walked game is a rider or a reader. The kept captures (the
+   pairs, the words, the golden chapters) take the same form after the held-out games.
+2. **The sums are compared sparse where speed is the point and dense where proof is**: a reflex and a landing's
+   gate on every sixteenth state, the first and the last; the pass on every state. A row red on a sparse walk is
+   walked again dense for its first parting. What a sparse walk cannot see is a line that parts and heals
+   between two samples; the pass's dense walk is its check, and how often that has happened is counted there.
+3. **A row is kept under the hashes of what made it** (ruled, 223 §6; `Cargo.toml` said never): the walker's
+   executable, the recording, the take, the install's files. The walker is a binary of its own outside
+   `#[cfg(test)]`, and a battery's pins are data it reads, so a client, tools, documents or pins landing leaves
+   its hash where it was and walks nothing. The standing check: the pass walks every game with nothing kept and
+   a differing row is a red of its own kind, and each gate walks eight kept rows again, drawn by the commit's hash.
+   The same rule keeps a test binary's verdict under its own hash and its fixtures' (the fixture audit already
+   lists them), which is what lets a client landing leave the sim's 3,394 tests and the sweeps alone.
+4. **One gate a landing, at the merge** (ruled, 223 §6): the merged commit is built and gated in the gate's tree, alone
+   on the host, one at a time, and the branch moves on green. A lane runs the same command as a **reflex**: its
+   build, its own tests and the games its item names first, then a fixed short list, stopping at the first red;
+   it writes no receipt and proves nothing to anyone but the lane. The pass's gate is the second kind and runs
+   once a tranche: every game dense with nothing kept, the verifiers, the clock, the mutants.
+5. **The gate holds its own ceilings**: the stand-ups of a kept game in a run equal the games (the fixture audit
+   counts them), and a walk's instructions a state and a gate's CPU-seconds are pinned numbers that fall freely
+   and rise by a ruling. A landing that adds a walk is red.
+
+**A closed battery is eight rows of data and its files**; a new one is rows, files and at most a rider. Its
+module's tables and pins move to a table the walker reads; `held_gates.rs`' rules stay code.
+
+**Projected, none of it run**: a reflex, 21 to 29 s of build and 30 s of walking (about 90 of the shorter games
+on twelve cores); a landing's gate with the walker unchanged, the changed crate's build and tests, under two
+minutes if the client's 278 s of tests are run twelve wide; a landing's gate with the walker changed, about
+3.7 minutes of sparse walking, the captures beside it and a build, five to eight minutes; the pass's gate, about
+7 minutes of dense walking and the rest, under twenty. Today's are 18 (a lane's median), 30 (a booking's) and
+44 (whole).
+
+**How the old tests retire.** A battery's readers are written against the pins as they stand, and the old test
+and the new reader are run once on the same mutant of the sim (`tools/mutate.py`): both red on the same rows,
+then the old test goes. A reader that has not been seen red retires nothing.
+
+**Not established.** The riders' cost in one walk (estimated from the drain's separate walks); the sparse walk's
+time; whether a line has ever parted and healed inside sixteen states (the kept takes can be searched for it);
+the captures' cost walked once (their 2,848 CPU-seconds today are under the kept walk and the whole gate's
+verifier); whether the walker's executable is byte-identical across two builds of an unchanged tree in two
+worktrees (it need not be for part 3 to be sound, only for a lane to share the gate's rows); the client's tests
+twelve wide.

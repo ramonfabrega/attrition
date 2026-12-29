@@ -24900,3 +24900,30 @@ packet is read-only now, which is the guard that would have made the first a ref
 
 What I did not do: run ours on anything the readers found, walk a draft of the forty-seventh, or find out why a take
 is odd.
+
+## 2026-12-29, afternoon — the pass: what one walk costs, and why one walk is half of it (Fable 5.2, steering)
+
+The subject was one thing, on Ramon's word: make the tests fast and keep them fast. Lore's note had two figures
+nobody had taken, so I took them before designing anything. A release build of the test binaries after a one-line
+edit is 21 to 29 seconds in the sim and 9 to 17 in the client. Every held-out game, 368 of them and 5.48 million
+states, walks once in 207 seconds on twelve cores, and in 406 with the twelve sums compared on every state.
+
+The second pair is the finding. Ramon ruled that a game is walked once in a run, and the drain's gate shows why:
+the late batteries walk their eight games five times, and `game_end` and `coverage` walk the corpus again. But
+the scores alone were already 4,608 of the 10,997 CPU-seconds those three families cost, so one walk halves them
+and stops there. Summing a state costs what ticking it costs. No gate that walks every game is under 3.5 minutes
+on this host, whatever is done to the tests around the walk.
+
+So the design has five parts and the walk is the first. The sums go sparse outside the pass. A row is kept while
+the hashes of what made it stand, which is what lets a client landing walk nothing, as a third of the week's
+landings could have. A landing has one gate, at the merge. And the gate pins its own cost, since the suite has
+been made faster five times and each gain was spent within weeks. The third and fourth are Ramon's, with who
+builds it and whether a battery is the right instrument, and I put the four to him with what I would do.
+
+I read the five walks of the forty-fifth to be sure they are one trajectory before saying a rider could carry
+each. They are. I did not build a rider, so the riders' cost in one walk is an estimate from the separate walks.
+
+What I did not do: the pass's ordinary work. No reader read the ten landings, four inventory rows keep their
+states, no still was drawn, and the acts were not run. The first build of this tree read 124 seconds because the
+tree stood ten landings behind its own tip, which for a minute I took for a cache the gate and the lanes spoil
+for each other. It was not.

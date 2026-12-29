@@ -249,6 +249,7 @@ is append-only and amended in place, as it always was.
 - 220 standing — No booked number wrong, a mint that left a sweep file's rules in eight games and the three checks that now stand before a battery's games, the forty-sixth's four terms, and a rule whose two sides are on disk is an item (2026-12-28, evening)
 - 221 standing — No booked parity number wrong and two booked test counts that are, a take of the original can be odd and a leaf stands on two, the forty-seventh's four terms, and an archive a rig can no longer write (2026-12-29, morning)
 - 222 standing — General work pauses and the next pass's one subject is the test system (2026-12-29, afternoon)
+- 223 standing — The tests' two missing measures, a design in five parts, and Ramon's rulings on it: rows kept under hashes, one gate a landing (2026-12-29, afternoon)
 
 ## 1. Fidelity before divergence
 
@@ -27553,3 +27554,108 @@ improvement... no rush , can wait until we land everything/gate etc".*
 - The measurements, their method, what was not measured and eight
   untested candidates are lore's note, which the pass's opener names.
   This entry adopts none of them.
+
+## 223. The tests' two missing measures, a design in five parts, and Ramon's rulings on it: rows kept under hashes, one gate a landing (2026-12-29, afternoon)
+
+*The pass of 2026-12-29, afternoon, the `steer` row on Fable 5.2, off
+the tranche of that day (`commander` 6de4a6e9, Opus 5.6, ten landings),
+drained whole at `63089f951` (`gate-drain-1245.log`). Its one subject is
+the test system (entry 222). The measures and the design are
+`docs/TEST_PERFORMANCE.md`, "One walk a game". Ramon answered §4 on
+this row at about 14:35 −05:00; his rulings are §6.*
+
+**§1. The two measures lore's note asked for are taken.** A release
+build of the test binaries after a one-line edit is 21 to 29 s in the
+sim and 9 to 17 s in the client. One walk of the 368 held-out games on
+twelve cores is 207 s with no sums and 406 s with the twelve compared
+on every state, all 368 whole. The sums cost what the ticking costs.
+
+**§2. One walk a game is ruled and is half of the answer.** The
+batteries, `game_end` and `coverage` are 10,997 of the drain gate's
+15,538 CPU-seconds and one dense walk is 4,846. The rest is in three
+things no walk gives: sums compared sparse outside the pass, a row
+kept while what made it has not changed, and one gate a landing. The
+second and third are Ramon's (entry 222).
+
+**§3. What the pass rules, being the loop's own.**
+- **A check on a kept game is a rider on its one walk or a reader of
+  its row**, and a test that ticks a kept game itself is what the new
+  guard refuses, once the walk stands.
+- **An old test retires when its reader has been seen red beside it
+  on one mutant**, never on a green pair.
+- **A closed battery is rows of data.** No module is written for the
+  forty-seventh: item 5766 waits for the walk and is declared as rows.
+- **The clock leaves a landing's gate for the pass's.** It measures
+  the host and was red beside load in 52 of 126 booking gates.
+- **General work stays paused** until the walk stands or Ramon says
+  otherwise (entry 222): a landing under today's gates is 64 minutes
+  of clock for 10 of work.
+
+**§4. Put to Ramon, each with the pass's recommendation.**
+1. *May a row, and a test binary's verdict, be kept under hashes?*
+   **Yes**: the walker's executable, the recording, the take and the
+   install's files, for a test binary its own hash and its fixtures';
+   checked by the pass walking everything with nothing kept, and by
+   eight kept rows walked again in every gate. Without it a client
+   landing pays a sim landing's walks, as 87 of the last 244 did.
+2. *How many gates has a landing?* **One, at the merge**, alone on the
+   host, one at a time; a lane runs reflexes, which are no gate. The
+   pass's gate is the second kind, once a tranche.
+3. *Are batteries the right instrument?* **For a rule only a person's
+   orders enter, yes; as modules of Rust, no.** They found what they
+   were minted for (2,691 of 4,416 lines as found, all now). The next
+   findings cost no mint: the survey's 96 games of 366 that part.
+4. *Who builds it?* **Opus 5.6, one lane at a time on the walk**, since
+   every later piece rebases on it; the batteries' move to rows fans
+   out to three once it stands, a module a lane. **Neon reads the
+   design before the build**, and takes the gate's script in `tools/`
+   on a branch of its own beside the walk. Astra is not asked.
+5. *The numbers of the target.* A reflex under one minute; a landing's
+   gate under two with the walker unchanged and under eight with it
+   changed, toward five; the pass's gate under twenty. Under one
+   minute for a landing that moves the sim is not on this host while
+   every game is walked: the ticking alone is 3.5 minutes.
+
+**§5. Deferred by this pass, said here.** No reader has read the ten
+landings of the tranche; rows F11, F24, F46 and F49 keep their states
+with the evidence in their cells (206 §3); the drives' stills the
+journals name were not drawn; the pass's acts (the rubric, the blind
+scan, the suite's re-timing) were not run. Each is the next ordinary
+pass's.
+
+**§6. Ramon's rulings on §4**, on this row, by the question dialog and
+in his own words. On the subject: "i think we should fully focus on
+tests before we go back to genreal advancing".
+1. **A row and a test binary's verdict are kept under hashes**: he
+   took "Yes, keep by hash". `Cargo.toml`'s "never reuse test verdicts"
+   is overturned by this entry and its line is rewritten by the item
+   that builds the keeping.
+2. **A landing has one gate, at the merge**: he took "One, at the
+   merge".
+3. **The targets stand as §4.5 has them**: "yes build to these for
+   now... and then we can consider pushing harder on sim landings". So
+   the sums are sparse at a landing's gate, and making the tick and the
+   sums faster is a later item that he will be asked about.
+4. **The builder he left to the pass**: "im ok with
+   fable/opus/codex/neon impkementing or reviewing... im ok with all or
+   even using all as a check/final review? what do you think? all seem
+   fine by me". The pass's answer, told to him: Opus 5.6 builds the
+   walk, one lane, and three move the batteries once it stands. Neon
+   and Astra each read the design alone before the build and each
+   attacks the finished system before an old test is deleted, looking
+   for a mutant the old tests catch and the new miss; the pass rules on
+   what they send. Neon builds the gate's script in `tools/` on a
+   branch of its own. Fable builds nothing.
+
+**§7. The build profile is not a lever.** The walker built with 16
+code-generation units and no incremental cache walks the 368 in 200 s
+against 207 and in 408 s with the sums against 406; with thin
+link-time optimisation too, 202 and 404. Either rebuilds in 76 to 90 s
+after one line in the sim, against 21. The release profile stays as it
+is. That the flags took is read off those rebuild times alone.
+
+**§8. Neon and Astra are started by Ramon, as before**: asked whether
+the pass might run each headless (`codex exec`, `agy --print`), he
+wrote "yeah no headless lets do as normal since i dont want to have a
+1 prompt only". The pass gives him each one's line.
+
