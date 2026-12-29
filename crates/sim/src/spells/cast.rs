@@ -819,8 +819,10 @@ impl Sim {
         self.is_packing_or_unpacking(u)
     } // absorbs UnitData::is_entering_or_exiting
 
-    /// `UnitData::is_casting(spell)`: the unit's head order is a cast of
-    /// that craft.
+    /// `UnitData::is_casting@0060a530`, and not its rule: ours asks whether the
+    /// head order is a cast of that craft, any craft; the original asks no order
+    /// and answers for the Ambush's and the Forced March's `unit_masks` bits
+    /// alone (run; the readings' ledger, A-27).
     pub(crate) fn is_casting(&self, u: usize, s: i32) -> bool {
         matches!(self.current_order(u).map(|o| &o.body), Some(Body::Cast(c)) if c.spell == s)
     }

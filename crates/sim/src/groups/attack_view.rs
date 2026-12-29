@@ -40,8 +40,8 @@
 //!
 //! **The crate does not model** (a `SEAM` of [`SimAttack`]): the scenario ignore list, the
 //! console's refusals. The mana, the strafe retarget and the Spy are built (item 5673,
-//! `docs/RECGAME.md` §271); at `QUEUE_FIRST` the halt this calls still knows no Spy
-//! ([`crate::groups::halt_view::SimHalt`]).
+//! `docs/RECGAME.md` §271), and at `QUEUE_FIRST` the halt this calls passes a Spy by
+//! ([`crate::groups::halt_view::SimHalt`], item 5723, §286.2).
 
 use crate::Sim;
 use crate::combat::Obj;

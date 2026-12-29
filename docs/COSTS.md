@@ -955,6 +955,9 @@ if Colossus:  cap = cap + COLOSSUS_POP_CAP
 **The cap is stored, and only a cause of the leader's own computes it again** (item 5724, `docs/RECGAME.md` §287.1, with every caller). A Military level *lost* is
 none of them: the cap stands at the old level until the next.
 
+**Ours computes every cap against a limit of 200** (the pass of 2026-12-28, evening, reader B's B2; the ledger's A-27): `Muster::limit` has no writer but its default, so a lobby of 50 to 150 parts once a
+level's row passes it. The original's own sums say so on state 0 of five late starts of the survey, seats × (200 − limit) each.
+
 `peacocks` is the Peacocks bit of `rare` or `rare_conquest` (`LeaderData
 +0x6da6 & 8` or `+0x6dce & 8`, bit 19 = `PEACOCKS − BASE_RARE`; the listing
 at `006dc656`), and it applies on the scenario and ignore-cap paths too,

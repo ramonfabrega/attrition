@@ -18427,9 +18427,9 @@ fn a_queued_disband_is_counted() {
 /// **A Library's own Disband leaves its count** (item 5725,
 /// `docs/RECGAME.md` §288): `Build::do_queue@0061e410:357`, in the Library
 /// arm, returns on the building `finished` has closed, ahead of the unqueue.
-/// Run in the original on the takes of rows 2066, 2070 and 2071: 1 → 1 with
-/// another Library standing, 1 → 0 (`Build::close`'s `clean_queue`) for the
-/// control, an only Library. Two such Disbands leave 2, by the same reading.
+/// Run in the original on the takes of rows 2066, 2070 and 2071: 1 → 1 for a
+/// second Library, 1 → 0 (`Build::close`'s `clean_queue`) for the first one
+/// with no next, an only Library. Two such Disbands leave 2, by the reading.
 #[test]
 fn a_library_s_own_disband_leaves_its_count() {
     const DISBAND: usize = crate::cities::queue_disband::DISBAND as usize;

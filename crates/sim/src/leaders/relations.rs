@@ -525,8 +525,9 @@ impl Sim {
     /// leader left without the transport's technology loses its level's
     /// three bits and every live unit's `0x800000`.
     ///
-    /// The bonus bits it rewrites, `0x800`, `0x1000` and `0x2000`, are read
-    /// live from what is held ([`Sim::holds_bonus`]).
+    /// The bonus bits it rewrites, `0x800`, `0x1000` and `0x2000`, are stored
+    /// in the original and read live here ([`Sim::holds_bonus`]): a
+    /// Spaniard's `0x1000` stands in ours alone (the same ledger, A-25).
     fn fix_tech_flags(&mut self, who: Player) {
         self.territory.gain_fix_owed = true;
         let w = who as usize;

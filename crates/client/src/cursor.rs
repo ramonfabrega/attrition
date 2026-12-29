@@ -283,7 +283,8 @@ pub const STUDY: (i32, i32) = (0x30, 0x1a);
 ///   the rest (the original passes 0, whose image is −1's).
 ///
 /// With a Scholar in the selection no gather building but the University has
-/// a number of its own. `None` where no Citizen is selected.
+/// a number of its own; the original asks that only while the Citizens do not
+/// outnumber the Scholars (§6.1, A-27). `None` where no Citizen is selected.
 fn citizen(input: &Input, view: &View, target: Option<Hit>) -> Option<i32> {
     use crate::input::is_of_type;
     if !view.gathers(&input.selection) {

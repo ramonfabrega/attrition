@@ -29,10 +29,11 @@ impl Sim {
     /// d; `docs/START.md` §2.1): the leader's `home_reg` is the start
     /// cell's region, and no city is built. So `Leader::calc_pop_cap` does
     /// not run for it, and its `pop_cap` stays the 0 `Leader::init` left
-    /// until a cause of its own ([`Sim::recompute_pop_cap`]), unless a starting
-    /// Military tech has computed it already: the survey's Nomad lobby
-    /// s011 prints `pop_cap` 0 for each of its eight leaders on state 1,
-    /// where this crate held 25.
+    /// until a cause of its own ([`Sim::recompute_pop_cap`]): the survey's
+    /// Nomad lobby s011 prints 0 for each of its eight leaders on state 1,
+    /// where this crate held 25. **The exception below, a starting Military
+    /// level, is ours alone**: `Leader::init@006e3930:623` writes the 0 past
+    /// every setup technology (the readings' ledger, A-27; `docs/START.md` §2.1).
     pub fn nomad_start(&mut self, who: Player, start: Cell) {
         if let Some(reg) = self.world.region_of(start) {
             self.ai.ai[who as usize].census.home_reg = i32::from(reg);

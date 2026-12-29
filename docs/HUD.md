@@ -651,7 +651,8 @@ Not established:
   look for a person and no row's.
 - **`BuildData::hits`' queue arm.** With the building finished and the
   head of its queue `TypeIndex` 0x29a or 0x286, `hits(0)` is scaled by the
-  queue's progress (a float in the original); no compared object holds it
+  queue's progress (a float in the original; the simulation's hits lack it
+  too, the ledger's A-27); no compared object holds it
   and the scene does not carry it, so a building in that state may print
   other hits left than the original's.
 - ~~**A damaged object.** Every compared object is at full hits left but

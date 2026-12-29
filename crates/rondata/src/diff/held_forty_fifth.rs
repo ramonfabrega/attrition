@@ -2937,9 +2937,9 @@ pub(crate) mod tests {
     /// **Every order of a term is one the original takes, and a term keeps to its
     /// row.** A long patrol is a round of eight shifted clicks and more, and the
     /// row's first is of a group with no plane or of planes alone (a later round
-    /// names numbers other units hold by then, since item 5723 built the rule:
-    /// the row whole on its take says the original took it); the attack that spares Spies stands at the
-    /// queue's head, on a live enemy, and names a Spy and a captain; a line is typed
+    /// names numbers other units hold by then, since item 5723 built the rule, and
+    /// is not asked: `docs/RECGAME.md` §286.4); the attack that spares Spies stands at the
+    /// queue's head, on a live enemy, and names two numbers, a Spy's and a captain's in the first round; a line is typed
     /// once; a Disband is at one finished Library in a second city of slot 0's own,
     /// or at one Farm in a city taken and not yet assimilated, by the package's own
     /// tests (`Sim::disband_refused`); the computers go off and on on the term's two
