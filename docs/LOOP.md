@@ -368,13 +368,18 @@ authority.
    follows it and a refusal leaves none**: a booking that would touch any
    other item is refused, **and so is one whose queue holds an item over
    its lines, a score line off the tree's pin or a section over its bytes**
-   (`book.py --check` asks without booking; DECISIONS 203 §5). **A booking that closes a battery moves its
-   prefix to the gate's closed list** (`--also tools/release_gate.py`;
-   `book.py` refuses without it and names both lines, 218 §5), **and its
+   (`book.py --check` asks without booking; DECISIONS 203 §5). **The lane whose landing closes a battery moves its
+   prefix to the gate's closed list, in its own tree before its gate** (its brief's "The battery's
+   close"; the offline step's `test_book` is red until it does, 220 §6), a booking whose merge did not
+   bring the move is refused (`--also tools/release_gate.py` writes it then; 218 §5), **and its
    own gate still runs the battery**: tier 1 leaves a prefix to tier 2 once the pushed tree lists
    it (203 §4). **No
    spawn and no `ccc update` between the merge and its booking commit**:
-   the tree is red in that window.
+   the tree is red in that window. **A row's sibling is not booked while that row's lane is at its
+   gate, where the two touch one file** (220 §6): the base moves under the gate and the lane gates
+   again; the booking waits for the gate's exit. **`book.py --message` prints the driver's context,
+   and at 400 k that the clear is owed before another lane is merged** (220 §6); a gate's line for a
+   note is `gates.py --minutes <log>`.
 4. **The spawn that refills the lane, cut off that commit**: `python3
    tools/brief.py … > brief.md && [ -s brief.md ] && ccc spawn … - <
    brief.md`, because a brief the tool refused (exit 2, nothing on stdout)
@@ -862,7 +867,8 @@ reason, 168 §3):
    tools/archive_compress.py`, never beside a gate or a take, **and never
    `afsctool` on both trees in one run** (DECISIONS 77, 149 §1, 156 §6).
    **Nothing of the pass writes under either tree until it exits**
-   (DECISIONS 158 §5).
+   (DECISIONS 158 §5). It stops an `afsctool` that hangs, by the tree's size, mends that tree and
+   goes on, exit 3 (220 §6: one sat 30 minutes at 0 % CPU on a 36 MB tree, and the acts behind it).
 2. **The suite's re-timing beside it**: `python3 tools/suite_timings.py
    <install> --stale-only`, committed (DECISIONS 132 §6).
 3. **The integration tree's debug profile cleaned beside it, when `df -g
@@ -919,7 +925,11 @@ reason, 168 §3):
      rule a row's file meets that is neither its term's nor built is its
      second leaf and is said at the declaration**, and the readers'
      ledger rows a file's orders can enter are read against each draft
-     before it is minted.
+     before it is minted. **Three checks stand between a mint and its games** (220 §2):
+     `battery_takes.sh` holds each file to its lobby before the first launch; the first two
+     games, of two terms, are scored before the other six; `pin_found.py` refuses rows that
+     part as one or ahead of their gates. **A rule whose two sides stand on disk is an item
+     and no term; a game ours cannot play to its end is mended first** (220 §3).
    - **The pass takes it**, at once where the row holds no ranges at its
      word and after act 10's walk where it holds some (168 §11, 183 §4),
      **through `zsh tools/pass_takes.sh <pass dir> --wait <seconds>`**
@@ -1033,7 +1043,9 @@ military unit, a box of several and a building that is not the capital
 (DECISIONS 166 §5). **A pass whose stills come out the last pass's to the
 byte across a tranche that changed the client writes the drive that reaches
 the change** (DECISIONS 201 §7; `tools/drives/menu-hold.drive`), and reads
-the drive's own lines for what a still cannot show.
+the drive's own lines for what a still cannot show. **A still that equals the last pass's is asked what it shows
+before it is counted** (DECISIONS 220 §7): `presses.drive` pressed cells a landing had moved, hit none, and drew a
+building with nothing done to it for three passes.
 
 Launch a fan-out in waves, not whole; readers write to durable storage from
 their first finding; verify which model actually ran from the transcript,

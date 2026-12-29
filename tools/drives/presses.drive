@@ -4,6 +4,11 @@
 # stills came out the last pass's to the byte: the harness lobby's person has
 # no war, no ally, no plane and no Spy.
 #
+# Stills 04 to 14 were hollow from the pass of 2026-12-27, evening (c35ef04c3),
+# to that of 2026-12-28, evening; the last whole run was at 4434d19e6. Item 5676
+# came between and took the trains off the text boxes the drive pressed, so no
+# plane and no Spy was made. The presses are the cells' since.
+#
 # The page first: Custom Diplomacy, a Tiny map, a Large Town, Resources to
 # x20, the map All Visible, Start Age to All Technologies, two more seats, and
 # seats 1 and 3 on team 1. So seat 2 (William) and seat 4 are at peace with
@@ -14,12 +19,13 @@
 # 03      a Tower with a Citizen inside, boxed with a site: no Eject All
 #         (item 5655); the `where` before it has the Tower alone, 30 and 31.
 # 04 - 06 an Airbase with planes aboard (items 5659, 5662): a city at peace,
-#         cursor 27, nothing; the ally's Airbase, cursor 30, `Flight`; the
-#         ground, `LaunchPatrol`.
+#         cursor 27, nothing; the ally's Airbase, cursor 43 (30 until
+#         item 5678, §160), `Flight`; the ground, `LaunchPatrol`.
 # 07 - 09 war on William, then (item 5657) a Citizen and two Spies on a Tower,
 #         the `Spell` and the `Attack` after it; one of those Spies, its craft
-#         unspent; the same Spy alone, its craft spent, and the second press
-#         sends nothing.
+#         unspent, on the next Tower (the seat has infiltrated the first by
+#         then, and is refused it); the same Spy alone, its craft spent, and
+#         the second press sends nothing.
 # 10 - 12 the Citizen places a Barracks and is killed; the pick stands until
 #         the pointer moves (item 5666).
 # 13 - 15 the Airbase over the city at war, cursor 10, `Flight`; a Tower out of
@@ -27,9 +33,6 @@
 # 16 - 19 war on seat 4 asked and not answered, the seat resigned: `Declare`
 #         goes out as the window opens (item 5667); the map examined, and the
 #         same frame five seconds later (item 5656).
-#
-# A minimap click with an Airbase selected keeps off y 1000 to 1024: the train
-# row's buttons lie over the minimap there and take it.
 #
 #   client --install <install> --lobby --frame 1 --no-audio --logs <empty dir> \
 #       --saves <dir> --drive tools/drives/presses.drive --drive-out <dir>
@@ -132,15 +135,15 @@ still 03-tower-beside-a-site
 tick 60000
 click left 1000 760
 tick 2
-click left 80 1012
-click left 80 1012
-click left 390 1012
+click left 33 956
+click left 33 956
+click left 96 956
 tick 32000
 drag left 1310 680 1360 730
 click left 1400 760
 tick 2
-click left 235 1012
-click left 235 1012
+click left 96 936
+click left 96 936
 tick 20000
 click left 1000 760
 tick 2
@@ -197,10 +200,10 @@ still 07-citizen-and-spies-at-a-tower
 click left 995 848
 tick 2
 still 08-that-spy-has-not-cast
-click right 870 761
+click right 967 715
 tick 2000
 still 09-the-same-spy-alone
-click right 870 761
+click right 967 715
 tick 200
 click left 862 799
 tick 2

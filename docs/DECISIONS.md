@@ -246,6 +246,7 @@ is append-only and amended in place, as it always was.
 - 217 standing — Three of the client's booked claims wrong and no parity number, a battery's terms run before they are ruled, a pin lowered against the original's own file, and a merge under a running gate (2026-12-27, evening)
 - 218 standing — No booked number wrong and one sentence short of its causes, the forty-fifth's four terms each run, a gate that watched its own row alone, and a bound of two that counted a running gate's own (2026-12-28)
 - 219 standing — Ramon's word of 2026-12-28: the Options window and the tips' window come into scope as the original's, the game menu keeps no RETURN TO LOBBY, and the disk's two lines go to 30 and 245 (2026-12-28)
+- 220 standing — No booked number wrong, a mint that left a sweep file's rules in eight games and the three checks that now stand before a battery's games, the forty-sixth's four terms, and a rule whose two sides are on disk is an item (2026-12-28, evening)
 
 ## 1. Fidelity before divergence
 
@@ -27179,3 +27180,189 @@ Ramon's word.
 
 **§4. The game in `Attrition.app` is not asked for again** until Ramon is
 at the machine: they are away from it, and the app cannot be run there.
+
+## 220. No booked number wrong, a mint that left a sweep file's rules in eight games and the three checks that now stand before a battery's games, the forty-sixth's four terms, and a rule whose two sides are on disk is an item (2026-12-28, evening)
+
+*The pass of 2026-12-28, evening, the `steer` row (ba858815) on Fable
+5.2, from 18:55 −05:00, off the tranche of that day (`commander`
+777b2956, Opus 5.6, twenty landings), drained whole at `1a5749b6d`
+(`gate-drain-1243.log`, gated by a fresh `commander` row, 0c394253). The
+record is `docs/audit/2026-12-28-fable-pass-fifty-second.md`. Ramon wrote
+nothing.*
+
+**§1. No booked number is wrong, and the readers found thirty-three
+things ours does not do.** Six Opus readers read the twenty landings and
+a fork of the pass read every code-changing finding again at both sites:
+33 ratified, none refused, none left for a run
+(`gates/pass-1243-ratify.md`). Parity stands at 368 of 368 on the
+original's own sums and the forty-fifth's eight rows stand as booked.
+Twenty-one findings are rows of the ledger's new section A-27, ten are
+an instrument's or a sentence's, and the ledger reads 41 open. The
+fidelity rows, by the readers' own tables of the original's arms:
+**F16 stays Verified**, for recognition alone; **F26 stays Divergent**
+and does not go to Provisional as item 5717's journal proposed, since a
+refused garrison pick flashes its building green in the original and
+nothing in ours, and no test sees a flash in a drawn frame; **F38, F41,
+F45 and F46 stay Divergent**, each cell naming what its landing took and
+what is open; **F47 is new and Divergent**, the game menu over a game.
+The inventory reads 6, 10, 15, 12, 4. **P22 and P15 stay held**: every
+clause of P15 has a test that can turn red, and its cell now names them.
+**The areas' sentence stands**, 32 of 32 with 0 and 0; a reader ran
+another's plane, missile and decoy, and of them a decoy Citizen alone
+parts. One type was misnamed in a landing: the building item 5718's
+table refuses as a silo is the Redoubt (0x1be), and TRANSFER's pick
+takes one's own Missile Silo (0x208) in the original, twelve presses of
+twelve on three Silos nobody posed; item 5732 holds it.
+
+**§2. The first mint of the forty-fifth was wrong in all eight files,
+and three checks now stand between a mint and a game.** Item 5709
+drafted each file by moving the option bytes of an Ancient-start sweep
+file and left that file's rules section and its random-game blob. The
+original plays a recording on the recording's own rules; ours builds
+them from the install. So the eight files held the full game's unit
+levels in lobbies that start at ages 4 to 6, every row parted far from
+the state declared for it, in one phase of 25 and on the same two
+lines, and twelve games were played and thrown out before a runner's
+print showed the files, and neither side's pricing, were wrong
+(`gates/pass-1243-runner-discount.md`). The lane's gate had been green:
+no test set a file's header beside its lobby's. Item 5722 minted the
+eight again and wrote that test. A reader then found the same defect
+one step on: the writer drops the lobby's `GAME_RULES`, and the three
+tests that hold a file to its lobby reach the lobby through the
+writer's own function, so under the rules that take the smaller of two
+starts 244 unit levels would be written wrong and every test would
+stay green. No battery file plays those rules. **Ruled:**
+- **A held file is its lobby's before a game is played on it.**
+  `tools/battery_takes.sh` asks it of the files it is given and refuses
+  the chain's first launch on a red.
+- **A pin reads each row's first parting beside the state declared for
+  it, and refuses a battery whose rows part as one.** `tools/pin_found.py`
+  prints the declared and the found state a row and refuses where the
+  parted rows share a phase or a set of lines, or part ahead of their
+  gates; a reader counted the refusal over the forty-four batteries
+  pinned before and it refuses none of them. `--ahead "<the reason>"`
+  passes it, after the files were compared.
+- **A declared battery's first two games, one of each of two terms, are
+  taken and scored against their declared states before the other six
+  are launched.** One game would have shown it; twelve were played.
+- **The comparison's two sides must not share the function that wrote
+  the file.** The original's own levels for 371 held files in 18
+  lobbies, run by a reader, go behind the fixture door as the expected
+  side, and the header test reads every section of every battery's
+  files (item 5728). Had ours read a file's rules section as the
+  original does, the eight wrong files would have scored as right: the
+  check that caught this was ours' disagreeing with a file, and it is
+  kept that way until the fixture stands.
+
+**§3. The forty-sixth battery's four terms, each run in the original
+and in none of ours.** Three are orders a person's window sends in an
+ordinary game and one is a typed line on a computer's seat:
+- **a Recall at a number taken again** (ledger A-21): an Airbase razed
+  with its planes out, the next building laid takes its number, and a
+  `recall` there turns the planes home, one with no base left dead a
+  frame on; run on a person's own planes and a computer's nine; `units`;
+- **a move's `disembark` byte** (parked 5718a): the order's flag reads
+  0x25 for 0x5 on every unit it reaches and a loaded hull lands
+  elsewhere, three hulls of four; ours drops the byte at the reader;
+  `units`;
+- **a `come_out` on a unit ashore** (ledger A-25): neither the package's
+  process nor the action asks whether the unit is inside, so it finds a
+  spot round the unit, moves its squad a step and clears its orders;
+  ours moves nobody; `units`;
+- **the Spanish map bit** (ledger A-25): one level typed down on a
+  Spanish seat 1 clears `leader_flags` 0x1000; ours answers the nation
+  live; `leaders`. The mint moves a seat's nation for the first time,
+  through the header's three places, and a computer that has lost a
+  level is the row's second leaf, said here.
+Reserves: a stance set by a `0x49` past frame 0, a follow or a guard
+copied at an insert, the Despot's plunder. **Not terms, and why:**
+- **A rule whose two sides' values already stand on disk is an item.**
+  The lobby's population limit is read by nothing of ours: five survey
+  games' `leaders` sums part on state 0 by the seats times 200 less the
+  limit, to the unit, and a Nomad start's by 1,400. The value sweep
+  played the limit's five rows and reads whole because an Ancient
+  start's cap of 25 is under the lowest limit: a quiet field called
+  agreeing. Item 5727, red first on those sums.
+- **A panic is mended first and whole.** A Disband laid behind a running
+  technology on the first of two Libraries indexes an emptied queue in
+  ours; a person's two presses reach it. The original hands the Disband
+  to the next Library. Item 5738, the queue's first, with the rule
+  entire: a game ours cannot play to its end pins nothing.
+- A level set's tail and the free Bomber's test hold in the original
+  and no game of the shipped rules can show either: unit tests.
+- A Refinery in no city is declared on no gate until one opens: its
+  gate watches a city's own Disband alone and no walk has opened it.
+**The gates are mended at the declaration** (item 5726's first act): a
+watcher asks the rule's own state and never which file it is on; one
+watcher matched a typed line's text and so missed row 2077's second
+entry, whose empty pin is written again there; and the check that a
+long patrol names planes alone or soldiers alone goes, since the
+original takes every mix (run to twenty shifted clicks).
+
+**§4. The four rules built on a reading were run, and hold.** The cap
+is recomputed for the one leader its caller passes (eleven leaders on
+two packets, every cap poked stale); a Disband clears the orders of
+those who gather at the building (seven kinds of building); a long
+patrol's members; and the Granary technologies' call, which is wider
+than ours: an Egyptian's Granary technology that comes free inside
+another gain computes the cap too. Item 5724's journal said no row
+holds the one-leader rule; run3048's own ranges do, at the rare mask's
+change on 12,323 and 12,430, and the mutation that would show it is
+owed to the next item on that file.
+
+**§5. The mint, twelve items, and what was struck.** 5738 and 5726
+above; 5727 and 5728; nine client items, 5729 to 5737, from the
+readers' findings and the parks their runs kept, the Options window and
+the tips' window among them (entry 219 §1). Four parks were struck by
+their runs: 5701a (item 5717 took all of it), 5712a, 5712b and 5713a;
+and the score list's draft, 10,530 figures of 10,530 agreeing. **Two
+faults of the original's are not copied, and are put to Ramon as
+that**: the game menu stacked twice locks the original for good, and
+after Escape under a held menu item its mouse stays on the hidden item
+and eats the map's clicks. **One control is laid and writes nothing
+until Ramon rules**: the Options window writes the difficulty into the
+running game with no command, and ours has no way for a window to
+write the simulation but an order.
+
+**§6. Seven mends of the loop's tools, each seen red first, and four
+clauses.** A builder's, merged at `60c56abae`:
+- `pin_found.py` keeps both refusals of §2. Counted over the forty-five
+  batteries pinned, rows that part as one refuse none but the first,
+  wrong pin; the mark of one set of lines needs three parted rows, since
+  62 of 458 honest pairs of rows share a set, and the gates' mark two.
+- `battery_takes.sh` runs item 5722's test on its pairs' files before
+  the first launch and exits 10 on a red: under a second, and a release
+  build when cold.
+- **The close of a battery is the closing lane's, never the booking's**:
+  a row's brief that closes its battery says so with the lists it
+  moves. Item 5725's lane was told to leave them and lost a gate.
+- `book.py` prints the driver's context at every booking and at 400 k
+  says the clear is owed before another lane is merged: the drain's
+  gate was refused from a row at 491 k, and every gate log had said the
+  number.
+- `gates.py --minutes <log>` prints a gate's own line; `guard.sh` asks a
+  new caller of `Unit::alive` for its row, a second in debug, where
+  only the gate's guard step asked, minutes in.
+- `archive_compress.py` stops an `afsctool` that hangs, by the tree's
+  size, mends the tree and goes on: one stood 30 minutes at 0 % CPU on a
+  36 MB tree at this pass, and the measured acts behind it.
+**A row's sibling is not booked while that row's lane is at its gate,
+where the two touch one file**: item 5724's booking moved the base
+under item 5725's gate and cost it one.
+
+**§7. The measures.** No row is open; 255 held-out tests score as
+pinned and the drift re-pins nothing; 362 seam walks and no hook an
+open row alone enters; the rubric is unmoved in every cell; the suite
+is 3,690 tests and 9,074 s. The tranche: twenty landings, 108.27 USD,
+5.41 a landing, ten booking gates and none red, seven lanes past 300
+thousand tokens. **The stills: 40 of 44 came out the last pass's to
+the byte, and one drive had been hollow for three passes**: a landing
+moved the buttons it pressed and its clicks hit nothing, so it drew a
+building with nothing done to it eleven times and two passes counted
+the pictures equal. It is mended, and a second drive reaches what the
+tranche changed. **A still that equals the last pass's is asked what
+it shows before it is counted**: the pass reads the drive's own lines
+for a press that hit no cell. **The disk**: 128 GB free; the archives
+are over their line by the twelve games played on the wrong files,
+kept as the only games on disk whose file disagrees with its lobby,
+and put to Ramon.

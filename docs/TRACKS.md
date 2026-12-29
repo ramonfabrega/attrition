@@ -158,6 +158,20 @@ sentence a feature of ours and false of the original; twelve parks and four draf
 ungated bookings counts past a running gate's commit while the last finished gate is green; fourteen items stand in
 the queue.
 
+**At the pass of 2026-12-28, evening** (entry 220): **checksum** — parity 368 of 368, from 360 of 360: the forty-fifth
+declared, minted wrong in all eight files, minted again, 0 of 8 as found and closed the same day, and no row is open;
+six readers and a fork found no booked number wrong and 33 things ours does not do, all ratified at both sites; three
+checks stand between a mint and its games (a file held to its lobby, the first two games scored before the rest, a pin
+that refuses rows parting as one); the forty-sixth's four terms are ruled, each run in the original first (a Recall at a
+number taken again, a move's `disembark` byte, a `come_out` ashore, the Spanish map bit); a rule whose two sides stand
+on disk is an item and no term (the lobby's population limit, read by nothing of ours), and a panic is mended first (a
+Disband behind a technology on the first of two Libraries, read); four rules built on a reading held when run; the
+readings' ledger is 41 open, twenty-one new; **the client** — fidelity 6, 10, 15, 12, 4: no row moved, F47 new; 32 of 32
+live areas drawn; `Play:` 32 of 33, P22 and P15 held again; ten parks and four drafts run before the mint, five struck;
+40 of 44 stills came out the last pass's, one drive had gone hollow and was mended, and a new one reaches the tranche;
+**renderer** — no seat; **the loop** — twenty landings at 5.41 USD a landing, ten gates and none red; the close of a
+battery is the closing lane's; fourteen items stand in the queue.
+
 **The order of play** (the seventy-sixth pass, entry 116). The milestone
 first, one lobby deep, on the driver's own builders; the renderer beside it
 on one lane, taking textures and team colours next; then the lobby screen

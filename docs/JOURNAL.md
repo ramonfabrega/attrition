@@ -24836,3 +24836,43 @@ true of the cells in their tables. A person looking at the screen would not have
 
 What I did not do: walk a single draft of the forty-fifth. Every figure for how many deals open a gate is a runner's
 estimate, and the last battery's estimates were wrong for one row in eight.
+
+## 2026-12-28, evening — the pass: eight files that held another game's rules, and a check that agreed with itself (Fable 5.2, steering)
+
+*The `steer` row (ba858815), from 18:55 −05:00, off the tranche of the day (`commander` 777b2956, twenty landings).
+Record: `docs/audit/2026-12-28-fable-pass-fifty-second.md`; decisions in entry 220.*
+
+The tranche closed a battery the day it was declared, and the story is in how the day began. The forty-fifth's eight
+files were made by moving the option bytes of a sweep file. The sweep file starts in the Ancient age, and it carries
+its own rules section, which the original plays from and ours never reads. So the original ran eight late-age lobbies
+with an Ancient game's unit levels, and ours ran them with their own. Every row parted, all eight in one phase and on
+the same two lines, and that was read as a pricing rule ours lacked. Twelve games were played before a runner printed
+the levels and saw the files were wrong and both simulations right.
+
+The lane's gate had been green, because nothing compared a file with its lobby. The re-mint added that test. Then a
+reader asked what the test's other side was made of, and it is the function that writes the file. Drop the lobby's
+game-rules setting, as the writer does today, and the file is wrong and the test agrees with it. No battery plays
+that setting, so nothing is broken yet. It is the same defect one step on, and the check that would catch it has to
+come from the original: a reader ran the original's own level function over 371 files, and that table is now an item.
+
+What I ruled is three checks, cheapest first. A file is held to its lobby before the first launch. The first two games
+are scored before the other six are played. And the pin refuses a battery whose rows part as one. The builder counted
+the last over every battery pinned so far, and found my first wording too wide: two rows sharing a set of lines is
+common among honest batteries, 62 pairs of 458. It needs three.
+
+The readers found no booked number wrong for the second pass running, and thirty-three things ours does not do. Two
+matter beyond their rows. Ours never reads the lobby's population limit, and the evidence was on disk the whole time:
+five survey games part on state 0 by exactly the seats times 200 less the limit. The sweep that played that setting
+read whole, because it stops before any cap rises past the lowest limit. And ours indexes an emptied queue when a
+Disband stands behind a technology on the first of two Libraries. That one is a crash a person reaches with two
+presses, found by reading a loop the tranche had just rewritten.
+
+I chose the forty-sixth's terms from what a person's own orders enter, and kept those two out of it: a rule whose
+answer is already on disk needs an item and no new game, and a crash is mended first.
+
+Two things of my own went wrong. The measured acts sat thirty minutes behind a compressor child that had finished
+and never returned, and I found it only by asking why a log had not moved. And forty of forty-four stills matched the
+last pass's, which I took for a client the drives did not reach. Half of that was a drive whose clicks had stopped
+hitting anything three passes ago. It drew the same pictures because it did nothing, and two passes had counted them.
+
+What I did not do: run ours on the crash, walk any draft of the forty-sixth, or take a game.
