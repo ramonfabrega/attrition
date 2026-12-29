@@ -30,6 +30,8 @@
 //!   Airbase with planes aboard;
 //! - **a building of one's own or an ally's, under a selection with a
 //!   Citizen** ([`citizen`], item 5715, §6.1): what his press does there;
+//! - **a city, under a selection with a trader**
+//!   ([`Input::trade_under`], item 5716, §157.4): [`TRADE`] or [`NO_TRADE`];
 //! - **a selection that cannot attack, none, or another slot's**: −1.
 //!
 //! What it is over is [`crate::input::View::target`]'s look, the press's.
@@ -98,6 +100,9 @@ pub fn chosen(input: &Input, view: &View, px: i32, py: i32) -> i32 {
     }
     if let Some(n) = citizen(input, view, target) {
         return n;
+    }
+    if let Some((_, no)) = input.trade_under(view, target, (px, py)) {
+        return if no.is_none() { TRADE } else { NO_TRADE };
     }
     match target {
         Some(Hit::Enemy { id, .. } | Hit::Peace { id, .. }) if view.attacks(&input.selection) => {
@@ -265,6 +270,10 @@ fn resource(input: &Input, view: &View, target: Option<Hit>, at: (i32, i32)) -> 
 pub const BUILD: i32 = 0x10;
 /// A finished building he repairs, or is refused by the land.
 pub const REPAIR: i32 = 9;
+/// A city a trader's press trades with, and one it is refused (item 5716,
+/// §157.4): at peace beside soldiers too, whose press then refuses it.
+pub const TRADE: i32 = 0x18;
+pub const NO_TRADE: i32 = 0x35;
 /// A Farm with nobody at work there, and with anybody.
 pub const FARM: (i32, i32) = (0x12, 0x2c);
 /// A University, for a Citizen and with a Scholar beside him.

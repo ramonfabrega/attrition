@@ -126,6 +126,19 @@ impl Default for Caravans {
     }
 }
 
+/// Why a trade is refused, in the order [`Sim::trade_refusal`] asks.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum NoTrade {
+    /// An end is a slot's at war.
+    Enemy,
+    /// An end is another's, and the seat has not the technology for it.
+    Unlearned,
+    /// Neither end is the seat's.
+    NoneMine,
+    /// No route is left, or the end is no city.
+    Full,
+}
+
 impl Sim {
     // ------------------------------------------------------------------
     // §2 — birth and death
@@ -293,30 +306,41 @@ impl Sim {
         first: (Player, i16),
         second: Option<(Player, i16)>,
     ) -> bool {
+        self.trade_refusal(me, first, second).is_some()
+    }
+
+    /// [`Sim::verify_trade`] with the reason, which the original says as a
+    /// line; `None` where the trade goes out (item 5716).
+    pub fn trade_refusal(
+        &self,
+        me: Player,
+        first: (Player, i16),
+        second: Option<(Player, i16)>,
+    ) -> Option<NoTrade> {
         let find = |(who, o): (Player, i16)| {
             self.buildings
                 .iter()
                 .position(|b| b.alive && b.owner == who && b.index == o)
         };
         let Some(a) = find(first) else {
-            return true;
+            return Some(NoTrade::Full);
         };
         let b = match second {
             Some(end) => match find(end) {
                 Some(b) => Some(b),
-                None => return true,
+                None => return Some(NoTrade::Full),
             },
             None => None,
         };
         let open = |who: Player| who == me || !self.is_enemy(me, who);
         if !open(first.0) || second.is_some_and(|(who, _)| !open(who)) {
-            return true;
+            return Some(NoTrade::Enemy);
         }
         let foreign = first.0 != me || second.is_some_and(|(who, _)| who != me);
         if foreign && !self.ally_caravan_preq_held(me) {
-            return true;
+            return Some(NoTrade::Unlearned);
         }
-        match b {
+        let full = match b {
             None => {
                 !(self.building_is_city(a)
                     && self.buildings[a]
@@ -325,14 +349,15 @@ impl Sim {
             }
             Some(b) => {
                 if first.0 != me && second.is_some_and(|(who, _)| who != me) {
-                    return true;
+                    return Some(NoTrade::NoneMine);
                 }
                 match (self.buildings[a].city, self.buildings[b].city) {
                     (Some(c), Some(d)) => self.trade_route_exists(c, d),
                     _ => false,
                 }
             }
-        }
+        };
+        full.then_some(NoTrade::Full)
     }
 
     /// Both halves of the pairing test, which every caller makes together:

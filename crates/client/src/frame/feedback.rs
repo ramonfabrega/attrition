@@ -15,6 +15,7 @@
 //! copy a modal diplomacy screen takes.
 use super::left::{self, Crop, Fill, Piece, Span};
 use crate::selection::{PlateFace, Texels};
+use sim::economy::caravan::NoTrade;
 use sim::observe::Underfoot;
 
 /// `feedback_duration` with a duration of −1: the profile's
@@ -30,6 +31,11 @@ pub const INVALID_ORDER: &str = "INVALID_ORDER";
 pub const GARRISON_ORDER_ACK: &str = "GARRISON_ORDER_ACK";
 pub const DISEMBARK_ACK: &str = "DISEMBARK_ACK";
 
+/// `S_INVALID_TRADE`, global sound 0x11f, a refused trade's in place of
+/// [`INVALID_ORDER`]; and `S_TRADE_ACK`, 0xad (item 5716, §157.4).
+pub const INVALID_TRADE: &str = "INVALID_TRADE";
+pub const TRADE_ACK: &str = "TRADE_ACK";
+
 /// `feedback_size`'s face, as [`super::banner::CAPTION_FACE`]: Georgia
 /// Bold at 16, its line 19.
 pub const FACE: (&str, i32, i32, i32) = ("georgiab.ttf", 16, 15, 19);
@@ -43,10 +49,11 @@ pub const OUT: (i32, i32) = (8, 4);
 /// **`translated_strings.xml`'s slots** of the lines (`loc_str_array`, 20
 /// bytes an entry), in [`Words`]' order: no war's four, the full camp's, the
 /// camps' five, the repair's two, the garrison pick's three, TRANSFER's and
-/// DISEMBARK's instructions, and the University's to a Citizen.
-pub const SLOTS: [usize; 18] = [
+/// DISEMBARK's instructions, the University's to a Citizen, and a refused
+/// trade's four.
+pub const SLOTS: [usize; 22] = [
     687, 1218, 1217, 1216, 692, 695, 696, 697, 699, 698, 2954, 694, 1645, 1644, 1643, 2989, 2990,
-    693,
+    693, 683, 684, 685, 686,
 ];
 
 /// The key that opens the diplomacy screen, which the first line names.
@@ -84,6 +91,17 @@ pub enum Said {
     Garrison(NoRoom),
     /// A Citizen's press on a University (item 5715, §6.1).
     Study,
+    /// A trader's press refused (`Console::verify_trade@007c4fa0`; item 5716,
+    /// §157.4), with the name of the technology another's city wants.
+    NoTrade(NoTrade, String),
+}
+
+impl Said {
+    pub fn no_trade(no: NoTrade, sim: &sim::Sim) -> Said {
+        let tree = &sim.tables.tech_tree;
+        let wants = (tree.roles.ally_caravan_preq).and_then(|t| tree.types.get(t));
+        Said::NoTrade(no, wants.map(|t| t.name.clone()).unwrap_or_default())
+    }
 }
 
 /// **Why a garrison pick orders nothing**: `Options::picked_spot@00721c40`'s
@@ -167,6 +185,10 @@ impl Words {
             Said::Garrison(NoRoom::NotHere) => line(13),
             Said::Garrison(NoRoom::Never) => line(14),
             Said::Study => line(17),
+            Said::NoTrade(NoTrade::Enemy, _) => line(18),
+            Said::NoTrade(NoTrade::Unlearned, tech) => Some(line(19)?.replace("$TECHNAME0", tech)),
+            Said::NoTrade(NoTrade::NoneMine, _) => line(20),
+            Said::NoTrade(NoTrade::Full, _) => line(21),
         }
     }
 
@@ -201,7 +223,10 @@ impl Feedback {
     /// `add_feedback(text, −1, RED)` at `graphic_tick` `tick`, with
     /// `S_INVALID_ORDER`: it takes the place of whatever stood.
     pub fn say(&mut self, said: &Said, tick: i64) {
-        self.sounds.push(INVALID_ORDER);
+        self.sounds.push(match said {
+            Said::NoTrade(..) => INVALID_TRADE,
+            _ => INVALID_ORDER,
+        });
         if let Some(text) = self.words.text(said) {
             (self.text, self.clock, self.duration) = (text, tick, DURATION);
             self.asks = None;
