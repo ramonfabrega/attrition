@@ -94,6 +94,19 @@ impl Sim {
         q.items = items;
     }
 
+    /// `City::close@00737550:106`-`:158` on member `m`, already out of the
+    /// city: a Library's queue, whatever is in it, goes over the seat's first
+    /// one's, or is refunded where there is none (item 5747).
+    pub(super) fn city_close_queue(&mut self, m: usize) {
+        if !self.buildings[m].is_library || self.buildings[m].queue.items.is_empty() {
+            return;
+        }
+        match self.first_library(self.buildings[m].owner) {
+            Some(first) => self.copy_queue_over(m, first),
+            None => self.clean_queue(m, true),
+        }
+    }
+
     /// [`Sim::queue_home`] for a cancel of `slot` at `at`:
     /// `Build::unqueue@006207c0` and `Build::action_unqueue@00620280` each
     /// forward to the first library **unless the slot they name, at the
