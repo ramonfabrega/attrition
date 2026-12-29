@@ -473,7 +473,9 @@ impl Sim {
     pub fn come_out(&mut self, unit: usize) -> bool {
         let captain = self.captain_of(unit);
         let Some(b) = self.units[captain].inside else {
-            return false;
+            // SEAM: a rider asked by this name stays aboard; its walk is
+            // [`Sim::rider_come_out`], the boat its host.
+            return self.units[captain].on_map && self.come_out_ashore(captain);
         };
         // **A gather point turns the exit toward it** (`6181a3`..`618377`,
         // `docs/PRODUCTION.md` "The gather point"): the captain's `angle`
@@ -587,20 +589,7 @@ impl Sim {
                 self.set_anim(f, crate::units::anim::DEFAULT, true, true);
             }
         }
-        // **`nukes_launched[owner] += 1`** (`61883d`..`6188fa`,
-        // `docs/LEADERS.md` §15.2): after placement, a Nuclear Missile line
-        // unit whose current order is a `StrafeOrder` holding a target
-        // (`ox`/`whom` both set). `add_strafe_order` turns a strafe at a
-        // valid target into an air attack on the ground, so only a strafe
-        // at a refused one keeps the order and counts.
-        if self.air_line_is(captain, crate::air::airbase::NUCLEARMISSILE)
-            && self.units[captain]
-                .orders
-                .front()
-                .is_some_and(|o| matches!(o.body, Body::Strafe(s) if s.target.is_some()))
-        {
-            self.note_nuke_launched(self.units[captain].owner);
-        }
+        self.come_out_counts_nuke(captain);
         // **The squad's push** (`618900`..`6189aa`, `docs/GOLDEN.md` §33):
         // a captain whose host is a building (vslot `0x20`) and whose type's
         // `uber_size` (`+0x308`) is over 1 is `Group::add`ed — the captain
@@ -674,6 +663,103 @@ impl Sim {
         // `Build::train`, which is what run54's two `+0x25b0` draws are.
         self.come_out_join_army(captain);
         true
+    }
+
+    /// **`nukes_launched[owner] += 1`** (`61883d`..`6188fa`,
+    /// `docs/LEADERS.md` §15.2): after placement, a Nuclear Missile line
+    /// unit whose current order is a `StrafeOrder` holding a target
+    /// (`ox`/`whom` both set). `add_strafe_order` turns a strafe at a
+    /// valid target into an air attack on the ground, so only a strafe
+    /// at a refused one keeps the order and counts.
+    fn come_out_counts_nuke(&mut self, u: usize) {
+        if self.air_line_is(u, crate::air::airbase::NUCLEARMISSILE)
+            && self.units[u]
+                .orders
+                .front()
+                .is_some_and(|o| matches!(o.body, Body::Strafe(s) if s.target.is_some()))
+        {
+            self.note_nuke_launched(self.units[u].owner);
+        }
+    }
+
+    /// **`Unit::come_out@00617c10` on a captain that stands on the map**
+    /// (item 5744, `docs/RECGAME.md` §115): `get_inside` answers under 0, so
+    /// `617d27` rings the unit's own point from its `block_radius`
+    /// ([`Sim::come_out_own_point`]) and never refuses.
+    ///
+    /// Then `come_out(o_down, 1)` (`61873a`..`61879c`) on the next of the
+    /// chain while its slot is open, the first closed one ending the walk: a
+    /// member on the map rings **its own** point the same way; one still
+    /// inside is seated round its captain, and a refusal of it is `return 1`,
+    /// ahead of its own recursion. Each unit's tail follows its recursion, so
+    /// the chain's last runs first:
+    ///
+    /// - a Scholar's forced idle (`6187a1`);
+    /// - a computer's unit that is no plane and no `0x32..=0x35` drops its
+    ///   path and its orders (`6187f9`); a person's keeps them;
+    /// - the nuke's count, and past frame 0 the EXIT (`619fe2`), an order
+    ///   added at the front and killed in the call: of it stay the suspended
+    ///   search freed, a cast's "started" bit cleared and `update_action`;
+    /// - the army coin.
+    ///
+    /// No push and no gather routing: both ask a host.
+    fn come_out_ashore(&mut self, captain: usize) -> bool {
+        let mut out = vec![captain];
+        self.come_out_step(captain);
+        let mut next = self.units[captain].o_down;
+        while let Some(f) = next {
+            if !self.units[f].open() || out.contains(&f) {
+                break;
+            }
+            if let Some(b) = self.units[f].inside {
+                let Some(spot) = self.come_out_unit_host_spot(f, captain) else {
+                    break;
+                };
+                let heading = self.units[captain].movement.heading;
+                self.buildings[b].garrison.retain(|&c| c != f);
+                self.come_out_place(f, spot, Some(heading), true);
+            } else if self.units[f].on_map {
+                self.come_out_step(f);
+            } else {
+                // SEAM: a member still aboard a boat its captain has left.
+                crate::seam!("captain_ashore");
+                break;
+            }
+            out.push(f);
+            next = self.units[f].o_down;
+        }
+        for &u in out.iter().rev() {
+            if self.worker_of(u) == crate::orders::Worker::Scholar {
+                self.mark(crate::units::anim::SITE_COME_OUT_SCHOLAR);
+                self.set_anim(u, crate::units::anim::DEFAULT, true, true);
+            }
+            let un = &self.units[u];
+            if !self.cities.nation[un.owner as usize].human
+                && !(0x32..=0x35).contains(&un.type_index)
+                && !self.is_plane(u)
+            {
+                self.clear_orders(u);
+            }
+            self.come_out_counts_nuke(u);
+            if self.frame != 0 {
+                self.units[u].casting = false;
+                self.clear_partial_path(u);
+                self.update_action(u);
+            }
+            self.come_out_join_army(u);
+        }
+        true
+    }
+
+    /// One unit's place in [`Sim::come_out_ashore`], to `6186fd`: its spot,
+    /// and a CEO's city.
+    ///
+    /// SEAM: a plane in the air, whose figure the tail puts on the ground at
+    /// the spot (`618709`); no window sends it and no run has.
+    fn come_out_step(&mut self, u: usize) {
+        self.come_out_own_point(u);
+        let tile = self.units[u].pos.tile();
+        self.update_ceo_position(u, None, Some(tile));
     }
 
     /// **`Unit::come_out@00617c10`'s Oil Platform arm, past the boat's

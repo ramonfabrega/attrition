@@ -188,7 +188,9 @@ pub(crate) fn listed_unit(built: &Built, who: i32, o: i16) -> Option<usize> {
 /// `CommandPackage::process_move_to@009497c0` hands to `action_move_near`
 /// whole (item 4904, `docs/RECGAME.md` §9.5): an issuer line sends −1, and
 /// a player's ground press the `drag_form`/`drag_form_mod` its last right
-/// press wrote. SEAMS, each with what it leaves out: `disembark` is 0; the
+/// press wrote. `disembark` is the command's last byte, non-zero the flag
+/// 0x20 of every order given (item 5744, `docs/RECGAME.md` §115).
+/// SEAMS, each with what it leaves out: the
 /// `num = 0` replay of the previous selection is the caller's; and
 /// `UnitData::play` (`+0xb6`), which `process_group` sets to the issuing
 /// player on every member, is the caller's: [`Stream`]'s `group` arm and
@@ -208,6 +210,7 @@ pub fn group_move_to(
     orders: i32,
     form: i32,
     width: i32,
+    disembark: bool,
 ) -> usize {
     let player = who as sim::Player;
     let mut g = sim::groups::group::Group::stack(player);
@@ -264,6 +267,7 @@ pub fn group_move_to(
         true,
         form,
         width,
+        disembark,
     );
     g.list.len()
 }
@@ -2218,7 +2222,7 @@ impl Stream {
                 queued,
                 form,
                 width,
-                ..
+                disembark,
             } => group_move_to(
                 built,
                 it.who,
@@ -2230,6 +2234,7 @@ impl Stream {
                 i32::from(*orders),
                 i32::from(*form),
                 i32::from(*width),
+                *disembark != 0,
             ),
             Command::QueueUp { unit, num } => group_queue_up(built, it.who, &objects, *unit, *num),
             Command::Build {
@@ -3022,7 +3027,7 @@ mod tests {
         let to = sim::Pos::new(15360, 31200);
         for (objects, moved) in [([bo, uo], 0), ([uo, bo], 1)] {
             let mut built = bare_built(sim.clone());
-            let n = group_move_to(&mut built, 0, &objects, to, 0, false, 0, 1, -1, -1);
+            let n = group_move_to(&mut built, 0, &objects, to, 0, false, 0, 1, -1, -1, false);
             assert_eq!(n, moved, "{objects:?}");
             assert_eq!(built.sim.units[unit].orders.is_empty(), moved == 0);
         }
@@ -3049,7 +3054,7 @@ mod tests {
         assert_eq!(sim.unit_by_o(0, dead), None);
         let mut marched = bare_built(sim);
         let to = sim::Pos::new(15360, 31200);
-        let n = group_move_to(&mut marched, 0, &[uo], to, 0, false, 2, 1, -1, -1);
+        let n = group_move_to(&mut marched, 0, &[uo], to, 0, false, 2, 1, -1, -1, false);
         assert_eq!(n, 1);
         // The member's group's `order_num` and `form`, and its orders' indices.
         let read = |built: &Built| {

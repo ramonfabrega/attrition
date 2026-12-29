@@ -22031,6 +22031,43 @@ pub(crate) mod tests {
         window_agrees(forty_fifth, 7, "run3054/map-17", 22158, 22409);
     }
 
+    /// **Row 2082's soldiers carry the move's last byte** (item 5744,
+    /// `docs/RECGAME.md` §115): on 3,065 the orders of slot 0's 15 to 20 (types
+    /// 139 and 102) read flags 37, ours 5, and nothing else parts. Every line
+    /// of run3065's ranges, 3,063 to 3,315.
+    #[test]
+    fn row_2082_s_soldiers_carry_the_moves_last_byte_on_run3065_s_ranges() {
+        let forty_sixth = &super::super::held_forty_sixth::FORTY_SIXTH;
+        window_agrees(forty_sixth, 2, "run3065/map-20", 3063, 3315);
+    }
+
+    /// **Row 2083's too, both of a unit's two orders** (item 5744, §115): on
+    /// 2,465 five orders of slot 0's 21 to 24 (types 131 and 139) read flags 37,
+    /// ours 5. Every line of run3066's ranges, 2,463 to 2,715.
+    #[test]
+    fn row_2083_s_orders_carry_the_moves_last_byte_on_run3066_s_ranges() {
+        let forty_sixth = &super::super::held_forty_sixth::FORTY_SIXTH;
+        window_agrees(forty_sixth, 3, "run3066/map-8", 2463, 2715);
+    }
+
+    /// **Row 2084's soldier ashore steps at a `come_out`** (item 5744, §115):
+    /// on 2,465 slot 0's 21 (type 131) stands at (49560, 27384), ours at
+    /// (49553, 27329). Every line of run3067's ranges, 2,463 to 2,715.
+    #[test]
+    fn row_2084_s_soldier_steps_aside_on_run3067_s_ranges() {
+        let forty_sixth = &super::super::held_forty_sixth::FORTY_SIXTH;
+        window_agrees(forty_sixth, 4, "run3067/map-19", 2463, 2715);
+    }
+
+    /// **Row 2085's Citizen too** (item 5744, §115): on 2,465 slot 0's 1 (type
+    /// 50) stands at (12024, 45288), ours at (12000, 45216). Every line of
+    /// run3068's ranges, 2,463 to 2,715.
+    #[test]
+    fn row_2085_s_citizen_steps_aside_on_run3068_s_ranges() {
+        let forty_sixth = &super::super::held_forty_sixth::FORTY_SIXTH;
+        window_agrees(forty_sixth, 5, "run3068/map-21", 2463, 2715);
+    }
+
     /// Game `k` of battery `b` against the ranges take under `run`, every line
     /// on every state of `lo..=hi`, each with a set.
     fn window_agrees(b: &Battery, k: usize, run: &str, lo: i32, hi: i32) {
@@ -26491,6 +26528,7 @@ pub(crate) const SPENT: &[&Battery] = &[
     &super::held_forty_third::FORTY_THIRD,
     &super::held_forty_fourth::FORTY_FOURTH,
     &super::held_forty_fifth::FORTY_FIFTH,
+    &super::held_forty_sixth::FORTY_SIXTH,
 ];
 
 /// **The batteries whole as found** (the pass of 2026-12-06, DECISIONS 176

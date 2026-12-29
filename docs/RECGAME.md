@@ -12126,12 +12126,56 @@ list that is now shorter. No capture has parted on one, and none is compared by 
 `ARMYDATA` record. **The next parting**: units on 21605, with ammo 21616 and guys and world 21607 after it. Whether
 run2434's ranges reach it is in item 5235's journal.
 
-## 115. Reserved for the next item on the parity track
+## 115. Parity held out, forty-sixth: a move's last byte marks its orders, and a `come_out` ashore moves the squad (item 5744)
 
-A stub the pass lands so two rows' sections never touch adjacent lines
-(DECISIONS 184 §5): the booking assigns it by number in the queue's own
-words and edits nothing here; the item's worker renames the heading and
-writes the section in the stub's place.
+**Rows 2082 to 2085 go whole**: first partings 3,065, 2,465, 2,465 and 2,465 → all twelve lines on all 24,001 states of run3057, run3058, run3059 and
+run3060. No second leaf stood behind either rule.
+
+**The value diffs**, ours before | the original (`print_ranges` on run3065 to run3068; each window whole on the two states before, and no range on one side):
+
+| row, state | who 0's | the field | ours | the original |
+|---|---|---|---|---|
+| 2082, 3,065 | units 15 to 17 (type 139), 18 to 20 (type 102) | `order.flags`, one order each | 5 | 37 |
+| 2083, 2,465 | unit 21 (type 131, two orders), 22 to 24 (type 139) | `order.flags` | 5 | 37 |
+| 2084, 2,465 | unit 21 (type 131) | place, `orders_x/y`, its figure's | (49553, 27329) | (49560, 27384) |
+| 2085, 2,465 | unit 1 (type 50) | the same | (12000, 45216) | (12024, 45288) |
+
+**The byte.** `CommandPackage::process_move_to@009497c0` hands the command's last byte to `Group::action_move_near@00704990`, and `:785` and `:798` hand it
+to every member's order, `add_move_facing_order`'s `param_11` or `add_group_move_order`'s `param_17`: `UnitOrder::flags |= 0x20`. No kind of unit is asked, so a
+soldier's order on dry land holds it. The insert's recursion (`:281`) carries it, and the copies `finish_insert@0070e620` gives behind the insert pass 0. Its reader
+is `PathFinder::astar_path@00683770:447`: start and goal in two regions and the bit on the current order, `avoid_land` 1, so a hull keeps to the sea until it is
+near its goal. Row 2082's loaded hull, from 11,153, is the hard half, and its lines part from 12,486 with the byte dropped.
+
+**The `come_out`.** `process_come_out@009465d0` asks the live bit and the `uid`, `action_come_out@005e20b0` closes the orders, and neither asks whether the
+unit is inside. `Unit::come_out@00617c10` on a unit whose `get_inside` is under 0:
+
+- a member that is no captain calls its captain's `come_out(0)` (`:174`);
+- `617d27` rings **the unit's own point** from its `block_radius` out `UNIT_DISEMBARK_DISTANCE`, due south first, the spot the centre of the unit cell the candidate
+  falls in; then the same ring with collision off; then where it stands. It never refuses. From a cell's centre a soldier's step is 48 due south; from
+  (49553, 27329) it is (+7, +55), from (12000, 45216) (+24, +72), both by way of the point 48 south;
+- `set_new_location(·, ·, 1, 1)`, then `come_out(o_down, 1)` while the next figure's slot is open: each rings **its own** point, not its captain's. A
+  closed slot ends the walk (`61876e`), whoever stands behind it. One still inside is seated round its captain;
+- behind the recursion, a computer's unit that is no plane and no `0x32..=0x35` drops its path and its orders; a person's members keep theirs;
+- past frame 0 the EXIT order is added at the front and killed in the call: it frees the suspended search and writes `orders_x/y`.
+
+**Built.** `Group::action_move_near`'s argument whole, from `rondata::input::group_move_to` to `Sim::add_move_facing_order_grouped`; and `Sim::come_out_ashore`
+(`crates/sim/src/units/garrison.rs`), the arm over `Sim::come_out_own_point`, which snaps the figure's angle too, as `param_4` 1 does.
+
+**Who else asks `come_out`.** The arm opens for a caller only on a unit still inside whose captain stands outside: `Leader::eject_my_shit_from_his_ass`
+(`Sim::eject_from_ally`), where ours killed the member (the ledger's A-25, built here), `Unit::process`'s check of a computer's city, and `Group::action_eject_all`'s other
+arm. The rest name a chain's head or a unit they put in themselves. `Sim::eject_citizens_now` ends where the unit it asked is still listed; the original would ask for ever.
+
+**Tests**: `a_move_to_s_last_byte_marks_every_order` (rondata), `a_come_out_ashore_moves_the_squad` and a cell of `a_broken_alliance_empties_the_hosts` (sim), and a leaf a
+row on the four windows, `row_2082_s_…` to `row_2085_s_…`.
+
+**How confident.** The byte, the path between two regions, the person's captain and the lone unit ashore are diff-backed on whole games. The squad's walk, the member's
+hand to its captain and the computer's wipe are the original's own runs (`pass-1243/runner-2/{out,twice}.py`), held by a test on ours and by no row.
+
+**What is not established.**
+- A plane in the air, a hull and a rider asked by a `come_out`: read, not run. Ours answers a rider with nothing, and does not put a plane's figure on the ground (`618709`).
+- A dead figure between two live ones: read at `61876e`; the runs held squads whose dead stood last.
+- The byte's second reader, `Unit::move_step@005faf30:333` and `:387`, a helicopter with somebody inside: read, not carried.
+- `move_near`'s own byte: read, not run. No window was found to send one, and ours maps no `move_near`; the files on disk were not searched.
 
 ## 116. Parity held out, twenty-fourth: row 53 from 21605, a human's unit takes no think tail with the cheat off (item 5237)
 
@@ -22774,7 +22818,7 @@ that scored them.*
 - **Row 2083 parts in `units` alone, and row 2086 in `leaders` alone**, to the last state: the byte on soldiers ashore and the bit of a leader who has seen
   the map move nothing else in those two games.
 - Row 2082's other lines part from 12,486, behind its first loaded hull (11,153, §289.4), and row 2087's `units` on 18,982. That either is its row's
-  declared second leaf is not established.
+  declared second leaf is not established. ~~Row 2082's~~: the same leaf, the row whole behind the byte (§115).
 - `world` parts with `units` on rows 2080, 2081, 2084 and 2085, where §289.4 named `units`, or `units` and `guys`: a unit that stands elsewhere is on
   another tile.
 

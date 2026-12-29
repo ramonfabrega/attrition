@@ -2018,7 +2018,12 @@ pub(crate) const FORTY_SIXTH_SCORES: [Option<super::held_out::FirstScore>; 8] = 
             ],
             over: None,
         },
-        moved: None,
+        moved: Some(super::held_out::Score {
+            states: 24001,
+            agreed: [24001; 12],
+            first: &[],
+            over: None,
+        }),
     }),
     // run3058: row 2083
     Some(super::held_out::FirstScore {
@@ -2031,7 +2036,12 @@ pub(crate) const FORTY_SIXTH_SCORES: [Option<super::held_out::FirstScore>; 8] = 
             first: &[("units", (2465, Some(477227698), 2864704338))],
             over: None,
         },
-        moved: None,
+        moved: Some(super::held_out::Score {
+            states: 24001,
+            agreed: [24001; 12],
+            first: &[],
+            over: None,
+        }),
     }),
     // run3059: row 2084
     Some(super::held_out::FirstScore {
@@ -2056,7 +2066,12 @@ pub(crate) const FORTY_SIXTH_SCORES: [Option<super::held_out::FirstScore>; 8] = 
             ],
             over: None,
         },
-        moved: None,
+        moved: Some(super::held_out::Score {
+            states: 24001,
+            agreed: [24001; 12],
+            first: &[],
+            over: None,
+        }),
     }),
     // run3060: row 2085
     Some(super::held_out::FirstScore {
@@ -2081,7 +2096,12 @@ pub(crate) const FORTY_SIXTH_SCORES: [Option<super::held_out::FirstScore>; 8] = 
             ],
             over: None,
         },
-        moved: None,
+        moved: Some(super::held_out::Score {
+            states: 24001,
+            agreed: [24001; 12],
+            first: &[],
+            over: None,
+        }),
     }),
     // run3061: row 2086
     Some(super::held_out::FirstScore {

@@ -4773,7 +4773,7 @@ sound and whether it stands: **0 of 73 → 73** (45 and 28; `TRANSFER_PICKS`, `D
 - **The line is `add_instructions`' for these two picks alone**: the feedback line's box with no shadow and no clock (§155.5).
 - **By name**: a Helicopter arms TRANSFER and a warship DISEMBARK, and neither has the cell. The run's 22 cells of them are not pressed.
 - **On the simulation's side** (`driven/effects.rs`) `flight` stands: a plane inside, and one on patrol, goes home to the other Airbase.
-  `set_transport` and `move_to` stand; `disembark`'s byte is dropped (`docs/ORDERS.md`, the order's `0x20`, whose reader for a hull is
+  `set_transport` and `move_to` stand; ~~`disembark`'s byte is dropped~~ it is carried since item 5744, `docs/RECGAME.md` §115 (`docs/ORDERS.md`, the order's `0x20`, whose reader for a hull is
   `PathFinder::astar_path@00683770` :447): the game is the same with it 0.
 
 `COUNT_PEASANTS` counts such a transport (`do_repair` arms on it, and not on one of Archers), so V, the pages' keys and a page's own
@@ -4785,7 +4785,7 @@ are lit orange while they are on**, a new Carrier's REPEAT from its birth: §158
 **What is not established**: ~~TRANSFER's pick on an Airbase; what the original does with a site laid under a transport's page (the pick
 armed, and the packet's ground refused the site); a Citizen behind another first passenger;~~ (run, the pass of 2026-12-28, `pass-1242/runner-7`: one's own Airbase takes
 `flight(o, who, 0, 0, 0, 1)` and spends the pick, 5702a; the click under a transport's page is a Citizen's, as ours; a Citizen behind another arms nothing, as ours) a land unit carrying others; a
-Carrier's craft cell greyed; what `disembark` changes in a hull's path (5718a); a TRANSFER pick on a unit standing over an Airbase.
+Carrier's craft cell greyed; ~~what `disembark` changes in a hull's path (5718a)~~ (`docs/RECGAME.md` §115); a TRANSFER pick on a unit standing over an Airbase.
 
 ## 33. The shift's queue: the modifiers each issuer reads (item 4293)
 

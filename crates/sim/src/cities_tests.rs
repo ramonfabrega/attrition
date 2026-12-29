@@ -15801,12 +15801,12 @@ fn the_garrison_chain_s_words_name_the_order_of_entry() {
 /// `get_inside` under 0 (`617d27`), sweeps the unit's own point from its
 /// `block_radius` out and puts it there, then each live member the same round
 /// its own. The original's own runs (`pass-1243/runner-2/{out,twice}.py`): on
-/// open ground the spot is 48 due south; a member asked hands on to its
+/// open ground the spot is the unit cell 48 due south, its centre; a member asked hands on to its
 /// captain; the unit asked has its orders closed, a person's members keep
 /// theirs and a computer's do not; a member dead in the chain ends the walk
 /// (`61876e`); and a second package moves the unit a second step.
 ///
-/// Made to fail on the base, where nobody moved: 0 of 9.
+/// Made to fail on the base, where nobody moved: 0 of 9 (rows 2084 and 2085 came after).
 #[test]
 fn a_come_out_ashore_moves_the_squad() {
     let (mut sim, _, citizen, militia) = alarm_sim();
@@ -15829,7 +15829,7 @@ fn a_come_out_ashore_moves_the_squad() {
             sim.units[u].combat.captain = captain;
             sim.add_move_order(
                 u,
-                Pos::new(20040, y),
+                Pos::new(11880, y),
                 crate::orders::MoveKind::MoveTo,
                 crate::orders::QueuePos::New,
                 true,
@@ -15837,8 +15837,12 @@ fn a_come_out_ashore_moves_the_squad() {
         }
         us
     };
-    let (mine, theirs, broken) = (squad(0, 9624), squad(1, 14424), squad(0, 19224));
-    let lone = sim.init_unit(0, citizen, Pos::new(9624, 24024));
+    let (mine, theirs, broken) = (squad(0, 2424), squad(1, 4824), squad(0, 7224));
+    let lone = sim.init_unit(0, citizen, Pos::new(9624, 9624));
+    // Rows 2084 and 2085 on 2,465, each place under this world's width: the
+    // spot is the centre of the unit cell the candidate falls in.
+    let row_2084 = sim.init_unit(0, militia, Pos::new(401, 9617));
+    let row_2085 = sim.init_unit(0, citizen, Pos::new(2400, 9600));
     sim.units[broken[1]].health = 0;
     let at = |sim: &Sim, us: &[usize]| us.iter().map(|&u| sim.units[u].pos).collect::<Vec<_>>();
     let held = |sim: &Sim, us: &[usize]| {
@@ -15873,12 +15877,32 @@ fn a_come_out_ashore_moves_the_squad() {
         ),
         ("a Citizen", lone, &vec![lone], [1, 0, 0], vec![0]),
         ("the Citizen again", lone, &vec![lone], [1, 0, 0], vec![0]),
+        (
+            "row 2084's soldier",
+            row_2084,
+            &vec![row_2084],
+            [1, 0, 0],
+            vec![0],
+        ),
+        (
+            "row 2085's Citizen",
+            row_2085,
+            &vec![row_2085],
+            [1, 0, 0],
+            vec![0],
+        ),
     ] {
         let was = at(&sim, us);
         let want: Vec<Pos> = was
             .iter()
             .zip(steps)
-            .map(|(p, k)| Pos::new(p.x, p.y + 48 * k))
+            .map(|(p, k)| {
+                if k == 0 {
+                    return *p;
+                }
+                let cell = |v: i32| v.div_euclid(48) * 48 + 24;
+                Pos::new(cell(p.x), cell(p.y + 48))
+            })
             .collect();
         let (who, o, uid) = {
             let u = &sim.units[asked];
@@ -15897,7 +15921,7 @@ fn a_come_out_ashore_moves_the_squad() {
     }
     assert!(
         wrong.is_empty(),
-        "type {ty}, {moved} moved of 9:\n{}",
+        "type {ty}, {moved} moved of 11:\n{}",
         wrong.join("\n")
     );
 }
@@ -16093,9 +16117,9 @@ fn a_broken_alliance_empties_the_hosts() {
     // captain's own, who steps to a free spot and brings the rest. Nobody dies.
     let mut s = stage();
     let ids = s.guests.clone();
-    let captain = s
-        .sim
-        .init_unit(0, s.sim.units[ids[0]].ty.unwrap(), Pos::new(20040, 40056));
+    let militia = s.sim.units[ids[0]].ty.unwrap();
+    s.sim.tables.unit_types[militia].combat.block_radius = 48;
+    let captain = s.sim.init_unit(0, militia, Pos::new(9624, 2424));
     let number = i32::from(s.sim.units[captain].index);
     for w in [captain, ids[0], ids[1]].windows(2) {
         s.sim.units[w[0]].o_down = Some(w[1]);
@@ -16106,7 +16130,7 @@ fn a_broken_alliance_empties_the_hosts() {
     out(&s);
     assert_ne!(
         s.sim.units[captain].pos,
-        Pos::new(20040, 40056),
+        Pos::new(9624, 2424),
         "the captain steps"
     );
 }
