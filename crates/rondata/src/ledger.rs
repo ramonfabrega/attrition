@@ -256,7 +256,7 @@ const NOT_A_DIFFER: &[(&str, &str)] = &[
     ),
     (
         "diff/held_gates.rs",
-        "the terms of the forty-third to the forty-sixth (items 5671, 5691, 5709 and 5726): the orders each adds to `diff::held_orders`' rule and the state each asks of our walk, every term's watched on every file; its files are scored by the four batteries' pins",
+        "the terms of the forty-third to the forty-sixth (items 5671, 5691, 5709 and 5726) and the forty-seventh's four, drafted (item 5746): the orders each adds to `diff::held_orders`' rule and the state each asks of our walk, every term's watched on every file; its files are scored by the four batteries' pins",
     ),
     (
         "diff/held_forty_first.rs",
