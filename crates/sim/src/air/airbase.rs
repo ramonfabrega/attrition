@@ -86,6 +86,18 @@ impl Sim {
         .then_some(home)
     }
 
+    /// **A plane's home is a number and an owner** (item 5743, the ledger's
+    /// A-21, `docs/RECGAME.md` §290): `AirOrder` keeps `oxx`/`whose` (`+0x4`,
+    /// `+0x8`) and no uid, and every reader of it takes `objects[whose][oxx]`
+    /// or compares the pair. This crate's order keeps the slot it was given,
+    /// so each reader asks who holds that number now: the building laid on a
+    /// razed Airbase's, a Farm's site as well as a base, or the closed one
+    /// itself while nobody has taken it. [`Sim::current_air`] hands out the holder.
+    pub(crate) fn home_holder(&self, home: Obj) -> Obj {
+        let (who, o) = self.object_ids(home);
+        self.object_holding(who as Player, o as i16).unwrap_or(home)
+    }
+
     /// `ObjectData::get_inside@00651a80`: the building or the unit `u` is
     /// inside.
     pub(crate) fn host_of(&self, u: usize) -> Option<Obj> {
