@@ -4084,6 +4084,11 @@ pub struct Input {
     /// The cursor's pixel, the window's last `CursorMoved`: where the
     /// placement's ghost is drawn ([`Input::ghost`], item 4695).
     pub hover: Option<(i32, i32)>,
+    /// **The bar's button the left press went down on** (item 5755), until
+    /// its release: held while the pointer is in it (`Button::state & 1`,
+    /// which `Button::on_mouse_move@00525610` clears off it and sets again
+    /// over it). A greyed one's press writes none.
+    pub pressed: Option<crate::hud::Rect>,
     /// **The pointer's last pixel over the main view**, the console's
     /// `select_x2`/`select_y2` (`Console::on_mouse_move@007cef20` :109-110),
     /// which a pick let go on the minimap searches at (item 5585,
@@ -27951,7 +27956,7 @@ figure2 0 0/2001 seen 1130,146 - -";
                     b.ty.map_or(-1, |t| t as i32 + rondata::load::BASE_BUILDTYPES);
                 let theirs = adds
                     .get(&(who, object))
-                    .map(|(_, a)| crate::frame::slots::market_lay(place(a, art.cells), a))
+                    .map(|(_, a)| crate::frame::slots::market_lay(place(a, art.cells), a, false))
                     .unwrap_or_default();
                 let id = ObjId {
                     who: b.owner,

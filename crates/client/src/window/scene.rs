@@ -278,17 +278,17 @@ fn build_live(
         let line = frame::clock_line(world);
         let slots = hud.map_or_else(Vec::new, |input| frame::laid_slots(world, input));
         let on = hud.map_or_else(Vec::new, |input| frame::lit_options(world, input));
-        let sales = hud.map_or_else(Vec::new, |input| {
-            frame::bar_sales(world, input.player, &slots)
-        });
         let figures = hud.and_then(|input| frame::cap_figures(world, input.player, input.strip));
         let panel = hud.and_then(|input| frame::selected_panel(world, &input.selection));
         let caption = hud.and_then(|input| frame::caption(world, input.player));
         let screen = (size.0 as i32, size.1 as i32);
+        let market = hud.map_or_else(Default::default, |input| {
+            frame::market_window(world, input, &slots, screen)
+        });
         if let Some(input) = hud.filter(|input| input.bar_closed) {
             let shown = frame::panels(world, input);
             let left = (shown.options || shown.library)
-                .then(|| f.left_shown(shown.building, line.as_deref(), &slots, &on, &sales));
+                .then(|| f.left_shown(shown.building, line.as_deref(), &slots, &on, &market));
             minimap.extend(f.closed_layers(screen, left, figures, caption.as_deref()));
         } else {
             minimap.extend(f.layers(
@@ -297,7 +297,7 @@ fn build_live(
                 line.as_deref(),
                 &slots,
                 &on,
-                &sales,
+                &market,
                 figures,
                 panel,
                 caption.as_deref(),
@@ -501,7 +501,8 @@ pub(crate) fn still_minimap(
             input.selection = selection.to_vec();
             let slots = frame::laid_slots(world, &input);
             let on = frame::lit_options(world, &input);
-            let sales = frame::bar_sales(world, world::CONSOLE, &slots);
+            let market =
+                frame::market_window(world, &input, &slots, (size.0 as i32, size.1 as i32));
             let figures = frame::cap_figures(world, world::CONSOLE, input.strip);
             let panel = frame::selected_panel(world, selection);
             let caption = frame::caption(world, world::CONSOLE);
@@ -511,7 +512,7 @@ pub(crate) fn still_minimap(
                 line.as_deref(),
                 &slots,
                 &on,
-                &sales,
+                &market,
                 figures,
                 panel,
                 caption.as_deref(),

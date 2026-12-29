@@ -84,6 +84,7 @@ impl App {
                 // button held as the window loses the focus never clicks.
                 if !focused {
                     self.internal_capture = None;
+                    self.input.pressed = None;
                 }
             }
             Delivered::CursorEntered => self.feel.cursor_inside = true,

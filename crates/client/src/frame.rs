@@ -558,7 +558,12 @@ impl MinimapFrame {
         slots: &[slots::Slot],
         sales: &[market::Sale],
     ) -> Texels {
-        self.left_shown(false, line, slots, &[], sales)
+        let says = match sales {
+            [] => market::Says::Nothing,
+            _ => market::Says::Labels,
+        };
+        let sales = sales.to_vec();
+        self.left_shown(false, line, slots, &[], &market::Window { sales, says })
     }
 
     /// The grid's buttons in the options' window, or in the buildings'.
@@ -581,7 +586,7 @@ impl MinimapFrame {
         line: Option<&str>,
         slots: &[slots::Slot],
         on: &[i32],
-        sales: &[market::Sale],
+        market: &market::Window,
     ) -> Texels {
         let mut win = if building {
             self.building.0.clone()
@@ -608,12 +613,24 @@ impl MinimapFrame {
                 }
             }
             if let Some(m) = &art.market {
-                market::draw(&mut win, &self.slot_spans, art.cells.0, art, m, sales);
+                market::draw(
+                    &mut win,
+                    &self.slot_spans,
+                    art.cells.0,
+                    art,
+                    m,
+                    &market.sales,
+                );
             }
-            // Item 4963: the labels, where the window lays sales (the
-            // tribe bonus 4 or `BUY_SELL` held, food always available).
-            if let (false, Some(face)) = (sales.is_empty(), &self.label_face) {
-                market::labels(&mut win, &self.slot_spans, art.cells.0, face);
+            // Items 4963 and 5755: the labels, or why the window sells nothing.
+            if let Some(face) = &self.label_face {
+                match &market.says {
+                    market::Says::Nothing => {}
+                    market::Says::Labels => {
+                        market::labels(&mut win, &self.slot_spans, art.cells.0, face);
+                    }
+                    market::Says::Line(line) => market::write(&mut win, self.options, face, line),
+                }
             }
         }
         // Item 4943: an empty line writes nothing (`msg.curr_len` 0).
@@ -661,7 +678,7 @@ impl MinimapFrame {
         line: Option<&str>,
         slots: &[slots::Slot],
         on: &[i32],
-        sales: &[market::Sale],
+        market: &market::Window,
         figures: Option<caps::Figures>,
         panel: Option<selected::Panel>,
         caption: Option<&str>,
@@ -689,7 +706,7 @@ impl MinimapFrame {
         }));
         // Item 4724: the bar's left window; item 4727, its clock.
         let b = self.bar_origin(size);
-        let win = self.left_shown(building, line, slots, on, sales);
+        let win = self.left_shown(building, line, slots, on, market);
         let (x1, y1) = (
             (b.0 + win.w as i32).min(size.0),
             (b.1 + win.h as i32).min(size.1),
@@ -1036,12 +1053,38 @@ pub fn bar_slots(
 
 /// **A Market's sales among `slots`** for `who` (item 4961,
 /// [`market::sales`]).
+#[cfg(test)]
 pub fn bar_sales(
     world: &crate::world::World,
     who: sim::Player,
     slots: &[slots::Slot],
 ) -> Vec<market::Sale> {
     market::sales(world.runner.sim(), who, slots)
+}
+
+/// **What a Market's window shows beside `slots`**, its options, for
+/// `input` on a `size` window (item 5755): its sales and what it writes.
+pub fn market_window(
+    world: &crate::world::World,
+    input: &crate::input::Input,
+    slots: &[slots::Slot],
+    size: (i32, i32),
+) -> market::Window {
+    let (sim, sel) = (world.runner.sim(), input.bar_selection());
+    // The prices are the Market's leader's.
+    let owner = sel.first().map_or(input.player, |id| id.who);
+    let mut sales = market::sales(sim, owner, slots);
+    // The one the mouse holds, by its cell's rectangle.
+    let held = input
+        .pressed
+        .filter(|r| input.hover.is_some_and(|at| r.contains(at.0, at.1)));
+    if let Some(rect) = held.filter(|_| !sales.is_empty()) {
+        let cells = laid_cells(world, input, size);
+        let held = cells.iter().find(|c| c.rect == rect).map(|c| c.slot.grid);
+        sales.iter_mut().for_each(|s| s.held = Some(s.grid) == held);
+    }
+    let says = market::says(sim, &world.names.roster, input.player, sel);
+    market::Window { sales, says }
 }
 
 /// **Whether the bar's art is laid for `who`** (item 4910,

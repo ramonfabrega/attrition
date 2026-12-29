@@ -663,6 +663,7 @@ impl App {
     fn modal_holds_mouse(&mut self) {
         self.mouse_capture = None;
         self.internal_capture = None;
+        self.input.pressed = None;
         self.end.held = None;
         self.game_menu.held = None;
         self.options.held = None;
