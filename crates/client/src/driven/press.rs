@@ -1555,6 +1555,7 @@ mod armed_pointer;
 mod beside;
 mod building_attack;
 mod building_cursor;
+mod double;
 mod group_inside;
 mod map_pick;
 mod marks;
