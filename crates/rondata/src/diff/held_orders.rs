@@ -287,7 +287,7 @@ pub(super) fn effects(
 /// **The eighteen kinds** (`docs/RECGAME.md` §214.4): minted by our client,
 /// with an arm in the stream, and entered by no scored game. `resign`, the
 /// nineteenth, is the thirty-eighth battery's.
-pub(super) const KINDS: [&str; 18] = [
+pub(crate) const KINDS: [&str; 18] = [
     "patrol",
     "form",
     "halt",
@@ -311,7 +311,7 @@ pub(super) const KINDS: [&str; 18] = [
 /// **The six kinds of item 5530** (`docs/RECGAME.md` §214.6), which the
 /// next mint carries beside [`KINDS`]. A list of their own: the two filed
 /// files hold none of them, and their pins are [`KINDS`]' rows.
-pub(super) const SIX: [&str; 6] = [
+pub(crate) const SIX: [&str; 6] = [
     "chat_set",
     "ping",
     "eject_all",

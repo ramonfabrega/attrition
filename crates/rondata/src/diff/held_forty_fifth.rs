@@ -2355,8 +2355,7 @@ pub(crate) mod tests {
 
     /// The rule's 24 kinds in its order, and the purse's.
     fn kinds() -> Vec<&'static str> {
-        let new = KINDS.into_iter().chain(SIX);
-        new.chain(["cheat_increase_buckets"]).collect()
+        reader::kinds()
     }
 
     /// Lobby `k`'s additions: the eighteenth's size (Huge) and six nations,
@@ -3145,33 +3144,18 @@ pub(crate) mod tests {
 
     fn judge_end(k: usize, r: &Row) -> Vec<String> {
         let mut wrong = Vec::new();
-        let over = r.all("end", "over");
-        let last = match over[0][0] {
-            "never" => -1,
-            f => number::<i32>(f) - 1,
-        };
+        let e = r.ended();
+        let last = e.over.map_or(-1, |o| o - 1);
         // The end's walk goes 64 frames past the close looking for ours'.
-        let to = if last < 0 {
-            FORTY_FIFTH_FRAMES + 65
-        } else {
-            last + 1
-        };
-        wrong.extend(r.bounded("end", to));
-        let (won, fell) = (r.all("end", "won"), r.all("end", "fell"));
-        let mask = |of: &[Vec<&str>]| of.iter().fold(0, |m, l| m | 1u32 << number::<u32>(l[0]));
-        let how = |of: &[Vec<&str>]| of.first().map_or(-1, |l| number(l[1]));
-        let got = (last, mask(&won), mask(&fell), how(&won), how(&fell));
+        wrong.extend(r.bounded("end", e.over.unwrap_or(FORTY_FIFTH_FRAMES + 65)));
+        let got = (last, e.won, e.defeated, e.victory_type, e.defeat_type);
         let want = FORTY_FIFTH_PREDICTED[k];
-        if got != (want.0, want.1.into(), want.2.into(), want.3, want.4) {
+        if got != want {
             wrong.push(format!("{got:?}, not {want:?}"));
         }
-        let falls = fell.iter();
-        let falls: Vec<(usize, i32, i32)> = falls
-            .map(|l| (number(l[0]), number(l[1]), number(l[2])))
-            .collect();
-        if falls != FORTY_FIFTH_FALLS[k] {
+        if e.fell != FORTY_FIFTH_FALLS[k] {
             let want = FORTY_FIFTH_FALLS[k];
-            wrong.push(format!("fell {falls:?}, not {want:?}"));
+            wrong.push(format!("fell {:?}, not {want:?}", e.fell));
         }
         wrong
     }
@@ -3388,12 +3372,51 @@ pub(crate) mod tests {
         wrong
     }
 
+    /// **The handlers the original enters on the eight takes ahead of the state each
+    /// row parts on** (`handlers::takes_enter`): the digest is the original's, the
+    /// parting the walk's. The pins' own partings give the same.
+    #[test]
+    fn the_forty_fifth_s_rows_enter_the_original_s_handlers() {
+        use crate::diff::handlers::{own_takes_enter, takes_enter};
+        let mut wrong = Vec::new();
+        let rows = walked(&mut wrong);
+        assert!(wrong.is_empty(), "{}", wrong.join("\n"));
+        if rows.len() < 8 {
+            return;
+        }
+        let parting = |(k, r): &(usize, Row)| {
+            let score = r.score().expect("a score");
+            let first = score.2.iter().map(|f| f.1.0).min();
+            (format!("run{}", FORTY_FIFTH.run_of(*k)), first)
+        };
+        let bounds: Vec<(String, Option<i32>)> = rows.iter().map(parting).collect();
+        // The purse is one row's.
+        let faults = |least: usize, kinds: &[&str]| {
+            let mut all = takes_enter(&bounds, kinds, least, FORTY_FIFTH_HANDLERS);
+            all.extend(own_takes_enter(
+                &FORTY_FIFTH,
+                kinds,
+                least,
+                FORTY_FIFTH_HANDLERS,
+            ));
+            all
+        };
+        let two: Vec<&str> = KINDS.into_iter().chain(SIX).collect();
+        let mut wrong = faults(2, &two);
+        wrong.extend(faults(1, &["cheat_increase_buckets"]));
+        assert!(wrong.is_empty(), "{}", wrong.join("\n"));
+    }
+
     /// **The eight games' scores off the walk's rows**, each against its pin by the
     /// scorer's own verdict (`held_out::held_verdict`).
     #[test]
     fn the_forty_fifth_s_rows_score_as_pinned() {
         judged(judge_sums);
     }
+
+    /// The handlers the original enters on the eight takes between them, each ahead
+    /// of its take's parting.
+    const FORTY_FIFTH_HANDLERS: usize = 50;
 
     /// The fields of a row no reader of the forty-fifth's turns red on, by section,
     /// word and place: the frames of the arms and of the skips, which the old tests

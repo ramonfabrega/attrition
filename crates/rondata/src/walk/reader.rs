@@ -44,6 +44,28 @@ impl Row {
         (got != want).then(|| format!("[{section}] is bound on {got:?}, not {want:?}"))
     }
 
+    /// How ours ends the game.
+    pub(crate) fn ended(&self) -> Ended {
+        let (won, fell) = (self.all("end", "won"), self.all("end", "fell"));
+        let mask = |of: &[Vec<&str>]| {
+            let slots = of.iter().filter_map(|l| 1u8.checked_shl(number(l[0])));
+            slots.fold(0, |m, slot| m | slot)
+        };
+        let how = |of: &[Vec<&str>]| of.first().map_or(-1, |l| number(l[1]));
+        let falls = fell.iter();
+        Ended {
+            over: self.all("end", "over")[0][0].parse().ok(),
+            won: mask(&won),
+            defeated: mask(&fell),
+            victory_type: how(&won),
+            defeat_type: how(&fell),
+            fell: falls
+                .map(|l| (number(l[0]), number(l[1]), number(l[2])))
+                .collect(),
+            armed: fell.iter().any(|l| l[3] == "an army"),
+        }
+    }
+
     /// The sums as a score, over every state: a sparse walk's row answers no reader
     /// of this one.
     pub(crate) fn score(&self) -> Result<crate::diff::held_out::Got, String> {
@@ -119,7 +141,7 @@ impl Row {
     }
 
     /// `text` as a row, if `head` is what made it and its walk came to its end.
-    fn parse(text: &str, head: &str) -> Result<Row, String> {
+    pub(crate) fn parse(text: &str, head: &str) -> Result<Row, String> {
         let Some(body) = text.strip_prefix(head) else {
             let other = head.lines().zip(text.lines()).find(|(a, b)| a != b);
             return Err(match other {
@@ -157,6 +179,23 @@ impl Row {
         let text = text.map_err(|e| format!("no row at {}: {e}", path.display()))?;
         Row::parse(&text, head)
     }
+}
+
+/// A game's end in ours, as `game_end`'s walk has it.
+#[derive(Debug, PartialEq, Eq)]
+pub(crate) struct Ended {
+    /// The first state ours is over on, looked for to 64 frames past the
+    /// recording's close.
+    pub(crate) over: Option<i32>,
+    pub(crate) won: u8,
+    pub(crate) defeated: u8,
+    /// The lowest winner's and the lowest loser's, −1 with none.
+    pub(crate) victory_type: i32,
+    pub(crate) defeat_type: i32,
+    /// Each defeated slot, its `defeat_type` and `defeated_by`.
+    pub(crate) fell: Vec<(usize, i32, i32)>,
+    /// Whether a defeated seat holds an army.
+    pub(crate) armed: bool,
 }
 
 /// A row's field as a number.
@@ -297,6 +336,14 @@ fn rows_in(asks: &[Ask], given: Option<PathBuf>) -> Result<Vec<Result<Row, Strin
         }
     });
     rest.collect()
+}
+
+/// The kinds a walk is asked the arms of, for every reader alike, so that a game
+/// has one row: the rule's 24 and the purse's.
+pub(crate) fn kinds() -> Vec<&'static str> {
+    use crate::diff::held_orders::{KINDS, SIX};
+    let new = KINDS.into_iter().chain(SIX);
+    new.chain(["cheat_increase_buckets"]).collect()
 }
 
 /// What a walk is asked of battery `b`'s game `k`; `None` where this machine has
