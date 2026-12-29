@@ -317,6 +317,12 @@ impl Install {
         self.records_in(file, None, tag)
     }
 
+    /// `alternatenames.xml`: eight names of each of the Library's 28
+    /// technologies, by the age a game starts at (item 5753).
+    pub fn alternate_names(&self) -> Result<Table, Error> {
+        self.records_in("alternatenames.xml", Some("ALTERNATENAMES"), "EPOCHTYPE")
+    }
+
     /// [`Install::records`], optionally descending through one wrapper element
     /// first.
     fn records_in(&self, file: &str, container: Option<&str>, tag: &str) -> Result<Table, Error> {

@@ -16749,7 +16749,18 @@ ours.** A Market's sale read `TYPE 0` by the same fallback, its type a good's, a
 `0x27e`, `0x282`, `0x285`, `0x287` to `0x289` and `0x295` to `0x298` have a name and no help. With a building selected `0x28a`'s is `SPELLS/TRANSPORTDOCK` and `0x29a` takes
 `0x29b`'s. The title is the type's name but for `0x299`'s, `Upgrade to` the newest building of the Air Defense's line. Ours: `Help::type_key`, `cards::Cards::craft`; held by the same test, 0 → 45 and, under a building, 0 → 4 of 4.
 
-- **Not established**: the title's place in the original's window; the words the original puts on the radar jam's card while it jams, and on a craft's the leader has not (`describe`, read).
+**A typed button's line** (item 5753), the same function on the bar's record, run on run1164's packet (`pass-1244/runner-5/tech.py`, `train.py`; `item-5753/grey.py` with `disable` poked). It is what the press does and the type,
+"Click to build", "create" or "research", the first alone at the help's level 1; `0x19e` is "City". Behind it, for **a technology**: "(Already Researched)" and "(Researching)", with no "Click to"; else, where `type_avail` is 0 or the button is
+greyed, an age's "(Requires: 10 more library research)" (`techs_per_age` less the Library's held), "and all previous ages" where one lacks, or "(Game Settings do not allow ...)" past the ending age; one of the Library's 28, "all prior research
+of same color"; any other, each prerequisite not had, or with `disable & 4` "upgrade to" its building. **A greyed unit's** and an unavailable building's are the prerequisites with "at the Library", said where the building changes and
+after a list's second; a greyed Large or Major City's is its kinds of building, a Small City's the Civic line; `disable & 0x20` is "(Silo is full)" (read). One of the Library's 28 is "Science Level 5 (Electricity)", **named by the ages**
+(`TechTypeData::say_name@0066d440`): its own name from age 0 to 7, else `alternatenames.xml`'s, by the technology's age no lower than the start and no higher than the end. Ours: `Cards::typed`; held by `a_typed_button_s_card_is_the_original_s`,
+**0 of 107 types and 0 of 362 lines as found, now all**, and `a_greyed_button_says_what_it_wants`, 515 of 515 greyed and 44 of 44 at levels 1 and 3.
+
+**A nation's own unit has the plain one's help** (item 5753): a unit's `help_name` is the `GRAPH` of the first unit of its `NAME`, 364 of 364 off the packet (`item-5753/helpname.py`); 61 units had no help in ours.
+
+- **Not established**: the title's place in the original's window; the words the original puts on the radar jam's card while it jams, and on a craft's the leader has not (`describe`, read), where ours keeps its own "(LOCKED)"; a typed
+  button's clauses read and not built (the Senate's, a unit upgrade's "(Upgrades all ...)", "(SHIFT + click to create 5)" at level 3, the rows of text under a line; 5753a).
 
 ### 154.6 An option's card opens with the original's line, and gives its help (item 5742)
 
@@ -16769,9 +16780,23 @@ action."; the name alone for 35, 36, 43, 45, 46, 52, 65, 66, 67 and 193, and for
 
 **The word is not the light's bit** (§158.6): of two explorers with one on the button is lit and the card has no word; of two transports with ~~the first~~ the group's leader's on it is lit and reads "OFF".
 
-**The line above is not yet the line drawn** (reader H's H8 and H3 of the pass of 2026-12-29, morning, run, `pass-1244/reader-h/hover.py`; the ledger's A-28; F24): what `describe` leaves is `Scene::info_first`, and
-`Scene::prepare_mouseover_text@008b9520` :120 to :146 adds to it a craft's cost and the option's hot key, "Halt: Click to halt the current action. (Hotkey: H)", "Bribe (Cost: 1000 Craft) (Hotkey: B)", and at level 1 "Halt (H)". At
-level 0, which the Options window's Message Detail reaches, it empties all three lines, 7 cards of 7; so it does while the camera's `last_scroll` stands (read, the fork's R4). Ours has neither tail and draws a card at 0.
+**The line drawn is that and its tail** (items 5742 and 5753; run, `pass-1244/reader-h/hover.py`): what `describe` leaves is `Scene::info_first`, and `Scene::prepare_mouseover_text@008b9520` :120 to :146 adds to it a craft's cost, where a member
+is of a type it is cast from (`get_spellcaster@0070ca10`, read), and the button's key, "Halt: Click to halt the current action. (Hotkey: H)", "Bribe (Cost: 1000 Craft) (Hotkey: B)", and at level 1 "Halt (H)". **At level 0 there is no
+line, nor while `Camera::last_scroll` stands**, which `check_scroll@008440f0` writes each check: 1 where a key or an edge scrolled it, else 0 (read). The key is the first entry's of the default keys whose selection and object are the
+button's (`KeyMap::get_hotkey_string@007d4fd0`, read). Ours: `Cards::tail`, `keymap::Keys` (off the install's own tables), `CameraFeel::scrolled`; held by `a_card_s_line_is_the_one_drawn`, **6 of 28 cards by four levels as found, now 28**, and
+`a_check_that_scrolls_is_the_card_s_own_word`.
+
+**The panels' own buttons** (item 5753; `MouseOver::describe@007d09b0` whole, `pass-1244/runner-5/hover_b.py`, `hover_c.py`):
+
+| button | the line | the help |
+|---|---|---|
+| 170 | "Bazooka (Garrisoned Inside): Click to eject this unit."; a type's, "one unit in this group"; inside a unit, no "(Garrisoned Inside)" | `EJECTS/EJECT` |
+| 170, an aircraft | "Fighter (Ready)", "(Fueling)" with fuel spent; a type's, the name | `AIRREADY`, `AIRFUELING` |
+| 64 | "Infinite Queue: OFF - Click to turn on Infinite Queue."; no word where mixed or nothing is queued, over the training buildings with something queued (`get_infinite_queue`) | `INFINITEQUEUE` |
+| 166 | "Click to remove this object from the queue. -- Citizen" | the type's |
+| 167 | a site's, "Barracks: Click to cancel construction of this building."; a member's, "Click to select only this unit. CTRL + click to unselect it." | the type's |
+
+Ours: `Cards::panel`; held by `every_panel_button_has_its_card`, 0 of 36 as found, now 36. Ours lays no button for a group's member (167), so that card is held by its record and no cell.
 
 **The help** is by a key an option (`ORDERS/MOVETO`, `AIR/AIRREPEAT`, `SPELLS/TRANSPORT`), read as §154.5's. The rally pick's is `GATHERPOINTAIR` where every selected building is an Airbase. The three pages have no key; `REPAIR`,
 `BACKTOWORK`, `DISBAND`, `RAZE` and `ASSIMILATE` name no entry.
@@ -16779,10 +16804,10 @@ level 0, which the Options window's Message Detail reaches, it empties all three
 **Ours**: `cards::Cards`, each word off the install by its slot. Held by `an_option_s_card_is_the_original_s` (`driven/press/cards.tsv`): **28 of 28 options a bar lays open with the run's `info_first`, 0 as found; 23 of the 23 with an entry give
 it, 0 as found; 123 of 123 posed rows**.
 
-**Ours, not the original's**: one ink and no icon (`{ }`, `[ ]` and `#ICON` are not drawn), the cut at 56 letters, and the Science named at the lowest level too, where the original draws its icon alone.
+**Ours, not the original's**: one ink and no icon (`{ }`, `[ ]` and `#ICON` are not drawn), the cut at 56 letters, a prerequisite named at the lowest level too, where the original draws its icon alone, and a key's Windows name a US keyboard's.
 
-**Not established**: the original's window, its place and its colours; the Science's other name in a game that starts past the first age (`say_name`, run: "Statistics"; ours has "Written Word"); the infinite queue's line (64, run once) and the
-panels' other buttons.
+**Not established**: the original's window, its place and its colours; ~~the Science's other name in a game that starts past the first age~~ §154.5; the cast's progress button (191, "Food: Cancel Action", run once), where ours has no
+card, and the Market's sale ("Click to {Buy ...}", read), which ours names its own way (5753b).
 
 ## 155. A Citizen's right press on a forest, a mountain or oil (item 5668)
 
@@ -17364,7 +17389,7 @@ selection of one of the three options, not a cell of a bar. The other six are th
 `every_option_has_its_card`, 28 options. The five's words are the original's (`Options::describe@00724460`, run).
 
 **Not established**: whether a click's selection has the original's order; a member dead or aboard in the half; the colour by a photograph. ~~Not ours: the card's "Repeat Orders: ON" and its help,
-`AIR/AIRREPEAT` (5741a)~~ §154.6; a garrisoned unit's button has no card (5741b).
+`AIR/AIRREPEAT` (5741a)~~ §154.6; ~~a garrisoned unit's button has no card (5741b)~~ §154.6.
 
 ## 159. A camp's room is its gatherers at work, and alt alone shows the main cursor (item 5677)
 
