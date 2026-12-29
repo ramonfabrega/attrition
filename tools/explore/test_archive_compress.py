@@ -14,7 +14,12 @@ exits 3 (the pass of 2026-12-28, evening: 30 minutes at 0 % CPU on a 36 MB tree 
 
 (e) a run whose own output is a file under a tree it would compress is
 refused before anything is compressed (the pass of 2026-11-25, second).
+
+(g) a take's packets are read-only once it is filed, by the runner and by a run over its tree, and the compressor and
+`repair` both work on one that is (the pass of 2026-12-29).
 """
+import contextlib
+import io
 import os
 import shutil
 import subprocess
@@ -22,6 +27,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / 'tools'))
@@ -43,6 +49,59 @@ class OneTreeAtATime(unittest.TestCase):
         self.assertEqual([c[-1] for c in calls], ['/x/ron-data', '/x/ron-golden'])
         for c in calls:
             self.assertEqual(sum(a.startswith('/x/') for a in c), 1, 'one tree a run')
+
+
+class APacketIsReadOnlyOnceFiled(unittest.TestCase):
+    """2026-12-29: a rig handed a packet's path where it takes its output wrote 28 KB over run1629's, 918 MB with no
+    copy. The file's mode is what stops the next one, and neither the compressor nor `repair` asks for it."""
+
+    def setUp(self):
+        d = tempfile.TemporaryDirectory()
+        self.addCleanup(d.cleanup)
+        self.take = Path(d.name).resolve() / 'run1/map-7'
+        self.take.mkdir(parents=True)
+        self.packet, self.log = self.take / 'frame-snapshot.bin', self.take / 'rontrace.log'
+        for p in (self.packet, self.log, self.take / 'frame-snapshot-late.bin'):
+            p.write_bytes(body(1))
+
+    def run_main(self, *argv, late=()):
+        out = io.StringIO()
+        with mock.patch.object(ac, 'compress', lambda trees: list(late)), contextlib.redirect_stdout(out):
+            return ac.main([*argv, str(self.take.parent)]), out.getvalue()
+
+    def test_a_run_over_a_take_leaves_its_packets_read_only_and_its_logs_as_they_were(self):
+        code, said = self.run_main()
+        self.assertEqual(code, 0, said)
+        self.assertIn('packets: 2 made read-only', said)
+        for name in ('frame-snapshot.bin', 'frame-snapshot-late.bin'):
+            with self.assertRaises(PermissionError, msg=name):
+                (self.take / name).open('wb')
+        self.log.open('ab').close()
+        self.assertIn('packets: 0 made read-only', self.run_main()[1])
+
+    def test_a_check_changes_no_mode(self):
+        self.run_main('--check')
+        self.packet.open('ab').close()
+
+    @unittest.skipUnless(HAVE, 'no afsctool')
+    def test_a_read_only_packet_is_compressed_and_mended_and_stays_so(self):
+        ac.protect([self.take])
+        ac.compress([self.take], quiet=True)
+        st = self.packet.lstat()
+        self.assertTrue(st.st_flags & ac.UF_COMPRESSED)
+        os.chflags(self.packet, st.st_flags & ~ac.UF_COMPRESSED)
+        self.assertTrue(ac.damaged(self.packet.lstat()))
+        ac.repair(self.packet)
+        self.assertEqual(self.packet.read_bytes(), body(1))
+        self.assertEqual(self.packet.lstat().st_mode & 0o222, 0)
+
+    def test_a_capture_files_its_packet_read_only(self):
+        sys.path.insert(0, str(ROOT / 'tools/explore'))
+        import unattended_capture
+        with contextlib.redirect_stdout(io.StringIO()):
+            unattended_capture.file_packets(self.take.parent)
+        self.assertEqual(self.packet.lstat().st_mode & 0o222, 0)
+        self.assertNotEqual(self.log.lstat().st_mode & 0o200, 0)
 
 
 class ItsOwnOutput(unittest.TestCase):

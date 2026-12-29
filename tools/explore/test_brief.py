@@ -413,6 +413,21 @@ class ABriefIsComposed(unittest.TestCase):
             self.compose(1133, queue=queue, tests=[])
         self.assertNotIn(spent, self.compose(1133))
 
+    def test_a_title_s_rows_bring_the_leaf_s_two_tests(self):
+        # Item 5745 (2026-12-29), `... until the next city: rows 2086 and 2087`: its gate named neither
+        # test, since its title opens with the rule and not with its row, and was red on the second.
+        head = "**Great Sahara's word: frame 8, ours 6 draws against 7**"
+        queue = QUEUE.replace(head, '**A level lost takes the Spanish map bit until the next city: rows 2086 and 2087**')
+        gate = re.search(r'--tests ([^`]*)`', self.compose(1133, queue=queue, tests=['ai::'])).group(1).split()
+        for test in (brief.SPENT_TEST, brief.BEFORE_TEST):
+            self.assertIn(test, {n.rsplit('::', 1)[-1] for n in brief.test_fns()})
+            self.assertTrue(any(t in test for t in gate), f'{test} is in no filter of {gate}')
+        # A kind whose own filters hold no `first_parting` names the second itself, and once.
+        text = self.compose(1133, kind='input', queue=queue, tests=['input::'])
+        self.assertRegex(text, rf'--tests input:: [^`]*{brief.SPENT_TEST} {brief.BEFORE_TEST}[ `]')
+        self.assertNotIn(brief.BEFORE_TEST, self.compose(1133, kind='input', queue=queue, tests=['first_parting']))
+        self.assertNotIn(brief.BEFORE_TEST, self.compose(1133, kind='input', tests=['input::']))
+
     def test_coverage_is_always_among_a_word_s_filters(self):
         # Parked 1623: 1611's lane gate ran `sahara_coverage:: floors::
         # coverage_pair::` and its widening had put run718's window in the
@@ -1166,6 +1181,16 @@ class ARowsBriefSaysTheLaneSpendsItsBattery(unittest.TestCase):
             for part in ('`SPENT`', brief.SPENT_TEST, 'yourself', 'same bytes', 'never', 'the booking'):
                 self.assertIn(part, said)
 
+    def test_the_lane_is_told_of_the_handlers_first_witness(self):
+        # Items 5744 and 5745 (2026-12-29): each met `handlers::BEFORE` at its gate, one stopped, one red.
+        # `folded()`'s takes stand ahead of the open batteries' in `scored_takes`, so the line on `SPENT`
+        # moves the first take a kind is entered on, `process_come_out`'s from run1879 to run3059.
+        for item in (1133, 1127):
+            said = self.spend(item)
+            for part in ('`BEFORE`', 'crates/rondata/src/diff/handlers.rs', f'`{brief.BEFORE_TEST}`', 'first take',
+                         'counts', 'order-handlers.tsv'):
+                self.assertIn(part, said)
+
     def test_a_spent_battery_a_whole_row_and_no_row_ask_nothing(self):
         self.assertEqual(self.spend(1133, unspent=False), '')
         self.assertEqual(self.spend(1133, open_rows=(2056,)), '')
@@ -1186,6 +1211,133 @@ class ARowsBriefSaysTheLaneSpendsItsBattery(unittest.TestCase):
         after = book.Tree(rev='823124a57')
         self.assertEqual(book.unspent(after), {})
         self.assertIn(entry, after.read(book.HELD_OUT_RS).split('const SPENT:')[1].split('];')[0].split('\n'))
+
+
+class ALeafStandsUnderItsRowsLine(unittest.TestCase):
+    """Three lanes on the forty-sixth (2026-12-29) each appended its leaf test to `held_out.rs`, at one place,
+    and every merge conflicted there. From the forty-seventh on each row has its line in the battery's own file."""
+
+    BATTERIES = {'held_forty_third': {r: False for r in range(2056, 2064)}}
+    MARKS = ''.join(f"    // row {r}'s leaves\n\n" for r in range(2056, 2064))
+
+    def said(self, item, text):
+        return '\n'.join(brief.leaf_lines(item, brief.open_items_text(CLOSE_QUEUE), self.BATTERIES, {'held_forty_third': text}.get))
+
+    def test_a_battery_with_its_lines_names_the_file_and_each_of_the_lane_s_rows(self):
+        said = self.said(1133, self.MARKS)
+        for part in ('crates/rondata/src/diff/held_forty_third.rs', "`// row 2062's leaves`", "`// row 2063's leaves`", 'held_out::tests::window_agrees`',
+                     'never in `held_out.rs`'):
+            self.assertIn(part, said)
+        self.assertNotIn('// row 2056', said)
+
+    def test_a_battery_before_the_lines_and_an_item_of_no_row_say_nothing(self):
+        self.assertEqual(self.said(1133, '    // row 2062\n    None,\n'), '')  # a table's comment
+        self.assertEqual(self.said(1131, self.MARKS), '')
+
+    def test_the_lane_that_declares_a_battery_lays_the_lines_and_leaves_spent(self):
+        # Item 5746's head and its rows, as the queue of 2026-12-29 books it.
+        text = ('5746. **Parity held out, forty-seventh, to be declared: its four terms are the next pass\'s to rule** (a rules\n'
+                'item, whole). Eight new lobbies, rows 2088 to 2095, two a term.')
+        said = '\n'.join(brief.declare_lines(5746, {5746: text}))
+        for part in ('crates/rondata/src/diff/held_forty_seventh.rs', "    // row 2088's leaves\n", "    // row 2095's leaves\n",
+                     '`a_battery_s_leaf_tests_stand_in_its_own_module_a_row_a_place`', '`SPENT`', 'first leaf'):
+            self.assertIn(part, said)
+        self.assertEqual(said.count('// row '), 8)
+        self.assertEqual(brief.declare_lines(1133, brief.open_items_text(CLOSE_QUEUE)), [])
+
+    def test_two_lanes_leaves_under_their_lines_merge_clean(self):
+        import subprocess
+        import tempfile
+        lines = '\n'.join(brief.row_marks([2088, 2089, 2090]))
+        base = f'mod tests {{\n    fn other() {{}}\n\n{lines}\n}}\n'
+        def leaf(r):
+            return base.replace(f"    // row {r}'s leaves\n", f"    // row {r}'s leaves\n" f'\n    /// **Row {r}**: a leaf.\n    #[test]\n'
+                                f'    fn row_{r}_s_unit() {{\n        window_agrees(&B, 0, "run", 1, 2);\n    }}\n')
+        with tempfile.TemporaryDirectory() as d:
+            for name, text in (('a', leaf(2088)), ('base', base), ('b', leaf(2089))):
+                (Path(d) / name).write_text(text)
+            got = subprocess.run(['git', 'merge-file', '-p', 'a', 'base', 'b'], cwd=d, capture_output=True, text=True)
+        self.assertEqual(got.returncode, 0, got.stdout)
+        self.assertIn('fn row_2088_s_unit', got.stdout)
+        self.assertIn('fn row_2089_s_unit', got.stdout)
+
+
+class ALeafWantsTwoTakes(unittest.TestCase):
+    """Row 2087's "second leaf" on 18,982 (2026-12-29) was run3062's own: two other takes of the file agreed past
+    it, and it was caught only because its window was printed before the leaf was minted. The takes are fixtures."""
+
+    def setUp(self):
+        import tempfile
+        sys.path.insert(0, str(ROOT / 'tools'))
+        import test_takes_agree as fixture
+        self.fixture = fixture
+        root = tempfile.TemporaryDirectory()
+        self.addCleanup(root.cleanup)
+        self.root = root.name
+        self.take('run3062')
+
+    def take(self, run, change=None, last=60, sha='aa'):
+        self.fixture.take(self.root, run, sha, self.fixture.game(range(-1, last), change=change), rcx='att-row2062.rcx')
+
+    def ask(self, words, why='', at=31):
+        """Item 1133, of rows 2062 and 2063, row 2062 alone parted, on state `at` of its scored take, run3062."""
+        text = {1133: f'1133. **It is counted: rows 2062 and 2063** (a rules item). {words}'}
+        return '\n'.join(brief.two_takes(1133, text, {2062: ('run3062', at), 2056: ('run3070', 5)}, [self.root], why))
+
+    def refused(self, words, **kw):
+        with self.assertRaises(ValueError) as e:
+            self.ask(words, **kw)
+        return str(e.exception)
+
+    def test_one_take_alone_is_refused_with_the_take_to_make(self):
+        said = self.refused('It parts on 31 (run3062).')
+        for part in ('row 2062', 'state 31', 'one take of the original', 'run3062', 'att-row2062.rcx', '--end-frame 281',
+                     'RNG_FROM=27', '--one-take "<why>"'):
+            self.assertIn(part, said)
+        text = self.ask('It parts on 31.', why='the lane is full')
+        self.assertIn('Seated on one take', text)
+        self.assertIn('the lane is full', text)
+        self.refused('It parts on 31.', why=' ')
+
+    def test_two_that_agree_through_the_parting_seat_it(self):
+        self.take('run3063', last=35)
+        self.assertIn('run3062 and run3063 agree through state 31', self.ask('Takes: run3062, and run3063 its window.'))
+        # The paragraph names both: a take on disk it does not name is said and seats nothing.
+        self.assertIn('name both, run3062 and run3063', self.refused('It parts on 31 (run3062).'))
+
+    def test_a_window_that_stops_short_or_another_file_s_take_is_no_second(self):
+        self.take('run3063', last=20)
+        self.take('run3064', sha='bb')
+        said = self.refused('Takes: run3062, run3063 and run3064.')
+        self.assertIn('--end-frame 281', said)
+
+    def test_two_that_part_by_the_parting_are_refused_as_odd_with_both_names(self):
+        self.take('run3063', change=(30, 0, 7))
+        said = self.refused('Takes: run3062 and run3063.')
+        for part in ('odd', 'run3062', 'run3063', 'part on state 31', 'third take'):
+            self.assertIn(part, said)
+        self.assertIn('agree through state 30', self.ask('Takes: run3062 and run3063.', at=30))
+        # Named as a span, too.
+        self.assertIn('agree through state 30', self.ask('Takes: run3062 to run3063.', at=30))
+        # A third decides, and the scored take is one of the two that agree.
+        self.take('run3064')
+        self.assertIn('run3062 and run3064 agree', self.ask('Takes: run3062, run3063 and run3064.'))
+
+    def test_an_item_of_no_open_row_asks_nothing(self):
+        self.assertEqual(brief.two_takes(1131, {1131: '1131. **The seam table**'}, {2062: ('run3062', 31)}, [self.root]), [])
+
+    def test_the_tree_s_partings_are_its_open_rows(self):
+        import book
+        import subprocess
+        if subprocess.run(['git', 'cat-file', '-e', 'ee99994b^{commit}'], cwd=brief.ROOT, capture_output=True).returncode:
+            self.skipTest('the tranche of 2026-12-29 is not in this clone')
+        got = book.row_partings(book.Tree(rev='ee99994b'))
+        self.assertEqual({r: got[r] for r in (2080, 2086, 2087)},
+                         {2080: ('run3055', 5880), 2086: ('run3061', 6803), 2087: ('run3062', 6203)})
+        self.assertNotIn(2072, got)
+
+    def test_the_command_takes_the_reason(self):
+        self.assertEqual(brief.arguments(['1133', '--kind', 'residue', '--one-take', 'why']).one_take, 'why')
 
 
 class ABriefSaysALedgerRowIsStruckInTheFile(unittest.TestCase):
@@ -1323,6 +1475,33 @@ class AnItemNotRunIsNotSeated(unittest.TestCase):
         for words in ('Not counted: the first act is the lister, each rule\'s gate.',
                       'The first act is the lister: each such test, its variable.', 'The first acts run on.'):
             self.assertNotIn('212 §3', self.compose(words))
+
+    # Item 5739's words (2026-12-29), wrapped as the queue wraps them, the original run 308 of 308; then
+    # the ways a paragraph says the same of our side.
+    OURS = ('308 of 308. Planes\n    inside go through. Ours, read, not run: `input.rs:9049` never asks\n    `can_activate`.',
+            'Run (`x.py`). The pick stands; ours, read, not run, clears it.', "Run, 8 of 8. Ours' side read, not\n    run.",
+            'Run, 8 of 8 (ours read and not run).', "Our side, not run: `a.rs:3`.")
+
+    def test_a_sentence_about_ours_alone_refuses_nothing(self):
+        for words in self.OURS:
+            self.assertNotIn('212 §3', self.compose(words), words)
+
+    def test_ours_beside_the_original_or_in_another_sentence_is_refused_still(self):
+        # The first three are items 5574's, 5630's and 5616's, whose unrun side was the original's.
+        for words in ("the group's `form` -1 ahead of its member loop, which ours (`actions.rs:2203`) never does: read, not run.",
+                      "On run2957's list ours builds that and the loop as read 7 6 5 1: read, not run.",
+                      '`is_active` asks it; ours (`ai/army.rs:2043`) wants `active`. Both read, not run.',
+                      "Ours and the original's, read, not run.", 'Ours, read, not run, and the original the same.',
+                      "Ours, read, not run: `a.rs:3`. The original's gate, read, not run.",
+                      'The rule beside ours, read, not run.', 'Ours, read, not run. The first act names the gate.'):
+            with self.assertRaises(ValueError, msg=words) as e:
+                self.compose(words)
+            self.assertIn('DECISIONS 212 §3', str(e.exception))
+
+    def test_the_refusal_quotes_the_words_that_are_not_ours(self):
+        with self.assertRaises(ValueError) as e:
+            self.compose("Ours, read, not run: `a.rs:3` answers yes on every hull it is asked about. The gate's third arm, not run.")
+        self.assertIn('third arm, not run', str(e.exception))
 
     def test_other_words_and_another_item_s_refuse_nothing(self):
         plain = self.compose('It does not running anything; the runner ran it, and none runs twice.')

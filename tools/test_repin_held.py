@@ -269,73 +269,50 @@ class RepinHeld(unittest.TestCase):
         # The thirty-fifth is eight swept values, rows 1000 + k, by its runs (item 5425).
         self.assertEqual(rh.battery_of(1021, '2825'), 'THIRTY_FIFTH_SCORES')
         self.assertEqual(rh.battery_of(1169, '2832'), 'THIRTY_FIFTH_SCORES')
-        self.assertEqual(rh.battery_of(1021, '2833'), None)
         self.assertEqual(rh.FILES[rh.battery_of(1087, '2828')].name, 'held_thirty_fifth.rs')
         # The thirty-sixth is each end arm, rows 2000 + k, by its runs (item 5476).
         self.assertEqual(rh.battery_of(2000, '2841'), 'THIRTY_SIXTH_SCORES')
         self.assertEqual(rh.battery_of(2007, '2848'), 'THIRTY_SIXTH_SCORES')
-        self.assertEqual(rh.battery_of(2000, '2849'), None)
-        self.assertEqual(rh.battery_of(2004, None), None)
         self.assertEqual(rh.FILES[rh.battery_of(2004, '2845')].name, 'held_thirty_sixth.rs')
         # The thirty-seventh is the unfired ways, rows 2008 + k, by its runs (item 5504).
         self.assertEqual(rh.battery_of(2008, '2850'), 'THIRTY_SEVENTH_SCORES')
         self.assertEqual(rh.battery_of(2015, '2857'), 'THIRTY_SEVENTH_SCORES')
-        self.assertEqual(rh.battery_of(2008, '2848'), None)
-        self.assertEqual(rh.battery_of(2015, '2858'), None)
         self.assertEqual(rh.FILES[rh.battery_of(2012, '2854')].name, 'held_thirty_seventh.rs')
         # The thirty-eighth is the pages, rows 2016 + k, by its runs (item 5521).
         self.assertEqual(rh.battery_of(2016, '2858'), 'THIRTY_EIGHTH_SCORES')
         self.assertEqual(rh.battery_of(2023, '2865'), 'THIRTY_EIGHTH_SCORES')
-        self.assertEqual(rh.battery_of(2016, '2857'), None)
-        self.assertEqual(rh.battery_of(2023, '2866'), None)
         self.assertEqual(rh.FILES[rh.battery_of(2021, '2863')].name, 'held_thirty_eighth.rs')
         # The thirty-ninth is the human who gives every order, rows 2024 + k (item 5531).
         self.assertEqual(rh.battery_of(2024, '2890'), 'THIRTY_NINTH_SCORES')
         self.assertEqual(rh.battery_of(2031, '2897'), 'THIRTY_NINTH_SCORES')
-        self.assertEqual(rh.battery_of(2024, '2889'), None)
-        self.assertEqual(rh.battery_of(2031, '2898'), None)
         self.assertEqual(rh.FILES[rh.battery_of(2027, '2893')].name, 'held_thirty_ninth.rs')
         # The fortieth is the same human who breaks with their ally, rows 2032 + k (item 5594).
         self.assertEqual(rh.battery_of(2032, '2929'), 'FORTIETH_SCORES')
         self.assertEqual(rh.battery_of(2039, '2936'), 'FORTIETH_SCORES')
-        self.assertEqual(rh.battery_of(2032, '2928'), None)
-        self.assertEqual(rh.battery_of(2039, '2937'), None)
         self.assertEqual(rh.FILES[rh.battery_of(2035, '2932')].name, 'held_fortieth.rs')
         # The forty-first is that human on settings no declared game held, rows 2040 + k (item 5622).
         self.assertEqual(rh.battery_of(2040, '2954'), 'FORTY_FIRST_SCORES')
         self.assertEqual(rh.battery_of(2047, '2961'), 'FORTY_FIRST_SCORES')
-        self.assertEqual(rh.battery_of(2040, '2953'), None)
-        self.assertEqual(rh.battery_of(2047, '2962'), None)
         self.assertEqual(rh.FILES[rh.battery_of(2043, '2957')].name, 'held_forty_first.rs')
         # The forty-second is that human at a queue's head and end, rows 2048 + k (item 5649).
         self.assertEqual(rh.battery_of(2048, '2972'), 'FORTY_SECOND_SCORES')
         self.assertEqual(rh.battery_of(2055, '2979'), 'FORTY_SECOND_SCORES')
-        self.assertEqual(rh.battery_of(2048, '2971'), None)
-        self.assertEqual(rh.battery_of(2055, '2980'), None)
         self.assertEqual(rh.FILES[rh.battery_of(2051, '2975')].name, 'held_forty_second.rs')
         # The forty-third is that human with one of four terms, rows 2056 + k (item 5671).
         self.assertEqual(rh.battery_of(2056, '2995'), 'FORTY_THIRD_SCORES')
         self.assertEqual(rh.battery_of(2063, '3002'), 'FORTY_THIRD_SCORES')
-        self.assertEqual(rh.battery_of(2056, '2994'), None)
-        self.assertEqual(rh.battery_of(2063, '3003'), None)
         self.assertEqual(rh.FILES[rh.battery_of(2059, '2998')].name, 'held_forty_third.rs')
         # The forty-fourth is that human with one of four more, rows 2064 + k (item 5691).
         self.assertEqual(rh.battery_of(2064, '3008'), 'FORTY_FOURTH_SCORES')
         self.assertEqual(rh.battery_of(2071, '3015'), 'FORTY_FOURTH_SCORES')
-        self.assertEqual(rh.battery_of(2064, '3007'), None)
-        self.assertEqual(rh.battery_of(2071, '3016'), None)
         self.assertEqual(rh.FILES[rh.battery_of(2067, '3011')].name, 'held_forty_fourth.rs')
         # The forty-fifth is that human with one of five more, rows 2072 + k (item 5709; its files item 5722's).
         self.assertEqual(rh.battery_of(2072, '3038'), 'FORTY_FIFTH_SCORES')
         self.assertEqual(rh.battery_of(2079, '3045'), 'FORTY_FIFTH_SCORES')
-        self.assertEqual(rh.battery_of(2072, '3037'), None)
-        self.assertEqual(rh.battery_of(2079, '3046'), None)
         self.assertEqual(rh.FILES[rh.battery_of(2075, '3041')].name, 'held_forty_fifth.rs')
         # The forty-sixth is that human with one of four more, rows 2080 + k (item 5726).
         self.assertEqual(rh.battery_of(2080, '3055'), 'FORTY_SIXTH_SCORES')
         self.assertEqual(rh.battery_of(2087, '3062'), 'FORTY_SIXTH_SCORES')
-        self.assertEqual(rh.battery_of(2080, '3054'), None)
-        self.assertEqual(rh.battery_of(2087, '3063'), None)
         self.assertEqual(rh.FILES[rh.battery_of(2083, '3058')].name, 'held_forty_sixth.rs')
         log = LOG_33.replace('row 33 run1789', 'row 0 run1462') + LOG_33.replace('row 33 run1789', 'row 0 run2258')
         self.assertEqual(sorted(rh.parse(log)), [(0, '1462'), (0, '2258')])
@@ -345,6 +322,39 @@ class RepinHeld(unittest.TestCase):
         code, text, out, err = self.run_tool(table, log, '--write')
         self.assertEqual(code, 0, err)
         self.assertIn('row 20 (NINETEENTH_SCORES[1].moved): units agreeing 12,001 -> 11,000', out)
+
+    # The pass of 2026-12-29's own log, its line 121: the row's first take, run3062, was an odd one.
+    LOG_2087 = ('HELD OUT row 2087 run3072: states 24001 agreed [24001, 24001, 24001, 24001, 24001, 24001, 24001, 24001, '
+                '24001, 24001, 24001, 24001] first [] over None\n')
+
+    def test_a_row_scored_on_a_later_take_keeps_its_battery(self):
+        self.assertEqual(rh.battery_of(2087, '3072'), 'FORTY_SIXTH_SCORES')
+        table = (TABLE.replace('SCORES_SIXTH', 'FORTY_SIXTH_SCORES').replace('row 13', 'row 2080')
+                 .replace('row 33', 'row 2081'))
+        code, text, out, err = self.run_tool(table, self.LOG_2087.replace('2087', '2081'), '--write')
+        self.assertEqual(code, 0, err)
+        self.assertIn('row 2081 (FORTY_SIXTH_SCORES[1].moved)', out)
+        # The tree's own table, on the line as the log has it: whole already, nothing to write.
+        text = rh.FILES['FORTY_SIXTH_SCORES'].read_text()
+        got = rh.parse(self.LOG_2087)
+        self.assertEqual(rh.repin(text, got, sorted(got)), (text, [], []))
+
+    def test_every_row_from_1000_is_its_battery_s_by_its_number_alone(self):
+        held = [r for rows, _ in rh.REPLAYED.values() for r in rows if r >= rh.VALUE_ROW0]
+        self.assertEqual(len(held), len(set(held)))
+        for const, (rows, runs) in rh.REPLAYED.items():
+            if rows[0] >= rh.VALUE_ROW0:
+                self.assertIsNone(runs, const)
+                self.assertEqual({rh.battery_of(r, '9999') for r in rows}, {const})
+
+    def test_a_row_past_the_last_battery_is_refused_by_the_rows_and_not_the_residue(self):
+        code, _, _, err = self.run_tool(TABLE, self.LOG_2087.replace('2087', '9007'))
+        self.assertEqual(code, 1)
+        self.assertIn('row 9007: no battery holds it', err)
+        self.assertIn('FORTY_SIXTH_SCORES 2080 to 2087', err)
+        self.assertIn('REPLAYED', err)
+        self.assertNotIn('SIXTEENTH_SCORES`', err)
+        self.assertNotIn('residue', err)
 
     def test_a_declared_table_spans_each_row_under_fmt(self):
         # `cargo fmt` trails each run comment onto the `None,` before it; every row is

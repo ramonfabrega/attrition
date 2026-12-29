@@ -1685,6 +1685,39 @@ class TheRowsAnItemSaysItStrikes(unittest.TestCase):
                 self.assertEqual(code, 0, said)
                 self.assertNotIn('says is built', said)
 
+    @unittest.skipUnless(git_has('58aa3b415'), 'the history is not in this clone')
+    def test_item_5733_s_row_that_stays_ratified_is_no_strike(self):
+        # The journal named A-26's row to say it is another's, beside two BUILT by 5714, and the booking
+        # was passed with --strikes-differ (2026-12-29).
+        self.assertEqual(book.built_refusals([5733], book.Tree(rev='58aa3b415')), [])
+
+    def test_a_row_the_journal_says_stays_ratified_is_no_strike(self):
+        for words in ('No row of the ledger is this item\'s: two are BUILT by 5714, and "mark 0", which stays RATIFIED.',
+                      'The ledger: A-1 / mark 0 stays\nRATIFIED; the rest was BUILT by 5714.',
+                      "The ledger's A-1 stays RATIFIED, and A-9's was BUILT by 5714."):
+            with self.subTest(words):
+                self.doCleanups()
+                self.setUp()
+                self.journal(4726, words)
+                self.lands(4726)
+                code, said = self.booked(4726)
+                self.assertEqual(code, 0, said)
+
+    def test_a_row_said_built_beside_one_that_stays_is_refused_still(self):
+        for words in ('Of the ledger: "mark 2" is BUILT here, and "mark 0", which stays RATIFIED.',
+                      'The ledger: "mark 0" stays RATIFIED. "mark 2" is BUILT.',
+                      "No row of the ledger is another's: \"mark 2\" was RATIFIED and is BUILT."):
+            with self.subTest(words):
+                self.doCleanups()
+                self.setUp()
+                self.journal(4726, words)
+                self.lands(4726)
+                code, said = self.booked(4726)
+                self.assertEqual(code, 2, said)
+                self.assertIn('A-1 / mark 2', said)
+                self.assertNotIn('mark 0', said.split('holds open')[1].split('. Item')[0])
+                self.assertIn('`"<its title>" stays RATIFIED`', said)
+
     @unittest.skipUnless(git_has('e0dc0f0c6'), 'the history is not in this clone')
     def test_item_5693_s_row_is_named_until_the_driver_struck_it(self):
         self.assertEqual(book.built_refusals([5693], book.Tree(rev='e0dc0f0c6')), [])
@@ -1698,6 +1731,112 @@ class TheRowsAnItemSaysItStrikes(unittest.TestCase):
         for rev, want in (('06f692dc0', 1), ('a8f179fb4', 0)):
             text = book.Tree(rev='06f692dc0').read('docs/QUEUE.md')
             self.assertEqual(len(book.strike_refusals(text, [5654], book.Tree(rev=rev))), want)
+
+
+class ALaneAtItsGate(unittest.TestCase):
+    """Item 5716's booking moved `cities_tests.rs` under lane 5738's running gate, and the lane gated a second
+    time, 48 minutes (2026-12-28). The process table is the test's own, never the host's."""
+
+    git, run_book = TheBookingIsItsCommit.git, TheBookingIsItsCommit.run_book
+    LANE = 4726
+    GATE = ('/opt/homebrew/bin/python3.14 tools/release_gate.py /install --test-threads 4 --lane --item {} '
+            '--tests cities:: row_207 --no-widen')
+
+    def setUp(self):
+        TheBookingIsItsCommit.setUp(self)
+        for rel in ('crates/sim/src/shared.rs', 'crates/sim/src/cities/walls.rs', 'docs/CITIES.md'):
+            (self.repo / rel).parent.mkdir(parents=True, exist_ok=True)
+            (self.repo / rel).write_text('one\ntwo\nthree\nfour\nfive\n')
+        self.git('add', '-A')
+        self.git('commit', '-q', '-m', 'Book 4700: the ground')
+        self.gates = {7: (1, 3.0, 'zsh -c python3 tools/release_gate.py --lane --item 4726'),
+                      8: (7, 23.4, self.GATE.format(self.LANE))}
+        table = mock.patch.object(book, 'process_table', lambda: self.gates, create=True)
+        table.start()
+        self.addCleanup(table.stop)
+        self.tree = self.repo / '.claude' / 'worktrees' / f'att-{self.LANE}'
+        self.git('worktree', 'add', '-q', '-b', f'worktree-att-{self.LANE}', str(self.tree))
+
+    def edit(self, tree, rel, line):
+        path = tree / rel
+        rows = path.read_text().split('\n') if path.exists() else []
+        path.write_text('\n'.join([line, *rows[1:]]) if line.startswith('first') else '\n'.join([*rows, line]))
+        for argv in (['add', '-A'], ['commit', '-q', '-m', f'{rel}: {line}']):
+            subprocess.run(['git', *argv], cwd=tree, check=True, capture_output=True)
+
+    def branch(self, *rels):
+        self.git('checkout', '-q', '-b', 'worktree-att-4723')
+        for rel in rels:
+            self.edit(self.repo, rel, 'last')
+        self.git('checkout', '-q', 'main')
+
+    def lands(self, *rels):
+        self.branch(*rels)
+        self.git('merge', '-q', '--no-ff', '-m', 'Merge worktree-att-4723 (1 commits)', 'worktree-att-4723')
+
+    def booked(self, *extra):
+        return self.run_book('4723', '-m', 'Book 4723: it', *extra)
+
+    def test_a_file_both_touch_refuses_with_its_name(self):
+        self.edit(self.tree, 'crates/sim/src/shared.rs', 'first')
+        self.lands('crates/sim/src/shared.rs')
+        head = self.git('rev-parse', 'HEAD')
+        code, said = self.booked()
+        self.assertEqual(code, 2, said)
+        for part in ("item 4726's lane is at its gate", 'pid 8', '23 min', 'crates/sim/src/shared.rs', '--under-a-gate "<why>"'):
+            self.assertIn(part, said)
+        self.assertEqual(self.git('rev-parse', 'HEAD'), head)
+        self.assertEqual(self.booked('--under-a-gate', ' ')[0], 2)
+        code, said = self.booked('--under-a-gate', 'the lane stops its gate')
+        self.assertEqual(code, 0, said)
+        self.assertIn('the lane stops its gate', said)
+
+    def test_it_is_asked_before_the_merge_too_and_books_nothing(self):
+        self.edit(self.tree, 'crates/sim/src/shared.rs', 'first')
+        self.branch('crates/sim/src/shared.rs')
+        was = self.queue.read_text()
+        code, said = self.run_book('4723', '--before-merge')
+        self.assertEqual(code, 2, said)
+        self.assertIn('crates/sim/src/shared.rs', said)
+        self.gates = {}
+        code, said = self.run_book('4723', '--before-merge')
+        self.assertEqual(code, 0, said)
+        self.assertEqual(self.queue.read_text(), was)
+        self.assertIn('4999', self.run_book('4999', '--before-merge')[1])  # no such branch: said, never green
+        self.assertEqual(self.run_book('4999', '--before-merge')[0], 2)
+
+    def test_a_document_alone_a_file_one_side_moved_and_no_gate_book(self):
+        self.edit(self.tree, 'docs/CITIES.md', 'first')
+        self.edit(self.tree, 'crates/sim/src/shared.rs', 'first')
+        self.lands('docs/CITIES.md', 'crates/sim/src/cities/walls.rs')
+        code, said = self.booked()
+        self.assertEqual(code, 0, said)
+
+    def test_a_lane_past_its_gate_is_not_asked(self):
+        self.edit(self.tree, 'crates/sim/src/shared.rs', 'first')
+        self.lands('crates/sim/src/shared.rs')
+        self.gates.pop(8)
+        self.assertEqual(self.booked()[0], 0)
+
+    def test_a_file_the_gate_s_filters_read_is_said_and_refuses_nothing(self):
+        # 10 of the 44 merges under a gate before 2026-12-29 changed one the lane had not touched, and each such
+        # gate ended `land on this verdict`.
+        self.edit(self.tree, 'crates/sim/src/shared.rs', 'first')
+        self.branch()
+        self.git('checkout', '-q', 'worktree-att-4723')
+        self.edit(self.repo, 'crates/sim/src/cities/walls.rs', '#[test]\nfn a_wall_stands() {}')
+        self.git('checkout', '-q', 'main')
+        self.git('merge', '-q', '--no-ff', '-m', 'Merge worktree-att-4723 (1 commits)', 'worktree-att-4723')
+        code, said = self.booked()
+        self.assertEqual(code, 0, said)
+        self.assertIn("item 4726's gate reads crates/sim/src/cities/walls.rs", said)
+
+    def test_a_merge_the_lane_took_already_is_not_under_its_gate(self):
+        self.edit(self.tree, 'crates/sim/src/shared.rs', 'first')
+        self.lands('crates/sim/src/shared.rs')
+        subprocess.run(['git', 'merge', '-q', '-m', 'update', 'main'], cwd=self.tree, check=True, capture_output=True)
+        code, said = self.booked()
+        self.assertEqual(code, 0, said)
 
 
 class TheBlindList(unittest.TestCase):

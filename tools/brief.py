@@ -35,8 +35,13 @@ sum; past `READING_CEILING` it refuses unless `--reading-over "<why>"` is given,
 
 **It seats no item that says it was not run** (the pass of 2026-12-25; DECISIONS 212 §3): a row the
 original was never run on is run before its item is seated, by whoever mints it. Where the item's
-paragraph says `not run` or `none run`, or "the first act is which", "runs" or "names" (item 5567,
+paragraph says `not run` or `none run` of anything but ours alone, or "the first act is which", "runs" or "names" (item 5567,
 seated unrun on 2026-12-25 on those words), a refusal, unless `--unrun "<why>"` is given, which it prints.
+
+**It seats a row's leaf on two takes of the original** (the pass of 2026-12-29): for each open row the
+item's title names, its paragraph names the row's scored take and another of the same file that agree
+through the row's first parting on the tree (`takes_agree.through`), or it refuses and says which take
+to make; `--one-take "<why>"` seats it, and prints the reason.
 
 Why (the nineteenth pass, 2026-09-29): a brief was the previous brief,
 copied from the job's scratch directory and edited, and it had grown from
@@ -421,7 +426,11 @@ ROW_TESTS = ('a_battery_', 'diplomacy_take::')
 # that says so. It reads source and costs nothing; the rest of `ROW_TESTS`
 # and the open batteries stay the driver's to name for such an item.
 ROW_HEAD = re.compile(r'^\d+\. \*\*Row \d+\b')
+# The two tests a row's leaf turns red (the pass of 2026-12-29): the list's own, and `handlers::BEFORE`'s,
+# whose first take moves when the battery folds. An item whose title names its rows after its rule (`…:
+# rows 2086 and 2087`, item 5745) is a row's as much as one that opens with them.
 SPENT_TEST = 'a_battery_with_a_row_s_leaf_test_is_spent'
+BEFORE_TEST = 'the_kinds_entered_before_a_first_parting_are_the_pinned_ones'
 # An item that stands on a leaf: a row's, or one whose count is a parting
 # moved (`first parting, 7,901 → the next`). Its brief carries the seams
 # print: item 5559's went out `--no-seams`, and its leaf stood on a seam the
@@ -742,13 +751,27 @@ def reading_lines(rows, left, over='', ceiling=READING_CEILING):
 # And a first act that is the run itself: "the first act is which gate" (item 5567, seated unrun on
 # 2026-12-25), "runs the search", "names the pass". "The first act is the lister" is an instrument's.
 UNRUN = re.compile(r'\b(?:not|none)\s+run\b|\bthe\s+first\s+act\s+(?:is\s+which|runs|names)\b', re.I)
+# Whose run (the pass of 2026-12-29): item 5739 was refused over "Ours, read, not run", the original run
+# 308 of 308 in the line before. The words are ours' where their clause opens with ours, says no more ahead
+# of them than "read", and names neither the original nor theirs before it ends. "which ours never does:
+# read, not run" (5574) is of the original's arm, and refuses.
+OURS_UNRUN = re.compile(r"(?:^|[.;:(\u2014]\s*)(?:ours'?|our)(?:\s+side)?(?:\s+is)?,?"
+                        r'(?:\s+(?:both\s+)?read(?:\s+once)?,?(?:\s+(?:and|but))?)?\s+$', re.I)
+THEIRS = re.compile(r'\b(?:the\s+original|theirs)\b', re.I)
+
+
+def of_ours(text, m):
+    """Whether `UNRUN`'s match `m` is a `not run` said of ours alone."""
+    rest = re.match(r'[^.;:]*', text[m.end():]).group(0)
+    return bool(m.group(0).lower().endswith('run') and OURS_UNRUN.search(text[:m.start()]) and not THEIRS.search(rest))
 
 
 def unrun_lines(item, text, why=''):
     """The brief's line for an item seated though its paragraph says it was
     not run, or gives its lane the run as a first act; with no reason
-    given, a refusal that quotes the words."""
-    m = UNRUN.search(text)
+    given, a refusal that quotes the words. The rule is of the original's
+    run, so a sentence about ours alone (`of_ours`) is none."""
+    m = next((m for m in UNRUN.finditer(text) if not of_ours(text, m)), None)
     if not m:
         return []
     if not why.strip():
@@ -772,6 +795,59 @@ def titled_rows(item_text):
     for run in TITLE_ROWS.findall(title.group(1) if title else ''):
         for a, b in re.findall(r'(\d+)(?: to (\d+))?', run):
             out |= set(range(int(a), int(b) + 1)) if b else {int(a)}
+    return out
+
+
+WINDOW = 250  # a window's states past its parting (`tools/pass_takes.sh`)
+
+
+def runs_said(text):
+    """`{'run3062', …}` a paragraph names, a span (`run3055 to run3062`) whole."""
+    spans = re.findall(r'\bruns? ?(\d{3,4}) to (?:run ?)?(\d{3,4})\b', text)
+    return {f'run{n}' for n in run_numbers(text)} | {f'run{n}' for a, b in spans for n in range(int(a), int(b) + 1)}
+
+
+def two_takes(item, items, partings, roots, why=''):
+    """The brief's lines on a row's leaf: the item's paragraph names two takes
+    of the original that agree through the row's first parting, its scored
+    take one of them, or this refuses (the pass of 2026-12-29). Row 2087's
+    second leaf, 18,982, was the odd take's own (run3062); three files of 190
+    played twice have one. `partings` is `book.row_partings`: a row whole, or
+    in no battery, asks nothing."""
+    import takes_agree
+    text = ' '.join(items[item].split())
+    said, refused, agreed = runs_said(text), [], []
+    rows = [n for n in sorted(titled_rows(items[item])) if n in partings]
+    held = list(takes_agree.receipts(roots)) if rows else []
+    for row in rows:
+        run, state = partings[row]
+        sha, rcx = next(((s, name) for d, s, name in held if d.name == run), (None, "the row's file"))
+        others = sorted({d.name for d, s, _ in held if s == sha and d.name != run}) if sha else []
+        verdict = {o: takes_agree.through(run, o, state, roots) for o in others}
+        good = [o for o in others if verdict[o][0] == 'agree']
+        named = [o for o in good if o in said]
+        if named and run in said:
+            agreed.append(f'row {row}, {run} and {named[0]} agree through state {state:,}')
+            continue
+        odd = [f'{o} part on state {verdict[o][1]:,}' for o in others if verdict[o][0] == 'part']
+        if good:
+            refused.append(f'row {row} parts on state {state} and its paragraph does not say its witnesses: name both, '
+                           f'{run} and {good[0]}, which agree through it')
+        elif odd:
+            refused.append(f"row {row} parts on state {state} and one of its takes is odd: {run} and {' and '.join(odd)}. "
+                           f'A third take of {rcx} decides, whole, and the row is scored on one of the two that agree')
+        else:
+            refused.append(f'row {row} parts on state {state} and one take of the original is its witness, {run}'
+                           + ('' if sha else ' (no receipt of it is on this machine)')
+                           + f'. Make the second, the window its print needs: {rcx}, --end-frame {state + WINDOW}, every '
+                             f"line's ranges from four states before (RNG_FROM={max(state - 4, 0)}), a line of `takes.tsv` for "
+                             f'`tools/pass_takes.sh`; then `takes_agree.py {run} <it> --through {state}`, and name both')
+    if refused and not why.strip():
+        raise ValueError(f'item {item}: ' + '; '.join(refused) + '. A leaf is seated where two takes of the original agree '
+                         'through its first parting, or say why not with --one-take "<why>"')
+    out = [f"**The leaf's two takes**: {'; '.join(agreed)} (`tools/takes_agree.py --through`).", ''] if agreed else []
+    if refused:
+        out += [f'**Seated on one take of the original**, and why: {why.strip()}. What it wants: {"; ".join(refused)}.', '']
     return out
 
 
@@ -826,8 +902,58 @@ def spent_lines(item, items, batteries, unspent):
                 f"list's last line: `{SPENT_TEST}` is red without it, and red on the line with no leaf beside it. Write "
                 'exactly this and no word in the comment above the list:', '', '```', *entries, '```', '',
                 'Any other lane on this battery adds the same bytes, and two identical additions merge clean: never '
-                'leave it to that lane or to the booking.']
+                'leave it to that lane or to the booking.', '',
+                # Items 5744 and 5745 (2026-12-29) met it at the gate, one stopped and one red.
+                f'**`BEFORE` in `crates/rondata/src/diff/handlers.rs` moves in the same commit**: the line puts the '
+                "battery's takes ahead of the open batteries' in `scored_takes`, so a kind of order's first take can "
+                f'change while its two counts stand. `{BEFORE_TEST}` prints the rows as they are now (`zsh '
+                f'tools/check.sh test --release -p rondata -- {BEFORE_TEST}`, a release test and none of the reflex\'s): re-pin '
+                'the first take where it differs, before your gate. A row scored on a take that is new wants that take\'s line in '
+                '`~/ron-golden/order-handlers.tsv` too, by `tools/trace/handlers.py` over it alone, appended: other '
+                'trees read that file.']
     return out
+
+
+# Where a battery's leaf tests stand from the forty-seventh on (the pass of 2026-12-29): under a line of its row's own
+# in the battery's module, never appended to `held_out.rs`, where three lanes' leaves conflicted at every merge. The
+# line is `// row <N>'s leaves`: a battery's tables hold a bare `// row <N>` over each entry already.
+PLACES_TEST = 'a_battery_s_leaf_tests_stand_in_its_own_module_a_row_a_place'
+DECLARES = re.compile(r'\d+\. \*\*Parity held out, ([\w-]+), to be declared\b')
+
+
+def row_marks(rows):
+    return [line for row in rows for line in (f"    // row {row}'s leaves", '')][:-1]
+
+
+def leaf_lines(item, items, batteries, source):
+    """Where a row item's leaf test goes. `source(module)` is the module's text:
+    one that holds no line of the row (the forty-sixth and before) says nothing."""
+    mine, out = titled_rows(items[item]), []
+    for module, rows in batteries.items():
+        here = [n for n, whole in sorted(rows.items()) if n in mine and not whole]
+        here = [n for n in here if row_marks([n])[0] + '\n' in (source(module) or '')] if here else []
+        if here:
+            out += ['', "## Your leaf's place", '',
+                    f'A leaf test of yours stands in `crates/rondata/src/diff/{module}.rs`, straight under its row\'s line ('
+                    + ', '.join(f'`{row_marks([n])[0].strip()}`' for n in here) + '), and never in `held_out.rs`: it calls '
+                    '`super::super::held_out::tests::window_agrees` (or the battery\'s own walk) from there, so two lanes on one '
+                    f'battery merge clean. `{PLACES_TEST}` is red on one anywhere else.']
+    return out
+
+
+def declare_lines(item, items):
+    """What the lane that declares a battery lays for its rows' lanes."""
+    paragraph = ' '.join(items[item].split())
+    m = DECLARES.match(paragraph)
+    span = m and re.search(r'\brows (\d{4}) to (\d{4})\b', paragraph)
+    if not span:
+        return []
+    module = f"held_{m[1].replace('-', '_')}"
+    return ['', "## The rows' lines, for the lanes behind you", '',
+            f'At the end of the tests of `crates/rondata/src/diff/{module}.rs` lay a line a row, a blank line between, in the '
+            f"commit that puts the battery on `BATTERIES`: a row's leaf test is written under its own. `{PLACES_TEST}` is red "
+            'without them. Nothing goes on `SPENT`: its line is the first leaf\'s to add, never the declaration\'s '
+            '(DECISIONS 170 §3).', '', '```', *row_marks(range(int(span[1]), int(span[2]) + 1)), '```']
 
 
 # A ledger row's status once a lane has built it, as `tools/ledger.py` reads it.
@@ -855,7 +981,7 @@ def driver_address(ref=''):
 
 def compose(item, kind, *, queue, frame, base, model, runs, sections: list, read, note, tests=(),
             park=None, seams=None, briefs=None, filed=(), ledger=None, loop=None, price=None,
-            no_seams=False, driver_ref='', unrun='', close=None):
+            no_seams=False, driver_ref='', unrun='', close=None, leaf=None):
     if kind not in KINDS:
         raise ValueError(f'no such kind of brief: {kind}; one of {sorted(KINDS)}')
     reserved_once(item, runs, note, briefs, filed)
@@ -863,12 +989,12 @@ def compose(item, kind, *, queue, frame, base, model, runs, sections: list, read
     items = open_items_text(queue)
     if item not in items:
         raise ValueError(f'docs/QUEUE.md books no item {item}; its open items are {sorted(items)}')
-    seated = unrun_lines(item, items[item], unrun)
+    seated = unrun_lines(item, items[item], unrun) + (leaf(items) if leaf is not None else [])
     tests = [t for t in (tests or ()) if t]
     rows = row_filters(items[item], queue)
     tests = filters(kind, tests + [t for t in rows if t not in tests], row=bool(rows))
-    if tests and ROW_HEAD.match(items[item]) and not any(t in SPENT_TEST for t in tests):
-        tests.append(SPENT_TEST)
+    if tests and (ROW_HEAD.match(items[item]) or titled_rows(items[item])):
+        tests += [own for own in (SPENT_TEST, BEFORE_TEST) if not any(t in own for t in tests)]
     body = globals()['sections'](frame)
     missing = [n for n in KINDS[kind] if n not in body]
     if missing:
@@ -1039,6 +1165,8 @@ def arguments(argv):
                     help=f'compose with more than {READING_CEILING:,} tokens of named reading; the reason is printed in the brief')
     ap.add_argument('--unrun', default='', metavar='WHY',
                     help='seat an item whose paragraph says it was not run (DECISIONS 212 §3); the reason is printed in the brief')
+    ap.add_argument('--one-take', default='', metavar='WHY',
+                    help="seat a row's leaf that two takes of the original do not witness; the reason is printed in the brief")
     return ap.parse_args(item_first(argv))
 
 
@@ -1081,10 +1209,19 @@ def main():
             tree = book.Tree()
             rows = book.battery_rows(tree)
             return (close_lines(args.item, items, rows, lambda whole: book.kept_closed(tree, whole))
-                    + spent_lines(args.item, items, rows, book.unspent(tree)))
+                    + leaf_lines(args.item, items, rows, lambda module: tree.read(f'crates/rondata/src/diff/{module}.rs'))
+                    + spent_lines(args.item, items, rows, book.unspent(tree)) + declare_lines(args.item, items))
         except book.Refused as e:
             print(f"brief.py: what a battery's close and its first leaf owe is not read: {e}", file=sys.stderr)
             return []
+    def leaf(items):
+        import takes_agree
+        try:
+            partings = book.row_partings(book.Tree())
+        except book.Refused as e:
+            print(f"brief.py: the open rows' partings are not read, and no leaf is asked for its takes: {e}", file=sys.stderr)
+            return []
+        return two_takes(args.item, items, partings, takes_agree.ROOTS, args.one_take)
     base = subprocess.run(['git', 'rev-parse', '--short=8', 'HEAD'], cwd=ROOT,
                           capture_output=True, text=True, check=True).stdout.strip()
     note = args.note_file.read_text() if args.note_file else ''
@@ -1098,7 +1235,7 @@ def main():
                        seams=None if args.no_seams else run_seams, no_seams=args.no_seams,
                        driver_ref=args.driver_ref, unrun=args.unrun, briefs=briefs,
                        filed=filed_runs((ROOT / 'docs/RUNS.md').read_text()),
-                       close=close, ledger=readings.desk, loop=lambda: loop_notes(tranche_journals()),
+                       close=close, leaf=leaf, ledger=readings.desk, loop=lambda: loop_notes(tranche_journals()),
                        price=lambda text: reading_lines(*reading(args.kind, args.read, text, note),
                                                         over=args.reading_over.strip()))
     except ValueError as e:

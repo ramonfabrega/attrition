@@ -6635,6 +6635,119 @@ pub(crate) mod tests {
         line_reads_as_pinned(&SIXTH);
     }
 
+    /// A source of `diff/`, or `None` where the battery has no module.
+    fn diff_source(file: &str) -> Option<String> {
+        let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("src/diff");
+        std::fs::read_to_string(dir.join(file)).ok()
+    }
+
+    /// `held_forty_seventh.rs` of `Parity held out, forty-seventh`.
+    fn own_module(b: &Battery) -> String {
+        let ordinal = b.label.rsplit(' ').next().unwrap_or_default();
+        format!("held_{}.rs", ordinal.replace('-', "_"))
+    }
+
+    /// The row a source's line names a leaf of: `fn row_<N>_s_…`.
+    fn leaf_row(line: &str) -> Option<usize> {
+        let rest = line.trim_start().strip_prefix("fn row_")?;
+        rest.split_once("_s_")?.0.parse().ok()
+    }
+
+    /// Every row a leaf test names, in this file and in each battery's module.
+    fn rows_with_a_leaf_test() -> std::collections::BTreeSet<usize> {
+        let shared = diff_source("held_out.rs").expect("held_out.rs");
+        let own = BATTERIES.iter().filter_map(|b| diff_source(&own_module(b)));
+        std::iter::once(shared)
+            .chain(own)
+            .flat_map(|src| src.lines().filter_map(leaf_row).collect::<Vec<_>>())
+            .collect()
+    }
+
+    /// **The guard reads the batteries' modules**: rows 72, 112 and 132 have
+    /// their leaves in `held_eighteenth.rs` and it saw none (2026-12-29).
+    #[test]
+    fn a_leaf_in_a_battery_s_own_module_is_read() {
+        let rows = rows_with_a_leaf_test();
+        for row in [72, 112, 132, 29, 2087] {
+            assert!(rows.contains(&row), "row {row}'s leaf test is not read");
+        }
+    }
+
+    /// The last battery whose leaves stand in this file.
+    const LAST_OF_THE_SHARED: &str = "Parity held out, forty-sixth";
+
+    /// What is wrong with the places of a battery's leaf tests: its module
+    /// `own` holds a line `// row <N>'s leaves` a row, once each and in order, a
+    /// leaf of row N stands between its line and the next, and `shared` holds
+    /// none. The bare `// row <N>` is a table's comment already.
+    fn leaf_places(rows: &[usize], own: &str, shared: &str) -> Vec<String> {
+        let mut wrong = Vec::new();
+        let mark = |l: &str| {
+            let row = l
+                .trim()
+                .strip_prefix("// row ")?
+                .strip_suffix("'s leaves")?;
+            row.parse::<usize>().ok()
+        };
+        let marks: Vec<usize> = own.lines().filter_map(mark).collect();
+        if marks != rows {
+            wrong.push(format!(
+                "its lines `// row <N>'s leaves` read {marks:?} and its rows are {rows:?}: one a row, in order, \
+                 laid at the declaration at the end of its tests"
+            ));
+        }
+        let mut under = None;
+        for line in own.lines() {
+            under = mark(line).or(under);
+            if let Some(row) = leaf_row(line).filter(|&row| under != Some(row)) {
+                wrong.push(format!(
+                    "a leaf test of row {row} stands off its line `// row {row}'s leaves`"
+                ));
+            }
+        }
+        for row in shared.lines().filter_map(leaf_row) {
+            if rows.contains(&row) {
+                wrong.push(format!(
+                    "a leaf test of row {row} stands in held_out.rs, where every lane appends"
+                ));
+            }
+        }
+        wrong
+    }
+
+    /// **From the forty-seventh on a battery's leaf tests stand in its own
+    /// module, a row a place** (the pass of 2026-12-29). Three lanes on the
+    /// forty-sixth each appended here, at one place, and every merge
+    /// conflicted. The lane that declares a battery lays the lines; a leaf
+    /// calls [`window_agrees`] from under its row's. `SPENT` alone is still
+    /// written here, by each lane with the same bytes.
+    #[test]
+    fn a_battery_s_leaf_tests_stand_in_its_own_module_a_row_a_place() {
+        let shared = diff_source("held_out.rs").expect("held_out.rs");
+        let last = BATTERIES
+            .iter()
+            .position(|b| b.label == LAST_OF_THE_SHARED)
+            .expect("the forty-sixth");
+        for b in &BATTERIES[last + 1..] {
+            let file = own_module(b);
+            let own = diff_source(&file).unwrap_or_else(|| panic!("{file} is not there"));
+            let rows: Vec<usize> = b.table.iter().map(|h| h.row).collect();
+            let wrong = leaf_places(&rows, &own, &shared);
+            assert!(wrong.is_empty(), "{file}: {wrong:#?}");
+        }
+        assert!(diff_source(&own_module(BATTERIES[last])).is_some());
+        // The rule itself, on a module of two rows.
+        let own =
+            "// row 9\n    // row 8's leaves\n    fn row_8_s_unit() {}\n    // row 9's leaves\n";
+        let none = "    fn row_7_s_unit() {}\n";
+        let count = |own: &str, shared: &str| leaf_places(&[8, 9], own, shared).len();
+        assert_eq!(count(own, none), 0);
+        assert_eq!(count(&own.replace("    // row 9's leaves\n", ""), none), 1);
+        assert_eq!(count(&own.replace("row_8_s", "row_9_s"), none), 1);
+        assert_eq!(count(own, "    fn row_9_s_unit() {}\n"), 1);
+        assert_eq!(count(&format!("fn row_8_s_early() {{}}\n{own}"), none), 1);
+    }
+
     /// **A battery a lane has read a parting off is on [`SPENT`]** (the
     /// pass of 2026-11-22, DECISIONS 151 §2). Entry 150 §1 folds a battery
     /// into the headline once it is spent, and the list was the driver's
@@ -6642,26 +6755,13 @@ pub(crate) mod tests {
     /// units off run1781's ranges and the fifth stayed off it for seven
     /// landings, so `Parity:` read 37 of 39 where the rule reads 39 of 47.
     /// A leaf read off a row lands as a test named `row_<N>_s_…` in this
-    /// file, so that name is what spends the row's battery. Read off this
-    /// file's own source; a row in no battery is a battery this list has
-    /// not been told of.
+    /// file or its battery's own module ([`leaf_places`]), so that name is
+    /// what spends the row's battery. Read off their source; a row in no
+    /// battery is a battery this list has not been told of.
     #[test]
     fn a_battery_with_a_row_s_leaf_test_is_spent() {
-        let path = concat!(env!("CARGO_MANIFEST_DIR"), "/src/diff/held_out.rs");
-        let src = std::fs::read_to_string(path).expect("held_out.rs");
         let all = BATTERIES;
-        let mut rows = std::collections::BTreeSet::new();
-        for line in src.lines() {
-            let Some(rest) = line.trim_start().strip_prefix("fn row_") else {
-                continue;
-            };
-            let Some((n, _)) = rest.split_once("_s_") else {
-                continue;
-            };
-            if let Ok(row) = n.parse::<usize>() {
-                rows.insert(row);
-            }
-        }
+        let rows = rows_with_a_leaf_test();
         assert!(
             rows.len() >= 17,
             "the reader found {} rows with a leaf test; seventeen stood on 2026-11-22",
@@ -22108,8 +22208,8 @@ pub(crate) mod tests {
     }
 
     /// Game `k` of battery `b` against the ranges take under `run`, every line
-    /// on every state of `lo..=hi`, each with a set.
-    fn window_agrees(b: &Battery, k: usize, run: &str, lo: i32, hi: i32) {
+    /// on every state of `lo..=hi`, each with a set. What a leaf test calls.
+    pub(crate) fn window_agrees(b: &Battery, k: usize, run: &str, lo: i32, hi: i32) {
         let Some(inst) = crate::testenv::install() else {
             return;
         };

@@ -2,6 +2,7 @@
 """takes_agree.py — do the original's own takes of one game agree?
 
     python3 tools/takes_agree.py <take> <take> [<take> …]
+    python3 tools/takes_agree.py <take> <take> --through STATE
     python3 tools/takes_agree.py --of <take> [--root DIR …]
     python3 tools/takes_agree.py --census [--tsv OUT] [--root DIR …]
 
@@ -24,6 +25,12 @@ word 7. The twelve state lines are compared, frame by frame, over the frames
 both takes hold: the list of a frame's sets on each side. The three lines
 that are not state (`rules`, `scenario_data`, `script_run_time`) are not
 compared.
+
+`--through STATE` asks whether the takes agree on every state to that one, a
+pin's own number (state N is frame N - 1): 0 they do, 1 the first state they
+part on, 2 one of them stops short of it or has no sums file. A window's sums
+run from the start to its end frame, so a window beside a scored take answers.
+`tools/brief.py` asks it of a row's leaf before the lane is seated.
 
 `--of` compares one take with every other take on disk of the recording its
 receipt names: what `tools/pass_takes.sh` asks of each take it files, so a
@@ -189,6 +196,35 @@ def of(take, roots, out=sys.stdout):
     return code
 
 
+def under_root(take, roots):
+    """The path a take names: itself, or a bare run name under a root."""
+    p = Path(take).expanduser()
+    return p if p.exists() else next((q for r in roots if (q := Path(r).expanduser() / take).is_dir()), p)
+
+
+def through(a, b, state, roots=ROOTS):
+    """Whether two takes agree on every state to `state`, itself in, a state
+    being a pin's: state N is the sets of frame N - 1, state 0 the start's.
+    `("agree", state)`; `("part", N)`, the first state they differ on;
+    `("short", N)`, agreeing to N and one of them holding none past it (a
+    window's sums run from the start to its end frame); `("missing", None)`
+    where one has no sums file."""
+    files = [sums_file(under_root(t, roots)) for t in (a, b)]
+    if None in files:
+        return "missing", None
+    x, y = (sets(f) for f in files)
+    for n in range(state + 1):
+        if n - 1 not in x or n - 1 not in y:
+            return "short", n - 1
+        if x[n - 1] != y[n - 1]:
+            return "part", n
+    return "agree", state
+
+
+SAID = {"agree": "agree through state {}", "part": "PART on state {}",
+        "short": "agree, and hold no shared state past {}", "missing": "one has no sums file"}
+
+
 def census(roots, out=sys.stdout):
     groups = {}
     for run, sha, rcx in receipts(roots):
@@ -228,6 +264,7 @@ def main(argv=None):
     ap.add_argument("--census", action="store_true")
     ap.add_argument("--of", metavar="TAKE")
     ap.add_argument("--root", action="append")
+    ap.add_argument("--through", type=int, metavar="STATE")
     ap.add_argument("--tsv")
     args = ap.parse_args(argv)
     if args.of:
@@ -243,6 +280,13 @@ def main(argv=None):
         if not rows:
             return 2
         return 1 if any(r[3]["differing"] for r in rows) else 0
+    if args.through is not None and len(args.takes) > 1:
+        code = 0
+        for other in args.takes[1:]:
+            verdict, n = through(args.takes[0], other, args.through, args.root or ROOTS)
+            print(f"{args.takes[0]} against {other}: {SAID[verdict].format(n)}")
+            code = max(code, {"agree": 0, "part": 1}.get(verdict, 2))
+        return code
     if len(args.takes) < 2:
         ap.print_usage(sys.stderr)
         return 2
