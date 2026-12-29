@@ -20747,8 +20747,8 @@ Ours alone, 24,000 frames, the sweep page `item5383-v080-start254.rcx` with its 
 
 ### 256.3 What is not established
 
-- **Every row of the plunder has two leaves ahead of its own, if ours is wrong on either**: a person's Senate and government, and his patriot. Both open on every draft: the Despot is out on about 910 to 1,060, dies, and is back at the Senate
-  449 to 450 frames on, again and again. No scored row holds a person's.
+- **Every row of the plunder has two leaves ahead of its own, if ours is wrong on either**: a person's Senate and government, and his patriot. Both open on every draft: the Despot is first out on 867 to 1,185, and on five
+  of the eight each loss of him from the map is made good 449 frames on; the other three hold gaps of 128 to 10,228 as well, not looked into. No scored row holds a person's.
 - What the original does on any draft; what slot 0's trainees under HOLD FIRE do, which §256.1's `stance` keeps small and does not end.
 - The gates are ours' reading of the original's predicates, and no mutation has been scored on them: no file pins them until the mint. The gaps the drafts enter were not walked (`--features seam-count`).
 
