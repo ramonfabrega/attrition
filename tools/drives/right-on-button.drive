@@ -14,6 +14,8 @@
 #   client --install <install> --lobby --frame 1 --no-audio --logs <empty dir> \
 #       --saves <dir> --drive tools/drives/right-on-button.drive --drive-out <dir>
 click left 400 975
+# The tip a new profile's game opens on, shut (item 5736).
+key Escape
 focus on
 enter
 tick 1000

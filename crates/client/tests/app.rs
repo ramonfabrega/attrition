@@ -93,8 +93,9 @@ fn a_game_starts_from_the_built_bundle_with_no_argument() {
     let Some(mut b) = bench("5463-p29") else {
         return;
     };
-    // A person's Start on the page, and two seconds of the game.
-    std::fs::write(&b.drive, "key Up\nkey Enter\ntick 2000\n").expect("the drive");
+    // A person's Start on the page, the tip it opens on shut (item 5736),
+    // and two seconds of the game.
+    std::fs::write(&b.drive, "key Up\nkey Enter\nkey Escape\ntick 2000\n").expect("the drive");
 
     let mut child = b.launch.spawn().expect("the launcher runs");
     // A start that ignores the drive opens a window and waits for a person:
@@ -172,7 +173,7 @@ fn a_person_s_game_is_kept_at_its_end_and_when_the_client_is_killed() {
     let Some(mut b) = bench("5500-p31") else {
         return;
     };
-    std::fs::write(&b.drive, "key Up\nkey Enter\ntick 2000\n").expect("the drive");
+    std::fs::write(&b.drive, "key Up\nkey Enter\nkey Escape\ntick 2000\n").expect("the drive");
     let status = b.launch.status().expect("the launcher runs");
     let log = || std::fs::read_to_string(b.support.join("Logs/client.log")).unwrap_or_default();
     if !status.success() && log().contains("no adapter") {
@@ -193,7 +194,10 @@ fn a_person_s_game_is_kept_at_its_end_and_when_the_client_is_killed() {
     let bytes = std::fs::read(&kept[0]).expect("the first game");
 
     // The second: a second of play a line, killed once 40 are played.
-    let long = format!("key Up\nkey Enter\n{}", "tick 1000\n".repeat(4000));
+    let long = format!(
+        "key Up\nkey Enter\nkey Escape\n{}",
+        "tick 1000\n".repeat(4000)
+    );
     std::fs::write(&b.drive, long).expect("the drive");
     let from = log().len();
     let mut child = b.launch.spawn().expect("the launcher runs");

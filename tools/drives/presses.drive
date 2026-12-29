@@ -76,6 +76,8 @@ wheel -60
 click left 400 651
 click left 400 831
 click left 400 993
+# The tip a new profile's game opens on, shut (item 5736).
+key Escape
 tick 1000
 drag left 370 520 420 560
 tick 2

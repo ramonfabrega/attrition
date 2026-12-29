@@ -206,6 +206,7 @@ impl App {
                 Modal::End => self.end_mouse(left, down, (x, y)),
                 Modal::Menu => self.menu_mouse(left, down, (x, y)),
                 Modal::Options => self.options_mouse(left, down, (x, y)),
+                Modal::Tips => self.tips_mouse(left, down, (x, y)),
                 Modal::Diplomacy if left && down => {
                     self.diplomacy_press((x, y));
                     self.screen_press = self.modal() != Some(modal);
@@ -295,7 +296,12 @@ impl App {
     /// (`on_mouse_wheel@007ccfa0`) is the middle click with that button
     /// held, the width under a formation drag, and else the zoom.
     pub(super) fn on_wheel(&mut self, lines: f32) {
-        if self.mouse_window(false, self.cursor) != MouseWindow::Console {
+        let over = self.mouse_window(false, self.cursor);
+        if over == MouseWindow::Modal(Modal::Tips) {
+            // Ours: a notch, or a turn short of one, is a line.
+            return self.tips.scroll(-lines.signum() as i32);
+        }
+        if over != MouseWindow::Console {
             return;
         }
         if self.middle_held {
