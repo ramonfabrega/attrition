@@ -1813,6 +1813,19 @@ impl Stream {
         }
     }
 
+    /// **This stream with nothing in it**: its selection and what it has received
+    /// kept, so that a package pushed on it lands as it would on this one
+    /// (`walk::arms`, which lays a package's commands one at a time).
+    pub(crate) fn emptied(&self) -> Stream {
+        Stream {
+            input: Vec::new(),
+            next: 0,
+            selection: self.selection.clone(),
+            received: self.received.clone(),
+            ..*self
+        }
+    }
+
     /// One package appended: `order`'s commands encoded as a recording
     /// stores them and decoded back, each an [`Input`] on the order's
     /// frame. The stream is consumed in order, so a package for a frame

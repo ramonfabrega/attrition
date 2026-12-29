@@ -5,6 +5,14 @@ edition.workspace = true
 license.workspace = true
 description = "Reads Rise of Nations' shipped data tables out of an installed copy"
 
+# The walker (`rondata::walk`, item 5767). `tests/walk.rs` is what has `cargo
+# test` build it beside the library's tests, which read its rows.
+[[bin]]
+name = "walk"
+path = "src/bin/walk.rs"
+test = false
+doc = false
+
 [dependencies]
 fixed = { path = "../fixed" }
 # The recorded-game container (docs/RECGAME.md) is a gzip stream; the engine

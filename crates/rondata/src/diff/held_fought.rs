@@ -22,6 +22,8 @@
 //! scored as found ([`FOUGHT_SCORE`]). Whether a battery uses the rule is
 //! Ramon's (DECISIONS 187 §6). `docs/RECGAME.md` §145.
 
+pub(crate) use crate::walk::gates::{is_soldier, soldiers};
+
 use super::held_out::{Builds, ROUND_EVERY, Toggle, building_orders, building_orders_with};
 
 /// **The round the war starts on**, one-based as the rounds' frames are
@@ -61,11 +63,6 @@ pub(crate) const WAR_FROM_START: War = War { from: 1, levy: 1 };
 /// [`LEVY_AFTER`], on a frame no other package holds.
 pub(crate) const FIGHT_AFTER: i32 = 20;
 
-/// **The most soldiers one order groups**: the lowest-numbered. The wire's
-/// `group` counts in a byte, and a package holds `0x200` bytes
-/// (`recgame::minted_packages`): fifty objects and the move are 126.
-pub(crate) const FOUGHT_GROUP_MAX: usize = 50;
-
 /// **The most soldiers a round queues**: one package each, on its own
 /// frame of [`LEVY_AFTER`].
 pub(crate) const LEVY_MAX: usize = 4;
@@ -78,35 +75,6 @@ pub(crate) const LEVY_AFTER: [i32; LEVY_MAX] = [12, 14, 16, 18];
 /// `orders` 2, `ATTACK_TO`: the attack-move (`issue_move_to@00941720`, as
 /// the golden chapters' `@amove` issues it, `docs/GOLDEN.md` §23).
 const ATTACK_TO: i8 = 2;
-
-/// **Whether a unit type is a soldier**: a land type with a base attack,
-/// no worker, and none of attrition's exempt, supply or trader kinds (a
-/// Scout, a Caravan, a Merchant, a General or a Spy is none).
-pub(crate) fn is_soldier(t: &sim::UnitType) -> bool {
-    use sim::territory::attrition::Domain;
-    t.kind.domain == Domain::Land
-        && t.combat.attack > 0
-        && t.worker == sim::orders::Worker::None
-        && !t.kind.exempt_kind
-        && !t.kind.supply_unit
-        && !t.kind.trader
-}
-
-/// **Slot 0's soldiers on a state**, by object number, at most
-/// [`FOUGHT_GROUP_MAX`]: alive, of a [`is_soldier`] type, and in neither a
-/// building nor a unit.
-pub(crate) fn soldiers(s: &sim::Sim) -> Vec<(i16, sim::Pos)> {
-    let mut v: Vec<(i16, sim::Pos)> = s
-        .units
-        .iter()
-        .filter(|u| u.owner == 0 && u.alive() && u.inside.is_none() && u.inside_unit.is_none())
-        .filter(|u| u.ty.is_some_and(|t| is_soldier(&s.tables.unit_types[t])))
-        .map(|u| (u.index, u.pos))
-        .collect();
-    v.sort_unstable_by_key(|&(o, _)| o);
-    v.truncate(FOUGHT_GROUP_MAX);
-    v
-}
 
 /// **Slot 0's trainers on a state, and what each levies in round `r`**: of
 /// its live, finished (`active`) buildings by object number, each that

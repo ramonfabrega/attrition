@@ -3081,6 +3081,275 @@ pub(crate) mod tests {
         assert!(wrong.is_empty(), "{}", wrong.join("\n"));
     }
 
+    /// The eight games' rows (`rondata::walk`, item 5767), each beside its place;
+    /// a game this machine has no file of is left out, as the walks' tests do.
+    /// **A game with no row is red**, by `wrong`.
+    fn walked(wrong: &mut Vec<String>) -> Vec<(usize, crate::walk::reader::Row)> {
+        use crate::walk::reader;
+        if crate::testenv::install().is_none() {
+            return Vec::new();
+        }
+        let asks: Vec<_> = (0..8)
+            .filter_map(|k| Some((k, reader::ask(&FORTY_FIFTH, k, &kinds())?)))
+            .collect();
+        let (places, asks): (Vec<usize>, Vec<_>) = asks.into_iter().unzip();
+        let mut out = Vec::new();
+        for (k, row) in places.into_iter().zip(reader::rows(&asks)) {
+            match row {
+                Ok(row) => out.push((k, row)),
+                Err(why) => wrong.push(format!("row {}: {why}", FORTY_FIFTH_ROWS[k])),
+            }
+        }
+        out
+    }
+
+    /// A row's field as a number.
+    fn number<T: std::str::FromStr>(field: &str) -> T {
+        let n = field.parse();
+        n.unwrap_or_else(|_| panic!("{field}: not the number it stands for"))
+    }
+
+    /// [`the_forty_fifth_s_files_end_in_ours_as_predicted`], off the walk's rows.
+    #[test]
+    fn the_forty_fifth_s_rows_end_as_predicted() {
+        let mut wrong = Vec::new();
+        for (k, r) in walked(&mut wrong) {
+            let row = FORTY_FIFTH_ROWS[k];
+            let over = r.all("end", "over");
+            let last = match over[0][0] {
+                "never" => -1,
+                f => number::<i32>(f) - 1,
+            };
+            let (won, fell) = (r.all("end", "won"), r.all("end", "fell"));
+            let mask = |of: &[Vec<&str>]| of.iter().fold(0u8, |m, l| m | 1 << number::<u8>(l[0]));
+            let how = |of: &[Vec<&str>]| of.first().map_or(-1, |l| number(l[1]));
+            let got = (last, mask(&won), mask(&fell), how(&won), how(&fell));
+            if got != FORTY_FIFTH_PREDICTED[k] {
+                let want = FORTY_FIFTH_PREDICTED[k];
+                wrong.push(format!("row {row}: {got:?}, not {want:?}"));
+            }
+            let falls = fell.iter();
+            let falls: Vec<(usize, i32, i32)> = falls
+                .map(|l| (number(l[0]), number(l[1]), number(l[2])))
+                .collect();
+            if falls != FORTY_FIFTH_FALLS[k] {
+                let want = FORTY_FIFTH_FALLS[k];
+                wrong.push(format!("row {row}: fell {falls:?}, not {want:?}"));
+            }
+        }
+        assert!(wrong.is_empty(), "{}", wrong.join("\n"));
+    }
+
+    /// [`the_forty_fifth_s_files_enter_each_kind_by_its_arm`], off the walk's rows.
+    #[test]
+    fn the_forty_fifth_s_rows_enter_each_kind_by_its_arm() {
+        let mut wrong = Vec::new();
+        let rows = walked(&mut wrong);
+        let mut acts = std::collections::BTreeMap::new();
+        for (k, r) in &rows {
+            let row = FORTY_FIFTH_ROWS[*k];
+            let mlrs = r.all("arms", "mlrs");
+            let mlrs: Vec<i32> = mlrs.iter().map(|l| number(l[0])).collect();
+            if mlrs != FORTY_FIFTH_MLRS[*k] {
+                wrong.push(format!("row {row}: the MLRS packages are {mlrs:?}"));
+            }
+            let (arms, skips) = (r.all("arms", "arm"), r.all("arms", "skipped"));
+            let mut have: Vec<(&str, Vec<(&str, usize)>)> = Vec::new();
+            for kind in kinds() {
+                let of = arms.iter().filter(|l| l[0] == kind);
+                let of: Vec<(&str, usize)> = of.map(|l| (l[1], number(l[2]))).collect();
+                let skipped = skips.iter().filter(|l| l[0] == kind).count();
+                let want = FORTY_FIFTH_SKIPS[*k].iter().find(|s| s.0 == kind);
+                if skipped != want.map_or(0, |s| s.1) {
+                    wrong.push(format!("row {row}: the stream skips {skipped} {kind}"));
+                }
+                if of.iter().any(|a| !IDLE.contains(&a.0)) {
+                    *acts.entry(kind).or_insert(0) += 1;
+                }
+                if !of.is_empty() {
+                    have.push((kind, of));
+                }
+            }
+            let want = FORTY_FIFTH_ARMS[*k].iter().map(|a| (a.0, a.1.to_vec()));
+            let want: Vec<_> = want.collect();
+            if have != want {
+                let mut other = have.iter().filter(|a| !want.contains(a));
+                let first = other.next();
+                wrong.push(format!("row {row}: its arms are not the pinned: {first:?}"));
+            }
+        }
+        for kind in kinds() {
+            let n = acts.get(kind).copied().unwrap_or(0);
+            let least = 2 - usize::from(kind == "cheat_increase_buckets");
+            if rows.len() == 8 && n < least {
+                wrong.push(format!("{kind} acts on {n} files"));
+            }
+        }
+        assert!(wrong.is_empty(), "{}", wrong.join("\n"));
+    }
+
+    /// [`the_forty_fifth_s_files_open_their_gates`], off the walk's rows: the row
+    /// holds every rule's openings, and the term says which are its own.
+    #[test]
+    fn the_forty_fifth_s_rows_open_their_gates() {
+        let mut wrong = Vec::new();
+        for (k, r) in walked(&mut wrong) {
+            let row = FORTY_FIFTH_ROWS[k];
+            let own = format!("{:?}", FORTY_FIFTH_BESIDE[k].rule());
+            let open = r.all("gates", "open");
+            let (own, others): (Vec<_>, Vec<_>) = open.iter().partition(|l| l[1] == own);
+            let others = others.iter().map(|l| (number(l[0]), l[1].to_owned()));
+            let others: Vec<(i32, String)> = others.collect();
+            let want = FORTY_FIFTH_OTHERS[k].iter();
+            let want: Vec<(i32, String)> = want.map(|o| (o.0, format!("{:?}", o.1))).collect();
+            if others != want {
+                wrong.push(format!(
+                    "row {row}: another term's gate opens on {others:?}"
+                ));
+            }
+            let at: Vec<i32> = own.iter().map(|l| number(l[0])).collect();
+            if at.is_empty() || at != FORTY_FIFTH_GATES[k] {
+                wrong.push(format!("row {row}: its gate opens on {at:?}"));
+            }
+        }
+        assert!(wrong.is_empty(), "{}", wrong.join("\n"));
+    }
+
+    /// [`the_forty_fifth_s_files_hold_only_what_the_original_takes`], off the walk's
+    /// rows: each line names its package by its place in the file, so the building
+    /// human's own are left out by the file.
+    #[test]
+    fn the_forty_fifth_s_rows_hold_only_what_the_original_takes() {
+        const WORDS: [&str; 4] = ["patrol", "spared", "typed", "toggle"];
+        let mut wrong = Vec::new();
+        for (k, r) in walked(&mut wrong) {
+            let (row, term) = (FORTY_FIFTH_ROWS[k], FORTY_FIFTH_BESIDE[k]);
+            let rec = file(k).expect("a row has its file");
+            let base = building_part(k);
+            // A package's place in the file; the frame-0 order is the first.
+            let orders = orders_in(&rec);
+            let war = |l: &&Vec<&str>| {
+                let p: usize = number(l[0]);
+                p == 0 || orders.get(p - 1).is_none_or(|o| !base.contains(o))
+            };
+            let of = |word: &str| -> Vec<Vec<&str>> {
+                let all = r.all("orders", word);
+                all.iter().filter(war).cloned().collect()
+            };
+            let [patrols, spared, typed, toggles] = WORDS.map(of);
+            let (mut n, mut long) = ([0; 6], [0; 4]);
+            let mut clicks = (0, 0);
+            for l in &patrols {
+                let round = number::<i32>(l[1]) / crate::diff::held_out::ROUND_EVERY;
+                clicks = match clicks.0 == round {
+                    true => (round, clicks.1 + 1),
+                    false => (round, 1),
+                };
+                if clicks.1 == 8 {
+                    let whom = ["foot", "air", "both", "nobody"];
+                    long[whom.iter().position(|w| *w == l[2]).expect("a word")] += 1;
+                    n[0] += 1;
+                }
+            }
+            for l in &spared {
+                n[1] += 1;
+                if l[2..] != ["0", "2", "an enemy's building"] {
+                    wrong.push(format!("row {row}: an attack that spares Spies: {l:?}"));
+                }
+            }
+            for l in &typed {
+                n[2] += 1;
+                let ok = matches!(term, Term::Floored { at, line }
+                    if l[2..] == ["1", line] && number::<i32>(l[1]) >= at);
+                if !ok {
+                    wrong.push(format!("row {row}: a line typed: {l:?}"));
+                }
+            }
+            for l in &of("disband") {
+                match l[2] {
+                    "Library in a second city of its own" => n[3] += 1,
+                    "Farm in a city not yet assimilated" => n[4] += 1,
+                    other => wrong.push(format!("row {row}, {}: a Disband: {other}", l[1])),
+                }
+            }
+            for l in &toggles {
+                n[5] += 1;
+                let f: i32 = number(l[1]);
+                if !matches!(term, Term::Taken { off, on } if f == off || f == on) {
+                    wrong.push(format!("row {row}, {f}: the computers toggled"));
+                }
+            }
+            if long != FORTY_FIFTH_LONG[k] {
+                wrong.push(format!("row {row}: long patrols {long:?}"));
+            }
+            let own: &[usize] = match term {
+                Term::Patrolled { .. } => &[0],
+                Term::Spared => &[1],
+                Term::Floored { .. } => &[2],
+                Term::Shelved => &[3],
+                Term::Taken { .. } => &[4, 5],
+                other => panic!("{other:?} is an earlier battery's"),
+            };
+            for (t, &n) in n.iter().enumerate() {
+                if (n > 0) != own.contains(&t) {
+                    wrong.push(format!("row {row}: its term's orders alone: {t}, {n}"));
+                }
+            }
+        }
+        assert!(wrong.is_empty(), "{}", wrong.join("\n"));
+    }
+
+    /// **The eight games' scores off the walk's rows**, each against its pin by the
+    /// scorer's own verdict (`held_out::held_verdict`).
+    #[test]
+    fn the_forty_fifth_s_rows_score_as_pinned() {
+        let mut wrong = Vec::new();
+        for (k, r) in walked(&mut wrong) {
+            let row = FORTY_FIFTH_ROWS[k];
+            let states: u32 = match r.all("sums", "states").as_slice() {
+                [l] => number(l[0]),
+                _ => {
+                    wrong.push(format!("row {row}: its take is gone"));
+                    continue;
+                }
+            };
+            let lines = r.all("sums", "line");
+            let names = crate::checksum::CHECKSUM_LINES.iter().map(|l| l.0);
+            assert!(names.eq(lines.iter().map(|l| l[0])), "row {row}: {lines:?}");
+            let mut agreed = [0; 12];
+            let mut first = Vec::new();
+            for ((l, a), name) in lines
+                .iter()
+                .zip(&mut agreed)
+                .zip(crate::checksum::CHECKSUM_LINES)
+            {
+                *a = number(l[1]);
+                if let [f, ours, theirs] = l[2..] {
+                    let ours = (ours != "unemitted").then(|| number(ours));
+                    first.push((name.0, (number(f), ours, number(theirs))));
+                }
+            }
+            // Over in ours on a state the score compares.
+            let over = r.all("end", "over");
+            let over = over[0][0].parse().ok();
+            let over = over.filter(|&o: &i32| o < states as i32);
+            let Some(pin) = &FORTY_FIFTH_SCORES[k] else {
+                wrong.push(format!("row {row}: it is taken and unpinned"));
+                continue;
+            };
+            let got = (states, agreed, first, over);
+            let want = pin.moved.unwrap_or(pin.found);
+            let (fails, drift) = crate::diff::held_out::held_verdict(&want, &got);
+            for d in &drift {
+                eprintln!("HELD OUT DRIFT row {row}: {d} (printed, not held)");
+            }
+            if !fails.is_empty() {
+                wrong.push(format!("row {row}: {}; got {got:?}", fails.join("; ")));
+            }
+        }
+        assert!(wrong.is_empty(), "{}", wrong.join("\n"));
+    }
+
     /// **The forty-fifth's games score as pinned**: each row's file against
     /// its run's take, every state to the pin's last. A take with no pin is
     /// red, unless it is in flight or another tree's. Row 2072: a soldier's ninth point, Amazon Rainforest.

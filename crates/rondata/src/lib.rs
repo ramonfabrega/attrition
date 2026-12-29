@@ -60,6 +60,7 @@ pub mod table;
 pub mod trace;
 pub mod tuning;
 pub mod typesdump;
+pub mod walk;
 
 // The harness read against the simulation: a field [`diff`] compares that
 // nothing in `crates/sim` ever writes is a row that passes vacuously.

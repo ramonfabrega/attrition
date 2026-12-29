@@ -1,6 +1,8 @@
 //! **Parity held out** (item 4413, `docs/RECGAME.md` §10.3, DECISIONS 144
 //! §2): eight lobbies named before the original plays them.
 
+pub(crate) use crate::walk::gates::ROUND_EVERY;
+
 /// One held-out game, as the rule names it: a row of the lobbies on disk in
 /// the order `Start:` counts them (`lobby::lobbies_on_disk`, the order
 /// `every_lobby_s_start_built_from_its_choices` enumerates), its block
@@ -445,12 +447,6 @@ pub(crate) const HELD_OUT_SEVENTH_ROWS: [usize; 8] = [8, 28, 48, 68, 88, 108, 12
 /// **The seventh's recordings close on frame 12,000**, as the sixth's.
 #[cfg(test)]
 pub(crate) const SEVENTH_FRAMES: i32 = SIXTH_FRAMES;
-
-/// **The seventh's rounds** (DECISIONS 154 §7): after `RECGAME.md` §9's
-/// three orders, one round every [`ROUND_EVERY`] frames, the last on
-/// [`ROUND_LAST`]: nineteen.
-#[cfg(test)]
-pub(crate) const ROUND_EVERY: i32 = 600;
 
 /// The seventh's last round's frame.
 #[cfg(test)]
@@ -17137,7 +17133,7 @@ pub(crate) mod tests {
     /// `receipt.json` (`ended_early`, `last_frame`): an unpinned take is
     /// scored to its own close, never past its last checksum set (item
     /// 5080's, moved here with the sixteenth by item 5093).
-    fn closed_on(take: &std::path::Path) -> Option<i32> {
+    pub(crate) fn closed_on(take: &std::path::Path) -> Option<i32> {
         let run = take.parent()?.parent()?;
         let text = std::fs::read_to_string(run.join("receipt.json")).ok()?;
         let v: serde_json::Value = serde_json::from_str(&text).ok()?;
