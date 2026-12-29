@@ -1048,6 +1048,22 @@ class TheBookingIsItsCommit(unittest.TestCase):
         """The driver's hand edit that `f24d3bfdd` committed alone."""
         self.queue.write_text(self.queue.read_text().replace('every seat free', 'two are out'))
 
+    def test_a_booking_says_the_driver_s_context_and_when_the_clear_is_owed(self):
+        """The drain's gate of 2026-12-28 was refused at 491 k: the clear had been owed since 400 k, some four
+        bookings before, and no booking said the number."""
+        import handover
+        for ctx, said, owed in ((212_400, 'context 212 k', False), (399_999, 'context 399 k', False),
+                                (400_000, 'context 400 k', True), (491_000, 'context 491 k', True), (None, '', False)):
+            with self.subTest(ctx=ctx), mock.patch.object(handover, 'own_ctx', return_value=ctx):
+                self.git('checkout', '-q', '--', '.')
+                code, out = self.run_book('4723', '--with', str(self.new), '-m', 'Book 4723: x')
+                self.assertEqual(code, 0, out)
+                self.assertIn(said, out)
+                self.assertEqual('the clear is owed now, before another lane is merged' in out, owed, out)
+                self.assertEqual('context' in out, ctx is not None, out)
+                self.git('reset', '-q', '--hard', 'HEAD~1')
+        self.assertEqual(handover.CLEAR_AT_K, handover.CEILING_K - 50)
+
     def test_a_refused_booking_behind_a_pipe_leaves_no_commit(self):
         # The driver's own shape: the exit is the pipe's, 0, and the chain
         # goes on. The next step (docs/LOOP.md, "The chain", 4) commits

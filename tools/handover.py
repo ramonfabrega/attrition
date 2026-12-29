@@ -561,6 +561,20 @@ def depth_line(ctx):
     return True, f'context {k} k'
 
 
+def booking_line(ctx):
+    """What a booking says of the row that books, or None where its context
+    is not read: the driver asks `tools/ctx.py` at no step of its own, and
+    the drain's gate of 2026-12-28 was refused at 491 k."""
+    if ctx is None:
+        return None
+    k = ctx // 1000
+    if k < CLEAR_AT_K:
+        return f'context {k} k (the clear is owed at {CLEAR_AT_K} k)'
+    return (f'context {k} k, past the {CLEAR_AT_K} k line: the clear is owed now, before another lane is merged '
+            f'({CEILING_K} k refuses the gate): write the handoff, and python3 tools/handover.py to commander '
+            '--opener-file <file>')
+
+
 def own_ctx():
     """This row's context, or None: `tools/ctx.py`'s reading of `lore
     agents` for `CLAUDE_CODE_SESSION_ID`."""
