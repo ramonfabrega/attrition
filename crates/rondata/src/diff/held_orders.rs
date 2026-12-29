@@ -2817,6 +2817,13 @@ mod tests {
     /// recording on the recording's rules, so a file that parts is a game no
     /// lobby could have started.
     ///
+    /// **And its unit levels and ages are the original's** (item 5728,
+    /// §285.5): the words in the file against
+    /// `Types::finalize_grafting@00669840`'s own table in the file's lobby
+    /// ([`levels`](crate::rules_section::levels)), which shares no function
+    /// with the writer. The three files minted outside a battery
+    /// ([`MINTED_BESIDE`]) are read too.
+    ///
     /// `RON_HELD_FILES`, a path a line, is read in the batteries' place:
     /// `tools/battery_takes.sh` hands it a chain's files before the first
     /// launch, and counts the `RULES` line's files.
@@ -2824,16 +2831,29 @@ mod tests {
     fn a_held_file_s_unit_levels_are_its_lobby_s() {
         use crate::diff::held_out::{BATTERIES, tests::paths};
         use crate::diff::held_thirty_seventh::tests::eight_at_a_time;
-        use crate::rules_section::{classes, parted, setup_of};
+        use crate::rules_section::{classes, lent, levels, parted, setup_of};
         let Some(inst) = crate::testenv::install() else {
             return;
         };
         let loaded = crate::load::load(&inst).unwrap();
-        let files: Vec<_> = match std::env::var("RON_HELD_FILES") {
-            Ok(list) => list.lines().map(std::path::PathBuf::from).collect(),
-            Err(_) => BATTERIES
+        let named = std::env::var("RON_HELD_FILES").ok();
+        let table = levels::original();
+        assert!(
+            named.is_none() || table.is_some(),
+            "a chain's files are held to the original's table, which is gone"
+        );
+        let recordings = std::path::PathBuf::from(std::env::var("HOME").unwrap_or_default())
+            .join("ron-golden/recordings");
+        let files: Vec<_> = match &named {
+            Some(list) => list.lines().map(std::path::PathBuf::from).collect(),
+            None => BATTERIES
                 .iter()
                 .flat_map(|b| (0..b.table.len()).filter_map(|k| paths(b, k).0))
+                .chain(
+                    MINTED_BESIDE
+                        .iter()
+                        .filter_map(|n| crate::testenv::experiment(&recordings, n)),
+                )
                 .collect(),
         };
         let read = |p: &std::path::PathBuf| {
@@ -2850,7 +2870,16 @@ mod tests {
         let off = eight_at_a_time(&files, |p| {
             let rec = read(p);
             let setup = setup_of(&rec);
-            parted(&rec, &lobbies.iter().find(|l| l.0 == setup).unwrap().1)
+            let mut off = parted(&rec, &lobbies.iter().find(|l| l.0 == setup).unwrap().1);
+            if let Some(table) = &table {
+                let lobby = levels::lobby_of(&rec.options);
+                let got = levels::words(&lent(&rec, "rules.types.units"));
+                match table.get(&lobby) {
+                    Some(want) => off.extend(levels::parts(want, &got)),
+                    None => off.push(format!("{lobby:?}: a lobby the original's table has not")),
+                }
+            }
+            off
         });
         let wrong: Vec<String> = files
             .iter()
@@ -2865,7 +2894,18 @@ mod tests {
             wrong.len()
         );
         assert!(wrong.is_empty(), "{}", wrong.join("\n"));
+        if table.is_some() && named.is_none() {
+            println!("LEVELS {} files held to the original's table", files.len());
+        }
     }
+
+    /// The recordings a mint wrote beside the batteries' own rows: item
+    /// 5266's, and item 5594's two whose rows item 5607 minted again.
+    const MINTED_BESIDE: [&str; 3] = [
+        "item5266-row006-24000.rcx",
+        "item5594-row2032-24000.rcx",
+        "item5594-row2033-24000.rcx",
+    ];
 
     /// **The rule walked on our game now, and minted**: `RON_ORDERS_OUT=<file>`
     /// names it, never over one.

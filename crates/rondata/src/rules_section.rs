@@ -2193,6 +2193,9 @@ pub fn type_spans(b: &[u8]) -> Result<Vec<TypeSpan>, String> {
 }
 
 #[cfg(test)]
+pub(crate) mod levels;
+
+#[cfg(test)]
 mod tests {
     use super::*;
     use crate::recgame::{RecGame, read};

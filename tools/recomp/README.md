@@ -60,6 +60,11 @@ nothing from the install is committed.
   and `GroupData::play_sound@0070d060` under `step4.py` on the select group
   poked to each case's members, `play_sound_nonlocal` answering the object
   it was handed; one TSV row a group, which `audio::tests`' `FIND_LEADER_RUN1164` holds.
+- `unit_levels.py <install> <packet> <out.tsv>` — each unit type's
+  `military_level` and `age` in 288 lobbies (item 5728, `docs/RECGAME.md`
+  §285.5): `Types::finalize_grafting@00669840` whole, the lobby's four bytes
+  poked, on one machine a process (`box_walk.Rig`), eleven seconds. The table
+  every battery's file is held to.
 - `checksum.py` — the original's sync checksum on a packet (item 4060,
   `docs/CHECKSUM.md`): `CheckSums::check_all@00936560` entered under
   unicorn with its sync-logger calls answered, the fold and both Adler-32s
