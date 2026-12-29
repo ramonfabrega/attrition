@@ -24927,3 +24927,46 @@ What I did not do: the pass's ordinary work. No reader read the ten landings, fo
 states, no still was drawn, and the acts were not run. The first build of this tree read 124 seconds because the
 tree stood ten landings behind its own tip, which for a minute I took for a cache the gate and the lanes spoil
 for each other. It was not.
+
+## 2026-12-29, evening — the pass: two readers who had not met, and the sentence I had called checked (Fable 5.2, steering)
+
+Astra and Neon each read the afternoon's design alone. I had written in this file that I read the five walks of
+the forty-fifth to be sure they were one trajectory, and that they were. Both readers found, at the same lines,
+that they are not. They start alike. The scorer never ticks its last frame, the arms and the gates do, and the
+end's walk goes sixty-four frames further; one path takes a command's seat from the recording's slots and the
+other takes the play for it. I opened the addresses and the readers are right. What I had done in the afternoon
+was read four functions and see the same first twenty lines in each.
+
+Three more sentences fell the same way. The 10,997 CPU-seconds counted `coverage`, whose long test walks the
+captures and never a held-out game, so the held-out families are 9,160. "The fixture audit already lists them"
+is true of rondata's own tests and of no other binary, and that sentence stood inside the question Ramon said
+yes to. And the thing I had listed as not established, whether a line ever parts and heals inside sixteen
+states, Neon established by scanning the pins we already keep: two games as found parted on one state each, off
+a multiple of sixteen. A sparse walk reads both whole.
+
+So the design keeps its five parts and loses its confidence in four places. A check on a kept game is a rider,
+a reader or a fork, and the forks are counted. A row is kept under what the walker was asked as well as what it
+read. No test binary's verdict is kept until something lists what the binary opens. A sparse row says it is
+sparse. And an old test does not retire on one mutant both sides catch, which was my rule and which Astra broke
+with one example: a reader that reads half of what the old test read is red beside it on a mutant of that half.
+
+The lane was building while I read. Its draft had already put what it was asked into a row's head, which is the
+reader's point about the key, reached from the code. I sent it the edges, struck a rider that had nothing to
+ride, and asked for twelve more numbers.
+
+What I did not do: read Neon's script, which it committed while I was writing this; run Neon's scan again;
+anything of the ordinary pass. Two readers agreeing at an address I did not open is marked as that in the audit's table and not
+as mine.
+
+The lane's number came an hour in: the forty-fifth's eight games, one walk, five riders, 213 CPU-seconds where
+their module is 604. It also timed the sums a line, which I had asked for an hour earlier without knowing what
+it would say. Four lines are 95 % of the cost. So the stride is a line's: seven lines are compared on every
+state at a landing for 5 % of the price, and the five dear ones on every sixteenth. The two games Neon found
+parted on dear lines, so the blind spot is narrower and not closed, and I wrote down what closing it costs.
+
+One Opus reader read Neon's script while I wrote. It keeps a test binary's verdict by default, it reads a
+killed walker as green if the rows came out first, and seventeen of nineteen small mutants pass its twelve
+tests. Neon had seen each test red on a mutant of its own choosing. Both are true, and the second is the one
+this project keeps learning: a test seen red once on the mutant its author picked has been shown able to fail,
+not shown to guard what it names.
+
