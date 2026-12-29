@@ -1083,15 +1083,24 @@ L+s L-s=0s ; ~x L-x=00";
 /// release over the button the press went down on, and at no other.
 #[test]
 fn the_end_window_s_buttons_act_on_the_release() {
-    use crate::endwin::{Button, EndWin};
-    let Some(mut d) = over() else {
+    let Some((rows, parted)) = end_mouse_rows(ORIGINAL_END_MOUSE) else {
         return;
     };
+    assert_eq!((rows, parted), (15, Vec::new()));
+}
+
+/// The chains of a table in [`ORIGINAL_END_MOUSE`]'s form typed into ours:
+/// how many, and those that part. `None` with no install.
+pub(super) fn end_mouse_rows(table: &str) -> Option<(usize, Vec<String>)> {
+    use crate::endwin::{Button, EndWin};
+    let mut d = over()?;
+    let (mut rows, mut parted) = (0, Vec::new());
     d.tick(200);
     let opened: EndWin = d.app.end;
     let size = d.app.size().unwrap();
     let f = crate::endwin::frame(size);
-    for row in ORIGINAL_END_MOUSE.split(';') {
+    for row in table.split(';') {
+        rows += 1;
         let (chain, theirs) = row.trim().split_once('=').unwrap();
         d.app.end = opened;
         let mut ours = String::new();
@@ -1130,7 +1139,9 @@ fn the_end_window_s_buttons_act_on_the_release() {
         }
         // Ours' Game Stats opens nothing (F40).
         let theirs = theirs.replace('s', "0");
-        assert_eq!(ours, theirs, "{chain}");
+        if ours != theirs {
+            parted.push(format!("{chain}: ours {ours}, the original's {theirs}"));
+        }
         // Quit and View Playback each closed the game's recording: the row
         // after is on a game of its own.
         if d.app.recording.is_none() {
@@ -1138,6 +1149,7 @@ fn the_end_window_s_buttons_act_on_the_release() {
             d.tick(200);
         }
     }
+    Some((rows, parted))
 }
 
 /// What `tools/recomp/end_focus.py`'s question rows printed on run1164's
