@@ -57,9 +57,9 @@ value's place in the sweep; the thirty-sixth's, each end arm under its own
 are 2000 plus each game's place in the lister's order; the thirty-seventh's, the
 end arms' ways no game had fired, in `held_thirty_seventh.rs` (item 5504), whose
 rows are 2008 plus each game's place; the thirty-eighth's, the ends no closed game had
-fired, in `held_thirty_eighth.rs` (item 5521), whose rows are 2016 plus each page's place; the thirty-ninth the human who gives every order, in `held_thirty_ninth.rs` (item 5531), whose rows are 2024 plus each lobby's place; the fortieth the same human who also breaks with their ally, in `held_fortieth.rs` (item 5594), whose rows are 2032 plus each lobby's place; the forty-first that human again on lobbies of settings no declared game held, in `held_forty_first.rs` (item 5622), whose rows are 2040 plus each lobby's place; the forty-second that human with orders at a queue's head and end, the purse's cheats and the window's five, in `held_forty_second.rs` (item 5649), whose rows are 2048 plus each lobby's place. Their rows are the first, second, third, fourth, fifth, sixth, seventh, eighth, ninth, tenth, eleventh, twelfth and thirteenth batteries' numbers, so the print's run says which table a row is
-([`REPLAYED`]), and the log is keyed by row and run: a log scoring both
-holds both.
+fired, in `held_thirty_eighth.rs` (item 5521), whose rows are 2016 plus each page's place; the thirty-ninth the human who gives every order, in `held_thirty_ninth.rs` (item 5531), whose rows are 2024 plus each lobby's place; the fortieth the same human who also breaks with their ally, in `held_fortieth.rs` (item 5594), whose rows are 2032 plus each lobby's place; the forty-first that human again on lobbies of settings no declared game held, in `held_forty_first.rs` (item 5622), whose rows are 2040 plus each lobby's place; the forty-second that human with orders at a queue's head and end, the purse's cheats and the window's five, in `held_forty_second.rs` (item 5649), whose rows are 2048 plus each lobby's place. Their rows are the first, second, third, fourth, fifth, sixth, seventh, eighth, ninth, tenth, eleventh, twelfth and thirteenth batteries' numbers, so the print's run says which table a row
+under 1000 is ([`REPLAYED`]), and the log is keyed by row and run: a log scoring both
+holds both. A row from 1000 on is one battery's by its number.
 """
 import argparse
 import re
@@ -165,6 +165,11 @@ def residue_rows(residue):
     return tuple(residue + 20 * k for k in range(8))
 
 
+# **The runs are there for the numbers two batteries share, and for those alone**: the
+# rule lobbies' rows, under 1000, are each the first eighteen batteries' too, and the
+# print's run is what tells the two games apart. From 1000 a number is one battery's, so
+# its runs are `None` and a row scored on a later take keeps its battery: row 2087's
+# first, run3062, was an odd one and it is scored on run3072 (2026-12-29).
 REPLAYED = {'NINETEENTH_SCORES': (residue_rows(0), range(2258, 2266)),
             'TWENTIETH_SCORES': (residue_rows(10), [*range(2347, 2355), 2377]),
             'TWENTY_FIRST_SCORES': (residue_rows(5), range(2366, 2374)),
@@ -181,19 +186,18 @@ REPLAYED = {'NINETEENTH_SCORES': (residue_rows(0), range(2258, 2266)),
             'THIRTY_SECOND_SCORES': ((14, 19, 24, 27, 114, 142, 159, 160), range(2527, 2535)),
             'THIRTY_THIRD_SCORES': (residue_rows(9), range(2582, 2590)),
             'THIRTY_FOURTH_SCORES': ((22, 42, 64, 79, 84, 102, 134, 139), range(2592, 2600)),
-            'THIRTY_FIFTH_SCORES': ((1021, 1035, 1059, 1087, 1100, 1111, 1112, 1169),
-                                    range(2825, 2833)),
-            'THIRTY_SIXTH_SCORES': (tuple(range(END_ROW0, END_ROW0 + 8)), range(2841, 2849)),
-            'THIRTY_SEVENTH_SCORES': (tuple(range(WAY_ROW0, WAY_ROW0 + 8)), range(2850, 2858)),
-            'THIRTY_EIGHTH_SCORES': (tuple(range(PAGE_ROW0, PAGE_ROW0 + 8)), range(2858, 2866)),
-            'THIRTY_NINTH_SCORES': (tuple(range(ORDER_ROW0, ORDER_ROW0 + 8)), range(2890, 2898)),
-            'FORTIETH_SCORES': (tuple(range(BREAK_ROW0, BREAK_ROW0 + 8)), range(2929, 2937)),
-            'FORTY_FIRST_SCORES': (tuple(range(LIMIT_ROW0, LIMIT_ROW0 + 8)), range(2954, 2962)),
-            'FORTY_SECOND_SCORES': (tuple(range(QUEUE_ROW0, QUEUE_ROW0 + 8)), range(2972, 2980)),
-            'FORTY_THIRD_SCORES': (tuple(range(OPEN_ROW0, OPEN_ROW0 + 8)), range(2995, 3003)),
-            'FORTY_FOURTH_SCORES': (tuple(range(GATE_ROW0, GATE_ROW0 + 8)), range(3008, 3016)),
-            'FORTY_FIFTH_SCORES': (tuple(range(NEXT_ROW0, NEXT_ROW0 + 8)), range(3038, 3046)),
-            'FORTY_SIXTH_SCORES': (tuple(range(HOME_ROW0, HOME_ROW0 + 8)), range(3055, 3063))}
+            'THIRTY_FIFTH_SCORES': ((1021, 1035, 1059, 1087, 1100, 1111, 1112, 1169), None),
+            'THIRTY_SIXTH_SCORES': (tuple(range(END_ROW0, END_ROW0 + 8)), None),
+            'THIRTY_SEVENTH_SCORES': (tuple(range(WAY_ROW0, WAY_ROW0 + 8)), None),
+            'THIRTY_EIGHTH_SCORES': (tuple(range(PAGE_ROW0, PAGE_ROW0 + 8)), None),
+            'THIRTY_NINTH_SCORES': (tuple(range(ORDER_ROW0, ORDER_ROW0 + 8)), None),
+            'FORTIETH_SCORES': (tuple(range(BREAK_ROW0, BREAK_ROW0 + 8)), None),
+            'FORTY_FIRST_SCORES': (tuple(range(LIMIT_ROW0, LIMIT_ROW0 + 8)), None),
+            'FORTY_SECOND_SCORES': (tuple(range(QUEUE_ROW0, QUEUE_ROW0 + 8)), None),
+            'FORTY_THIRD_SCORES': (tuple(range(OPEN_ROW0, OPEN_ROW0 + 8)), None),
+            'FORTY_FOURTH_SCORES': (tuple(range(GATE_ROW0, GATE_ROW0 + 8)), None),
+            'FORTY_FIFTH_SCORES': (tuple(range(NEXT_ROW0, NEXT_ROW0 + 8)), None),
+            'FORTY_SIXTH_SCORES': (tuple(range(HOME_ROW0, HOME_ROW0 + 8)), None)}
 # The declared batteries' tables no take has scored whole: the only ones that may hold an
 # untaken row; a battery leaves when its eight are taken. None since the pass of 2026-12-22
 # took the thirty-seventh's and the thirty-eighth's sixteen (run2850 to run2865), until item
@@ -226,11 +230,10 @@ ENTRY = re.compile(r'^    (?:Some\(' + QUAL + r'FirstScore \{|None,(?: //.*)?)$'
 
 def battery_of(row, run=None):
     """The table that holds `row` played as `run`: a [`REPLAYED`] battery's when
-    the run is one of its takes, else the residue's. A value game's row
-    ([`VALUE_ROW0`] and on, item 5425) is no lobby's and has no residue, nor an
-    end or a way game's ([`END_ROW0`] and on, items 5476, 5504 and 5521)."""
+    the run is one of its takes, else the residue's. A row from [`VALUE_ROW0`] on
+    is one battery's by its number, whatever its run, and has no residue."""
     for const, (rows, runs) in REPLAYED.items():
-        if row in rows and run is not None and str(run).isdigit() and int(run) in runs:
+        if row in rows and (runs is None or (run is not None and str(run).isdigit() and int(run) in runs)):
             return const
     return BATTERIES.get(row % 20) if row < VALUE_ROW0 else None
 
@@ -253,7 +256,11 @@ def parse(log):
 def entry_span(text, row, const=None):
     """`(start, end, const)` of the row's entry in its battery's table: `const`'s,
     or the residue's."""
-    const = const or BATTERIES.get(row % 20)
+    const = const or battery_of(row)
+    if const is None and row >= VALUE_ROW0:
+        last = [f'{c} {rows[0]} to {rows[-1]}' for c, (rows, _) in REPLAYED.items() if rows[0] >= VALUE_ROW0]
+        raise ValueError(f'row {row}: no battery holds it by its number (`REPLAYED`: {", ".join(last[-2:])} the last); '
+                         'a battery newly declared is an entry of `REPLAYED` and of `FILES`')
     if const is None:
         raise ValueError(f'row {row}: no battery holds rows of residue {row % 20}')
     head = re.search(rf'^pub\(crate\) const {const}: \[Option<{QUAL}FirstScore>; 8\] = \[$', text, re.M)
@@ -373,7 +380,8 @@ def repin(text, got, keys):
         if not changed:
             continue
         text = text[:a] + literal(*new, q=qual(text[start:end])) + text[b:]
-        report.append(f'row {row} ({const}[{row // 20}].moved): ' + '; '.join(changed))
+        rows = REPLAYED.get(const, (residue_rows(row % 20), None))[0]
+        report.append(f'row {row} ({const}[{rows.index(row) if row in rows else row // 20}].moved): ' + '; '.join(changed))
     return text, report, refused
 
 
