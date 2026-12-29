@@ -14,7 +14,7 @@
 //! `RON_WALK_ROWS=<dir>` the rows are a step's before the tests, and one that is
 //! missing or stale is red: nothing is walked.
 
-use super::{Ask, Front, WHOLE};
+use super::{Ask, Front, Stride, WHOLE};
 use crate::diff::held_out::Battery;
 use std::fs::File;
 use std::path::{Path, PathBuf};
@@ -66,46 +66,41 @@ impl Row {
         }
     }
 
-    /// The sums as a score, over every state: a sparse walk's row answers no reader
-    /// of this one.
+    /// The sums as a score, over every state: **a row with a line compared on some
+    /// states alone answers no reader of this one.**
     pub(crate) fn score(&self) -> Result<crate::diff::held_out::Got, String> {
         let names = crate::checksum::CHECKSUM_LINES[..12].iter().map(|l| l.0);
-        let one = |word: &str| -> Option<u32> { self.all("sums", word).first()?[0].parse().ok() };
-        let states = one("states").ok_or("no sums: its take is gone")?;
-        if one("stride") != Some(1) {
-            return Err("the sums are not of every state".to_owned());
-        }
+        let states = self.all("sums", "states");
+        let states = states.first().ok_or("no sums: its take is gone")?;
+        let states: u32 = number(states[0]);
         let lines = self.all("sums", "line");
         let (mut agreed, mut first) = ([0; 12], Vec::new());
         if !names.clone().eq(lines.iter().map(|l| l[0])) {
             return Err(format!("the sums' lines are {lines:?}"));
         }
+        let apart = self.all("sums", "apart");
         for ((l, a), name) in lines.iter().zip(&mut agreed).zip(names) {
-            *a = number(l[1]);
-            if let [f, ours, theirs] = l[2..] {
+            if l[1] != "1" || l[2] != states.to_string() {
+                let (every, compared) = (l[1], l[2]);
+                return Err(format!(
+                    "{name} is compared on {compared} states of {states}, every {every}"
+                ));
+            }
+            *a = number(l[3]);
+            if let [f, ours, theirs] = l[4..] {
                 let ours = (ours != "unemitted").then(|| number(ours));
                 first.push((name, (number(f), ours, number(theirs))));
             }
-        }
-        // The runs span the states and count to the same agreement.
-        let (mut next, mut counted) = (0, [0; 12]);
-        for l in self.all("sums", "agree") {
-            let (from, to) = (number::<u32>(l[0]), number::<u32>(l[1]));
-            let mask = u16::from_str_radix(l[2], 16).map_err(|e| format!("{}: {e}", l[2]))?;
-            if from != next || to < from {
+            // Its runs apart begin on its first parting and count to the rest.
+            let runs = apart.iter().filter(|r| r[0] == name);
+            let runs: Vec<(i64, i64)> = runs.map(|r| (number(r[1]), number(r[2]))).collect();
+            let n: i64 = runs.iter().map(|r| r.1 - r.0 + 1).sum();
+            let from = runs.first().map(|r| r.0.to_string());
+            if n + i64::from(*a) != i64::from(states) || from.as_deref() != l.get(4).copied() {
                 return Err(format!(
-                    "a run of states from {from} to {to}, behind {next}"
+                    "{name} is apart on {runs:?}, and its line says {l:?}"
                 ));
             }
-            next = to + 1;
-            let held = counted.iter_mut().enumerate();
-            held.filter(|(i, _)| mask >> i & 1 != 0)
-                .for_each(|(_, n)| *n += next - from);
-        }
-        if (next, counted) != (states, agreed) {
-            return Err(format!(
-                "the runs say {counted:?} of {next}, the lines {agreed:?}"
-            ));
         }
         // Over in ours on a state the score compares.
         let over = self.all("end", "over");
@@ -127,7 +122,6 @@ impl Row {
             }
             for f in 1..line.len() {
                 let other = match (line[f].parse::<i64>(), line[f].as_str()) {
-                    _ if line[0] == "agree" && f == 3 => "7fe".to_owned(),
                     (Ok(n), _) => (n + 1).to_string(),
                     (_, "never") => "9".to_owned(),
                     (_, word) => format!("no {word}"),
@@ -360,6 +354,7 @@ pub(crate) fn ask(b: &Battery, k: usize, kinds: &[&str]) -> Option<Ask> {
         recording: recording?,
         take,
         last,
+        stride: Stride::dense(),
         kinds: kinds.iter().map(|k| (*k).to_owned()).collect(),
     })
 }
@@ -392,6 +387,58 @@ mod tests {
         assert!(refused(&a_row(), "walker 1\n").contains("[sums]"));
         let red = a_row().replace(WHOLE, "red the walk panicked: x");
         assert_eq!(refused(&red, HEAD), "red the walk panicked: x");
+    }
+
+    /// **A dense reader refuses a row of every sixteenth state**, by its ask and,
+    /// were the ask the same, by its lines; and a row whose runs apart do not count
+    /// to its line's is no score.
+    #[test]
+    fn a_dense_reader_refuses_a_sparse_row() {
+        let ask = |stride| Ask {
+            name: "a".to_owned(),
+            recording: std::env::current_exe().expect("a file"),
+            take: None,
+            last: Some(32),
+            stride,
+            kinds: Vec::new(),
+        };
+        let front = Front {
+            walker: 1,
+            install: 2,
+        };
+        let dear = ["units", "guys", "world", "leaders", "builds"];
+        let sparse = Stride::sparse(16, &dear).expect("five lines");
+        let (dense, sparse) = (ask(Stride::dense()), ask(sparse));
+        let (dense, sparse) = (front.head(&dense), front.head(&sparse));
+        let (dense, sparse) = (dense.expect("a head"), sparse.expect("a head"));
+        let sums = |units: &str, more: &str| {
+            let names = crate::checksum::CHECKSUM_LINES[1..12].iter();
+            let rest: String = names
+                .map(|l| format!("line | {} | 1 | 33 | 33\n", l.0))
+                .collect();
+            format!("[sums]\nstates | 33\nline | units | {units}\n{rest}{more}")
+        };
+        let row = |head: &str, sums: &str| {
+            format!("{head}{sums}[end]\nover | never\n[arms]\n[gates]\n[orders]\n{WHOLE}\n")
+        };
+        let sixteenth = sums("16 | 3 | 3", "");
+        let why = Row::parse(&row(&sparse, &sixteenth), &dense).expect_err("another ask's");
+        assert!(why.contains("stale") && why.contains("stride 1`"), "{why}");
+        let score = |sums: &str| {
+            Row::parse(&row(&dense, sums), &dense)
+                .expect("a row")
+                .score()
+        };
+        let why = score(&sixteenth).expect_err("three states of 33");
+        assert!(why.contains("units is compared on 3 states of 33"), "{why}");
+        let (_, agreed, first, _) = score(&sums("1 | 33 | 33", "")).expect("whole");
+        assert_eq!((agreed, first), ([33; 12], Vec::new()));
+        // Apart on 4 to 6 and healed.
+        let healed = sums("1 | 33 | 30 | 4 | 7 | 8", "apart | units | 4 | 6\n");
+        let (_, agreed, first, _) = score(&healed).expect("a score");
+        assert_eq!((agreed[0], first), (30, vec![("units", (4, Some(7), 8))]));
+        assert!(score(&healed.replace("| 4 | 6", "| 4 | 7")).is_err());
+        assert!(score(&healed.replace("| 4 | 6", "| 5 | 7")).is_err());
     }
 
     /// **A walker older than a source of its own is refused**, and the sources are

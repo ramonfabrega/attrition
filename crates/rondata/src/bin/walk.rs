@@ -4,8 +4,7 @@
 //! [--without <rider>]… <ask>…`
 //!
 //! An ask is a file `rondata::walk::Ask` reads; its row is `<dir>/<stem>.row`.
-//! With a rider left out the rows are measured and not kept: no reader would
-//! take one. `--times` prints what each rider and each line of the sums took. A
+//! With a rider left out it is `<stem>.part`, which no reader asks for. `--times` prints what each rider and each line of the sums took. A
 //! game past `--limit` seconds (900) is red and the others go on; a walk that
 //! aborts takes the run with it, whose exit says so, and leaves no row. Exits 0 when every row was left, a red one among them or not.
 
@@ -115,9 +114,9 @@ fn run() -> Result<(), String> {
                 None => spent.push((part, d)),
             }
         }
-        if without.is_empty() {
-            leave(&out.join(format!("{name}.row")), &walked.row)?;
-        }
+        // A part's name is no row's: it is for an eye, and no reader asks for it.
+        let kind = if without.is_empty() { "row" } else { "part" };
+        leave(&out.join(format!("{name}.{kind}")), &walked.row)?;
     }
     if times {
         for (part, d) in spent {

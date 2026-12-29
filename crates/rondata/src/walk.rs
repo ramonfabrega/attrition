@@ -95,8 +95,73 @@ pub struct Ask {
     /// The last state compared, where the original closed the game ahead of the
     /// recording's closing package.
     pub last: Option<i32>,
+    /// The states each line of the sums is compared on.
+    pub stride: Stride,
     /// The kinds whose arms are read (`arms::key`).
     pub kinds: Vec<String>,
+}
+
+/// **Which states a line of the sums is compared on**: every state, and for the
+/// lines named every `every`-th, with the first and the last.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Stride {
+    every: i32,
+    lines: Vec<String>,
+}
+
+impl Stride {
+    /// Every state on every line.
+    pub fn dense() -> Stride {
+        Stride::default()
+    }
+
+    /// Every `every`-th state on `lines`, and every state on the rest. The units
+    /// and the guys are one pass, so naming one of them alone saves nothing.
+    pub fn sparse(every: i32, lines: &[&str]) -> Result<Stride, String> {
+        let known = |l: &&&str| {
+            !crate::checksum::CHECKSUM_LINES[..12]
+                .iter()
+                .any(|k| k.0 == **l)
+        };
+        if let Some(other) = lines.iter().find(known) {
+            return Err(format!("no line of the sums is {other}"));
+        }
+        if every < 2 || lines.is_empty() {
+            return Err(format!("a stride of {every} on {lines:?}"));
+        }
+        Ok(Stride {
+            every,
+            lines: lines.iter().map(|l| (*l).to_owned()).collect(),
+        })
+    }
+
+    /// `line`'s states' distance.
+    fn of(&self, line: &str) -> i32 {
+        match self.lines.iter().any(|l| l == line) {
+            true => self.every,
+            false => 1,
+        }
+    }
+
+    fn text(&self) -> String {
+        match self.lines.is_empty() {
+            true => "1".to_owned(),
+            false => format!("{} on {}", self.every, self.lines.join(", ")),
+        }
+    }
+
+    fn parse(text: &str) -> Result<Stride, String> {
+        if text == "1" {
+            return Ok(Stride::dense());
+        }
+        let (every, lines) = text
+            .split_once(" on ")
+            .ok_or(format!("a stride of {text}"))?;
+        let every = every
+            .parse()
+            .map_err(|e| format!("a stride of {text}: {e}"))?;
+        Stride::sparse(every, &lines.split(", ").collect::<Vec<_>>())
+    }
 }
 
 impl Ask {
@@ -105,10 +170,11 @@ impl Ask {
         let take = self.take.as_ref().map(|t| t.display().to_string());
         let last = self.last.map(|l| l.to_string());
         format!(
-            "recording {}\ntake {}\nlast {}\nkinds {}\n",
+            "recording {}\ntake {}\nlast {}\nstride {}\nkinds {}\n",
             self.recording.display(),
             take.as_deref().unwrap_or("none"),
             last.as_deref().unwrap_or("the close"),
+            self.stride.text(),
             self.kinds.join(", ")
         )
     }
@@ -130,6 +196,7 @@ impl Ask {
             recording: field("recording")?.into(),
             take: Some(field("take")?).filter(|t| t != "none").map(Into::into),
             last,
+            stride: Stride::parse(&field("stride")?).map_err(|e| format!("{name}: {e}"))?,
             kinds: kinds
                 .split(", ")
                 .filter(|k| !k.is_empty())
@@ -300,7 +367,7 @@ fn walk(tables: &Tables, ask: &Ask, without: &[String]) -> Result<Body, String> 
     let asked = |name: &str| !without.iter().any(|w| w == name);
     if let Some(take) = ask.take.as_ref().filter(|_| asked("sums")) {
         let last = ask.last.map_or(closing, |l| l.min(closing));
-        riders.push(Box::new(sums::Sums::of(tables, take, last)?));
+        riders.push(Box::new(sums::Sums::of(tables, take, last, &ask.stride)?));
     }
     if asked("end") {
         riders.push(Box::new(end::End::default()));
@@ -390,13 +457,16 @@ mod tests {
             recording: "/a b/c.rcx".into(),
             take: Some("/d/rontrace.log".into()),
             last: Some(12),
+            stride: Stride::sparse(16, &["units", "guys"]).expect("two lines"),
             kinds: vec!["halt".into(), "patrol at the end".into()],
         };
         assert_eq!(Ask::parse("a", &ask.text()), Ok(ask.clone()));
-        (ask.take, ask.last) = (None, None);
+        (ask.take, ask.last, ask.stride) = (None, None, Stride::dense());
         ask.kinds.clear();
         assert_eq!(Ask::parse("a", &ask.text()), Ok(ask));
         assert!(Ask::parse("a", "recording /a\n").is_err());
+        assert!(Stride::sparse(16, &["unit"]).is_err());
+        assert!(Stride::parse("16").is_err());
     }
 
     #[test]

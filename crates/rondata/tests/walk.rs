@@ -1,7 +1,7 @@
 //! The walker as a program. That this file stands is also what has `cargo test`
 //! build `target/<profile>/walk`, whose rows the library's tests read.
 
-use rondata::walk::Ask;
+use rondata::walk::{Ask, Stride};
 
 /// **A game whose walk fails is its own red row and does not end the others**: two
 /// asks of recordings that do not read, one thread, two rows and exit 0.
@@ -20,6 +20,7 @@ fn a_game_that_fails_is_its_own_red_row() {
             recording: rcx,
             take: None,
             last: None,
+            stride: Stride::dense(),
             kinds: Vec::new(),
         };
         let path = dir.join(format!("{name}.ask"));
