@@ -314,6 +314,9 @@ fn a_stuck_head_lets_the_first_research_entry_through() {
     assert_eq!(q.next_research(|ty| !researched[ty]), Some(2));
     // Only train jobs behind the head: nothing gets through.
     assert_eq!(q.next_research(|_| false), None);
+    // A Disband is no unit type, and its `ty` 0 is not asked (item 5747).
+    q.push_disband();
+    assert_eq!(q.next_research(|_| false), Some(5));
 }
 
 #[test]

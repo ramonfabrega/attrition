@@ -12,25 +12,21 @@ const FIRST_BUILDING: i16 = 2000;
 const JUMP: i32 = 0x480;
 /// `Camera::check_zoom@00843c30`'s least step of a pan.
 const PAN_STEP: f32 = 768.0;
-/// `Camera::fixed_zooms` 4, 5 and 6, halved to `parallel_distance` (the
-/// parallel camera's, `docs/RENDERER.md`), off run1164's packet: the levels
-/// `Camera::set_zoom_to@00843ba0` clamps a stored screen's to.
-const LEVELS: [f32; 3] = [13_905.87, 10_429.402, 6_952.935];
+/// The widest level `Camera::set_zoom_to@00843ba0` clamps a stored screen's
+/// to.
+const WIDEST: i32 = 4;
 /// The nearest, `Camera::set_in@00844930`'s.
 const NEAREST: i32 = 6;
 
 /// The `parallel_distance` of a zoom level, clamped to 4 to 6.
 fn distance_of(level: i32) -> f32 {
-    LEVELS[(level.clamp(4, NEAREST) - 4) as usize]
+    playfeel::ZOOM_LEVELS[level.clamp(WIDEST, NEAREST) as usize]
 }
 
 /// The level nearest a `parallel_distance`. Ours: the window's zoom moves
 /// between the original's levels, and an order carries a level.
 fn level_of(distance: f32) -> i32 {
-    let apart = |level: &i32| (distance_of(*level) - distance).abs();
-    (4..=NEAREST)
-        .min_by(|a, b| apart(a).total_cmp(&apart(b)))
-        .expect("three levels")
+    (playfeel::zoom_level(distance) as i32).max(WIDEST)
 }
 
 /// One drawn frame of a pan (`Camera::check_zoom@00843c30`): each axis by
@@ -429,6 +425,6 @@ mod tests {
             assert_eq!(level_of(distance_of(level)), level);
         }
         assert_eq!((level_of(28_000.0), level_of(3_200.0)), (4, 6));
-        assert_eq!((distance_of(0), distance_of(9)), (LEVELS[0], LEVELS[2]));
+        assert_eq!((distance_of(0), distance_of(9)), (13_905.87, 6_952.935));
     }
 }

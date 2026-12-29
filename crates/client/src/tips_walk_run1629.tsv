@@ -1,0 +1,112 @@
+# IFaceTipWin laid with its five children, run1629 frame 1190 (run1923b frame 3294 alike): pass-1244/runner-6/tipkeys.py, a key at each stop,
+# and item-5751/tipmouse.py, the mouse. tip_index 5 and the box set as it opens; mouse rows from the box's focus or Next's.
+# focused	acts	focused after	tip_index	show_tips	box	window
+check	key Tab	prev	5	1	1	up
+check	key shift Tab	close	5	1	1	up
+check	key Space	check	5	1	0	up
+check	key shift Space	check	5	1	1	up
+check	key Up	check	5	1	1	up
+check	key Down	check	5	1	1	up
+check	key Left	check	5	1	1	up
+check	key Right	check	5	1	1	up
+check	key pad 8	check	5	1	1	up
+check	key pad 2	check	5	1	1	up
+check	key Enter	check	6	1	1	shut
+check	key shift Enter	check	5	1	1	up
+check	key Escape	check	6	1	1	shut
+check	key shift Escape	check	5	1	1	up
+check	key F9	check	5	1	1	up
+check	key F10	check	5	1	1	up
+check	key ctrl Q	check	5	1	1	up
+check	key Pause	check	5	1	1	up
+check	key A	check	5	1	1	up
+check	key ~	check	5	1	1	up
+prev	key Tab	next	5	1	1	up
+prev	key shift Tab	check	5	1	1	up
+prev	key Space	prev	4	1	1	up
+prev	key shift Space	prev	5	1	1	up
+prev	key Up	prev	5	1	1	up
+prev	key Down	prev	5	1	1	up
+prev	key Left	prev	5	1	1	up
+prev	key Right	prev	5	1	1	up
+prev	key pad 8	prev	5	1	1	up
+prev	key pad 2	prev	5	1	1	up
+prev	key Enter	prev	6	1	1	shut
+prev	key shift Enter	prev	5	1	1	up
+prev	key Escape	prev	6	1	1	shut
+prev	key shift Escape	prev	5	1	1	up
+prev	key F9	prev	5	1	1	up
+prev	key F10	prev	5	1	1	up
+prev	key ctrl Q	prev	5	1	1	up
+prev	key Pause	prev	5	1	1	up
+prev	key A	prev	5	1	1	up
+prev	key ~	prev	5	1	1	up
+next	key Tab	close	5	1	1	up
+next	key shift Tab	prev	5	1	1	up
+next	key Space	next	6	1	1	up
+next	key shift Space	next	5	1	1	up
+next	key Up	next	5	1	1	up
+next	key Down	next	5	1	1	up
+next	key Left	next	5	1	1	up
+next	key Right	next	5	1	1	up
+next	key pad 8	next	5	1	1	up
+next	key pad 2	next	5	1	1	up
+next	key Enter	next	6	1	1	shut
+next	key shift Enter	next	5	1	1	up
+next	key Escape	next	6	1	1	shut
+next	key shift Escape	next	5	1	1	up
+next	key F9	next	5	1	1	up
+next	key F10	next	5	1	1	up
+next	key ctrl Q	next	5	1	1	up
+next	key Pause	next	5	1	1	up
+next	key A	next	5	1	1	up
+next	key ~	next	5	1	1	up
+close	key Tab	check	5	1	1	up
+close	key shift Tab	next	5	1	1	up
+close	key Space	close	6	1	1	shut
+close	key shift Space	close	5	1	1	up
+close	key Up	close	5	1	1	up
+close	key Down	close	5	1	1	up
+close	key Left	close	5	1	1	up
+close	key Right	close	5	1	1	up
+close	key pad 8	close	5	1	1	up
+close	key pad 2	close	5	1	1	up
+close	key Enter	close	6	1	1	shut
+close	key shift Enter	close	5	1	1	up
+close	key Escape	close	6	1	1	shut
+close	key shift Escape	close	5	1	1	up
+close	key F9	close	5	1	1	up
+close	key F10	close	5	1	1	up
+close	key ctrl Q	close	5	1	1	up
+close	key Pause	close	5	1	1	up
+close	key A	close	5	1	1	up
+close	key ~	close	5	1	1	up
+check	ldown check | lup check	check	5	1	0	up
+check	ldown check | lup check | key Space	check	5	1	1	up
+next	ldown check | lup check	next	5	1	0	up
+check	ldown check | lup off | key Space	check	5	1	0	up
+check	rdown check | rup check	check	5	1	1	up
+check	ldown prev | lup prev	check	4	1	1	up
+check	ldown prev | lup prev | key Space	check	4	1	0	up
+next	ldown prev | lup prev	next	4	1	1	up
+check	ldown prev | lup off | key Space	check	5	1	0	up
+check	rdown prev | rup prev	check	5	1	1	up
+check	ldown next | lup next	check	6	1	1	up
+check	ldown next | lup next | key Space	check	6	1	0	up
+next	ldown next | lup next	next	6	1	1	up
+check	ldown next | lup off | key Space	check	5	1	0	up
+check	rdown next | rup next	check	5	1	1	up
+check	ldown close | lup close	check	6	1	1	shut
+next	ldown close | lup close	next	6	1	1	shut
+check	ldown close | lup off | key Space	check	5	1	0	up
+check	rdown close | rup close	check	5	1	1	up
+check	ldown tip | lup tip	check	5	1	1	up
+check	ldown tip | lup tip | key Space	check	5	1	0	up
+next	ldown tip | lup tip	next	5	1	1	up
+check	ldown tip | lup off | key Space	check	5	1	0	up
+check	rdown tip | rup tip	check	5	1	1	up
+check	ldown ground | lup ground	check	5	1	1	up
+check	ldown ground | lup ground | key Space	check	5	1	0	up
+next	ldown ground | lup ground	next	5	1	1	up
+check	ldown ground | lup off | key Space	check	5	1	0	up
+check	rdown ground | rup ground	check	5	1	1	up
