@@ -219,7 +219,8 @@ fn set() -> Option<Set> {
     };
     let (mine, theirs) = (found(0, TOWER, -1, 0), found(1, TOWER, 1, 0));
     let built = [found(0, CITY, -1, 2), found(1, CITY, 1, 2)];
-    (found(0, CITY, -8, 8), found(1, CITY, 8, 8));
+    found(0, CITY, -8, 8);
+    found(1, CITY, 8, 8);
     let cities = built.map(|b| (b, sim.buildings[b].city));
     assert!(cities.iter().all(|c| c.1.is_some()), "founded: {cities:?}");
     let from = sim.units[0].pos;

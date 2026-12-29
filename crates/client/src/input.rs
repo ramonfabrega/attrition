@@ -3546,7 +3546,7 @@ impl View<'_> {
             traders
                 .iter()
                 .any(|&t| match (self.sim, usize::try_from(ti)) {
-                    (Some(s), Ok(ti)) => s.tables.tech_tree.is(ti, t as usize, false),
+                    (Some(s), Ok(ti)) => s.tables.tech_tree.is(ti, t, false),
                     _ => ti == t as i32,
                 })
         };
