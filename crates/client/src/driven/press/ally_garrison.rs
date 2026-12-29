@@ -9,14 +9,14 @@ use super::allied::beside;
 use super::map_pick::{drawn, select};
 use super::*;
 
-const ARCHERS: i32 = 0xab;
+pub(super) const ARCHERS: i32 = 0xab;
 const HORSE: i32 = 0xd1;
 const LEADER: i32 = 0x39;
 const SCOUT: i32 = 0x45;
-const CITY: i32 = 0x19e;
-const TOWN: i32 = 0x19f;
-const FARM: i32 = 0x1a1;
-const TOWER: i32 = 0x1b7;
+pub(super) const CITY: i32 = 0x19e;
+pub(super) const TOWN: i32 = 0x19f;
+pub(super) const FARM: i32 = 0x1a1;
+pub(super) const TOWER: i32 = 0x1b7;
 const FORT: i32 = 0x1bb;
 
 const APART: i32 = 1536;
@@ -46,18 +46,18 @@ use Did::*;
 
 /// A target as the run found or poked it.
 #[derive(Clone, Copy, Debug)]
-struct Over {
-    ty: i32,
-    whole: bool,
-    done: bool,
+pub(super) struct Over {
+    pub(super) ty: i32,
+    pub(super) whole: bool,
+    pub(super) done: bool,
     /// The slots left; `None` an empty building.
-    left: Option<i32>,
-    seen: bool,
+    pub(super) left: Option<i32>,
+    pub(super) seen: bool,
     /// Slot 0's word for the owner and the owner's for slot 0.
-    diplo: [i32; 2],
+    pub(super) diplo: [i32; 2],
 }
 
-const ALLY: Over = Over {
+pub(super) const ALLY: Over = Over {
     ty: TOWER,
     whole: true,
     done: true,
@@ -168,18 +168,18 @@ const ALLY_PICKS: (usize, usize) = (80, 52);
 /// The stage, slot 1's building, its index in the sim's list, five of its
 /// units to fill it with, and the members by type; slot 0's building of item
 /// 5703's cells, and what fills that.
-struct Set {
-    s: Stage,
-    foe: ObjId,
-    id: ObjId,
-    b: usize,
-    mine: usize,
-    inmates: Vec<usize>,
-    crew: Vec<usize>,
-    members: BTreeMap<i32, ObjId>,
+pub(super) struct Set {
+    pub(super) s: Stage,
+    pub(super) foe: ObjId,
+    pub(super) id: ObjId,
+    pub(super) b: usize,
+    pub(super) mine: usize,
+    pub(super) inmates: Vec<usize>,
+    pub(super) crew: Vec<usize>,
+    pub(super) members: BTreeMap<i32, ObjId>,
 }
 
-fn set() -> Option<Set> {
+pub(super) fn set() -> Option<Set> {
     let (mut s, foe, id) = beside()?;
     let sim = s.d.app.world.runner.sim_mut_for_a_test();
     let b = sim.building_by_o(id.who, id.o).expect("the building");
@@ -217,7 +217,7 @@ fn set() -> Option<Set> {
 
 impl Set {
     /// The target poked to `over`, the selection to `held`.
-    fn pose(&mut self, over: Over, held: &[i32]) -> Vec<i16> {
+    pub(super) fn pose(&mut self, over: Over, held: &[i32]) -> Vec<i16> {
         select(&mut self.s, 1, self.foe);
         // Under the fog: the reveal would admit what the seat does not see.
         self.s.d.app.world.fog = Some(0);
@@ -245,7 +245,9 @@ impl Set {
             }
             assert_eq!(sim.num_inside(b), limit - left, "the slots left");
         }
-        assert_eq!(sim.garrison_limit(b) == 0, over.ty == FARM);
+        // A Farm, an Airbase and a Missile Silo hold nobody.
+        let none = [FARM, 0x1bf, 0x208].contains(&over.ty);
+        assert_eq!(sim.garrison_limit(b) == 0, none);
         let sel: Vec<_> = held.iter().map(|t| self.members[t]).collect();
         self.s.d.app.input.selection.clone_from(&sel);
         sel.iter().map(|id| id.o).collect()
@@ -273,7 +275,7 @@ impl Set {
         self.pick_at(self.s.d.app.world.runner.sim().buildings[self.b].pos)
     }
 
-    fn pick_at(&mut self, at: sim::Pos) -> (Vec<Vec<Command>>, bool) {
+    pub(super) fn pick_at(&mut self, at: sim::Pos) -> (Vec<Vec<Command>>, bool) {
         self.s.d.app.input(input::Event::Garrison);
         assert!(self.s.d.app.input.garrisoning, "the pick is armed");
         let got = self.click_at(MouseButton::Left, at);
@@ -287,7 +289,7 @@ impl Set {
         self.order_into(self.id, objects)
     }
 
-    fn order_into(&self, id: ObjId, objects: Vec<i16>) -> Vec<Vec<Command>> {
+    pub(super) fn order_into(&self, id: ObjId, objects: Vec<i16>) -> Vec<Vec<Command>> {
         vec![vec![
             Command::Group { who: 0, objects },
             Command::Garrison {
