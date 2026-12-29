@@ -28,7 +28,10 @@ const STATES: [&str; 5] = [
 // pick, two new rows and Divergent; F26, the confirmation pulse, Unverified to Divergent on runner 7's run (218 §1).
 // [6, 10, 14, 12, 4] → [6, 10, 15, 12, 4] at the pass of 2026-12-28, evening (DECISIONS 220): F47, the game menu over a
 // game, a new row and Divergent on reader F's run of a second button (the readings' ledger, A-27); F26 stays Divergent.
-const COUNTS: [usize; 5] = [6, 10, 15, 12, 4];
+// [6, 10, 15, 12, 4] → [6, 9, 19, 11, 4] at the pass of 2026-12-29, morning (DECISIONS 221): F10 down from Provisional
+// (a refused trade's drag speaks, run), F24 from Unverified (the hover line as drawn, run), and F48, the Options window,
+// and F49, the tips' window, two new rows and Divergent; F16 stays Verified, F22, F26 and F45 to F47 Divergent.
+const COUNTS: [usize; 5] = [6, 9, 19, 11, 4];
 
 fn inventory(text: &str) -> Result<[usize; 5], String> {
     let mut counts = [0; 5];
