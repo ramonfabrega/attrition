@@ -110,6 +110,7 @@ impl App {
             opened,
             feel: playfeel::CameraFeel::default(),
             double_click: playfeel::DoubleClick::default(),
+            suppress_click: None,
             audio,
             quit: false,
             bare: None,
@@ -192,6 +193,7 @@ impl App {
         self.world.waypoints.clear();
         self.input.flash.clear();
         self.double_click.reset();
+        self.suppress_click = None;
         self.events = event_walk::Walk::default();
     }
 

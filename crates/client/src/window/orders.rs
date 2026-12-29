@@ -261,10 +261,6 @@ impl App {
             cells: &cells,
             bar: frame::bar_laid(&self.world, self.input.player),
         };
-        // The host's double (`docs/CLIENT_INPUT.md` §66), which the pick of
-        // the second press reads.
-        self.input.double = matches!(ev, input::Event::Press { .. } | input::Event::Click { .. })
-            && self.double_click.take_left();
         #[cfg(test)]
         {
             self.input.picked = None;

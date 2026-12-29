@@ -223,3 +223,70 @@ fn a_double_s_release_inside_half_its_time_is_dropped() {
     assert_eq!(parts, PARTS, "{parted:#?}");
     assert_eq!(g.lines, 0, "a dropped release clears the feedback line");
 }
+
+/// **The double beside another hold** (`item-5733/near.py`, run on run1164's
+/// packet): an armed ping's double sends its ping from 250 ms and nothing
+/// sooner, the pick standing; under a held right button, which the left
+/// press leaves alone when it cycles the formation, the double takes the
+/// type all the same and its release nothing; and a right press inside the
+/// double ends its hold, so that a release at 100 ms is the single click's.
+#[test]
+fn a_double_beside_a_ping_and_a_right_press() {
+    let Some(mut g) = ground() else {
+        return;
+    };
+    let (left, right) = (MouseButton::Left, MouseButton::Right);
+    let (ty, at, bare) = (g.of_type(), g.at, g.bare);
+    let twice = |g: &mut Ground, px: (i32, i32)| {
+        g.clock(5_000);
+        g.d.click(left, px.0, px.1);
+        g.clock(100);
+        g.d.app.input.take(vec![g.unit], false);
+    };
+    for (ms, sent) in [(100, 0), (249, 0), (250, 1), (300, 1)] {
+        twice(&mut g, bare);
+        g.d.app.input.picking = Some(input::OPTION_PING);
+        let before = g.d.app.minted.len();
+        g.d.press(left);
+        assert_eq!(g.d.app.dragging, 4, "{ms} ms: the ping's line");
+        g.clock(ms);
+        g.d.release(left);
+        let a = &mut g.d.app;
+        assert_eq!(a.minted.len() - before, sent, "a ping's double, {ms} ms");
+        assert_eq!(a.input.armed(), sent == 0, "the ping's pick, {ms} ms");
+        assert_eq!(a.dragging, 0);
+        a.input.picking = None;
+    }
+    // The right button held, its press the first of the pair's `wParam`.
+    for ms in [100, 300] {
+        g.clock(5_000);
+        g.d.app.input.take(vec![g.unit], false);
+        // Past the slop, or the press over a unit cycles nothing (§82).
+        g.d.move_to(at.0 - 60, at.1);
+        g.d.press(right);
+        g.d.move_to(at.0, at.1);
+        for gap in [0, 100] {
+            g.clock(gap);
+            g.d.press(left);
+            if gap == 0 {
+                g.d.release(left);
+            }
+        }
+        assert_eq!(g.d.app.dragging, 2, "each press cycled the formation");
+        assert_eq!(sorted(g.d.app.input.selection.clone()), ty, "right held");
+        g.clock(ms);
+        g.d.release(left);
+        assert_eq!(sorted(g.d.app.input.selection.clone()), ty, "{ms} ms");
+        assert_eq!(g.d.app.dragging, 2);
+        g.d.release(right);
+    }
+    // A right press inside the double.
+    twice(&mut g, at);
+    g.d.press(left);
+    assert_eq!(sorted(g.d.app.input.selection.clone()), ty, "the double");
+    g.clock(50);
+    g.d.press(right);
+    g.clock(50);
+    g.d.release(left);
+    assert_eq!(g.d.app.input.selection, [g.unit], "the single click's");
+}

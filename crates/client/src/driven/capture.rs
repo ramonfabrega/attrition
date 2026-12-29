@@ -1455,6 +1455,8 @@ fn run(
                     other => panic!("no event {other}"),
                 };
                 let w = d.app.mouse_window(way == "+", p);
+                // The instrument calls the press's handler and no double's.
+                d.app.double_click.reset();
                 d.app.on_mouse(button, way == "+");
                 if (d.app.camera.loc_x, d.app.camera.loc_y) != look {
                     calls += "cam";
