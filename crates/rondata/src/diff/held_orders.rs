@@ -2824,6 +2824,14 @@ mod tests {
     /// with the writer. The three files minted outside a battery
     /// ([`MINTED_BESIDE`]) are read too.
     ///
+    /// **And a battery's file is its declaration's header, byte for byte**
+    /// (item 5728): the versions, the checksum triple, the flags, the seats'
+    /// counters, the tail and the ticks beside the sections above
+    /// ([`Battery::header_parts`](crate::diff::held_out::Battery::header_parts)).
+    /// `info_version` is a rule: `Game::get_patch_version@00595260` answers
+    /// off it. A battery's file is its lobby's by both roads, so a next
+    /// battery is held with no test of its own.
+    ///
     /// `RON_HELD_FILES`, a path a line, is read in the batteries' place:
     /// `tools/battery_takes.sh` hands it a chain's files before the first
     /// launch, and counts the `RULES` line's files.
@@ -2831,7 +2839,7 @@ mod tests {
     fn a_held_file_s_unit_levels_are_its_lobby_s() {
         use crate::diff::held_out::{BATTERIES, tests::paths};
         use crate::diff::held_thirty_seventh::tests::eight_at_a_time;
-        use crate::rules_section::{classes, lent, levels, parted, setup_of};
+        use crate::rules_section::{classes, lent, lent_from_install, levels, parted, setup_of};
         let Some(inst) = crate::testenv::install() else {
             return;
         };
@@ -2859,18 +2867,39 @@ mod tests {
         let read = |p: &std::path::PathBuf| {
             crate::recgame::read(&p.to_string_lossy()).expect("a battery's file")
         };
-        // One build a lobby: the levels move with the start, the end and the
-        // unique units' flag alone (§16.7).
-        let mut lobbies: Vec<(sim::tech::Setup, Vec<_>)> = Vec::new();
+        // The battery's game each file is, by its name; none for a file
+        // minted beside them.
+        let game_of = |p: &std::path::PathBuf| {
+            let name = p.file_name()?.to_string_lossy().into_owned();
+            let games = BATTERIES
+                .iter()
+                .flat_map(|b| (0..b.table.len()).map(move |k| (b, k)));
+            games.into_iter().find(|(b, k)| b.file_name(*k) == name)
+        };
+        // One build a lobby: the levels move with the starts, the end, the
+        // game rules and the unique units' flag alone (§16.7, §285.5).
+        let mut lobbies: Vec<(sim::tech::Setup, Vec<_>, Result<_, String>)> = Vec::new();
         for setup in eight_at_a_time(&files, |p| setup_of(&read(p))) {
             if !lobbies.iter().any(|l| l.0 == setup) {
-                lobbies.push((setup, classes(&inst, &loaded, &setup)));
+                let built = lent_from_install(&inst, &loaded, &setup);
+                lobbies.push((setup, classes(&inst, &loaded, &setup), built));
             }
         }
         let off = eight_at_a_time(&files, |p| {
             let rec = read(p);
             let setup = setup_of(&rec);
-            let mut off = parted(&rec, &lobbies.iter().find(|l| l.0 == setup).unwrap().1);
+            let lobby = lobbies.iter().find(|l| l.0 == setup).unwrap();
+            let mut off = parted(&rec, &lobby.1);
+            if let Some((b, k)) = game_of(p) {
+                // The declared lobby's own build, which is the file's where
+                // the options agree.
+                let mut lent = |s: &sim::tech::Setup| {
+                    let own = lobbies.iter().find(|l| l.0 == *s);
+                    own.map_or_else(|| lent_from_install(&inst, &loaded, s), |l| l.2.clone())
+                };
+                let raw = crate::recgame::decompress(&p.to_string_lossy()).expect("read above");
+                off.extend(b.header_parts(k, &raw, &mut lent));
+            }
             if let Some(table) = &table {
                 let lobby = levels::lobby_of(&rec.options);
                 let got = levels::words(&lent(&rec, "rules.types.units"));
@@ -2894,6 +2923,10 @@ mod tests {
             wrong.len()
         );
         assert!(wrong.is_empty(), "{}", wrong.join("\n"));
+        println!(
+            "HEADERS {} files held to their declarations",
+            files.iter().filter(|p| game_of(p).is_some()).count()
+        );
         if table.is_some() && named.is_none() {
             println!("LEVELS {} files held to the original's table", files.len());
         }

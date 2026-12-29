@@ -1986,10 +1986,11 @@ pub(crate) mod tests {
     use crate::diff::held_thirty_fifth::tests::value_page;
     use crate::diff::held_thirty_fourth::{VALUE_BASE_ROW, VALUE_SWEEP};
     use crate::diff::held_thirty_ninth::tests::IDLE;
-    use crate::diff::held_thirty_seventh::tests::{draft, eight_at_a_time, lent_of};
+    use crate::diff::held_thirty_seventh::tests::eight_at_a_time;
     use crate::diff::held_thirty_sixth::tests::{page_with, setting};
     use crate::lobby::{Choices, Event};
     use crate::recgame::{Order, RecGame};
+    use crate::rules_section::lent_from_install;
     use sim::cities::build::Ident;
 
     /// The rule's 24 kinds in its order.
@@ -2186,22 +2187,6 @@ pub(crate) mod tests {
         war.cloned().collect()
     }
 
-    /// **Where `rec`'s header parts from the one row `k`'s page writes**, by
-    /// the client's own road (`recgame::from_built` in the page's lobby): the
-    /// first byte, and each side's length. Its packages are not asked.
-    fn header_parts(d: &Desk, inst: &crate::Install, k: usize, rec: &RecGame) -> Option<String> {
-        let c = page(d, k).expect("the page");
-        let bare = |rec: &RecGame| {
-            let mut rec = rec.clone();
-            rec.packages.clear();
-            crate::recgame::write(&rec)
-        };
-        let page = draft(&c, &lent_of(d, inst, &c)).expect("the page's header");
-        let (want, got) = (bare(&page), bare(rec));
-        let at = want.iter().zip(&got).position(|(a, b)| a != b);
-        (want != got).then(|| format!("at {at:x?}, {} bytes for {}", got.len(), want.len()))
-    }
-
     /// Row `k`'s recording's name.
     fn battery_file_name(k: usize) -> String {
         format!(
@@ -2231,19 +2216,19 @@ pub(crate) mod tests {
         };
         let inst = crate::testenv::install().expect("an install");
         let loaded = crate::load::load(&inst).unwrap();
-        let d = desk().expect("the pages");
         let only = std::env::var("RON_FORTY_SIXTH_ROWS").unwrap_or_default();
         let named = |k: &usize| only.is_empty() || only.contains(&FORTY_SIXTH_ROWS[*k].to_string());
         let rows: Vec<usize> = (0..8).filter(named).collect();
         let mint = |&k: &usize| {
             let row = FORTY_SIXTH_ROWS[k];
             let draft = std::path::Path::new(&drafts).join(format!("row{row}.rcx"));
-            let mut rec = crate::recgame::read(&draft.to_string_lossy()).expect("the draft");
+            let raw = crate::recgame::decompress(&draft.to_string_lossy()).expect("the draft");
+            let mut rec = crate::recgame::parse(&raw, "the draft").expect("the draft");
             crate::rules_section::of_its_lobby(&inst, &loaded, &rec)
                 .unwrap_or_else(|why| panic!("row {row}: the draft carries {why}"));
             assert_eq!(
-                header_parts(&d, &inst, k, &rec),
-                None,
+                FORTY_SIXTH.header_parts(k, &raw, &mut |s| lent_from_install(&inst, &loaded, s)),
+                Vec::<String>::new(),
                 "row {row}: the draft's header is its page's"
             );
             let start = crate::checksum::playback::recording_start(&loaded, &rec);
@@ -2318,8 +2303,9 @@ pub(crate) mod tests {
     /// file's option bytes and active slots are [`SWEEP_PLACE`]'s sweep
     /// file's (`item5383-v<KKK>-start254.rcx`), an independent mint, with only
     /// the named settings, the teams and [`FORTY_SIXTH_NATIONS`] moved; its seed and its slots are the
-    /// declaration's; its header is byte for byte the one its page writes
-    /// ([`header_parts`]); its packages the frame-0 order, the building human's
+    /// declaration's; its header is held by `held_orders`'
+    /// `a_held_file_s_unit_levels_are_its_lobby_s`, as every battery's is; its
+    /// packages the frame-0 order, the building human's
     /// part, its war as [`FORTY_SIXTH_WARS`] pins it, and the closing one.
     #[test]
     fn the_forty_sixth_s_files_carry_the_declared_lobby_and_orders() {
@@ -2346,17 +2332,9 @@ pub(crate) mod tests {
         };
         let recordings = std::path::PathBuf::from(std::env::var("HOME").unwrap_or_default())
             .join("ron-golden/recordings");
-        let (inst, d) = (crate::testenv::install(), desk());
         for (k, held) in HELD_OUT_FORTY_SIXTH.iter().enumerate() {
             let row = held.row;
             let Some(rec) = file(k) else { continue };
-            if let (Some(inst), Some(d)) = (&inst, &d) {
-                assert_eq!(
-                    header_parts(d, inst, k, &rec),
-                    None,
-                    "row {row}: the header its page writes"
-                );
-            }
             let declared = held.players.iter();
             let want: Vec<[i64; 6]> = declared.map(|p| KEYS.map(|key| field(p, key))).collect();
             assert_eq!(slots(&rec), want, "row {row}: the declared seats");
