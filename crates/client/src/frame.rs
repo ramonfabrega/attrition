@@ -1110,13 +1110,13 @@ pub struct Panels {
 /// @00809250` hides it under two captains or more) that is the console's,
 /// an ally's, a building it has infiltrated or, once the game is decided,
 /// anyone's (item 5720), and a building only
-/// finished; never for the Library (`0x1b3`), whose own window takes the
-/// options' place while it stands in a city.
+/// finished; never for a Library (`0x1b3`), whose own window takes the
+/// options' place where the leader's first stands and shows
+/// ([`slots::library_window`]).
 ///
 /// The original's question of a decided game is `semaphore & 0x50`, the
 /// options' `0x40` ([`slots::shows`]). Under a playback's `0x10` a selection
-/// seats the console on its owner (§158.4), which is not built. A group of finished Libraries alone opens the Library's window,
-/// as one does (item 5696; run on two).
+/// seats the console on its owner (§158.4), which is not built.
 ///
 /// Under a closed bar the two side windows stand only for a selection
 /// [`interface_shows`] answers for (item 5562, §124.3).
@@ -1154,16 +1154,13 @@ pub fn panels(world: &crate::world::World, input: &crate::input::Input) -> Panel
         return p;
     }
     p.options = true;
-    let library = |b: &sim::Building| {
-        b.active && b.ty == Some((slots::LIBRARY - rondata::load::BASE_BUILDTYPES) as usize)
-    };
+    // Item 5731: the leader's first Library is asked, not the selected.
+    p.library = slots::library_window(sim, who, &input.selection);
+    p.options = !p.library;
+    if p.library {
+        return p;
+    }
     let [(owner, building)] = captains[..] else {
-        let own = |c: &(_, Option<&sim::Building>)| {
-            slots::shows(sim, who, c.0, 0) && c.1.is_some_and(library)
-        };
-        let first = captains.first().and_then(|c| c.1);
-        p.library = captains.iter().all(own) && first.is_some_and(|b| b.city.is_some());
-        p.options = !p.library;
         return p;
     };
     let ours = owner == who || sim.is_ally(who, owner);
@@ -1176,11 +1173,8 @@ pub fn panels(world: &crate::world::World, input: &crate::input::Input) -> Panel
         return p;
     }
     let ty = b.ty.map(|t| t as i32 + rondata::load::BASE_BUILDTYPES);
-    let library = library(b);
     p.building = ty.is_some_and(slots::windowed);
-    p.garrison = !library;
-    p.library = library && b.city.is_some();
-    p.options = !p.library;
+    p.garrison = ty != Some(slots::LIBRARY);
     p
 }
 

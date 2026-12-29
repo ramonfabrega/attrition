@@ -252,13 +252,16 @@ pub fn market_lay(placed: Vec<Slot>, adds: &[Slot]) -> Vec<Slot> {
     out
 }
 
-/// `BUY_SELL`, the technology that opens a Market's sales (`0x2ad`).
-const BUY_SELL: i32 = 0x2ad;
+/// Coinage (`0x22f`), the one prerequisite of `BUY_SELL` (`0x2ad`), the bonus
+/// that opens a Market's sales. The bonus is no technology and stands in no
+/// list of them: asked for there, none but the Nubians sold (item 5731).
+const COINAGE: i32 = super::pages::COINAGE as i32;
 /// A good's stock under which `SELL` is greyed (`make_options`' `< 100`).
 const SELL_FLOOR: i32 = 100;
 
 /// **A Market's `SELL` and `BUY` adds** (item 4960): `make_options`'
-/// block under `is(MARKET)` and the tribe bonus 4 or `BUY_SELL` held,
+/// block under `is(MARKET)` and the tribe bonus 4 or `has_preq(BUY_SELL)`,
+/// which is Coinage held,
 /// for each good but wealth and knowledge that `type_avail`s, `SELL` at
 /// (−1, 2), greyed under a stock of 100, and `BUY` at (−1, 3), greyed
 /// when the leader's wealth is under the good's buy price
@@ -273,8 +276,8 @@ fn sales(sim: &sim::Sim, roster: &Roster, who: sim::Player) -> Vec<Slot> {
     ) else {
         return Vec::new();
     };
-    let buy_sell = roster.techs.iter().find(|t| t.0 == BUY_SELL).map(|t| t.1);
-    if !tree.has_tribe_bonus(setup, p, 4) && !buy_sell.is_some_and(|t| tree.has_preq(setup, p, t)) {
+    let coinage = roster.techs.iter().find(|t| t.0 == COINAGE).map(|t| t.1);
+    if !tree.has_tribe_bonus(setup, p, 4) && !coinage.is_some_and(|t| tree.has_tech(setup, p, t)) {
         return Vec::new();
     }
     let mut out = Vec::new();
@@ -308,6 +311,31 @@ pub(crate) fn shows(sim: &sim::Sim, who: sim::Player, owner: sim::Player, infilt
     owner == who || infiltrated & bit != 0 || sim.leaders.victory_checked
 }
 
+/// **Whether `sel` opens the Library's window for `who`** (items 5696, 5720,
+/// 5731, `docs/CLIENT_INPUT.md` §158.4),
+/// `IFaceMain::update_visibility@00809980`: a selection of finished
+/// Libraries alone, and then the leader's first one
+/// ([`sim::Sim::first_library`]), whichever is selected: his own, an ally's
+/// or one that [`shows`]. With no first the ordinary window stays.
+pub(crate) fn library_window(
+    sim: &sim::Sim,
+    who: sim::Player,
+    sel: &[sim::observe::ObjId],
+) -> bool {
+    let Some(owner) = sel.first().map(|id| id.who) else {
+        return false;
+    };
+    let library = |id: &sim::observe::ObjId| {
+        let is = |b: &&sim::Building| (b.owner, b.index) == (id.who, id.o) && b.alive;
+        let b = sim.buildings.iter().find(is);
+        id.who == owner
+            && b.is_some_and(|b| b.active && b.ty == Some((LIBRARY - BASE_BUILDTYPES) as usize))
+    };
+    let asked =
+        |f: usize| sim.is_ally(who, owner) || shows(sim, who, owner, sim.buildings[f].infiltrated);
+    sel.iter().all(library) && sim.first_library(owner).is_some_and(asked)
+}
+
 /// Another's buttons: [`DARK`], each add's own `disable` beside it.
 fn dark(mut laid: Vec<Slot>) -> Vec<Slot> {
     laid.iter_mut().for_each(|s| s.disable |= DARK);
@@ -317,10 +345,9 @@ fn dark(mut laid: Vec<Slot>) -> Vec<Slot> {
 /// **The slots of `sel` for player `who`** on `sim`'s state: one of
 /// `who`'s buildings selected alone, its adds ([`adds_of`]) placed on the
 /// grid; a group of them, what every one adds ([`building_group`]); the
-/// Library's window ([`super::library::window`], item 4934) for a finished
-/// Library, or for a selection of nothing else (item 5696:
-/// `IFaceMain::update_visibility@00809980`'s loop over the members); the
-/// Market's for one alone ([`market_lay`]).
+/// Library's window ([`super::library::window`], item 4934) where
+/// [`library_window`] opens it; the Market's for one alone that shows
+/// ([`market_lay`]), and else the ordinary window, with no sale (item 5731).
 ///
 /// The building: `SelectGroup::make_options` asks the group's member and
 /// no hits, and what ends it is `Object::close@00647160`, whose last write
@@ -342,15 +369,20 @@ pub fn selected(
         let is = |b: &sim::Building| b.owner == id.who && b.index == id.o && b.alive;
         sim.buildings.iter().position(is)
     };
-    let library = |gi: usize| {
-        let b = &sim.buildings[gi];
-        b.active && b.ty == Some((LIBRARY - BASE_BUILDTYPES) as usize)
-    };
     let Some(owner) = sel.first().map(|id| id.who) else {
         return Vec::new();
     };
     let ally = owner != who && sim.is_ally(who, owner);
     let lit = |laid| if owner == who { laid } else { dark(laid) };
+    // Item 4934: `IFACELIBRARY` in the grid's place. Item 5710: with no button
+    // for one alone in a captured city (`IFaceLibrary::options_disabled@00806b50`).
+    if library_window(sim, who, sel) {
+        let shut = |id| standing(id).is_some_and(|gi| ways_out_alone(sim, gi));
+        if sel.len() == 1 && sel.iter().all(shut) {
+            return Vec::new();
+        }
+        return lit(super::library::window(sim, roster, owner));
+    }
     // Item 4908: a group's cells, `SelectGroup::make_options@00716320`.
     if sel.len() > 1 {
         if !shows(sim, who, owner, 0) {
@@ -360,9 +392,6 @@ pub fn selected(
         let Some(members) = sel.iter().map(own).collect::<Option<Vec<_>>>() else {
             return lit(place(&group_arm(sim, art, owner, sel), art.cells));
         };
-        if members.iter().all(|&gi| library(gi)) {
-            return lit(super::library::window(sim, roster, owner));
-        }
         if ally {
             return Vec::new();
         }
@@ -388,32 +417,21 @@ pub fn selected(
         return Vec::new();
     };
     let shown = shows(sim, who, owner, sim.buildings[gi].infiltrated);
-    // Its window ahead of the ally's way out, which the window hides.
-    let window = library(gi) && (shown || ally);
     // Item 5655: another slot's lays the way out of the console's own.
-    if ally && !window {
+    if ally {
         return place(&filtered(sim, gi, another_s(sim, gi, who)), art.cells);
     }
-    if !shown && !window && !crate::input::holds_own(sim, gi, who) {
+    if !shown && !crate::input::holds_own(sim, gi, who) {
         return Vec::new();
-    }
-    // Item 4934: a Library alone draws `IFACELIBRARY`, not the grid. Item
-    // 5710: with no button in a captured city or in none
-    // (`IFaceLibrary::options_disabled@00806b50`).
-    // Item 5720: one of another's that shows nothing holds one of `who`'s and
-    // stands in the ordinary window.
-    if window {
-        if ways_out_alone(sim, gi) {
-            return Vec::new();
-        }
-        return lit(super::library::window(sim, roster, owner));
     }
     let mut adds = Adds::default();
     adds_of(sim, roster, art, gi, None, &mut adds);
     let adds = adds.slots();
     // The Market's sales go over what the filter left, live (item 5710).
     let placed = place(&filtered(sim, gi, adds.clone()), art.cells);
-    if sim.buildings[gi].ty == Some((MARKET - BASE_BUILDTYPES) as usize) {
+    // Item 5731: with its window, which one of another's that shows nothing and
+    // holds one of `who`'s has not.
+    if shown && sim.buildings[gi].ty == Some((MARKET - BASE_BUILDTYPES) as usize) {
         return lit(market_lay(placed, &adds));
     }
     lit(placed)

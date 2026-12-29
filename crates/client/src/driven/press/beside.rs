@@ -956,6 +956,7 @@ impl Stage {
         for (&b, &(ty, active, inside)) in bodies.iter().zip(members) {
             let b = &mut sim.buildings[b];
             (b.ty, b.active) = (Some((ty - BUILD0) as usize), active);
+            b.is_library = ty == LIBRARY;
             b.garrison = usize::try_from(inside - 1).map_or(vec![], |i| vec![units[i]]);
             selection.push(ObjId { who: 0, o: b.index });
         }
@@ -1816,4 +1817,287 @@ fn another_s_selection_lays_its_bar_where_the_original_does() {
     assert!(wrong.is_empty(), "{}:\n{first}", wrong.len());
     assert_eq!((alike, pressed, sent), (45, 319, 2));
     assert_eq!(libraries, lines);
+}
+
+/// Slot 0's leader without the Nubians' power, slot 0's Market, finished and
+/// selected, from its own seat.
+fn a_market(s: &mut Stage) -> usize {
+    s.age(6);
+    let body = s.plant_group(MARKET, 1)[0];
+    // The packet's Market sells all four goods.
+    let sim = s.d.app.world.runner.sim_mut_for_a_test();
+    for g in [0, 1, 4, 5] {
+        sim.economy.holdings[0].available[g] = true;
+    }
+    sim.economy.ledgers[0].bucket = [10_000; 6];
+    sim.tech[0].power = None;
+    body
+}
+
+/// The cells of the bar, row by row.
+fn cells_laid(s: &Stage) -> Vec<Slot> {
+    let mut v = frame::laid_slots(&s.d.app.world, &s.d.app.input);
+    v.sort_by_key(|c| (c.grid.1, c.grid.0));
+    v
+}
+
+/// How many of them are sales.
+fn sales_laid(s: &Stage) -> usize {
+    let sale =
+        |c: &&Slot| [frame::slots::OPTION_SELL, frame::slots::OPTION_BUY].contains(&c.option);
+    cells_laid(s).iter().filter(sale).count()
+}
+
+/// **A Market sells for whoever holds Coinage** (item 5731): `make_options`
+/// asks the tribe bonus 4 or `has_preq(BUY_SELL)`, whose one prerequisite is
+/// Coinage. The leader's own, and the same Market marked, from another seat.
+#[test]
+fn a_market_sells_for_a_leader_who_holds_coinage() {
+    let Some(mut s) = medieval() else {
+        return;
+    };
+    let body = a_market(&mut s);
+    let coinage = {
+        let techs = &s.d.app.world.names.roster.techs;
+        techs.iter().find(|t| t.0 == 0x22f).expect("Coinage").1
+    };
+    let mut laid = Vec::new();
+    for (power, had) in [(None, true), (None, false), (Some(4), false)] {
+        let sim = s.d.app.world.runner.sim_mut_for_a_test();
+        sim.tech[0].power = power;
+        sim.tech[0].tech[coinage] = had;
+        sim.buildings[body].infiltrated = 2;
+        for seat in [0, 1] {
+            s.d.app.input.player = seat;
+            laid.push(sales_laid(&s));
+        }
+    }
+    let _ = std::fs::remove_dir_all(&s.saves);
+    assert_eq!(laid, [8, 8, 0, 0, 8, 8]);
+}
+
+/// **An enemy's Market that holds one's own unit lays four buttons** (item
+/// 5731, `docs/CLIENT_INPUT.md` §158.4): neither marked nor decided it
+/// stands in the ordinary window, its two trains, the way out and the rally
+/// point; marked or decided in the Market's, with the eight sales. Run on
+/// run1164's Market 2018 with a Citizen of slot 0's inside
+/// (`pass-1243/reader-e/e1.py`).
+#[test]
+fn an_enemy_s_market_that_holds_ours_lays_four() {
+    use frame::slots::DARK;
+    let Some(mut s) = medieval() else {
+        return;
+    };
+    let body = a_market(&mut s);
+    let sim = s.d.app.world.runner.sim_mut_for_a_test();
+    // The run's leader is the Nubian.
+    sim.tech[0].power = Some(4);
+    let at = sim.buildings[body].pos;
+    let citizen = sim.init_unit(1, (CITIZEN - UNIT0) as usize, at);
+    sim.buildings[body].garrison = vec![citizen];
+    s.d.app.input.player = 1;
+    let four = [
+        (input::OPTION_TRAIN, 0x3b, (0, 0)),
+        (input::OPTION_TRAIN, 0x3d, (1, 0)),
+        (input::OPTION_EJECT_ALL, -1, (3, 0)),
+        (input::OPTION_GATHER, -1, (4, 0)),
+    ];
+    let mut laid = Vec::new();
+    for (mark, decided) in [(0, false), (2, false), (0, true)] {
+        let sim = s.d.app.world.runner.sim_mut_for_a_test();
+        sim.buildings[body].infiltrated = mark;
+        sim.leaders.victory_checked = decided;
+        let cells = cells_laid(&s);
+        assert!(cells.iter().all(|c| c.disable & DARK != 0), "{cells:?}");
+        let cell = |c: &Slot| (c.option, c.ty, c.grid);
+        assert_eq!(Vec::from_iter(cells.iter().take(4).map(cell)), four);
+        laid.push((cells.len(), sales_laid(&s)));
+    }
+    let _ = std::fs::remove_dir_all(&s.saves);
+    assert_eq!(laid, [(4, 0), (12, 8), (12, 8)]);
+}
+
+/// What [`the_library_s_window_asks_the_first_library`] expects of a bar:
+/// the Library's window, and else the ordinary one.
+#[derive(Clone, Copy, Debug, PartialEq)]
+enum Shelf {
+    /// The Library's, its 32 buttons.
+    Window,
+    /// The Library's with no button (`options_disabled`).
+    Shut,
+    /// The ordinary window, empty.
+    Bare,
+    /// Its researches, and with `true` the way out and the rally point.
+    Ordinary(bool),
+    /// The way out and the rally point alone.
+    Ways,
+    /// The way out alone.
+    Out,
+}
+
+/// **The Library's window asks the leader's first Library, and never the
+/// selected ones** (item 5731, `docs/CLIENT_INPUT.md` §158.4):
+/// `IFaceMain::update_visibility@00809980` puts the alliance, the bit and the
+/// decided question to `LeaderData::get_first_library@006db6c0`, the first
+/// that stands finished in an assimilated city; with none the ordinary
+/// window stays. The first five rows are the pass's (`pass-1243/reader-e/e2.py`),
+/// the others item 5731's own (`item-5731/lib1.py`), all on run1164's packet.
+#[test]
+fn the_library_s_window_asks_the_first_library() {
+    use Shelf::{Bare, Ordinary, Out, Shut, Ways, Window};
+    use frame::slots::DARK;
+    let Some(mut s) = medieval() else {
+        return;
+    };
+    let home = std::path::PathBuf::from(std::env::var_os("HOME").unwrap_or_default());
+    let file = home.join("ron-data/train-grid/run1164-library.tsv");
+    let Ok(text) = std::fs::read_to_string(file) else {
+        println!("skipping: no ~/ron-data/train-grid/run1164-library.tsv");
+        let _ = std::fs::remove_dir_all(&s.saves);
+        return;
+    };
+    let bodies = s.plant_group(LIBRARY, 2);
+    // The Medieval leader whose finished Library holds a Citizen.
+    let mut lines = text.lines().map(|l| Vec::from_iter(l.split('\t')));
+    let row = lines.find(|f| f[0].starts_with("2 ") && f[0].ends_with(" 1b3:1:1"));
+    let row = row.expect("the Medieval row");
+    s.pose_case(&Vec::from_iter(row[0].split(' ')));
+    let mut ordinary = frame::slots::place(&told_bar(row[1]), (5, 4));
+    ordinary.sort_by_key(|c| (c.grid.1, c.grid.0));
+    let sim = s.d.app.world.runner.sim_mut_for_a_test();
+    sim.tech[0].epochs = 16;
+    let stand = [0, 1].map(|b| sim.buildings[bodies[b]].index);
+    assert!(stand[0] < stand[1]);
+    // The two are the leader's only Libraries.
+    for (i, b) in sim.buildings.iter_mut().enumerate() {
+        b.is_library &= b.owner != 0 || bodies.contains(&i);
+    }
+    let own = sim.buildings[s.capital].city;
+    let mut cities = sim.cities.cities.iter();
+    let captured = cities.position(|c| c.alive && c.race != Some(0));
+    assert!(own.is_some() && captured.is_some());
+    let at = sim.buildings[s.capital].pos;
+    let citizen = sim.init_unit(1, (CITIZEN - UNIT0) as usize, at);
+    let (first, second, both): (&[usize], &[usize], &[usize]) = (&[0], &[1], &[0, 1]);
+    const CITY: u8 = 0;
+    const TAKEN: u8 = 1;
+    const NONE: u8 = 2;
+    // Selected; each one's city, or 3 for no Library there; each one's bit;
+    // the one that holds the seat's; allied; decided; the seat; what lays.
+    type Row = (
+        &'static [usize],
+        [u8; 2],
+        [bool; 2],
+        Option<usize>,
+        bool,
+        bool,
+        u8,
+        Shelf,
+    );
+    let (no, yes) = (false, true);
+    let rows: [Row; 32] = [
+        (both, [CITY; 2], [no; 2], None, yes, no, 1, Window),
+        (both, [CITY; 2], [yes; 2], None, no, no, 1, Window),
+        (second, [CITY; 2], [no, yes], None, no, no, 1, Ordinary(no)),
+        (second, [CITY; 2], [yes, no], None, no, no, 1, Window),
+        (both, [CITY; 2], [no; 2], None, yes, yes, 1, Window),
+        // One's own.
+        (first, [TAKEN, 3], [no; 2], None, no, no, 0, Bare),
+        (first, [TAKEN, 3], [no; 2], Some(0), no, no, 0, Ways),
+        (second, [CITY, TAKEN], [no; 2], None, no, no, 0, Shut),
+        (first, [NONE, 3], [no; 2], None, no, no, 0, Bare),
+        (both, [CITY, TAKEN], [no; 2], None, no, no, 0, Window),
+        // An ally's.
+        (first, [TAKEN, 3], [no; 2], None, yes, no, 1, Bare),
+        (first, [TAKEN, 3], [no; 2], Some(0), yes, no, 1, Out),
+        (second, [CITY, TAKEN], [no; 2], None, yes, no, 1, Shut),
+        (first, [NONE, 3], [no; 2], None, yes, no, 1, Bare),
+        (both, [TAKEN; 2], [no; 2], None, yes, no, 1, Bare),
+        (both, [CITY, TAKEN], [no; 2], None, yes, no, 1, Window),
+        (first, [TAKEN, 3], [no; 2], None, yes, yes, 1, Bare),
+        (first, [TAKEN, 3], [no; 2], Some(0), yes, yes, 1, Out),
+        (second, [CITY, TAKEN], [no; 2], None, yes, yes, 1, Shut),
+        (both, [TAKEN; 2], [no; 2], None, yes, yes, 1, Bare),
+        (both, [CITY, TAKEN], [no; 2], None, yes, yes, 1, Window),
+        // No ally's.
+        (first, [TAKEN, 3], [yes, no], None, no, no, 1, Bare),
+        (second, [CITY, TAKEN], [no, yes], None, no, no, 1, Bare),
+        (second, [CITY, TAKEN], [yes, no], None, no, no, 1, Shut),
+        (both, [TAKEN; 2], [yes; 2], None, no, no, 1, Bare),
+        (first, [TAKEN, 3], [yes, no], None, no, yes, 1, Bare),
+        (second, [CITY, TAKEN], [no, yes], None, no, yes, 1, Shut),
+        (both, [CITY; 2], [yes, no], None, no, no, 1, Window),
+        (both, [CITY; 2], [no, yes], None, no, no, 1, Bare),
+        (both, [CITY; 2], [no; 2], Some(1), no, no, 1, Bare),
+        (
+            second,
+            [CITY; 2],
+            [no; 2],
+            Some(1),
+            no,
+            no,
+            1,
+            Ordinary(yes),
+        ),
+        (second, [CITY; 2], [yes, no], Some(1), no, no, 1, Window),
+    ];
+    let (mut alike, mut wrong) = ([0, 0], Vec::new());
+    for (k, row) in rows.iter().enumerate() {
+        let &(sel, cities, marks, holds, allied, decided, seat, want) = row;
+        let sim = s.d.app.world.runner.sim_mut_for_a_test();
+        for (i, &b) in bodies.iter().enumerate() {
+            let b = &mut sim.buildings[b];
+            let ty = if cities[i] == 3 { BARRACKS } else { LIBRARY };
+            (b.ty, b.is_library) = (Some((ty - BUILD0) as usize), ty == LIBRARY);
+            b.city = [own, captured, None, own][usize::from(cities[i])];
+            b.infiltrated = u8::from(marks[i]) << 1;
+            b.garrison = Vec::from_iter((holds == Some(i)).then_some(citizen));
+        }
+        (sim.leaders.allied[1][0], sim.leaders.allied[0][1]) = (allied, allied);
+        sim.leaders.victory_checked = decided;
+        let world = &s.d.app.world;
+        let window = frame::library::window(world.runner.sim(), &world.names.roster, 0);
+        assert!(window.len() > 30, "the window's: {}", window.len());
+        let input = &mut s.d.app.input;
+        (input.player, input.building) = (seat, true);
+        input.selection = Vec::from_iter(sel.iter().map(|&i| ObjId {
+            who: 0,
+            o: stand[i],
+        }));
+        let way = [input::OPTION_EJECT_ALL, input::OPTION_GATHER];
+        let mut expected = match want {
+            Window => window,
+            Shut | Bare => vec![],
+            Ordinary(_) => ordinary.clone(),
+            Ways => vec![
+                Slot::typeless(way[0], (2, 3)),
+                Slot::typeless(way[1], (3, 3)),
+            ],
+            Out => vec![Slot::typeless(way[0], (2, 3))],
+        };
+        if want == Ordinary(false) {
+            expected.retain(|c| !way.contains(&c.option));
+        }
+        for c in &mut expected {
+            c.disable |= if seat == 0 || want == Out { 0 } else { DARK };
+        }
+        let mut ours = cells_laid(&s);
+        expected.sort_by_key(|c| (c.grid.1, c.grid.0));
+        if want != Window {
+            ours = greyed(ours);
+        }
+        let shown = frame::panels(&s.d.app.world, &s.d.app.input);
+        let up = [Window, Shut].contains(&want);
+        if ours == expected && (shown.library, shown.options) == (up, !up) {
+            alike[usize::from(k >= 5)] += 1;
+        } else {
+            let (l, o) = (shown.library, shown.options);
+            wrong.push(format!(
+                "{k} {row:?}: window {l}, options {o}, ours {ours:?}, theirs {expected:?}"
+            ));
+        }
+    }
+    let _ = std::fs::remove_dir_all(&s.saves);
+    println!("FIRST_LIBRARY {alike:?} of [5, {}]", rows.len() - 5);
+    assert!(wrong.is_empty(), "{}:\n{}", wrong.len(), wrong.join("\n"));
 }
