@@ -52,7 +52,7 @@ In dependency order; **the roster is Ramon's** (DECISIONS 116, 128 §4). An item
 parenthesis: a `structure` item (`docs/STRUCTURE.md` §1), a `render` item (`docs/RENDERER.md` §6), a `start` item
 (`docs/START.md` §5), an `input` item (`docs/CLIENT_INPUT.md`) or a rules item, and **whole** or scoped, which is what its
 lane's gate reads (DECISIONS 133 §2). A residue or chapter item books only when another track's frame needs one.
-**The lanes** (the standing rules are `docs/LOOP.md`, "The lanes" and "The chain"; this line's retired clauses are `docs/audit/2026-11-09-loop-retired-clauses.md`): **out: 5726 and 5727 (parity), 5735 and 5730 (client).** Parity's next is the file writer (5728) behind the forty-sixth's mint, then its leaves, then the ledger's families; the terms' and the reserves' ledger rows (A-21 a plane's home and the plunder; A-25 the `come_out`, the Spanish bit, the stance and the copied follow) are built by no lane ahead of the pin. The client's next is 5732, 5733 and 5737 behind 5730 (one owner of `input.rs`'s press at a time), and 5736 behind 5735 (`window/modal.rs`). Drafts: `pass-1243/items-draft.md` Part 2; one that says read is run first. **The capture lane is up and a row's item may take**; a stall before the window is sampled before it is relaunched (`docs/ORACLE.md`). **A booking is `book.py --message`, which makes the commit** (DECISIONS 209 §5). **A fidelity item strikes ledger rows and leaves its row's state to the pass** (DECISIONS 206 §3). The fifth seat, the gate lane's, stands empty with no item, Ramon's (DECISIONS 198 §6).
+**The lanes** (the standing rules are `docs/LOOP.md`, "The lanes" and "The chain"; this line's retired clauses are `docs/audit/2026-11-09-loop-retired-clauses.md`): **out: 5726 and 5727 (parity), 5735 and 5732 (client).** Parity's next is the file writer (5728) behind the forty-sixth's mint, then its leaves, then the ledger's families; the terms' and the reserves' ledger rows (A-21 a plane's home and the plunder; A-25 the `come_out`, the Spanish bit, the stance and the copied follow) are built by no lane ahead of the pin. The client's next is 5733 and 5737 behind 5732 (one owner of `input.rs`'s press at a time), and 5736 behind 5735 (`window/modal.rs`). Drafts: `pass-1243/items-draft.md` Part 2; one that says read is run first. **The capture lane is up and a row's item may take**; a stall before the window is sampled before it is relaunched (`docs/ORACLE.md`). **A booking is `book.py --message`, which makes the commit** (DECISIONS 209 §5). **A fidelity item strikes ledger rows and leaves its row's state to the pass** (DECISIONS 206 §3). The fifth seat, the gate lane's, stands empty with no item, Ramon's (DECISIONS 198 §6).
 
 5726. **Parity held out, forty-sixth, to be declared: a Recall at a number taken again, a move's `disembark` byte, a `come_out`
 ashore and the Spanish map bit** (a rules item, whole; RECGAME §289; a parity seat, its shape Ramon's until the declaration).
@@ -80,15 +80,6 @@ two starts: at 3 and 1, 244 levels part from the standard rules', Riflemen 4 for
 them by the function that wrote them (`:1722`). The build: the rules carried, that table behind the fixture door, `header_parts`
 (`diff/held_forty_fifth.rs:2527`) asked of every battery. Red first: `a_file_of_barbarians_takes_the_smaller_start`. Its count is
 the sections every battery compares, 7 of 9 → 9, the files held to the table, 0 → 371, and one ledger row struck.
-
-5730. **A pick stands over a group that is empty, dead or inside a building, and sends nothing** (an input item, scoped;
-CLIENT_INPUT §23.6, §153; a client seat). Run (`pass-1243/runner-4/empty.py`; run2393, run1164; the group at the click poked, but
-for unit 18, inside by itself): `Options::picked_spot@00721c40` asks `Group::can_activate(1, −1)` ahead of its switch. Over eleven
-picks a group of none or of one dead member sends nothing, says nothing and leaves the pick, 22 of 22; one inside a building the
-same, 15 of 15, a plane inside being let through; the ping is exempt. Ours, read: four picks ask it
-(`crates/client/src/input.rs:6420`); garrison (`:7383`), a craft (`:7394`), a site (`:7467`), gather (`:7493`) and the rest
-(`:7571`, `:7603`) are spent, and a unit inside is sent the order (`goes_in`, `:5647`). Red first:
-`a_pick_on_a_group_inside_stands`. Its count is the refused cells that part, 29 of 37 → 0.
 
 5732. **An armed pick's pointer is its own, TRANSFER takes a Missile Silo, and a Scholar studies at his University** (an input
 item, scoped; CLIENT_INPUT §6.1, §32.16, §42; a client seat; F45, F46, P22). Run (`pass-1243/reader-f/armed.py`;
