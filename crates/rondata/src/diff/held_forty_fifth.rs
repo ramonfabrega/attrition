@@ -2339,9 +2339,9 @@ pub(crate) mod tests {
     use crate::commands::Command;
     use crate::diff::held_fought::war_digest;
     use crate::diff::held_gates::{Gate, Rule, sent_on};
-    use crate::diff::held_orders::{KINDS, SIX, effects, orders_walk};
+    use crate::diff::held_orders::{effects, orders_walk};
     use crate::diff::held_out::{Toggle, building_orders_with, building_rule};
-    use crate::diff::held_rows::{Field, Held, packages};
+    use crate::diff::held_rows::{Field, Held, Kinds, Skips, packages};
     use crate::diff::held_sixteenth::tests::{Desk, built, desk};
     use crate::diff::held_thirty_fifth::tests::value_page;
     use crate::diff::held_thirty_fourth::{VALUE_BASE_ROW, VALUE_SWEEP};
@@ -3103,10 +3103,11 @@ pub(crate) mod tests {
     const HELD: Held = Held {
         battery: &FORTY_FIFTH,
         predicted: &FORTY_FIFTH_PREDICTED,
-        falls: &FORTY_FIFTH_FALLS,
+        falls: Some(&FORTY_FIFTH_FALLS),
         arms: &FORTY_FIFTH_ARMS,
-        skips: &FORTY_FIFTH_SKIPS,
+        skips: Skips::Count(&FORTY_FIFTH_SKIPS),
         mlrs: &FORTY_FIFTH_MLRS,
+        kinds: Kinds::LATER,
         // The purse is [`Term::Taken`]'s, one row's.
         once: &["cheat_increase_buckets"],
         also: &[],
@@ -3230,34 +3231,7 @@ pub(crate) mod tests {
     /// parting the walk's. The pins' own partings give the same.
     #[test]
     fn the_forty_fifth_s_rows_enter_the_original_s_handlers() {
-        use crate::diff::handlers::{own_takes_enter, takes_enter};
-        let mut wrong = Vec::new();
-        let rows = HELD.walked(&mut wrong);
-        assert!(wrong.is_empty(), "{}", wrong.join("\n"));
-        if rows.len() < 8 {
-            return;
-        }
-        let parting = |(k, r): &(usize, Row)| {
-            let score = r.score().expect("a score");
-            let first = score.2.iter().map(|f| f.1.0).min();
-            (format!("run{}", FORTY_FIFTH.run_of(*k)), first)
-        };
-        let bounds: Vec<(String, Option<i32>)> = rows.iter().map(parting).collect();
-        // The purse is one row's.
-        let faults = |least: usize, kinds: &[&str]| {
-            let mut all = takes_enter(&bounds, kinds, least, FORTY_FIFTH_HANDLERS);
-            all.extend(own_takes_enter(
-                &FORTY_FIFTH,
-                kinds,
-                least,
-                FORTY_FIFTH_HANDLERS,
-            ));
-            all
-        };
-        let two: Vec<&str> = KINDS.into_iter().chain(SIX).collect();
-        let mut wrong = faults(2, &two);
-        wrong.extend(faults(1, &["cheat_increase_buckets"]));
-        assert!(wrong.is_empty(), "{}", wrong.join("\n"));
+        HELD.enters(FORTY_FIFTH_HANDLERS);
     }
 
     /// **The eight games' scores off the walk's rows**, each against its pin by the
