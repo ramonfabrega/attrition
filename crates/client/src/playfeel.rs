@@ -1763,7 +1763,7 @@ mod tests {
             cursor_inside: true,
             ..CameraFeel::default()
         };
-        let mut camera = render::Camera::default();
+        let mut camera = test_camera();
         let (mid, screen) = ((400, 300), (800, 600));
         let mut now = 1;
         let mut check = |feel: &mut CameraFeel, cursor| {
