@@ -229,6 +229,12 @@ impl App {
         true
     }
 
+    /// An option armed by itself, for one no door of ours reaches.
+    #[cfg(test)]
+    pub(crate) fn arm_for_a_test(&mut self, arm: input::Arm) {
+        self.input.arm(arm, Some(self.world.runner.sim()));
+    }
+
     /// One event through the input layer, under the camera and size the
     /// window draws with: the order it mints is issued to the walk for the
     /// frame about to be stepped, and printed.

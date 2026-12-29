@@ -1551,6 +1551,7 @@ mod allied;
 mod ally_garrison;
 mod ally_repair;
 mod alt_siege;
+mod armed_lines;
 mod armed_pointer;
 mod beside;
 mod building_attack;
