@@ -22637,8 +22637,8 @@ Ours keeps the bit in two fields: `Movement::turned`, a shove's, and the facing 
 ## 289. The forty-sixth: a Recall at a number taken again, a move's `disembark` byte, a `come_out` ashore, the Spanish map bit
 
 *Item 5726, 2026-12-28: a declaration, its mint and its predictions. The battery is `diff::held_forty_sixth`; the rule is the fortieth's
-(`diff::held_orders`, §239) with one of four terms beside it (`diff::held_gates`). The original has played none of the eight: every end, frame and gate below is
-ours'. Each rule was run in the original before it was declared (DECISIONS 220 §2, §3; `gates/pass-1243-runner-{2,3}.md`), and none is built in ours.*
+(`diff::held_orders`, §239) with one of four terms beside it (`diff::held_gates`). ~~The original has played none of the eight~~ (taken, §289.7): every end, frame
+and gate below is ours'. Each rule was run in the original before it was declared (DECISIONS 220 §2, §3; `gates/pass-1243-runner-{2,3}.md`), and none is built in ours.*
 
 ### 289.1 The gates' own mends
 
@@ -22718,11 +22718,37 @@ byte for byte the one its page writes, and its rules section and random-game blo
 
 ### 289.6 What is not established
 
-- What the original does on any of the eight.
+- ~~What the original does on any of the eight.~~ Taken: §289.7.
 - **The gates are ours' reading of the original's predicates.** One wrong in a clause would open here and stay shut there.
 - Behind its first opening a row goes on in a state the original does not have, since each rule's effect stays: the later openings are ours' alone.
 - **The store of the Spanish bit at a city founded is read and not run** (`Build::activate`), so when `leaders` agrees again on rows 2086 and 2087 is not foretold.
 - The Refinery's posed test lacks the city that takes the orphan in. The reserves were not walked: a `0x49` past frame 0, a copied follow, the Despot's plunder.
+
+### 289.7 The takes, as found
+
+*2026-12-29, the driver: run3055 to run3062, `docs/RUNS.md`, each scored on every state by `held_forty_sixth::`. None of the four rules is built in the tree
+that scored them.*
+
+**None of the eight is whole; 29 lines of 96 are, and every row parts first on the state declared for it.** The original closes none of the eight before
+24,000, and neither does ours.
+
+| row | the take | declared | first parting | on | the lines that part |
+|---|---|---|---|---|---|
+| 2080 | run3055 | `units` on 5,880 | **5,880** | `units`, `ammo`, `guys`, `leaders`, `world` | 11: all but `walls` |
+| 2081 | run3056 | `units` on 6,040 | **6,040** | `units`, `builds`, `ammo`, `guys`, `leaders`, `world` | 11: all but `walls` |
+| 2082 | run3057 | `units` on 3,065 | **3,065** | `units` | 10: all but `walls`, `items` |
+| 2083 | run3058 | `units` on 2,465 | **2,465** | `units` | 1: `units` |
+| 2084 | run3059 | `units`, `guys` on 2,465 | **2,465** | `units`, `guys`, `world` | 11: all but `walls` |
+| 2085 | run3060 | `units`, `guys` on 2,465 | **2,465** | `units`, `guys`, `world` | 11: all but `walls` |
+| 2086 | run3061 | `leaders` on 6,803 | **6,803** | `leaders` | 1: `leaders` |
+| 2087 | run3062 | `leaders` on 6,203 | **6,203** | `leaders` | 11: all but `walls` |
+
+- **Row 2083 parts in `units` alone, and row 2086 in `leaders` alone**, to the last state: the byte on soldiers ashore and the bit of a leader who has seen
+  the map move nothing else in those two games.
+- Row 2082's other lines part from 12,486, behind its first loaded hull (11,153, §289.4), and row 2087's `units` on 18,982. That either is its row's
+  declared second leaf is not established.
+- `world` parts with `units` on rows 2080, 2081, 2084 and 2085, where §289.4 named `units`, or `units` and `guys`: a unit that stands elsewhere is on
+  another tile.
 
 ## 290. Reserved for the next item on the parity track
 
