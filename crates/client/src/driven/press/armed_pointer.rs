@@ -55,8 +55,8 @@ const GARRISON: [[i32; 5]; 13] = {
         BUT_SIEGE, // own Tower
         NO,        // full
         BUT_SIEGE, // 4 of 5
-        // Unfinished: the Catapult's 54 is a Tower's, not a site's.
-        BUT_SIEGE, YES,       // own city
+        BUT_SIEGE, // unfinished
+        YES,       // own city
         NO,        // own Farm, limit 0
         BUT_SIEGE, // ally Tower
         NO,        // full
@@ -156,6 +156,19 @@ fn an_armed_option_keeps_its_pointer() {
             );
             set.s.d.app.input.garrisoning = false;
         }
+    }
+    // `item-5732/carrier.txt`: Attack armed on Carriers alone, one beside a
+    // Citizen, and the ping with nothing selected.
+    let attack = Some(input::OPTION_ATTACK_TO);
+    for (held, option, want) in [
+        (&[CARRIER][..], attack, 10),
+        (&[CARRIER, CITIZEN], attack, 35),
+        (&[], Some(input::OPTION_PING), 6),
+    ] {
+        set.pose(ALLY, held);
+        set.s.d.app.input.picking = option;
+        assert_eq!(set.s.d.app.pointer_number(), want, "{held:x?}");
+        set.s.d.app.input.exec_no_option();
     }
     let _ = std::fs::remove_dir_all(&set.s.saves);
     println!("ARMED POINTER {} part of {cells}", wrong.len());

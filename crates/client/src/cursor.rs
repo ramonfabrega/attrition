@@ -6,7 +6,8 @@
 //! @007c6630` with `param_1` 1, which walks the same arms as a press and
 //! sets a cursor where a press would issue. With no pick pending and no
 //! left drag, and the profile's `prefs & 0x400` clear (or alt held), that
-//! is every move; otherwise it shows −1.
+//! is every move; otherwise it shows −1. **With a pick armed the number is
+//! the option's own** ([`armed`], item 5732), and no press's arm is asked.
 //!
 //! The arms this layer answers, each by the cursor number its arm passes
 //! to `Cursors::set@007d06e0` ([`rondata::cursors::shown`] turns −1 into
@@ -58,8 +59,19 @@ pub const FLIGHT_ALLY: i32 = 0x1e;
 /// own and full, or an ally's.
 pub const FLIGHT_FULL: i32 = 0x2b;
 /// While DISEMBARK's pick is armed (`Options::do_disembark@0071c280`).
-/// TRANSFER's is [`FLIGHT_HOME`]'s.
+/// TRANSFER's is [`FLIGHT_HOME`]'s, an airstrike's [`FLIGHT`]'s, Repair's
+/// [`REPAIR`]'s and a site's [`BUILD`]'s.
 pub const DISEMBARK: i32 = 0x1d;
+/// While Move's, Attack's, Patrol's, the attack on the ground's, the gather
+/// point's and the ping's picks are armed (item 5732, §42).
+pub const MOVE_PICK: i32 = 0x28;
+pub const ATTACK_PICK: i32 = 0x23;
+pub const PATROL_PICK: i32 = 8;
+pub const GROUND_PICK: i32 = 5;
+pub const GATHER_PICK: i32 = 1;
+pub const PING_PICK: i32 = 6;
+/// While the garrison's is, and over what would refuse it.
+pub const GARRISON_PICK: (i32, i32) = (7, 0x36);
 
 /// An enemy a loaded silo's missile reaches, `(a Nuclear Missile inside, none)`.
 pub const LAUNCH: (i32, i32) = (0x2a, 0x3d);
@@ -72,16 +84,15 @@ pub const NO_LAUNCH: (i32, i32) = (0x3f, 0x3e);
 /// Ours, not the original's: in a scene built by hand, with no walk behind
 /// it, a member that attacks may attack.
 pub fn chosen(input: &Input, view: &View, px: i32, py: i32) -> i32 {
+    // The arm sets it, and `on_mouse_move@007cef20` asks the dispatch only
+    // with no pick armed (:169), so it stands with the pick, a ping's over
+    // no selection too (run, item 5732).
+    if let Some(n) = armed(input, view, px, py) {
+        return n;
+    }
     // Another slot's selection shows −1 whatever it is (run, §151.1).
     if input.selection.is_empty() || input.foreign() {
         return MAIN;
-    }
-    // Item 5718 (§32.16): the arm sets it, and `on_mouse_move@007cef20` asks
-    // the dispatch only with no pick armed (:169), so it stands with the pick.
-    match input.picking {
-        Some(crate::input::OPTION_TRANSFER) => return FLIGHT_HOME,
-        Some(crate::input::OPTION_DISEMBARK) => return DISEMBARK,
-        _ => {}
     }
     if input.building {
         return buildings(input, view, px, py);
@@ -94,6 +105,10 @@ pub fn chosen(input: &Input, view: &View, px: i32, py: i32) -> i32 {
     let target = view.target(input.eyes(), px, py);
     if let Some(n) = resource(input, view, target, (px, py)) {
         return n;
+    }
+    // Ahead of the air's arms, as the press's (item 5732, §6.1).
+    if view.study(&input.selection, target).is_some() && input.on_map(view) {
+        return STUDY.1;
     }
     if let Some(n) = air(input, view, target, (px, py)) {
         return n;
@@ -110,6 +125,57 @@ pub fn chosen(input: &Input, view: &View, px: i32, py: i32) -> i32 {
         }
         _ => MAIN,
     }
+}
+
+/// **The armed pick's own pointer** (item 5732, `docs/CLIENT_INPUT.md` §42),
+/// `None` with none armed: the number its arm gives `Cursors::set` in
+/// `Options::exec@0072c4b0`, whatever it is over. Attack's is [`FLIGHT`] for
+/// Aircraft Carriers alone (`do_move_to@0071d260`; run). The garrison's alone
+/// looks (`on_mouse_move@007cef20` :206 to :334).
+///
+/// Of the crafts four have a number of their own, the Spy's three and
+/// Sabotage; the rest show 4 (`do_spell@0071d7a0`: Sniper by name, Paradrop
+/// for its row's `from`, −1; read, but for the Sniper's).
+fn armed(input: &Input, view: &View, px: i32, py: i32) -> Option<i32> {
+    use crate::input as i;
+    if let Some(craft) = input.casting {
+        return Some(match craft {
+            0x275 => 0x1f,
+            0x277 => 0x21,
+            0x27f => 0x3b,
+            0x280 => 0xc,
+            _ => 4,
+        });
+    }
+    if input.placing.is_some() {
+        return Some(BUILD);
+    }
+    if input.garrisoning {
+        let refuses = i::garrison_refuses(view, input, (px, py));
+        return Some(if refuses {
+            GARRISON_PICK.1
+        } else {
+            GARRISON_PICK.0
+        });
+    }
+    let carrier = |m: &sim::observe::ObjId| {
+        let of = view.scene.units.iter().find(|u| u.id == *m);
+        of.is_some_and(|u| u.type_index == i::CARRIER)
+    };
+    Some(match input.picking? {
+        i::OPTION_REPAIR => REPAIR,
+        i::OPTION_PATROL => PATROL_PICK,
+        i::OPTION_MOVE_TO => MOVE_PICK,
+        i::OPTION_ATTACK_TO if input.selection.iter().all(carrier) => FLIGHT,
+        i::OPTION_ATTACK_TO => ATTACK_PICK,
+        i::OPTION_ATTACK_GROUND => GROUND_PICK,
+        i::OPTION_AIRSTRIKE => FLIGHT,
+        i::OPTION_TRANSFER => FLIGHT_HOME,
+        i::OPTION_DISEMBARK => DISEMBARK,
+        i::OPTION_PING => PING_PICK,
+        crate::frame::slots::OPTION_GATHER => GATHER_PICK,
+        _ => MAIN,
+    })
 }
 
 /// **The air's two arms over units** (`execute_at_cursor@007c6630` :1412 to
@@ -276,7 +342,7 @@ pub const TRADE: i32 = 0x18;
 pub const NO_TRADE: i32 = 0x35;
 /// A Farm with nobody at work there, and with anybody.
 pub const FARM: (i32, i32) = (0x12, 0x2c);
-/// A University, for a Citizen and with a Scholar beside him.
+/// A University, for a Citizen and for a Scholar, alone or beside him.
 pub const STUDY: (i32, i32) = (0x30, 0x1a);
 
 /// **A Citizen's pointer over a building of one's own or an ally's** (item
@@ -292,8 +358,9 @@ pub const STUDY: (i32, i32) = (0x30, 0x1a);
 ///   the rest (the original passes 0, whose image is −1's).
 ///
 /// With a Scholar in the selection no gather building but the University has
-/// a number of its own; the original asks that only while the Citizens do not
-/// outnumber the Scholars (§6.1, A-27). `None` where no Citizen is selected.
+/// a number of its own, unless the Citizens outnumber the Scholars: then
+/// theirs, and −1 over a whole University (run, item 5732). `None` where no
+/// Citizen is selected ([`View::study`] is the Scholars' alone).
 fn citizen(input: &Input, view: &View, target: Option<Hit>) -> Option<i32> {
     use crate::input::is_of_type;
     if !view.gathers(&input.selection) {
@@ -310,10 +377,11 @@ fn citizen(input: &Input, view: &View, target: Option<Hit>) -> Option<i32> {
     let b = view.building(id)?;
     let nobody = b.gather.is_some_and(|(n, _)| n == 0);
     let is = |ty| is_of_type(b, ty);
-    let scholar = view.studies(&input.selection);
+    let scholars = view.scholars(&input.selection);
+    let theirs = scholars >= view.gatherers(&input.selection);
     // The pair, and whether its first shows.
     let work = match () {
-        _ if scholar => None,
+        _ if theirs => None,
         _ if is(0x1a1) => Some((FARM, nobody)),
         _ if is(0x1a2) => Some((TREE, room)),
         _ if is(0x1a3) => Some((MINE, room)),
@@ -324,8 +392,8 @@ fn citizen(input: &Input, view: &View, target: Option<Hit>) -> Option<i32> {
         Some(((first, _), true)) => first,
         _ if damaged => REPAIR,
         Some(((_, second), false)) => second,
-        None if b.university && scholar => STUDY.1,
-        None if b.university => STUDY.0,
+        None if b.university && theirs => STUDY.1,
+        None if b.university && scholars == 0 => STUDY.0,
         None => MAIN,
     })
 }

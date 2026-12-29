@@ -53,7 +53,8 @@ impl App {
         if let Some(n) = self.pointer_poke {
             return n;
         }
-        if self.input.selection.is_empty() || self.page.is_some() {
+        let asks = self.input.armed() || !self.input.selection.is_empty();
+        if !asks || self.page.is_some() {
             cursor::MAIN
         } else {
             let size = self.size();

@@ -902,8 +902,9 @@ fn scholars() -> Vec<(&'static str, Over, Out, char, i32, Did)> {
 
 /// Of the run's 53 cells with a Scholar out and no Citizen, and the 15 of one
 /// inside: the pointers and the presses that part. As found
-/// `[(17, 19), (0, 5)]`.
-const SCHOLARS: [(usize, usize); 2] = [(0, 0); 2];
+/// `[(17, 19), (0, 7)]`. The two left are an enemy's and one at peace under
+/// a unit inside a building, whose attack ours does not see (parked, 5732a).
+const SCHOLARS: [(usize, usize); 2] = [(0, 0), (0, 2)];
 
 /// **A Scholar studies at his own finished University** (item 5732, §6.1):
 /// with no Citizen selected his pointer is 26 there, damaged or full, and his
@@ -925,6 +926,8 @@ fn a_scholar_studies_at_his_university() {
         let u = sim.unit_by_o(0, set.scholar.o).expect("the Scholar");
         sim.units[u].on_map = !inside;
         sim.units[u].inside = inside.then_some(set.s.capital);
+        // The stage's own has none, and nothing without one is a target.
+        sim.buildings[set.theirs].combat = Some(sim::combat::Profile::default());
         let mut members = vec![set.scholar];
         match who {
             Out::Two => members.push(set.beside[0]),
