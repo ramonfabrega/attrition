@@ -18422,9 +18422,6 @@ fn a_queued_disband_is_counted() {
     sim.close_building(first, false);
     assert_eq!(sim.buildings[first].queue.count_disband(), 1);
     assert_eq!(count(&sim), 1, "the closed first library keeps its own");
-    sim.process_queue(first, &mut Vec::new());
-    let kept = sim.buildings[first].queue.items[0].job_counter;
-    assert_eq!(kept, 0, "and no clock runs on a closed building");
 }
 
 /// **A Library's own Disband leaves its count** (item 5725,
@@ -18603,6 +18600,10 @@ fn a_disband_behind_a_technology_moves_to_the_next_library() {
     assert!(!sim.buildings[a].alive && sim.buildings[b].alive);
     assert_eq!(entries(&sim, a), [(true, OUT)], "`queued` 1");
     assert_eq!((entries(&sim, b), word(&sim)), (vec![], 1));
+    // Its array is freed: another call of the closed building moves nothing.
+    sim.buildings[a].queue.items[0].job_counter = 0;
+    sim.process_queue(a, &mut Vec::new());
+    assert_eq!((entries(&sim, a), word(&sim)), (vec![(true, 0)], 1));
 }
 
 /// **A Disband in a taken city is 25/16 as long** (item 5725,
