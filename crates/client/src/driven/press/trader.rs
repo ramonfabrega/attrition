@@ -203,22 +203,23 @@ struct Set {
 fn set() -> Option<Set> {
     let (mut s, foe, id) = beside()?;
     let sim = s.d.app.world.runner.sim_mut_for_a_test();
-    let theirs = sim.building_by_o(id.who, id.o).expect("the building");
-    let at = sim.buildings[theirs].pos;
+    let at = sim.buildings[sim.building_by_o(id.who, id.o).expect("the building")].pos;
     let off = |x: i32, y: i32| sim::Pos::new(at.x + x * APART, at.y + y * APART);
-    let mine = sim.add_building(0, off(-1, 0), 0);
     for words in [&mut sim.leaders.at_war, &mut sim.leaders.allied] {
         words.resize(3, vec![]);
         words.iter_mut().for_each(|w| w.resize(3, false));
     }
     let mut setup = sim.setup();
-    let mut city = |who, x, y| {
-        let b = setup.init_build(who, (CITY - BUILD0) as usize, off(x, y), false);
+    // Founded as the game founds them: `add_building`'s record has no combat
+    // of its type, and no soldier may attack it.
+    let mut found = |who, ty: i32, x, y| {
+        let b = setup.init_build(who, (ty - BUILD0) as usize, off(x, y), false);
         setup.activate(b, false, true);
         b
     };
-    let built = [city(0, -1, 2), city(1, 1, 2)];
-    (city(0, -8, 8), city(1, 8, 8));
+    let (mine, theirs) = (found(0, TOWER, -1, 0), found(1, TOWER, 1, 0));
+    let built = [found(0, CITY, -1, 2), found(1, CITY, 1, 2)];
+    (found(0, CITY, -8, 8), found(1, CITY, 8, 8));
     let cities = built.map(|b| (b, sim.buildings[b].city));
     assert!(cities.iter().all(|c| c.1.is_some()), "founded: {cities:?}");
     let from = sim.units[0].pos;
@@ -265,7 +266,7 @@ impl Set {
             }
             _ => {
                 let mut p = sim.buildings[self.theirs].pos;
-                p.x += 2 * APART;
+                (p.x, p.y) = (p.x - APART, p.y + APART);
                 (None, p)
             }
         };
@@ -299,16 +300,26 @@ impl Set {
                 of.city = None;
             }
             (of.hits, of.construct_hits) = (4000, 1000);
-            of.damage = if matches!(is, Damaged | Abroad) { 500 } else { 0 };
+            of.damage = if matches!(is, Damaged | Abroad) {
+                500
+            } else {
+                0
+            };
             of.health = of.hits_now() - of.damage;
             of.visible = of.visible & !1 | u8::from(seen);
+            // A building once seen is seen.
+            of.ever_seen = of.ever_seen & !1 | u8::from(seen);
             let land = if is == Abroad { 2 } else { of.owner };
             let cell = of.pos.cell();
             sim.world.set_owner(cell, Owner::Player(land), Owner::None);
         }
-        if !seen {
-            sim.world.clear_seen();
-            sim.tech[0].tech.fill(false);
+        // Its ground is seen or not with it: the pointer asks the target's.
+        sim.world.clear_seen();
+        if let Some(b) = target.filter(|_| seen) {
+            let at = sim.buildings[b].pos.cell();
+            for (x, y) in [(0, 0), (1, 0), (0, 1), (1, 1)] {
+                sim.world.set_seen(2 * at.x + x, 2 * at.y + y, 1);
+            }
         }
         let ty = (trader - UNIT0) as usize;
         (sim.units[self.trader].ty, sim.units[self.trader].type_index) = (Some(ty), trader);

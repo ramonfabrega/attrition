@@ -3536,19 +3536,23 @@ impl View<'_> {
 
     /// `Console::on_right_up@007cd3c0`'s first look (item 4295, §34.1):
     /// `GroupData::count(COUNT_TYPE, 0x3b)`, then `(COUNT_TYPE, 0x13e)`,
-    /// a Caravan or a Merchant Fleet among the members on the map. Ours:
-    /// the member's own `TypeIndex`, not the lineage `ObjectData::is`
-    /// reads.
+    /// a Caravan or a Merchant Fleet among the members on the map, by the
+    /// lineage `ObjectData::is` reads: types `0x3c` and `0x13f` too (run, item
+    /// 5716, the drag and the press alike). The press's arm asks the same
+    /// ([`Input::trade_under`]). Ours: a scene with no walk has no lineage.
     pub fn trades_drag(&self, selection: &[ObjId]) -> bool {
-        let traders = [
-            sim::ids::ty::CARAVAN as i32,
-            sim::ids::ty::MERCHANTFLEET as i32,
-        ];
-        selection.iter().any(|id| {
-            self.scene
-                .units
+        let traders = [sim::ids::ty::CARAVAN, sim::ids::ty::MERCHANTFLEET];
+        let trades = |ti: i32| {
+            traders
                 .iter()
-                .any(|u| u.id == *id && traders.contains(&u.type_index))
+                .any(|&t| match (self.sim, usize::try_from(ti)) {
+                    (Some(s), Ok(ti)) => s.tables.tech_tree.is(ti, t as usize, false),
+                    _ => ti == t as i32,
+                })
+        };
+        selection.iter().any(|id| {
+            let mut units = self.scene.units.iter();
+            units.any(|u| u.id == *id && trades(u.type_index))
         })
     }
 
@@ -6725,6 +6729,42 @@ impl Input {
         Some((id, sim.lands_at(self.selection[0], id)))
     }
 
+    /// **The trader's arm** (`execute_at_cursor` :2036 to :2120; item 5716,
+    /// §157.4), of a selection with a trader ([`View::trades_drag`]), for the
+    /// press and the pointer: the city at the pixel, and why
+    /// `Console::verify_trade` refuses it, `None` where the trade goes out.
+    ///
+    /// A city of the seat's own, an ally's or one at peace, whatever else
+    /// stands nearer; an enemy's only where the pixel's look `target` names it.
+    /// Not the arm's: an enemy under a selection that attacks, and a building
+    /// of one's own or an ally's under a Citizen, whose arm is ahead.
+    pub(crate) fn trade_under(
+        &self,
+        view: &View,
+        target: Option<Hit>,
+        (x, y): (i32, i32),
+    ) -> Option<(ObjId, Option<sim::economy::caravan::NoTrade>)> {
+        let sim = view.sim?;
+        let enemy = match target {
+            Some(Hit::Enemy { .. }) if view.attacks(&self.selection) => return None,
+            Some(Hit::Enemy { id, unit: false }) => Some(id),
+            _ => None,
+        };
+        if !view.trades_drag(&self.selection) || self.gatherers_building(view, target) {
+            return None;
+        }
+        let city = |id: &ObjId| view.building(*id).is_some_and(|b| b.village);
+        let gathers = view.gathers(&self.selection);
+        let open = |id: ObjId| match view.stance(self.player, id.who) {
+            Stance::War => false,
+            Stance::Peace => city(&id),
+            Stance::Ally => !gathers && city(&id),
+        };
+        let id =
+            (self.find_object(view, x, y, BUILDINGS_ONLY, open)).or_else(|| enemy.filter(city))?;
+        Some((id, sim.trade_refusal(self.player, (id.who, id.o), None)))
+    }
+
     /// Whether the planes sent to `id` move house: an Airbase or a silo of the
     /// seat's own that is not selected and has room (`0x7c6ae1`; §148.1).
     pub(crate) fn flies_home(&self, sim: &sim::Sim, id: ObjId) -> bool {
@@ -9199,17 +9239,33 @@ impl Input {
                     };
                     ignore = kinds;
                 }
+                let attacks = view.attacks(&self.selection);
+                // The trader's arm (item 5716, §157.4), ahead of the guard and
+                // of the ground. At peace a selection that attacks goes on to
+                // the attack's, which refuses it.
+                if let Some((city, no)) = self.trade_under(view, target, (x, y))
+                    && !(attacks && view.stance(self.player, city.who) == Stance::Peace)
+                {
+                    if let (Some(no), Some(sim)) = (no, view.sim) {
+                        self.say(&crate::frame::feedback::Said::no_trade(no, sim));
+                        return (!cmds.is_empty()).then_some((frame, play, cmds));
+                    }
+                    self.feedback.sounds.push(crate::frame::feedback::TRADE_ACK);
+                    let cmd = Command::Trade {
+                        ox: i32::from(city.o),
+                        whom: i32::from(city.who),
+                        oxx: -1,
+                        whose: -1,
+                        queued: self.dispatch_queue(),
+                    };
+                    cmds.extend([self.group(view)?, cmd]);
+                    return Some((frame, play, cmds));
+                }
                 let hit = match target {
                     // Only the gatherers' arm looks for a building of an
                     // ally's or one's own: any other selection walks there
-                    // (run, item 5695, §157.4). A trader's arm is not built,
-                    // and one's own building still gives it nothing.
-                    Some(Hit::Ally { .. }) if !view.gathers(&self.selection) => {
-                        view.friend(self.eyes(), x, y)
-                    }
-                    Some(Hit::Own { .. })
-                        if !view.gathers(&self.selection) && !view.trades_drag(&self.selection) =>
-                    {
+                    // (run, item 5695, §157.4), a trader too (item 5716).
+                    Some(Hit::Own { .. } | Hit::Ally { .. }) if !view.gathers(&self.selection) => {
                         view.friend(self.eyes(), x, y)
                     }
                     // A University has no room for a Citizen (run, item
@@ -9234,7 +9290,6 @@ impl Input {
                 // The attack arm asks `is_seen` itself (:2712), with no
                 // reveal beside it: what the search named and the seat does
                 // not see takes the ground's move (item 5581, §133).
-                let attacks = view.attacks(&self.selection);
                 if attacks && let Some(Hit::Peace { id, .. }) = hit {
                     // A line to the person and no order (:2666, item 5625).
                     self.tell_no_war(view);
