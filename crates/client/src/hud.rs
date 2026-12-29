@@ -99,11 +99,14 @@ pub struct Names {
     /// **The same at verbosity 3** (item 5400, `docs/CLIENT_INPUT.md`
     /// §80): `load_help_key`'s third read takes the high suffix there.
     pub help_high: std::sync::Arc<std::collections::HashMap<i32, Vec<String>>>,
+    /// **The words of an option's card** (item 5742).
+    pub cards: std::sync::Arc<crate::cards::Cards>,
 }
 
 /// **The original's help for every typed button** (item 5305): each unit
 /// and building record keyed by its `GRAPH` (its `help_name`, `TypeData
-/// +0x9c`), each technology by its index, read through
+/// +0x9c`), each technology by its index, each craft by its `GRAPH` (item
+/// 5742), read through
 /// [`rondata::help::Help`] at `verbosity` ([`rondata::help::DEFAULT_VERBOSITY`]
 /// for [`Names::help`], 3 for [`Names::help_high`]). A type whose key names
 /// no entry is absent.
@@ -137,6 +140,12 @@ pub fn help_by_type(
     if let Ok(techs) = tables.techs() {
         for (i, _) in techs.iter() {
             put(BASE_TECHTYPES + i as i32, "");
+        }
+    }
+    if let Ok(crafts) = tables.crafts() {
+        for (i, r) in crafts.iter() {
+            let graph = r.text("GRAPH").map_or("", str::trim);
+            put(sim::ids::spell::FIRST + i as i32, graph);
         }
     }
     out
@@ -184,6 +193,13 @@ impl Names {
                     .install_root
                     .as_deref()
                     .map(|i| help_by_type(i, 3))
+                    .unwrap_or_default(),
+            ),
+            cards: std::sync::Arc::new(
+                loaded
+                    .install_root
+                    .as_deref()
+                    .map(crate::cards::Cards::load)
                     .unwrap_or_default(),
             ),
         }

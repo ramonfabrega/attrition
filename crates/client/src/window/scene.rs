@@ -181,15 +181,14 @@ fn build_live(
             if let Some(m) = live.marquee {
                 playfeel::paint_marquee(&mut p, m);
             }
-            if let Some(tip) = playfeel::tooltip_for_hover(
-                input.hover,
-                &cells,
-                &world.names,
-                &scene,
-                world.runner.sim(),
-                input.player,
-                live.verbosity,
-            ) {
+            let of = crate::cards::Of {
+                names: &world.names,
+                sim: world.runner.sim(),
+                player: input.player,
+                verbosity: live.verbosity,
+                sel: &input.selection,
+            };
+            if let Some(tip) = playfeel::tooltip(input.hover, &cells, &scene, &of) {
                 playfeel::paint_tooltip(&mut p, &tip, screen);
             }
             if input.menu {
