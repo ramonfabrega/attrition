@@ -2001,7 +2001,7 @@ alone and 1 the documents alone.
 **Built for the forty-fifth's eight** (item 5767, 2026-12-29; `crates/rondata/src/walk.rs`, `src/bin/walk.rs`, `walk/reader.rs`). One dense walk
 with five riders is 213 CPU-seconds and 32 s of wall on eight threads, 382 MB at its peak, where the module's tests are 604. The ticking is
 106; by the walk without it the sums are 89, the arms 25, and the gates, the end and the orders inside the runs' own spread. **Four lines are 95 % of the
-sums**: units with guys 33 s, world 21, leaders 16, builds 12.5; the other eight are 4.7 s together. So a stride is a line's and stands in the ask. No old test is gone. The table, the
+sums**: units with guys 33 s, world 21, leaders 16, builds 12.5; the other seven are 4.7 s together. So a stride is a line's and stands in the ask. No old test is gone. The table, the
 mutants and what a reader refuses are `docs/journal/2026-12-29-item-5767.md`.
 
 **The design.** Five parts; the first is ruled (DECISIONS 222: a game is walked once in a run), the third and
