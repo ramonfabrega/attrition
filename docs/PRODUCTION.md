@@ -596,7 +596,8 @@ library and everything else.
   for a *different* slot to advance this frame instead. First
   `BuildQueueData::get_next_non_unit`: the lowest slot from 1 up whose entry
   is not a unit type, or is a unit type whose bit is clear — **the first
-  research entry** — and if there is one, `do_queue` runs on it. Only if there
+  research entry**, or a Disband, which is no unit type (`docs/RECGAME.md`
+  §291) — and if there is one, `do_queue` runs on it. Only if there
   is none, the queue holds at least two, and the answer was **negative**, the
   building tries `get_next_helicopter` (at an Airbase, `is(0x1bf, 0)`) or
   `get_next_non_caravan` (anywhere else), and runs `do_queue` on that. A
