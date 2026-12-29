@@ -297,7 +297,8 @@ and nobody inside are pokes. Archers beside him or shift change no number; ctrl 
   without, its pointer 26, or 9 damaged; the pointer over every other finished building is 9 damaged, else 0; the presses are the
   Citizen's. **That is one Citizen and one Scholar. The rule is two counts** (`execute_at_cursor` :1011 to :1018; run, reader F's F3 of the
   pass of 2026-12-28, evening, `pass-1243/reader-f/two_citizens.py`, 56 rows): with more Citizens than Scholars the pointer is the table's above, but 0 over a
-  whole University. Ours asks whether a Scholar is there, so two Citizens and a Scholar part on 6 of 14 targets (the ledger's A-27).
+  whole University. Ours asks whether a Scholar is there, so two Citizens and a Scholar part on 7 of 14 targets (a University with room and full, both whole; a Camp with room, whole and
+  damaged, and full; a Farm with nobody and with somebody; the ledger's A-27).
 
 **Ours**: `cursor::citizen` and the press's arm. As found → now, of the 92: the pointer 79 → 0, the press 17 → 0; with the Platform's
 eight and the Scholar's fourteen, **114 of 114 each** (`a_citizen_s_pointer_over_a_building`, `a_university_takes_no_citizen`).
