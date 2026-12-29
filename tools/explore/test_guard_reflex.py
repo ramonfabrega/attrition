@@ -148,6 +148,15 @@ class TheGuardStep(unittest.TestCase):
         self.assertTrue(lines[0][1], 'the debug sim --lib run is under `--built` alone: the reflex stays seconds')
         self.assertIn('BUILT=1', GUARD.read_text().split('PROFILE=(--release)')[1].splitlines()[0])
 
+    def test_the_census_of_liveness_sites_is_in_the_reflex_and_the_pregate(self):
+        """A new caller of `Unit::alive` owes a row in `core/sibling_reads/alive.rs`: item 5725's first gate was red
+        on it at the guard step, since the sim's debug library alone ran the census, and `--pregate` cuts that."""
+        self.assertIn('fn every_site_of_a_listed_family_is_a_row(',
+                      (ROOT / 'crates/sim/src/core/sibling_reads.rs').read_text())
+        lines = [l for l in code(GUARD.read_text()).splitlines() if 'core::sibling_reads' in l]
+        # At the margin, under no `if`: with or without a lane, built or not.
+        self.assertEqual(lines, ['cargo test -q "${PROFILE[@]}" -p sim --lib core::sibling_reads'])
+
     def test_an_ungated_or_dropped_run_is_named(self):
         text = GUARD.read_text()
         ungated = text.replace('if [ -n "$BUILT" ] && [ -z "$SIM_LEFT" ]; then cargo test -q -p sim --lib',
