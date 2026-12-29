@@ -27765,10 +27765,9 @@ Ramon's targets (223 §6.3) are kept.
   gate that lets it in.
 - **What a sparse walk missed is found by the next dense walk and
   placed by walking that one game on each landing between**: a game is
-  9 s dense at the median. Whether the dense walk waits for the pass or
-  trails each landing on an idle host, and which of the twelve lines are
-  cheap enough to compare on every state at a landing, wait on the
-  lane's measure of the sums' cost a line (§8).
+  9 s dense at the median. Which of the twelve lines are compared on
+  every state at a landing waited on the lane's measure of the sums'
+  cost a line, and is §12.
 
 **§7. An old test retires by its assertions, not by one mutant**, which
 overturns 223 §3's second line. A reader that reads a rule's own
@@ -27828,3 +27827,66 @@ twelve sampled sums do not stand in for one.
 **§11. Still deferred** (223 §5, unchanged): no reader has read the ten
 landings of the tranche of 2026-12-29; rows F11, F24, F46 and F49; the
 stills; the acts.
+
+**§12. The lane's measure, and the pass's word on it** (item 5767's
+second stop, its branch at `b0c0c05b1`, a draft and ungated; the
+figures are the lane's, on eight threads beside a load of 5 to 10). The
+forty-fifth's eight games in one dense walk with all five riders are
+213 CPU-seconds and 32 s of wall, peak 382 MB, where their module is
+604 in the drain's gate: 35 %. Ticking is 106, the sums 89, the arms
+25; the gates, the end and the orders held are inside the noise. The
+two stream paths give the twelve sums alike on 24,001 of 24,001 states
+in 8 games of 8.
+
+- **The number is accepted.** The lane finishes as briefed and lands:
+  its red-first pairs, the end's rider and the handlers' reader, one
+  whole gate.
+- **The stride is a line's, and it is in the ask.** Four lines are 95 %
+  of the sums: `units` with `guys` 33 s, `world` 21, `leaders` 16,
+  `builds` 12.5. The other seven are 4.7 s together. At a landing's
+  gate those seven are compared on every state and the five dear ones
+  on every sixteenth; the pass compares all twelve on every state.
+  Which lines are dear is data, never the walker's code.
+- **What that leaves unseen at a landing**: a parting of sixteen states
+  or fewer on a dear line that heals. Of Neon's 34 such lines as found,
+  22 are on the five dear lines, rows 76 and 90 among them. It is found
+  by the pass's dense walk and placed by one game on each landing
+  between. All five dense at a landing would be about three minutes
+  more of wall for each landing that moves the sim (the arithmetic of
+  223 §1's 406 s against 228; not run), which Ramon's eight minutes do
+  not hold; it is his to ask for.
+- **The walk over every game is the next item, 5768**: the sums and
+  the end for the 368, read against the pins by one reader a family.
+  The arms, the gates and the orders held of the other late batteries
+  follow it, a lane a group (5772 to 5774), each beside its old tests.
+  No old test goes before §7 is met.
+
+**§13. Neon's script is read and is merged by nothing as it stands.**
+One Opus 5.6 reader read `tools/gate.py` at `b5d7aae1f` against this
+entry and probed it with stubbed subprocesses outside git
+(`~/Library/Caches/attrition/pass-1229e/gate-reading.md`); the pass
+opened the three lines its first three findings rest on.
+
+- **A failed walk can land green.** The walker's exit is folded into a
+  value the landing never reads; only the list of errors is. Every row
+  printed and then a kill is exit 0 with every row kept. A row that
+  holds a game's name and nothing else passes. Nothing ties the walker
+  to the commit gated.
+- **A test binary's verdict is kept, by default, with no switch**,
+  against §5. Its search for fixtures finds one file for the sim, so a
+  landing that moves documents alone would keep the sim's verdict and
+  skip `docs_guard` and `no_float`.
+- **`pass` with no commit named** walks whatever tree it is pointed at
+  and writes the caller's HEAD on the receipt.
+- A run has one stride, so §6's and §12's terms cannot be asked of it;
+  a row a spot check finds wrong stays kept; with admission off the
+  timeout and the memory ceiling go too.
+- **Its twelve tests pass 17 of the reader's 19 small mutants**, among
+  them `pass` walking at stride 16, no lock taken, and the walker left
+  out of a row's key. Neon reported each test seen red on a mutant of
+  its own choosing; both are true.
+
+The script goes back to Neon as item 5769, built against the walker as
+5767 lands it, each finding red first. What stands of it: the three
+modes, the scrubbed environment, the draw of eight by the commit's
+hash, the dense walk of a sparse red.

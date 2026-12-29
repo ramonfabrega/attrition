@@ -24957,3 +24957,16 @@ ride, and asked for twelve more numbers.
 What I did not do: read Neon's script, which it committed while I was writing this; run Neon's scan again;
 anything of the ordinary pass. Two readers agreeing at an address I did not open is marked as that in the audit's table and not
 as mine.
+
+The lane's number came an hour in: the forty-fifth's eight games, one walk, five riders, 213 CPU-seconds where
+their module is 604. It also timed the sums a line, which I had asked for an hour earlier without knowing what
+it would say. Four lines are 95 % of the cost. So the stride is a line's: seven lines are compared on every
+state at a landing for 5 % of the price, and the five dear ones on every sixteenth. The two games Neon found
+parted on dear lines, so the blind spot is narrower and not closed, and I wrote down what closing it costs.
+
+One Opus reader read Neon's script while I wrote. It keeps a test binary's verdict by default, it reads a
+killed walker as green if the rows came out first, and seventeen of nineteen small mutants pass its twelve
+tests. Neon had seen each test red on a mutant of its own choosing. Both are true, and the second is the one
+this project keeps learning: a test seen red once on the mutant its author picked has been shown able to fail,
+not shown to guard what it names.
+

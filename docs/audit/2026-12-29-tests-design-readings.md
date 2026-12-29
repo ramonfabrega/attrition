@@ -65,3 +65,22 @@ measures.
   `neon/gate-1229` with twelve tests of its own, each seen red by Neon. The script is unread here. Its third
   live run stood beside the lane's walk (load 30 to 39), so a clock either took in that hour is a ceiling.
 - **Both**: the attack on the finished system (223 §6.4), each alone, before any old test goes.
+
+## The gate's script, read (added the same evening)
+
+One Opus 5.6 reader, `tools/gate.py` at `b5d7aae1f` and its twelve tests, against entry 224; its report is
+`~/Library/Caches/attrition/pass-1229e/gate-reading.md`, outside git. *Probed* is the reader calling the
+module's own functions with stubbed subprocesses in a temporary directory. The verdicts are entry 224 §13.
+
+| finding | how known | the pass |
+|---|---|---|
+| the walker's exit is computed and the landing reads only the errors' list: every row printed, then a kill, is green and kept | probed | **re-read** at `tools/gate.py:1079-1084` and `:1230` |
+| a row holding a game's name alone passes and is kept; naming no walker is green; no walker is tied to the commit | probed | reader's |
+| a test binary's verdict is kept by default, no switch; the sim's discovered fixtures are one file | read | **re-read** at `:1551-1557`; against 224 §5 |
+| `pass` with no commit named skips the checkout and writes the caller's HEAD | probed | **re-read** at `:1645-1655` |
+| the row's key hashes the paths a manifest names; what the walker opened never enters it | read | reader's |
+| one stride a run; no dense row answers a sparse request; the pass's check of a kept sparse row misses a line that parts and stays parted | read | reader's |
+| a row a spot check finds wrong stays kept and the next landing is green on it | probed | reader's |
+| with admission off, the timeout and the memory ceiling go; a reflex waits for admission without bound | read | reader's |
+| 17 of 19 small mutants pass the twelve tests | run by the reader, in memory | reader's |
+| the script's command line and row do not match item 5767's draft walker: every row would read as missing | read | expected; item 5769 aligns them |
