@@ -56591,6 +56591,8 @@ Item 5726's file for the row, as declared (`docs/RECGAME.md` §289). The file: `
 
 **What it holds**: to be scored by `held_forty_sixth::`.
 
+**The odd take** (item 5745): its sets part on frame 18,981's (`units` 1242511281) from run3071's and from run3072's, a third take on this run's own line, which agree with each other (2488618728) on all 19,233 frames they share. Row 2087 is scored against run3072 since (`FORTY_SIXTH.runs`); why this take parted is not established.
+
 ## run3063 — row 2080 of the forty-sixth, every line's ranges round the first parting, 5,880, a Recall at a number taken again (2026-12-29, the driver, commander ba36dec4)
 
 The window of row 2080's parting (`docs/RECGAME.md` §289.7), four states before it to 250 past it. The file: `~/ron-golden/recordings/item5726-row2080-24000.rcx`, 67,476 bytes, SHA-256 `24f88814a30c7da450adfd7b4a455e78fbfe9395feaf0f5faa2104ec600ade19`. The take: one chain, `zsh tools/pass_takes.sh`, one game at a time, `--end-frame 6130`, the defines `RON_CHECKSUMS`, `RON_RANGES`, `RNG_MASK=0xfff`, `RNG_FROM=5876`, `RON_CHECKSUMS`, `RON_IGNORE_BROKEN_REPLAY`, `RON_FAST_PLAYBACK`, `RON_FAST_PLAYBACK_NO_SCENE`, at the runner's fast pace.
@@ -56671,3 +56673,12 @@ The window of what row 2087 read as a second leaf behind item 5745's build (`doc
 - In place, `~/ron-golden/run3071/map-21/`: `gamelog_p.txt`, 5,060 bytes, SHA-256 `1a72f97d54e9f7f33bfded03a77db99bdf5468236a5d5aa55dc2d33ad318d1f6`; `rontrace.ranges`, 902,761,756 bytes in 1 piece(s); `rontrace.log`, 280,713,344 bytes.
 
 **What it holds**: a window, scored by nothing and owing no pin. **Printed** (`print_ranges`): no range differs from ours on 18,980 to 18,983. It parts from run3062 on frame 18,981 (units 2488618728 here, 1242511281 there) and on every frame after.
+
+## run3072 — parity held out, forty-sixth, row 2087's file a third time on run3062's own line (the Spanish map bit, six types lost, Nile Delta), to 24,000, fast (2026-12-29, the driver, commander ba36dec4)
+
+Item 5726's file for the row, as declared (`docs/RECGAME.md` §289), taken again because run3062 and run3071 part on frame 18,981. The file: `~/ron-golden/recordings/item5726-row2087-24000.rcx`, 68,000 bytes, SHA-256 `b373760c337aa860931b6d92a6556452c4719df1bcc8c46b1dd7c6a425cfddc0`. The take: alone, `zsh tools/battery_takes.sh`, `--end-frame 24000`, the defines `RON_CHECKSUMS`, `RON_IGNORE_BROKEN_REPLAY`, `RON_FAST_PLAYBACK`, `RON_FAST_PLAYBACK_NO_SCENE`, at the runner's fast pace.
+- **The run**: lane 1, launched 04:26:53 −05:00, exited 04:32:12 (319 s launch to exit, 75.3 frames a second), exit 0, `success` true, relaunched: [{"reason": "page_fault", "after_seconds": 5.011536875041202, "log": "wine-fault-1.log", "fault": "wine: Unhandled page fault on read access to 00004ECD at address 7BF21139 (thread 011c), starting debugger...", "exit_code": null, "wineserver_k": 0}], page faults 1. 24,001 frames, last frame 24,000, `ended_early` false. Map 21. The seats' tribes: 4, 9, 20, 21, 12, 10, 14, 7 (`who` 0 the human).
+- **Against its file's other takes** (`takes_agree.py --of`): against run3062, 24001 frames shared, to 23999: PART on frame 18981 (units 2488618728 against 1242511281, guys 2064873431 against 256473099, world 4236602342 against 2773838822); 5019 frames differ; against run3070, 6454 frames shared, to 6452: agree on every one; against run3071, 19233 frames shared, to 19231: agree on every one.
+- In place, `~/ron-golden/run3072/map-21/`: `gamelog_p.txt`, 5,060 bytes, SHA-256 `bc0454106dfb46e3424987751a226652caa5ca7ba03fe5f6e82036d9bfa7d449`; `rontrace.log`, 325,015,296 bytes.
+
+**What it holds**: the row's scored take, by `held_forty_sixth::`, in run3062's place (DECISIONS, "A take is a witness"). Its sets equal run3071's on all 19,233 frames the two share and run3070's on all 6,454, and part from run3062's on frame 18,981 and on every one after, 5,019 frames.
