@@ -300,9 +300,9 @@ a City-only start with the larger citizen counts runs out of) it is
 founded a village on every start before this and refused in
 `place_unit`. **`pop_cap` is 0 for every leader of such a start**, whatever
 technology it starts with: `Leader::init@006e3930:623` writes it past every
-setup technology (reader B's B1, the pass of 2026-12-28, evening, read; the
-survey's s030 parts by 7 × 200 on state 0). Ours keeps the cap of a start
-that holds a Military level (the ledger's A-27).
+setup technology. Diff-backed (item 5727): the survey's s030, seven seats
+with every technology, agrees on all twelve lines of state 0, where ours
+kept 200 a seat.
 
 **A Citizen `Build::train` lets out here keeps its birth point as its
 orders' place** (item 5611). `Unit::init` ends in `update_action`, which

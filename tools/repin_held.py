@@ -105,7 +105,8 @@ FILES = {'SIXTEENTH_SCORES': ROOT / 'crates/rondata/src/diff/held_sixteenth.rs',
          'FORTY_SECOND_SCORES': ROOT / 'crates/rondata/src/diff/held_forty_second.rs',
          'FORTY_THIRD_SCORES': ROOT / 'crates/rondata/src/diff/held_forty_third.rs',
          'FORTY_FOURTH_SCORES': ROOT / 'crates/rondata/src/diff/held_forty_fourth.rs',
-         'FORTY_FIFTH_SCORES': ROOT / 'crates/rondata/src/diff/held_forty_fifth.rs'}
+         'FORTY_FIFTH_SCORES': ROOT / 'crates/rondata/src/diff/held_forty_fifth.rs',
+         'FORTY_SIXTH_SCORES': ROOT / 'crates/rondata/src/diff/held_forty_sixth.rs'}
 # A battery that plays rows again at another map size, by its const: the rows
 # it declares and the runs its takes are (item 5126: the nineteenth, residue 0
 # on the Huge map, run2258 + k). Its rows are found by row and run, the rest by
@@ -156,6 +157,7 @@ QUEUE_ROW0 = LIMIT_ROW0 + 8  # `held_forty_second::QUEUE_ROW0`
 OPEN_ROW0 = QUEUE_ROW0 + 8  # `held_forty_third::OPEN_ROW0`
 GATE_ROW0 = OPEN_ROW0 + 8  # `held_forty_fourth::GATE_ROW0`
 NEXT_ROW0 = GATE_ROW0 + 8  # `held_forty_fifth::NEXT_ROW0`
+HOME_ROW0 = NEXT_ROW0 + 8  # `held_forty_sixth::HOME_ROW0`
 
 
 def residue_rows(residue):
@@ -190,7 +192,8 @@ REPLAYED = {'NINETEENTH_SCORES': (residue_rows(0), range(2258, 2266)),
             'FORTY_SECOND_SCORES': (tuple(range(QUEUE_ROW0, QUEUE_ROW0 + 8)), range(2972, 2980)),
             'FORTY_THIRD_SCORES': (tuple(range(OPEN_ROW0, OPEN_ROW0 + 8)), range(2995, 3003)),
             'FORTY_FOURTH_SCORES': (tuple(range(GATE_ROW0, GATE_ROW0 + 8)), range(3008, 3016)),
-            'FORTY_FIFTH_SCORES': (tuple(range(NEXT_ROW0, NEXT_ROW0 + 8)), range(3038, 3046))}
+            'FORTY_FIFTH_SCORES': (tuple(range(NEXT_ROW0, NEXT_ROW0 + 8)), range(3038, 3046)),
+            'FORTY_SIXTH_SCORES': (tuple(range(HOME_ROW0, HOME_ROW0 + 8)), range(3055, 3063))}
 # The declared batteries' tables no take has scored whole: the only ones that may hold an
 # untaken row; a battery leaves when its eight are taken. None since the pass of 2026-12-22
 # took the thirty-seventh's and the thirty-eighth's sixteen (run2850 to run2865), until item
@@ -203,10 +206,10 @@ REPLAYED = {'NINETEENTH_SCORES': (residue_rows(0), range(2258, 2266)),
 # run3002), and none again since the driver took those the same day, until item 5691
 # declared the forty-fourth (run3008 to run3015), and none again since the driver took
 # those the same day, until item 5709 declared the forty-fifth (run3038 to run3045, of item 5722's files), and none
-# again since the driver took those the same day. The pinning that takes a battery's last row empties
+# again since the driver took those the same day, until item 5726 declared the forty-sixth (run3055 to run3062). The pinning that takes a battery's last row empties
 # this in the same commit: `test_the_real_table_parses` is red
 # on a name that holds no untaken row.
-UNTAKEN = ()
+UNTAKEN = ('FORTY_SIXTH_SCORES',)
 # How a table outside `held_out.rs` spells the types: by path.
 QUAL = r'(?:super::held_out::)?'
 LINES = ('units', 'builds', 'walls', 'ammo', 'deaths', 'groups', 'guys', 'leaders', 'cities',

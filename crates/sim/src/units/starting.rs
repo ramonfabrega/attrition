@@ -31,17 +31,14 @@ impl Sim {
     /// not run for it, and its `pop_cap` stays the 0 `Leader::init` left
     /// until a cause of its own ([`Sim::recompute_pop_cap`]): the survey's
     /// Nomad lobby s011 prints 0 for each of its eight leaders on state 1,
-    /// where this crate held 25. **The exception below, a starting Military
-    /// level, is ours alone**: `Leader::init@006e3930:623` writes the 0 past
-    /// every setup technology (the readings' ledger, A-27; `docs/START.md` §2.1).
+    /// where this crate held 25. A starting Military level keeps nothing:
+    /// `Leader::init@006e3930:623` writes the 0 past every setup technology
+    /// (item 5727, `docs/START.md` §2.1; the survey's s030, whole on state 0).
     pub fn nomad_start(&mut self, who: Player, start: Cell) {
         if let Some(reg) = self.world.region_of(start) {
             self.ai.ai[who as usize].census.home_reg = i32::from(reg);
         }
-        let m = &mut self.roster.muster[who as usize];
-        if m.military_level == 0 {
-            m.cap = 0;
-        }
+        self.roster.muster[who as usize].cap = 0;
     }
 
     /// **`Setup::place_unit@005abca0(who, city, type, x, y)`** on a start
