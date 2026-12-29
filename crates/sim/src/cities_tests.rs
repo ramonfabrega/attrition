@@ -13441,7 +13441,17 @@ fn a_trader_s_drag_is_verified_as_the_console_verifies_it() {
         sim.verify_trade(2, (2, 2999), None),
         "no live building there"
     );
-    let (sim, [mine, theirs, _, _]) = build(false);
+    // The reason of each, and the first asked stands (item 5716).
+    use crate::economy::caravan::NoTrade::{Enemy, Full, NoneMine, Unlearned};
+    let why = |sim: &Sim, first, second| sim.trade_refusal(2, first, second);
+    assert_eq!(why(&sim, theirs, None), None);
+    assert_eq!(why(&sim, enemy, None), Some(Enemy));
+    assert_eq!(why(&sim, market, None), Some(Full));
+    assert_eq!(why(&sim, theirs, Some(theirs)), Some(NoneMine));
+    let (sim, [mine, theirs, enemy, _]) = build(false);
+    assert_eq!(why(&sim, enemy, None), Some(Enemy));
+    assert_eq!(why(&sim, theirs, None), Some(Unlearned));
+    assert_eq!(why(&sim, mine, None), Some(Full));
     assert!(
         sim.verify_trade(2, mine, None),
         "Trade unheld: its one city pairs with nothing"
