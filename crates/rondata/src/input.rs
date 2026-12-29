@@ -3101,7 +3101,7 @@ mod tests {
         let mut sim = sim::Sim::new(sim::Tuning::RON, sim::World::new(60, 60), 2);
         let ids: Vec<i16> = (0..6)
             .map(|k| {
-                let at = sim::Pos::new(14040 + 480 * k, 31224);
+                let at = sim::Pos::new(14040 + 480 * i32::from(k), 31224);
                 let mut unit = sim::Unit::new(0, 10 + k, at, 50);
                 unit.on_map = true;
                 let u = sim.setup().add_unit(unit);

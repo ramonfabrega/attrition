@@ -15806,7 +15806,7 @@ fn the_garrison_chain_s_words_name_the_order_of_entry() {
 /// theirs and a computer's do not; a member dead in the chain ends the walk
 /// (`61876e`); and a second package moves the unit a second step.
 ///
-/// Made to fail on the base, where nobody moved: 0 of 8.
+/// Made to fail on the base, where nobody moved: 0 of 9.
 #[test]
 fn a_come_out_ashore_moves_the_squad() {
     let (mut sim, _, citizen, militia) = alarm_sim();
@@ -15827,7 +15827,13 @@ fn a_come_out_ashore_moves_the_squad() {
         }
         for &u in &us {
             sim.units[u].combat.captain = captain;
-            sim.add_move_order(u, Pos::new(20040, y), QueuePos::New, true);
+            sim.add_move_order(
+                u,
+                Pos::new(20040, y),
+                crate::orders::MoveKind::MoveTo,
+                crate::orders::QueuePos::New,
+                true,
+            );
         }
         us
     };
@@ -15844,9 +15850,27 @@ fn a_come_out_ashore_moves_the_squad() {
     let mut wrong = Vec::new();
     // Who is asked, whose places are read, their steps and the orders left.
     for (what, asked, us, steps, left) in [
-        ("a person's captain", mine[0], &mine, [1, 1, 1], vec![0, 1, 1]),
-        ("a computer's member", theirs[1], &theirs, [1, 1, 1], vec![0, 0, 0]),
-        ("a dead member", broken[0], &broken, [1, 0, 0], vec![0, 1, 1]),
+        (
+            "a person's captain",
+            mine[0],
+            &mine,
+            [1, 1, 1],
+            vec![0, 1, 1],
+        ),
+        (
+            "a computer's member",
+            theirs[1],
+            &theirs,
+            [1, 1, 1],
+            vec![0, 0, 0],
+        ),
+        (
+            "a dead member",
+            broken[0],
+            &broken,
+            [1, 0, 0],
+            vec![0, 1, 1],
+        ),
         ("a Citizen", lone, &vec![lone], [1, 0, 0], vec![0]),
         ("the Citizen again", lone, &vec![lone], [1, 0, 0], vec![0]),
     ] {
@@ -16063,6 +16087,28 @@ fn a_broken_alliance_empties_the_hosts() {
     assert!(s.sim.units[s.lodger].alive() && s.sim.units[s.lodger].on_map);
     assert_eq!(s.sim.buildings[s.host].garrison, vec![s.theirs]);
     assert!(s.sim.units[s.theirs].alive());
+
+    // **A squad whose captain is already out** (the readings' ledger, A-25;
+    // item 5744, `docs/RECGAME.md` §115): the member's `come_out` is the
+    // captain's own, who steps to a free spot and brings the rest. Nobody dies.
+    let mut s = stage();
+    let ids = s.guests.clone();
+    let captain = s
+        .sim
+        .init_unit(0, s.sim.units[ids[0]].ty.unwrap(), Pos::new(20040, 40056));
+    let number = i32::from(s.sim.units[captain].index);
+    for w in [captain, ids[0], ids[1]].windows(2) {
+        s.sim.units[w[0]].o_down = Some(w[1]);
+        s.sim.units[w[1]].o_up = Some(w[0]);
+        s.sim.units[w[1]].combat.captain = number;
+    }
+    s.sim.set_diplo(0, 1, 0);
+    out(&s);
+    assert_ne!(
+        s.sim.units[captain].pos,
+        Pos::new(20040, 40056),
+        "the captain steps"
+    );
 }
 
 /// **A type with no block comes out past a unit standing on the ring**
