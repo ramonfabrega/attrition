@@ -2244,7 +2244,6 @@ pub(crate) fn type_level_cheat(line: &str, built: &mut Built) -> Result<(), &'st
 /// (item 5750): the seat, and its technologies behind [`type_level_cheat`]'s
 /// act. `None` for a line playback does not obey, so a watcher that asks this
 /// reads a line as the stream does.
-#[cfg(test)]
 pub(crate) fn levels_behind(
     bits: i32,
     text: &str,

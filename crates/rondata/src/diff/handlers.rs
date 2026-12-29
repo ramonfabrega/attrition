@@ -604,9 +604,6 @@ pub(super) fn own_takes_enter(
     least: usize,
     count: usize,
 ) -> Vec<String> {
-    let Some(text) = digest_text() else {
-        return Vec::new();
-    };
     let own: Vec<String> = (0..b.table.len())
         .filter(|&k| b.scores[k].is_some())
         .map(|k| format!("run{}", b.run_of(k)))
@@ -617,8 +614,30 @@ pub(super) fn own_takes_enter(
     let mut bounds = partings(true);
     bounds.retain(|t| own.contains(&t.0));
     assert_eq!(bounds.len(), own.len(), "{}: a take has no pin", b.label);
-    let got = before(&bounds, &lands(&text));
-    short(&got, kinds, least, count)
+    takes_enter(&bounds, kinds, least, count)
+}
+
+/// [`own_takes_enter`] on takes whose first partings are given, a walk's row's
+/// (`walk::reader`): `bounds` is each take and the state it parts on, `None` whole.
+/// **A take the digest has no line of is wrong**, not passed over.
+pub(super) fn takes_enter(
+    bounds: &[(String, Option<i32>)],
+    kinds: &[&str],
+    least: usize,
+    count: usize,
+) -> Vec<String> {
+    let Some(text) = digest_text() else {
+        return Vec::new();
+    };
+    let lands = lands(&text);
+    let gone = bounds.iter().filter(|b| !lands.contains_key(&b.0));
+    let gone: Vec<String> = gone
+        .map(|b| format!("order-handlers.tsv has no line of {}", b.0))
+        .collect();
+    match gone.is_empty() {
+        true => short(&before(bounds, &lands), kinds, least, count),
+        false => gone,
+    }
 }
 
 /// [`own_takes_enter`]'s verdict on the takes' rows, [`before`]'s.

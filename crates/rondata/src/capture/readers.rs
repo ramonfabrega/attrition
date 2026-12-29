@@ -53,10 +53,15 @@ const DOOR: &str = "the door";
 /// test's raw read of a first piece.
 const LISTER: &str = "this lister";
 
+/// The walker's executable and the recording it digests, whole; the take goes
+/// through the door.
+const WALKED: &str = "the walker and a recording, for their digests";
+
 /// `(file under src/, raw opens, what they open)`.
 const READERS: &[(&str, usize, &str)] = &[
     ("artdata.rs", 16, INSTALL),
     ("bin/rondata.rs", 3, INSTALL),
+    ("bin/walk.rs", 1, OURS),
     ("blind.rs", 2, OURS),
     ("capture/archive.rs", 10, ARCHIVE),
     ("capture/indexed.rs", 2, CACHE),
@@ -118,6 +123,8 @@ const READERS: &[(&str, usize, &str)] = &[
     ("trace/log.rs", 2, TRACE),
     ("trace/ranges.rs", 3, TRACE),
     ("typesdump.rs", 1, TYPES),
+    ("walk.rs", 1, WALKED),
+    ("walk/reader.rs", 3, OURS),
     ("writers.rs", 8, OURS),
 ];
 

@@ -191,9 +191,9 @@ mod held_gates;
 mod held_nineteenth;
 /// The human who gives every order (item 5522).
 #[cfg(test)]
-mod held_orders;
+pub(crate) mod held_orders;
 #[cfg(test)]
-mod held_out;
+pub(crate) mod held_out;
 #[cfg(test)]
 mod held_probe;
 #[cfg(all(test, feature = "seam-count"))]
