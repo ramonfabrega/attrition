@@ -16704,7 +16704,7 @@ read~~ the mechanism is `train_time`'s Tech Cost term, built by item 5403 (§196
 
 `TECH_COST` 1, 5 and 7 are whole, and 3 is the base's. The values part at two states, 135 for 0 and 2 and 202 for 4, 6
 and 8. Every map (0 to 5 and 19), the Random start age, every speed, eight of the nine presets swept, every resource level, both
-reveals, every population limit (a quiet field: no cap meets one before Military 2, and ours reads none; the ledger's A-27), rush rule, cannon time, elimination, the victories but 10, every goal and computer
+reveals, every population limit (a quiet field: no cap meets one before Military 2; the limit is read since item 5727, §287), rush rule, cannon time, elimination, the victories but 10, every goal and computer
 nation 4 came whole.
 
 **Not established.** Why each of the seven parts: no leaf was read, and each is an item in the driver's mint

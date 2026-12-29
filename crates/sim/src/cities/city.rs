@@ -2963,10 +2963,12 @@ impl Sim {
                 // who=2 Village site at (27, 25) closes on frame 3221
                 // (state 3222); theirs' who=1 `reg_terr[1]` reads 130 on 3223,
                 // the restarted pass's first frame. `close_city` ends in its
-                // own fix, so the arm above needs no second. The original's
-                // arm computes the owner's cap for both at `:209`, and ours
-                // for the built one alone (the readings' ledger, A-27).
+                // own fix, so the arm above needs no second.
                 self.sync_territory();
+                // `:209`, the owner's cap, built or not (item 5727,
+                // `docs/RECGAME.md` §287); `close_city` computes the built
+                // one's.
+                self.recompute_pop_cap(who);
             }
             self.remask_other_cities(b);
         } else {

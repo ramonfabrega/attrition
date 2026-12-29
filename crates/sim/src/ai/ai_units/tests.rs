@@ -810,6 +810,27 @@ fn the_army_size_gate_draws_once_per_military_type_and_never_on_moderate() {
     }
 }
 
+/// **Three fifths of the lobby's population limit bounds the computer's
+/// civilians** (item 5727): `create_units@006c40a0:1544` reads the lobby's own
+/// row, not the leader's cap. A worker under a limit of 50 is offered at 29
+/// civilians and not at 30, and at 30 under 200. The type is the fixture's
+/// trained unit made a worker: the tail asks nothing else of it.
+#[test]
+fn the_lobby_s_limit_bounds_the_computer_s_civilians() {
+    let offered = |limit: i32, civilians: i32| {
+        let (mut sim, ids) = barracks_sim(false);
+        sim.tables.unit_types[ids.rec].worker = Worker::Citizen;
+        sim.ai.lobby.pop_limit = limit;
+        sim.ai.ai[0].census.peasants = civilians;
+        sim.create_units(0);
+        !sim.ai.ai[0].unit_offers.is_empty()
+    };
+    assert_eq!(
+        [(50, 29), (50, 30), (200, 30)].map(|(l, n)| offered(l, n)),
+        [true, false, true]
+    );
+}
+
 #[test]
 fn upgrade_units_draws_once_per_eligible_type_and_never_on_moderate() {
     for d in [0, 1, 2, 3, 4] {

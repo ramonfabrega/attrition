@@ -349,6 +349,10 @@ pub fn lobby_of(game_info: &[(&str, &str)], loaded: &crate::load::Loaded) -> sim
         let i = usize::try_from(int(key)?).ok()?;
         rows.get(i).copied()
     };
+    // A setting past the table keeps the default, the largest (item 5727).
+    if let Some(v) = entry("POP_LIMIT", &loaded.pop_limits) {
+        l.pop_limit = v;
+    }
     l.score_goal = entry("SCORE_GOAL", &loaded.scores);
     l.income_goal = entry("ECONWIN", &loaded.econ_wins);
     l.chairs = entry("CHAIRS", &loaded.chairs);
