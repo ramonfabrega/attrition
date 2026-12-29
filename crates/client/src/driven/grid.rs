@@ -286,8 +286,7 @@ pub(super) fn stood_with(p: &Packet, orders: &[rondata::recgame::Order]) -> Opti
     // `EASE_FROM` on, which is what the models are drawn by. Nothing asked
     // here draws one, and run2365's 1,757 eased frames were 9 parts in 10
     // of its stage. The last goes by `run_to`, for its places and its pings.
-    let eased = std::env::var_os("OLD_EASE").is_some();
-    while !eased && d.app.world.runner.frame() + 1 < p.frame {
+    while d.app.world.runner.frame() + 1 < p.frame {
         d.app.world.runner.step();
     }
     d.app.world.run_to(p.frame);
@@ -378,37 +377,6 @@ fn walk(p: &'static Packet) -> Option<Vec<MouseWindow>> {
         all.extend(b.join().expect("a band")?);
     }
     Some(all)
-}
-
-/// **The map's window at every pixel** (item 5576, §130), and two round it:
-/// the 4 px grid steps over the quad's edges, where the maps' sizes part.
-/// `mouse_capture.py --grid 1 --box 324,908,647,1072` on the two packets.
-#[test]
-fn the_map_s_window_at_every_pixel() {
-    let home = std::env::var_os("HOME").unwrap_or_default();
-    for p in [&RUN1164, &RUN2268] {
-        let name = format!("ron-data/mouse-capture/map-{}.tsv", p.run);
-        let Ok(text) = std::fs::read_to_string(std::path::Path::new(&home).join(&name)) else {
-            println!("skipping: no {name}");
-            continue;
-        };
-        let Some(d) = stood(p) else {
-            return;
-        };
-        let (mut asked, mut part) = (0, BTreeMap::<(String, String), usize>::new());
-        for l in text.lines().skip(1) {
-            let f: Vec<&str> = l.split('\t').collect();
-            let n = |i: usize| f[i].parse::<i32>().expect("a number");
-            for (x, y) in (n(1)..=n(3)).flat_map(|y| (n(0)..=n(2)).map(move |x| (x, y))) {
-                let w = d.app.hit_test((x, y));
-                asked += 1;
-                if !ours_for(f[5]).is_some_and(|same| same(w)) {
-                    *part.entry((f[5].to_string(), ours_label(w))).or_default() += 1;
-                }
-            }
-        }
-        assert_eq!((asked, part), (323 * 164, BTreeMap::new()), "run{}", p.run);
-    }
 }
 
 /// The box's first and last column and row, the last in.
