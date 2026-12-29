@@ -22300,6 +22300,29 @@ own term opens in `open`, another's in `beside`, pinned as `_GATES` and `_OTHERS
   too, five times behind their own war (§289.1, which mends all three). The Refinery's opens on
   a Disband at a city's own building alone, where `City::close@00737550` has a second caller, `Cities::capture_city@00733380`, and asks neither of the rule's clauses, that no other city takes
   the Refinery in and that the oil income is not 0; nothing has opened it. No number moves by the three.
+- **A typed line is read by playback's own reading** (item 5750): `golden::levels_behind` hands a watcher the seat and what it holds behind the line, so the six words, every form of who and level, the prefix's case and the
+  bits are the stream's. The cap's, the transports', Mathematics' and the map's watchers each ask what was held and is not. `a_typed_line_is_read_as_playback_reads_it`: 22 lines on two Spaniards, the rules opened against
+  the rules playback's own act enters.
+- **The map's asks what is held behind the loss and nothing of before** (`fix_tech_flags@006d2480:33`), and counts technologies alone: a Spaniard who loses Electronics itself opens it. No file on disk holds one.
+- **A taken home is seen with no package, at any seat** (`Rule::Homed`): a unit aloft whose air order's home is dead and whose number a live object of the owner's holds. Its openings stand in `_OTHERS`; the term's
+  stays the `recall`. **Over the 368 batteries' files, ours' walks to our close, 11 rows enter it** (`the_closed_files_with_a_home_s_number_taken`, a print; the watcher it stands beside saw two), all whole:
+
+| the file | states | whose planes | what holds the number |
+|---|---|---|---|
+| `item5031-row097` | 6,186 | seat 1, one | a site of kind `Other` |
+| `item5103-row092` | 6,786 | seat 1, six | a Farm's site |
+| `item5126-row100` | 3,236 | seat 7, one | a Farm's |
+| `item5178-row105` | 10,108 | seat 4, one | a University's |
+| `item5245-row106` | 22,908; 23,336; 23,533; 23,536 | seat 4, three; seat 3, three | `Other`; a Factory's, a Missile Silo's, a Barracks' |
+| `item5288-row131` | 5,286 | seat 5, one | a Senate's |
+| `item5300-row097` | 5,836 | seat 7, one | a University's |
+| `item5377-row029` | 8,508 | seat 4, two | a Farm's |
+| `item5622-row2044` | 22,582 | seat 1, one | `Other` |
+| `item5726-row2080` | 5,879; 8,345; 18,479 | slot 0, one each | the next Airbase's |
+| `item5726-row2081` | 6,039 | slot 0, two | a Farm's |
+
+  Every holder is a bare site when it takes the number, none is finished under a plane of the old one, and none is a unit: those two cells rest on the runs of §290 alone.
+- **Not established**: a technology lost with Mathematics kept writes the ally byte again too (§282.1), and a fallen ally's bit in it is no watcher's (5750a).
 
 ### 284.2 The terms, and the gate of each
 
@@ -22965,7 +22988,7 @@ Behind it `Unit::check_fuel@005e9be0` asks the holder whether it is finished (vs
   the gather list of a *site* a Recall names, which the original clears and ours keeps (A2).
 - An order of type `0x19` at the head hands the question to the one behind it: still a seam, no plane here holds one. That is `action_recall`'s half; `home_base` does so for its kind 1 alone, and for a landing
   answers the order's own building with no test of it (reader A's A12).
-- The next Airbase finished while a plane of the old one still flies: run with the flags poked, held by a unit test; whether a scored row enters it was not asked.
+- The next Airbase finished while a plane of the old one still flies: run with the flags poked, held by a unit test; ~~whether a scored row enters it was not asked~~ no closed battery's file enters it (item 5750, §284.1).
 
 ## 291. Three hands a Library's queue passes through: a gain that moves it, a refused head, a city's close (item 5747)
 
