@@ -16666,7 +16666,36 @@ ours.** A Market's sale read `TYPE 0` by the same fallback, its type a good's, a
 `0x27e`, `0x282`, `0x285`, `0x287` to `0x289` and `0x295` to `0x298` have a name and no help. With a building selected `0x28a`'s is `SPELLS/TRANSPORTDOCK` and `0x29a` takes
 `0x29b`'s. The title is the type's name but for `0x299`'s, `Upgrade to` the newest building of the Air Defense's line. Ours: `Help::type_key`, `cards::Cards::craft`; held by the same test, 0 → 45 and, under a building, 0 → 4 of 4.
 
-- **Not established**: the title's place in the original's window; the words the original puts on `0x283`'s card while it jams, and on a craft's the leader has not (`describe`, read).
+- **Not established**: the title's place in the original's window; the words the original puts on the radar jam's card while it jams, and on a craft's the leader has not (`describe`, read).
+
+### 154.6 An option's card opens with the original's line, and gives its help (item 5742)
+
+**Run**, `Options::describe@00724460` whole on run1164's packet from slot 1's seat, the help loader stubbed to its key (`pass-1242/runner-5/cards.py`, `item-5741/cards2.py`, `item-5742/more*.py`; the types, the bits, the Science,
+the Docks and the help's level poked). `MouseOver::describe@007d09b0` hands it the bar's own record, `disable` with it (read). A line is the option's `NAME`, `": "` and its `DESC` (`options.xml`), as "Halt: Click to halt the current
+action."; the name alone for 35, 36, 43, 45, 46, 52, 65, 66, 67 and 193, and for every option at the help's level 1. **The states**:
+
+| option | the word | where |
+|---|---|---|
+| `EXPLORE` (33) | "ON" / none / "OFF" | every member has it / some have / none has; it reads "turn off" where all have, else "turn on" |
+| `TRANSPORT` (14), units | "ON" / "OFF" | each member on the map, and each plane, may be transported / else |
+| `TRANSPORT`, greyed | "OFF" and why | the Science lacked, with a Dock too where none stands; the Science held, "at least one Dock" |
+| `TRANSPORT`, a Dock's | "Transporting Troops: AUTOMATIC" and why | the Science, held or not, and a Dock where none stands; "No need to select Dock" at the last transport level |
+| `REPEAT` (44) | "ON" / "OFF" | the first building's bit, or the units' leader's (`find_leader`) |
+| `GARRISON` (26) | "this unit" / "these units" | one captain / more |
+| `DISBAND` (15) | "Raze", with the craft `0x286`'s help | one building; two read as the units' |
+
+**The word is not the light's bit** (§158.6): of two explorers with one on the button is lit and the card has no word; of two transports with the first on it is lit and reads "OFF".
+
+**The help** is by a key an option (`ORDERS/MOVETO`, `AIR/AIRREPEAT`, `SPELLS/TRANSPORT`), read as §154.5's. The rally pick's is `GATHERPOINTAIR` where every selected building is an Airbase. The three pages have no key; `REPAIR`,
+`BACKTOWORK`, `DISBAND`, `RAZE` and `ASSIMILATE` name no entry.
+
+**Ours**: `cards::Cards`, each word off the install by its slot. Held by `an_option_s_card_is_the_original_s` (`driven/press/cards.tsv`): **28 of 28 options a bar lays open with the run's line, 0 as found; 23 of the 23 with an entry give
+it, 0 as found; 123 of 123 posed rows**.
+
+**Ours, not the original's**: one ink and no icon (`{ }`, `[ ]` and `#ICON` are not drawn), the cut at 56 letters, and the Science named at the lowest level too, where the original draws its icon alone.
+
+**Not established**: the original's window, its place and its colours; the Science's other name in a game that starts past the first age (`say_name`, run: "Statistics"; ours has "Written Word"); the infinite queue's line (64, run once) and the
+panels' other buttons.
 
 ## 155. A Citizen's right press on a forest, a mountain or oil (item 5668)
 
@@ -17248,36 +17277,7 @@ The half is of all those selected, of any type. Ours: `slots::lit`, `slots::draw
 `every_option_has_its_card`, 28 options. The five's words are the original's (`Options::describe@00724460`, run).
 
 **Not established**: whether a click's selection has the original's order; a member dead or aboard in the half; the colour by a photograph. ~~Not ours: the card's "Repeat Orders: ON" and its help,
-`AIR/AIRREPEAT` (5741a)~~ §158.7; a garrisoned unit's button has no card (5741b).
-
-### 158.7 An option's card opens with the original's line, and gives its help (item 5742)
-
-**Run**, `Options::describe@00724460` whole on run1164's packet from slot 1's seat, the help loader stubbed to its key (`pass-1242/runner-5/cards.py`, `item-5741/cards2.py`, `item-5742/more*.py`; the types, the bits, the Science,
-the Docks and the help's level poked). `MouseOver::describe@007d09b0` hands it the bar's own record, `disable` with it (read). A line is the option's `NAME`, `": "` and its `DESC` (`options.xml`), as "Halt: Click to halt the current
-action."; the name alone for 35, 36, 43, 45, 46, 52, 65, 66, 67 and 193, and for every option at the help's level 1. **The states**:
-
-| option | the word | where |
-|---|---|---|
-| `EXPLORE` (33) | "ON" / none / "OFF" | every member has it / some have / none has; it reads "turn off" where all have, else "turn on" |
-| `TRANSPORT` (14), units | "ON" / "OFF" | each member on the map, and each plane, may be transported / else |
-| `TRANSPORT`, greyed | "OFF" and why | the Science lacked, with a Dock too where none stands; the Science held, "at least one Dock" |
-| `TRANSPORT`, a Dock's | "Transporting Troops: AUTOMATIC" and why | the Science, held or not, and a Dock where none stands; "No need to select Dock" at the last transport level |
-| `REPEAT` (44) | "ON" / "OFF" | the first building's bit, or the units' leader's (`find_leader`) |
-| `GARRISON` (26) | "this unit" / "these units" | one captain / more |
-| `DISBAND` (15) | "Raze", with the craft `0x286`'s help | one building; two read as the units' |
-
-**The word is not the light's bit** (§158.6): of two explorers with one on the button is lit and the card has no word; of two transports with the first on it is lit and reads "OFF".
-
-**The help** is by a key an option (`ORDERS/MOVETO`, `AIR/AIRREPEAT`, `SPELLS/TRANSPORT`), read as §154.5's. The rally pick's is `GATHERPOINTAIR` where every selected building is an Airbase. The three pages have no key; `REPAIR`,
-`BACKTOWORK`, `DISBAND`, `RAZE` and `ASSIMILATE` name no entry.
-
-**Ours**: `cards::Cards`, each word off the install by its slot. Held by `an_option_s_card_is_the_original_s` (`driven/press/cards.tsv`): **28 of 28 options a bar lays open with the run's line, 0 as found; 23 of the 23 with an entry give
-it, 0 as found; 123 of 123 posed rows**.
-
-**Ours, not the original's**: one ink and no icon (`{ }`, `[ ]` and `#ICON` are not drawn), the cut at 56 letters, and the Science named at the lowest level too, where the original draws its icon alone.
-
-**Not established**: the original's window, its place and its colours; the Science's other name in a game that starts past the first age (`say_name`, run: "Statistics"; ours has "Written Word"); the infinite queue's line (64, run once) and the
-panels' other buttons.
+`AIR/AIRREPEAT` (5741a)~~ §154.6; a garrisoned unit's button has no card (5741b).
 
 ## 159. A camp's room is its gatherers at work, and alt alone shows the main cursor (item 5677)
 

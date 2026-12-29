@@ -1,4 +1,4 @@
-//! Item 5742 (`docs/CLIENT_INPUT.md` §158.7): an option's hover card opens
+//! Item 5742 (`docs/CLIENT_INPUT.md` §154.6): an option's hover card opens
 //! with the original's line for the selection's state, and gives its help.
 use super::*;
 use frame::slots::Slot;

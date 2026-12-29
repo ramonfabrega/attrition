@@ -1,5 +1,5 @@
 //! **A button's hover card, as `Options::describe@00724460` opens it**
-//! (item 5742, `docs/CLIENT_INPUT.md` §158.7): the first line for the state
+//! (item 5742, `docs/CLIENT_INPUT.md` §154.6): the first line for the state
 //! of the selection, and the help `Scene::set_help_type@008be140` names.
 //!
 //! Every word is read off the install: an option's name and its line from
