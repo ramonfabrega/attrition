@@ -59,6 +59,8 @@ wheel -60
 click left 400 651
 click left 400 831
 click left 400 993
+# The tip a new profile's game opens on, shut (item 5736).
+key Escape
 tick 1000
 click left 839 727
 click right 1000 640
@@ -191,6 +193,7 @@ click left 478 624
 still 17-london-once-decided
 key F10
 click left 961 640
+key Escape
 tick 3000
 key F10
 still 18-a-playback-s-menu

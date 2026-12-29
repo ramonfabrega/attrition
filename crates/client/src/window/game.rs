@@ -67,6 +67,7 @@ impl App {
             question_focus: None,
             game_menu,
             options,
+            tips: tipwin::TipWin::default(),
             console_win: console::ConsoleWin::new(
                 console::Clipboard::for_app(),
                 console::words(&args.install),
@@ -306,6 +307,7 @@ impl App {
         self.input.menu = false;
         // `init_rules_and_teams` makes the staging record anew.
         (self.options.open, self.options.staged) = (false, None);
+        self.tips.open = false;
         self.page = None;
         self.playback = None;
         self.keep_game();
@@ -314,6 +316,13 @@ impl App {
         if self.args.start_console {
             self.input.line = Some(String::new());
             self.input.console = true;
+        }
+        // **`Game::run@00584590` :645 to :651** (run, item 5736, §162.5),
+        // after `solo_checks` and before the first frame: a game that is no
+        // network's, scenario's or campaign's, which ours are, a playback
+        // too, opens on a tip where the profile says so.
+        if self.tips.show {
+            self.tips_go();
         }
     }
 
@@ -422,6 +431,7 @@ impl App {
     pub(crate) fn return_to_lobby(&mut self) {
         self.input.menu = false;
         self.options.open = false;
+        self.tips.open = false;
         self.playing = false;
         self.playback = None;
         let note = self.close_recording();
