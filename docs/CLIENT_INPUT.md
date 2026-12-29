@@ -4388,7 +4388,7 @@ order (`~/Library/Caches/attrition/pass-1242/runner-7/ping.py`, `flags.py`). `dr
   attack-move ~~alone~~ (`WorldMap::on_right_up@008c7050`); a ground order ends a flash. ~~A craft's pick marks nothing.~~
 - **Run since, and not in ours** (the pass of 2026-12-29, morning; the ledger's A-28 and A-27, F26): **a craft let go on an object flashes it GREEN, sent or refused** (`Options::picked_spot@00721c40` :749 goes to
   `ping_target` with `target_spell`'s answer unread; reader f's f5, `pass-1244/ask_f.py`, seven of seven; on the ground, or on what its search does not name, nothing); **a plain order by the minimap's right button** adds a
-  white event (:250, behind every move, patrol and launch without ctrl, and a gather point with shift or ctrl; f6, 6 of 6 in item 5739's own run); and a trade given there marks both its cities, 7 of 7 (runner 5). That
+  white event (:250, behind every move, patrol and launch without ctrl, and a gather point with shift or ctrl; f6, 6 of 6 in item 5739's own run); ~~and a trade given there marks both its cities, 7 of 7 (runner 5)~~ (ours since item 5756, §157.4). That
   such an event is drawn, 24 ticks in three pulses, was run on the left press's (runner 6, §153.5).
 - **Read and not built**: a good's and a ruin's flash (`ping_good`, `ping_item`, a circle); the camp a city's gather point finds
   under a forest (`Group::action_gather_point@006ff1b0`); the doober's boxes on the minimap.
@@ -8357,7 +8357,8 @@ a unit now falls through.
   since item 5429 (§86).
 - A view with no walk (a scene built by hand) refuses every trade.
 - ~~`has_plane` reads the members on the map; the count asks every alive one.~~ With a walk, every open one (§77.10).
-- The ack sounds, the pings and the feedback lines are not taken.
+- ~~The ack sounds, the pings and the feedback lines are not taken.~~ Taken: the flash by item 5717 (§32.10.6), the sound and the line by item 5756
+  (§157.4).
 
 ### 74.4 Confidence, and what is not established
 
@@ -8365,7 +8366,7 @@ a unit now falls through.
   and a unit, its own city's trade, its own Market's nothing.
 - **One reading**: the second end and its arms (`FILTER_NOT_ME`, both-foreign refusal, the route test, which ours
   asks both ways where `get_empty_trade_routes` reads the first city's `vans`), the ally arm, and the search's flags (bit 0 clear) taking
-  buildings only. No packet ran a second end.
+  buildings only. ~~No packet ran a second end.~~ run2393's did (§157.4): two of one's own trade, two of an ally's and a pair with a route are refused.
 - ~~**Not built**: the minimap's plane patrol (5370b; `WorldMap::on_right_up`, §35.1). Ours still mints `move_to`.~~
   Built and run on a packet, §77.7 (item 5399).
 
@@ -8796,8 +8797,8 @@ move. `minimap_right.py --traders` ran it on run1164's packet, 40 rows (item 540
 ours' walk of run1164's game at the packet's frame: **40 of 40** (`MINIMAP_TRADER_AGREED`; the arm off, 8). Ours:
 ~~the window still sends a minimap drag as the main view's (`main.rs`)~~ none. Item 5413: the press's window owns the
 release (each takes the capture), so `MapRightPress` carries both points, or nothing off the minimap
-(`driven::map_right`); `has_plane` counts a plane off the map: §77.7's rows on the walk, 18 (6 before). The story:
-the journals.
+(`driven::map_right`); `has_plane` counts a plane off the map: §77.7's rows on the walk, 18 (6 before). Heard, and its
+cities marked: §157.4.
 
 ## 77.11 The pan's rate, and the Map Scroll Speed (item 5752, F11)
 
@@ -17171,7 +17172,28 @@ targets, and `pass-1242/item-5716/more.tsv`, three of 21, with the sites, the ke
 **Not established**: slots 684 (another's city, the technology not held; ours names it by the type's own name) and 685 are read and in no row, and no press of
 one end reaches 685. Why 6/2060 is refused is `valid_filter`'s own (686), its city's record unread; the stage poses it in no city. An enemy's city under an
 enemy's unit, a Caravan alone: not run, and ours follows the unit. Ours says no line where the reveal alone shows the enemy (slot 700).
-The drag and the minimap refuse in silence, as they did.
+~~The drag and the minimap refuse in silence, as they did.~~ Built, below.
+
+**A trade by the drag and on the minimap** (item 5756; run on run2393's packet, seat 4, `Console::on_right_up@007cd3c0` and `WorldMap::on_right_up
+@008c7050` whole: `~/Library/Caches/attrition/pass-1244/runner-5/trades.tsv`, 15 pairs of press and release by either road under three selections, 90
+releases; posed: the group, and peace in one pair; answered: the drag's score and the minimap's camera):
+
+| the release | the original |
+|---|---|
+| given, by either road | `trade`, sound `0xad` |
+| its mark, by the drag | each end flashes green, so the second stands |
+| its mark, on the minimap | `add_event` −1 at each city, white, one time; the flash that stands is left (read) |
+| refused, by either road | nothing sent, `0x11f` and the line, no mark: 686 for a pair with a route or an ally's unfinished city, 685 for two of an ally's |
+| an enemy's city at either end | the minimap refuses with 683; the drag does not find it: his end is no end |
+| no trade: no city, or on the minimap a leader who is no trader | the move |
+
+The minimap's search is of a city within `0xc00`, so its press on one's own Tower or Market trades with the city beside.
+
+**Ours**: `Input::trade`, for both roads (`Sim::trade_refusal`, `Said::no_trade`, `TRADE_ACK`); `marks::Mark::Event`, which the window draws white
+(`take_waypoints`). **The count** (`driven::press::trader`, `a_dragged_trade_is_heard` and `a_minimap_trade_marks_its_cities`), as found and as built: **18 of 18
+refusals silent → 0, 25 of 25 trades unheard → 0, 7 of 7 on the minimap unmarked → 0**; the 44 moves agree in their order and their silence. The run has 28 trades: the
+three of the drag from an enemy's city to one's own are the rig's, whose answered score named the release's city at the press, and are left out.
+**Not established** here: 684, run by neither road; what a plain move on the minimap marks (white, §32.10.6) ours still does not.
 
 ## 158. A trainer's options stand in a window of their own, and its trains on the original's grid (item 5676)
 
