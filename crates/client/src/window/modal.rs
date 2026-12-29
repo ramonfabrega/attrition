@@ -26,7 +26,8 @@ pub(crate) enum Modal {
 /// §117.4, §162.5): a left press holds the button under it
 /// (`Window::internal_capture`), and the release over that same button is
 /// its click, which is answered. Any other button's press or release drops
-/// the hold. `over` is what a left button is over, and `None` for the rest.
+/// the hold, **which is ours alone**: the original's takes it (§162.5, the
+/// ledger's A-27). `over` is what a left button is over, `None` for the rest.
 fn clicked<T: Copy + PartialEq>(held: &mut Option<T>, over: Option<T>, down: bool) -> Option<T> {
     let was = std::mem::replace(held, over.filter(|_| down));
     over.filter(|_| !down && was == over)

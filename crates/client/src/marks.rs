@@ -100,8 +100,9 @@ impl Flash {
 /// **The mark of an order a press gave**: its last command that names an
 /// object, green, or a point. `pick` is the option armed at the press and
 /// `casting` whether a craft was: `picked_spot`'s spell arm marks nothing.
-/// The minimap's right press marks an attack-move alone
-/// (`WorldMap::on_right_up@008c7050`), and a key's order nothing.
+/// The minimap's right press marks an attack-move alone in ours; the original
+/// marks a trade's cities too (`WorldMap::on_right_up@008c7050`, read; the
+/// ledger's A-27). A key's order marks nothing.
 pub fn of(order: &Order, ev: Event, pick: Option<i32>, casting: bool) -> Option<Mark> {
     let map = matches!(ev, Event::MapRightPress { .. });
     let pressed = matches!(
@@ -166,7 +167,8 @@ pub fn of(order: &Order, ev: Event, pick: Option<i32>, casting: bool) -> Option<
 /// **The points a selected unit's flags stand at** (`UnitOut::draw_orders
 /// @006075f0`, item 5717): every order of the move family's destination and
 /// every point of a patrol's, in the list's order, where the unit's own side
-/// sees the ground now. The seat's own units alone.
+/// sees the ground now. The seat's own units alone. The original stops at 31
+/// ahead of the last order (§32.10.6, the ledger's A-27); ours does not.
 pub fn flags(input: &crate::input::Input, sim: &sim::Sim) -> Vec<(ObjId, sim::Pos)> {
     use sim::orders::Body;
     let seat = input.player;

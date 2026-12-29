@@ -8,6 +8,7 @@ use super::map_pick::drawn;
 use super::*;
 
 const AIRBASE: i32 = 0x1bf;
+// The run's label, and wrong: 0x1be is the Redoubt; the Silo is 0x208 (§32.16).
 const SILO: i32 = 0x1be;
 const CITY: i32 = 0x19e;
 const APART: i32 = 1536;
@@ -179,9 +180,9 @@ fn transfers() -> Vec<(On, char)> {
     v
 }
 
-/// **TRANSFER's pick takes one's own Airbase alone**: `flight(o, who, 0, 0,
-/// 0, MOVE_TO)`, full or unfinished too, and it is spent, shift or not;
-/// anything else is nothing, and the pick stands.
+/// **TRANSFER's pick takes one's own Airbase**, of the types the run held (a
+/// Missile Silo is not among them, §32.16): `flight(o, who, 0, 0, 0, MOVE_TO)`,
+/// full or unfinished too, and it is spent, shift or not; else it stands.
 #[test]
 fn a_transfer_pick_takes_an_airbase_alone() {
     let Some(mut p) = picks() else {

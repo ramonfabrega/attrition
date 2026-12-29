@@ -6433,7 +6433,7 @@ impl Input {
     /// **`picked_spot`'s `OPTION_TRANSFER` arm** (item 5718, §32.16): the
     /// building of one's own under the pick (`find_target(SEARCH_FRIENDLY,
     /// buildings)`), when it `can_carry(AIR)`, an Airbase, full or unfinished
-    /// too: the pick spent whatever is held, and `flight` with `MOVE_TO`, its
+    /// too (and a Missile Silo, which ours refuses, the ledger's A-27): the pick spent whatever is held, and `flight` with `MOVE_TO`, its
     /// key words 0. Any other, or none: nothing, and the pick stands. The
     /// Airbase is asked for a voice (`S_TRANSFER_ACK`), and none has one.
     fn picked_transfer(&mut self, frame: i32, view: &View, (x, y): (i32, i32)) -> Option<Order> {

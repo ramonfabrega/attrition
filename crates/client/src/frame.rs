@@ -1114,9 +1114,8 @@ pub struct Panels {
 /// options' place while it stands in a city.
 ///
 /// The original's question of a decided game is `semaphore & 0x50`, the
-/// options' `0x40` ([`slots::shows`]): a playback's `0x10` shows any player's
-/// garrison and trainers' window with no button in it (run), and is not
-/// built. A group of finished Libraries alone opens the Library's window,
+/// options' `0x40` ([`slots::shows`]). Under a playback's `0x10` a selection
+/// seats the console on its owner (§158.4), which is not built. A group of finished Libraries alone opens the Library's window,
 /// as one does (item 5696; run on two).
 ///
 /// Under a closed bar the two side windows stand only for a selection

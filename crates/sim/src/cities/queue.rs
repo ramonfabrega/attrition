@@ -1813,11 +1813,12 @@ impl Sim {
         if self.buildings[at].queue.items[slot].disband {
             // `Build::finished`'s spell arm, then `do_queue`'s unqueue of
             // the entry, where the cast was refused and the building
-            // stands. The close has emptied every other queue but a
-            // Library's with another of the seat's standing, and there
+            // stands. The close leaves a Library's own Disband at slot 0
+            // unless it was the seat's first and none is next, and there
             // `Build::do_queue@0061e410:357` returns on the closed building
             // ahead of the unqueue: the entry stays, and with it its 1 in
-            // `num_queued[0x29a]`, for good (`docs/RECGAME.md` §288).
+            // `num_queued[0x29a]` (`docs/RECGAME.md` §288; behind a running
+            // technology it goes to the next Library, the ledger's A-27).
             let done = crate::cities::production::advance(
                 &mut self.buildings[at].queue.items[slot],
                 target,

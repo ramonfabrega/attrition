@@ -1083,7 +1083,8 @@ pub struct Muster {
     /// it.
     pub military_level: usize,
     /// The lobby's population setting. The shipped choices are 50, 75, 100,
-    /// 125, 150 and 200, and the largest is exactly `POP_CAP[7]`.
+    /// 125, 150 and 200, and the largest is exactly `POP_CAP[7]`. Nothing
+    /// writes the lobby's row here yet (the readings' ledger, A-27).
     pub limit: i32,
     /// The wonders, nations and scenario overrides that move the cap.
     pub bonuses: crate::economy::cost::PopBonuses,

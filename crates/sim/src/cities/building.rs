@@ -295,7 +295,8 @@ impl Building {
     ///
     /// SEAM: the hits are `BuildData::hits@0062e740`'s, `+0x54`, with a
     /// queue arm (a building training a `0x29a`/`0x286` scales them by the
-    /// entry's progress) this crate does not carry.
+    /// entry's progress) this crate does not carry (the ledger's A-27; the
+    /// sweep `build_data_hits` holds the formula and calls nothing of ours).
     pub const fn hits_left(&self) -> i32 {
         let hits = self.hits_now();
         let left = hits - self.damage;

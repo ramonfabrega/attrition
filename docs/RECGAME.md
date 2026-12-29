@@ -16704,7 +16704,7 @@ read~~ the mechanism is `train_time`'s Tech Cost term, built by item 5403 (§196
 
 `TECH_COST` 1, 5 and 7 are whole, and 3 is the base's. The values part at two states, 135 for 0 and 2 and 202 for 4, 6
 and 8. Every map (0 to 5 and 19), the Random start age, every speed, eight of the nine presets swept, every resource level, both
-reveals, every population limit, rush rule, cannon time, elimination, the victories but 10, every goal and computer
+reveals, every population limit (a quiet field: no cap meets one before Military 2, and ours reads none; the ledger's A-27), rush rule, cannon time, elimination, the victories but 10, every goal and computer
 nation 4 came whole.
 
 **Not established.** Why each of the seven parts: no leaf was read, and each is an item in the driver's mint
@@ -19279,7 +19279,8 @@ windows (10,299 to 10,551) hold no differing range.
 coverage (§214.1's digest) and the partings the pins' found columns; `diff::handlers::BEFORE` holds the join.*
 
 **As found, 60 of 61 kinds of order were entered by some take ahead of its first parting. Today it is 61 of 61, since every
-row is whole.** §214's 63 count entry on any state; past a parting an entry is ours against ours (DECISIONS 211 §2).
+row is whole.** **The second is no second measurement** (reader D's D8, the pass of 2026-12-28, evening): with no row parted it is the digest's own number of kinds by
+construction, so 60 as found is the count with content. §214's 63 count entry on any state; past a parting an entry is ours against ours (DECISIONS 211 §2).
 
 - **The takes** are the 590 with a found column: the batteries, the order files' sums takes, the two sweeps and the rule's two
   files. 201 of them parted as found; the bound of the 389 others is their last state. The headline's eight outside the
@@ -19290,6 +19291,9 @@ row is whole.** §214's 63 count entry on any state; past a parting an entry is 
 - **"Before" is the state the first package lands on**, one past the trace's frame: run2866's `patrol` of 2,500 is `@2499`. On
   seven takes that state is the last ahead of the parting, so the parting may be the package's own effect. Asked for one agreeing
   state after it, the count is 59: `cheat_zero_buckets` has no other witness than run2977, which parted on the purse it empties.
+- **Entered is the handler and not the action behind it** (D8, read): the group's kinds call `Group::action_<kind>` only on a group that stands, `swarm_around` on a live
+  target, `come_out` on a live unit of that `uid`, and the three speeds do nothing at the speed that stands. One or two takes are the whole witness of `resign` (run2865),
+  `cheat_zero_buckets` (run2977), `guard`, `cheat_view_all`, `spline`, `speed_up`, `speed_down` and `speed_set`.
 - **It counts takes, not packages.** Coverage records a function's first entry, so how many of a kind's packages stand ahead of a
   parting is not in it.
 - `RON_KINDS_BEFORE=<file>` writes the table a take a line; the kept one is `~/ron-golden/order-kinds-before.tsv`.
@@ -22177,6 +22181,11 @@ own term opens in `open`, another's in `beside`, pinned as `_GATES` and `_OTHERS
 - **Row 2066's file opens the captor's gate on 10,265**, the frame it parted on. No booked frame of the forty-fourth moved.
 - The city's close is read off the Disband's clock (`Sim::disband_calls_left`), and the captor's tier off the types that stood in the state before. Neither
   asks what ours then does.
+- **Three watchers ask less than their rule** (reader D's D5 to D7, the pass of 2026-12-28, evening; read, and D5 off row 2077's own walk). The typed line's knows
+  `CHEAT science 1 0` by its text, so row 2077's `science 0 0`, which takes Mathematics too, enters that rule unwatched and `_OTHERS` pins it empty: item 5709's journal,
+  "one alone opens another's: row 2079's", is superseded. The passing computer's, at war, opens on a file of its own term and on no other. The Refinery's opens on
+  a Disband at a city's own building alone, where `City::close@00737550` has a second caller, `Cities::capture_city@00733380`, and asks neither of the rule's clauses, that no other city takes
+  the Refinery in and that the oil income is not 0; nothing has opened it. No number moves by the three.
 
 ### 284.2 The terms, and the gate of each
 
@@ -22297,7 +22306,9 @@ the original charges the full price where ours takes 2 % off.
 - **Run in the original** (`TypeData::get_cost@00664090`, Riflemen, food): at Military 2 it charges 94 at `military_level` 0 and 96 at 5. Ours' price is right
   for a lobby that starts at 5, where `Types::finalize_grafting@00669840` leaves the level at 0.
 - **The files said 5.** 274 `military_level` words of each file's rules section were the full game's, a start of 0, in lobbies that start at 4, 5 and 6.
-- **Read**: a playback takes the file's rules section over the one the lobby built (`RecordGame::read_rules@00953610`). Ours builds from the install in the
+- **Read**: a playback takes the file's rules section over the one the lobby built (`RecordGame::read_rules@00953610`), **and only after the setup**: `Game::run@00584590` sets the game up, runs `begin_game`,
+  `calc_danger` and `update_all_seen`, and then reads the section (reader D, the pass of 2026-12-28, evening). So a file whose rules part from its lobby is played on two sets,
+  the setup on the install's in the header's lobby and every tick on the file's. Ours builds from the install in the
   file's lobby and reads no rules off the file. The two agree on every file whose section is its lobby's.
 
 ### 285.2 The draft
@@ -22334,8 +22345,13 @@ byte for byte. The first column is the file with the old blob put back, so with 
 - **`a_held_file_s_unit_levels_are_its_lobby_s`** reads every battery's file: the markers, the run state, the semaphore, each class of the rules section and
   the blob, against the install's build of the file's lobby. Of 360 files in 15
   lobbies it was red on eight, the forty-fifth's first, each on the 274 words and the blob and on no other byte; it is red on none.
+- **What that test does not hold** (reader D's D1 to D3, the same pass). *The game rules*: the lobby it builds in leaves `GAME_RULES` out, and under 8 (Barbarians at the
+  Gates) the original takes the smaller of the two starts (`TypeData::get_preq@00668700`; run, `pass-1243/reader-d/batg.py`, 244 words at starts of 3 and 1): ours' writer, and so the
+  test, is wrong on such a page, which no battery has. *The levels themselves*: the writer, the price and the expected side are one function, `military_level_in`; the original's own word is
+  the reader's table, 371 files in 18 lobbies, no level and no age off but the first eight files' (run, `ages.py`; kept outside the tree). *The rest of the header*:
+  `info_version`, `flags`, the tail and the counters are compared on the forty-fifth's eight alone, and with no file on disk the test is green on none.
 - `a_dealt_draft_carries_its_lobby_s_rules` holds the mend and the refusal, on the sweep page dealt a start of 5.
-- **Not established**: `RecordGame::read_rules` was read and not run, and neither was the order of its call behind `finalize_grafting`. The takes back it: the
+- **Not established**: `RecordGame::read_rules` was read and not run, and neither was the order of its call, read above. The takes back it: the
   original charged what only the file's levels give.
 - The windows were taken on rows 2072, 2074, 2075 and 2077. On the other four the cause is given by the files' words and ours' queues.
 - **Ours does not play a file on the file's rules**, as the original does. It is a difference on a file no lobby wrote, and on no other.
@@ -22393,8 +22409,18 @@ step in the original and stands in ours. With the one rule built all four lines 
 - **The later rounds of the four files name numbers other units hold.** The files were minted in walks without the rules, so from a ninth leg, or a Spy
   that walks on, the games are not the ones the mint saw: a long patrol of row 2072 on 7,316 and of 2073 on 15,952 names planes and soldiers
   together. The original takes them, the rows being whole. The battery's gates, arms and skips are pinned anew on the walk as it is.
-- **Not established**: a patrol of more than twelve points was run nowhere, and a row's round sends nine clicks, ten points at the most. A Spy whose leader's copy is a follow or a
-  guard is the ledger's own row (A-25). `is_entering_or_exiting` is still no gate of ours' halt (`SimHalt`).
+- **What the check on a long patrol's members holds now** (`the_forty_fifth_s_files_hold_only_what_the_original_takes`; reader A's A4, the pass of 2026-12-28, evening, read): a row's
+  **first** long round alone is of soldiers or of planes alone, with somebody alive in it. Item 5723 narrowed it from every round. It passes, from the second long round on, a group with nobody alive,
+  planes and soldiers together, and a round of the other row's kind: on the walk as it is 26 of row 2072's 35 `patrol` orders go to the air arm and one to nobody. "The rows
+  being whole" is no reason by itself, since a package both sides refuse leaves a row whole too. The four counts a row are owed as a pin (item 5726).
+- **Run beside the rows** (reader A, the pass of 2026-12-28, evening; `pass-1243/reader-a/spies.py`, on run1857b's packet; ours read, and equal but where the ledger's A-27 says):
+  a Spy alone or a pair of Spies takes the copy of its own order behind it, so a press doubles it, and a patrol goes 1, 2, 4; a copy that is the patrol the Spy still holds is a new one of two points, the rest
+  written into its own; a copy that is a craft is given over the list. No file and no test of ours enters these: in both a soldier leads with a march.
+- **Not established**: a patrol of more than twelve points was run nowhere, and a row's round sends nine clicks, ten points at the most. **Arms no file enters** (A5, A6, read): a copy
+  that is an attack, or a target open to capture; a member busy or off the map at the click; a leader with no patrol where a member holds one, past eight points; a plane homed on a Carrier past eight
+  points, and that Carrier's death; an Airbase's rally of nine points and more. The one reader of the points that stops at a bound is the drawing of a selected unit's flags
+  (`docs/CLIENT_INPUT.md` §32.10.6). A Spy whose leader's copy is a follow or a guard is the ledger's own row (A-25). `is_entering_or_exiting` is no gate of ours' halt, and no command meets one at a
+  frame's boundary (`Sim::is_busy` says why).
 
 ## 287. A level lost leaves the population cap and takes the transports: rows 2076 and 2077 (item 5724)
 
@@ -22413,9 +22439,9 @@ editor's and `ScenarioFuncSet::set_population_cap` left out):
 |---|---|
 | a Military level gained | `gain_tech@006dcb60:941` |
 | the fourth Civic gained | `gain_tech:432` |
-| the technology of a `GRANARY2` to `GRANARY5` bonus gained | `gain_tech:519` and `:1287` |
+| the technology of a `GRANARY2` to `GRANARY5` bonus gained, by itself or free inside another gain | `gain_tech:519` and `:1287` |
 | the rare mask changed | `calc_gather@006ceee0:353` |
-| a city founded, levelled, closed or taken | `City::init:185`, `City::check_upgrade:89`, `Build::finished:148`, `Build::activate:531`, `City::close:187` and `Build::close:209` for the loser, `Cities::capture_city:1187` for the captor |
+| a city founded, levelled, closed or taken | `City::init:185`, `City::check_upgrade:89`, `Build::finished:148`, `Build::activate:531`, `City::close:187` and `Build::close:209` for the owner, a site never activated too, `Cities::capture_city:1187` for the captor |
 | a Colossus finished or closed | `Build::activate:1795`, `Build::close:328` |
 
 **The value diff**, state 12,203, run3048 (row 2076) and run3052 (row 2077); the two sides agree on every range of 12,202:
@@ -22443,9 +22469,15 @@ stops there. `pop_issues` counts that frame's visits of a train held at the cap 
 
 - **Diff-backed**: the twelve sums of both rows on every state, and every line of run3048's and run3052's ranges on 12,200 to 12,453.
 - **Run in the original**: both rules on run1962's, run1293's and run2906's leaders (`pass-1242/runner-8`, C).
-- **Read**: the table of causes, and **no row holds one of them against a stale cap**. Row 2076 stays whole with every leader's cap computed at any city's event, and whole
-  without the Granary call: both are held by `a_lost_level_leaves_the_cap` alone. The original's cap still reads 75 on 12,453, the window's last state; when it falls was not looked for.
+- **Read**: the table of causes. **Row 2076 holds one of them against a stale cap, the rare mask's change** (reader B's B3, the pass of 2026-12-28, evening; read off run3048's own ranges and ours'
+  code): slot 5's `rare` loses a bit on 12,323 and slot 2's on 12,430, each a call of `calc_pop_cap` for its own leader, and leader 0's cap reads 75 to the last frame. A recompute
+  of every leader there would drop it on 12,324. The mutation, on `core/frame.rs:231`, is **not run**. ~~No row holds one of them.~~ Item 5724's journal, "it backs neither", is superseded
+  for this cause. The two mutations it ran hold: row 2076 stays whole with every leader's cap computed at any *city's* event, for no seat's cities move in the window, and whole
+  without the Granary call; those two are held by `a_lost_level_leaves_the_cap` alone. Row 2077's cap is never stale. The original's cap still reads 75 on 12,453, the window's last state; when it falls was not looked for.
 - The order of a level set's tail (the ledger's A-26 row on it) is not touched: no line of the two rows reaches it.
+- **What ours still parts on** (reader B, the same pass; read at both sites, each a row of the ledger's A-27): the lobby's population limit is not read, every cap is computed against 200; a Nomad start
+  that holds a Military level keeps its cap, where `Leader::init@006e3930:623` writes 0 for every leader (the original's own sums back both); a city's site closed unfinished computes no cap; a nation's free Granary
+  technology computes none. And the three bits `0x800`, `0x1000`, `0x2000` of `leader_flags`, which `fix_tech_flags:33`–`:61` writes from what is held, are read live in ours (A-25): a Spaniard's stands.
 
 ## 288. A Library's own Disband leaves its count, one in a taken city is 25/16 as long, and a disbanded Farm's workers stop: rows 2078 and 2079 (item 5725)
 
@@ -22464,13 +22496,19 @@ stops there. `pop_issues` counts that frame's visits of a train held at the cap 
 on 22,160 both turn the car and the original turns it twice.
 
 **1. The Library.** `Build::do_queue@0061e410`, in its Library arm (`:347`–`:361`), calls `finished` and returns when the building is closed by then, ahead of
-the `unqueue`. `Build::close` empties the queue of every other building, and an only Library's (`clean_queue`); a Library's with another standing keeps its
-Disband. So the word stays 1, for good, and nothing in the simulation reads it. Run in the original on three takes' states (`pass-1242/runner-8/libpress.py`):
+the `unqueue`. `Build::close` empties the queue of every other building (`clean_queue`). Of a Library it asks whether it was the seat's **first**
+(`LeaderData::get_first_library@006db6c0`, which passes over one in a city not yet assimilated) and whether there is a next one: a Library that was not the first keeps its queue; the first hands it to the next and
+keeps a Disband **at slot 0**; the first with no next is emptied. So a kept Disband's 1 stays in the word, for good, and nothing in the simulation reads it. ~~A Library's with another standing keeps its
+Disband~~ names the wrong predicate (reader C's C4 of the pass of 2026-12-28, evening; run, `pass-1243/reader-c/first.py`, races poked): the second Library razed with both cities taken, 1 → 1 with no assimilated
+Library left; the first razed with the other in a taken city, 1 → **0**. Ours' code asks the right one (`was_first_library`, read) and no test holds either. Run in the original on three takes' states (`pass-1242/runner-8/libpress.py`):
 
 | the Library | `num_queued[0x29a]` over the finish |
 |---|---|
 | a second one, another standing (rows 2066, 2070, 2071) | 1 → 1 |
 | an only one (row 2064) | 1 → 0 |
+
+**A Disband behind a running technology goes on** (run, C1 and C2, `slot1b.py`, run2906's own two Libraries, three pokes): the first Library closes, its queue goes to the next with the Disband's
+clock run out, and once the technology is done that one is razed too and the word ends at 0. Ours panics there, by reading: the queue's walk returns to slot 0 of an emptied list (the ledger's A-27).
 
 Ours leaves the entry on the closed building, which the leaders line already counts (§277). A refused cast, whose building stands, is unqueued as before.
 
@@ -22489,9 +22527,12 @@ The time is asked at each call, so a city that assimilates under the Disband dro
 building's, so it could not open; it is gone.
 
 **3. The workers.** `Object::disband@006455c0` opens with a loop: for an active building of a gather type (`BuildTypeData::is_gather_type@00472bb0`, vslot
-`+0x90`), each of the owner's Citizens and Scholars whose action is a gather (`UnitData::get_action`, kind 7) at it takes `Unit::clear_orders`. The action is the
+`+0x90`), each of the owner's Citizens and Scholars (a test of four types) whose action is a gather (`UnitData::get_action`, kind 7) at it takes `Unit::clear_orders`. The action is the
 order behind the walk, so a man still on the road stops too, on the state the building closes. The loop stood in ours' steps and was swept
 (`sweep/object_disband.rs`); ours' building answered its gate no, on a note that these were builders, who drop their order by themselves.
+
+**A Scholar inside a University holds no order**, 77 of 77 in six seats, so the loop leaves the University's own alone
+(run, C5 of the same pass, `pass-1243/reader-c/gath.py`); one still on the road to it would stop (read). A builder or a repairer of the building, a Merchant, a Caravan, a plane, and a Citizen whose first action is another order with the gather behind it are left alone.
 
 **What backs it.** Diff-backed: both rows' twelve sums to 24,000, and every line of run3049 on 11,542 to 11,793, of run3053 on 10,825 to 11,076 and of run3054 on
 22,158 to 22,409 (`row_2078_s_razed_library_leaves_its_count_on_run3049_s_ranges`, `row_2079_s_farm_in_a_taken_city_stands_longer_on_run3053_s_ranges`,
@@ -22513,7 +22554,12 @@ Ours keeps the bit in two fields: `Movement::turned`, a shove's, and the facing 
 
 - Two Libraries razed so leave 2: read, not run.
 - A city that assimilates under a Disband: the clock is asked at each call, read, and no file enters it.
-- A Scholar inside a University that is disbanded takes the third rule by its type and his: read, and no file enters it.
+- ~~A Scholar inside a University that is disbanded takes the third rule by its type and his.~~ He holds no order (run, above).
+- **A building's hits under its own Disband** (C3, read at both sites; the ledger's A-27): `BuildData::hits@0062e740` scales them by what is left of the clock, so a Farm half razed dies at half its damage; ours
+  never shrinks them, and a taken city's building is longer under it since this item. `sweep/build_data_hits.rs` holds the formula in a closure of its own and calls nothing of ours.
+- Three readers of the queue take a Disband's entry for a Citizen's (C6, read): the infinite bit, the queued units of a computer's seat and `num_type_queued`.
+- `leader_flags & 0x200000` ends a city's "taken" a fourth way in `City::capture`; no writer of it was found.
+- Row 2079's arm table is ours' walk's, on a game equal to the original's on twelve sums: the original's by consequence, no take having logged an arm.
 
 ## 289. Reserved for the next item on the parity track
 
