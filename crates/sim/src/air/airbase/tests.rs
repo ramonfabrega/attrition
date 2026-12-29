@@ -246,6 +246,88 @@ fn the_recall_sends_every_plane_homed_at_the_base_home() {
     assert!(patrol_of(&s, f6).is_some(), "homed at another base");
 }
 
+/// A building of `ident` for who=0 on the lowest free number: a bare site.
+fn site(s: &mut Sim, ident: crate::cities::build::Ident, at: Pos) -> usize {
+    let ty = s.add_build_type(crate::cities::build::BuildType {
+        ident,
+        ..crate::cities::build::BuildType::default()
+    });
+    let b = s.add_building(0, at, 0);
+    s.buildings[b].ty = Some(ty);
+    b
+}
+
+/// The Airbase `b` razed and its thirty frames behind it, so its number is
+/// the next building's.
+fn razed(s: &mut Sim, b: usize) {
+    // The deaths inside ask the line's record, and no tree is loaded.
+    for t in &mut s.tables.unit_types {
+        t.tree = None;
+    }
+    s.close_building(b, false);
+    assert!(!s.buildings[b].alive, "the fixture: razed");
+    s.buildings[b].hold_frames = 0;
+}
+
+/// **A Recall finds the planes of the number it names** (item 5743,
+/// `docs/RECGAME.md` §290; `Group::action_recall@006fa7e0`,
+/// `pass-1243/runner-3/home2.py` on run2906 and run2821): a plane's home is
+/// an owner and a number. The Airbase razed with its planes out, the next
+/// building laid takes its number, and the recall there turns each plane
+/// home, a Farm's site as well as an Airbase's. The number dead, another
+/// building named, or a plane homed elsewhere: nothing.
+#[test]
+fn a_recall_finds_the_planes_of_the_number_it_names() {
+    use crate::cities::build::Ident;
+    let to = Pos::new(13440, 9600);
+    // The base razed, `f6` and `f9` on patrol from it, `b8` from another.
+    let out = || {
+        let (mut s, b, [b8, _, f6, f9]) = hangar([0, 0, 0, 0]);
+        let other = second_base(&mut s, b, Pos::new(8544, 13920));
+        for (u, home) in [(b8, other), (f6, b), (f9, b)] {
+            s.come_out(u);
+            s.add_air_patrol_order(u, to, Some(Obj::Building(home)), true);
+        }
+        razed(&mut s, b);
+        (s, b, other, [b8, f6, f9])
+    };
+    let patrols = |s: &Sim, us: &[usize]| {
+        us.iter()
+            .all(|&u| patrol_of(s, u).is_some() && s.current_air(u).is_some_and(|a| !a.returning))
+    };
+
+    for ident in [Ident::Farm, Ident::Airbase] {
+        let (mut s, b, _, [b8, f6, f9]) = out();
+        let new = site(&mut s, ident, Pos::new(9600, 9600));
+        assert_ne!(new, b, "a slot of its own");
+        assert_eq!(s.buildings[new].index, s.buildings[b].index, "the number");
+        s.group_action_recall_buildings(0, &[new]);
+        for u in [f6, f9] {
+            let o = s.units[u].orders.front().expect("an order");
+            let crate::orders::Body::Strafe(ref sf) = o.body else {
+                panic!("{ident:?}: a strafe home, not {:?}", o.body)
+            };
+            assert_eq!(s.units[u].orders.len(), 1);
+            assert_eq!((sf.target, sf.returning), (None, true));
+            let home = s.object_ids(sf.home.expect("a home"));
+            assert_eq!(home, (0, i64::from(s.buildings[b].index)));
+        }
+        assert!(patrols(&s, &[b8]), "homed elsewhere");
+    }
+
+    // The controls: the number dead, and another building named.
+    let (mut s, _, other, planes) = out();
+    s.group_action_recall_buildings(0, &[]);
+    assert!(patrols(&s, &planes), "nobody holds the number");
+    let farm = site(&mut s, Ident::Farm, Pos::new(9600, 9600));
+    let third = site(&mut s, Ident::Farm, Pos::new(9600, 12000));
+    assert_ne!(s.buildings[third].index, s.buildings[farm].index);
+    s.group_action_recall_buildings(0, &[third]);
+    assert!(patrols(&s, &planes), "another building named");
+    s.group_action_recall_buildings(0, &[other]);
+    assert!(patrols(&s, &planes[1..]), "the other base named");
+}
+
 /// **The launch strike's choice** (`docs/GOLDEN.md` §42, the
 /// emulator's rows): on an enemy building the Bomber line's ÷ 4 puts
 /// the first Bomber ahead of the fighters; with both Bombers
