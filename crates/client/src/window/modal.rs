@@ -175,8 +175,12 @@ impl App {
     }
 
     /// **`MainMenu::go@00599e20`**: the game menu laid for the game's state
-    /// and opened (item 5713, §162.6).
+    /// and opened (item 5713, §162.6), or nothing over four windows
+    /// ([`Self::full`]).
     pub(crate) fn menu_go(&mut self) {
+        if self.full() {
+            return;
+        }
         self.read_reveal();
         self.game_menu.open(gamemenu::State {
             playback: self.playing_back(),
@@ -407,6 +411,15 @@ impl App {
         self.windows.push(window);
     }
 
+    /// **Whether the stack holds its four** (item 5734, §122.6; run):
+    /// `Window::set_modal@00a55460` :29 then refuses the next, one that
+    /// stands already too, and it opens nothing. A declaration's question,
+    /// the one `Popup`, is a window of the four.
+    pub(super) fn full(&self) -> bool {
+        let stand = Self::WINDOWS.into_iter().filter(|&m| self.stands(m));
+        stand.count() + usize::from(self.diplomacy.confirm.is_some()) >= 4
+    }
+
     /// Whether a window is open, modal or under another.
     fn stands(&self, window: Modal) -> bool {
         match window {
@@ -424,8 +437,12 @@ impl App {
     /// (item 5684, §81.6), the menu too (item 5712): its own Quit Game and
     /// Resign Game shut it ahead of the asking ([`Self::menu_item`]). The
     /// one `Popup` is ctrl Q's and the menu's Quit Game's, or `resigning`,
-    /// its Resign Game's (item 5697, §162).
+    /// its Resign Game's (item 5697, §162). Over four it is not asked
+    /// ([`Self::full`]).
     pub(super) fn ask(&mut self, resigning: bool) {
+        if self.full() {
+            return;
+        }
         self.input.quitting = true;
         self.resigning = resigning;
         // `Window::set_modal`'s `set_focus`, the first button's.

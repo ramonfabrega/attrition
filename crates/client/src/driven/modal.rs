@@ -1501,7 +1501,9 @@ fn run_rows<const N: usize>(
                 (d.app.issued, d.app.minted) = (Vec::new(), Vec::new());
                 let mut got = String::from(stood(&d));
                 // The menu stands, whatever is over it.
-                let menu = end != End::Decided && keys.contains(&"F10");
+                // The stack holds four, the end window one of them (§122.6).
+                let held = &keys[..keys.len().min(4 - usize::from(end != End::No))];
+                let menu = end != End::Decided && held.contains(&"F10");
                 if d.app.input.menu != menu {
                     got.push_str("(menu shut)");
                 }
@@ -1713,4 +1715,54 @@ fn the_windows_stand_in_the_order_they_opened() {
         ],
     );
     all_agree(ran, 216);
+}
+
+/// **The stack holds four windows, and a fifth opens nothing** (item 5734,
+/// `docs/CLIENT_INPUT.md` §122.6; F38): `Window::set_modal@00a55460`
+/// refuses it, whichever is asked last over the end window, and the
+/// topmost of the four keeps the keys. The rows are the original's own
+/// handlers run on run1923b's packet (`pass-1243/reader-f/deep.py`, 72
+/// rows, and `item-5734/deep2.py`, those and the `~`'s); four in a live
+/// game stand, all of them. **Red first**: 42 of the 48 of a fifth, all but
+/// a letter, Space and Enter with the chat box the fifth, whose line ours
+/// opens in the screen under it.
+#[test]
+fn a_fifth_window_does_not_open() {
+    let ran = run_rows(
+        [
+            ("four live", End::No, &["F10", "s-Enter", "F9", "c-q"]),
+            (
+                "the question fifth",
+                End::Posed,
+                &["s-Enter", "F9", "F10", "c-q"],
+            ),
+            (
+                "the menu fifth",
+                End::Posed,
+                &["c-q", "s-Enter", "F9", "F10"],
+            ),
+            (
+                "the chat box fifth",
+                End::Posed,
+                &["c-q", "F10", "F9", "s-Enter"],
+            ),
+            (
+                "the overview fifth",
+                End::Posed,
+                &["c-q", "F10", "s-Enter", "F9"],
+            ),
+        ],
+        &[
+            ("Escape", ["0D", "MD", "DC", "DR", "CR"]),
+            ("Escape Escape", ["0DC", "MDC", "DCY", "DRY", "CRY"]),
+            (
+                "Escape Escape Escape",
+                ["0DCR", "MDCx", "DCYx", "DRYx", "CRYx"],
+            ),
+            ("Enter", ["0L", "MD", "DD", "DD", "CR"]),
+            ("Space", ["00", "MM", "DD", "DD", "CC"]),
+            ("a", ["00", "MM", "DD", "DD", "CC"]),
+        ],
+    );
+    all_agree(ran, 60);
 }
