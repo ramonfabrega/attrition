@@ -2341,6 +2341,7 @@ pub(crate) mod tests {
     use crate::diff::held_gates::{Gate, Rule, sent_on};
     use crate::diff::held_orders::{KINDS, SIX, effects, orders_walk};
     use crate::diff::held_out::{Toggle, building_orders_with, building_rule};
+    use crate::diff::held_rows::{Field, Held, packages};
     use crate::diff::held_sixteenth::tests::{Desk, built, desk};
     use crate::diff::held_thirty_fifth::tests::value_page;
     use crate::diff::held_thirty_fourth::{VALUE_BASE_ROW, VALUE_SWEEP};
@@ -3098,191 +3099,59 @@ pub(crate) mod tests {
         }
     }
 
-    /// What the walk is asked of each of the eight this machine has a file of: one ask
-    /// a game for every reader, `game_end`'s too, so one row.
+    /// The battery as its rows' readers take it.
+    const HELD: Held = Held {
+        battery: &FORTY_FIFTH,
+        predicted: &FORTY_FIFTH_PREDICTED,
+        falls: &FORTY_FIFTH_FALLS,
+        arms: &FORTY_FIFTH_ARMS,
+        skips: &FORTY_FIFTH_SKIPS,
+        mlrs: &FORTY_FIFTH_MLRS,
+        // The purse is [`Term::Taken`]'s, one row's.
+        once: &["cheat_increase_buckets"],
+        also: &[],
+        gates: judge_gates,
+        orders: judge_orders,
+    };
+
+    /// What the walk is asked of the eight games ([`Held::asks`]).
     pub(crate) fn asks() -> Vec<(usize, crate::walk::Ask)> {
-        let to = |k: usize| Some(FORTY_FIFTH_PREDICTED[k].0).filter(|&f| f >= 0);
-        let ask = |k| Some((k, reader::ask(&FORTY_FIFTH, k, to(k), &kinds())?));
-        (0..8).filter_map(ask).collect()
-    }
-
-    /// The eight games' rows (`rondata::walk`, item 5767), each beside its place;
-    /// a game this machine has no file of is left out, as the walks' tests do.
-    /// **A game with no row is red**, by `wrong`.
-    fn walked(wrong: &mut Vec<String>) -> Vec<(usize, Row)> {
-        if crate::testenv::install().is_none() {
-            return Vec::new();
-        }
-        let (places, asks): (Vec<usize>, Vec<_>) = asks().into_iter().unzip();
-        let mut out = Vec::new();
-        for (k, row) in places.into_iter().zip(reader::rows(&asks)) {
-            match row {
-                Ok(row) => out.push((k, row)),
-                Err(why) => wrong.push(format!("{why}, of row {}", FORTY_FIFTH_ROWS[k])),
-            }
-        }
-        out
-    }
-
-    /// What a reader says of one game's row, against row `k`'s pins.
-    type Judge = fn(usize, &Row) -> Vec<String>;
-
-    /// `judge` on every game's row.
-    fn judged(judge: Judge) {
-        let mut wrong = Vec::new();
-        for (k, r) in walked(&mut wrong) {
-            let row = FORTY_FIFTH_ROWS[k];
-            let faults = judge(k, &r).into_iter();
-            wrong.extend(faults.map(|why| format!("row {row}: {why}")));
-        }
-        assert!(wrong.is_empty(), "{}", wrong.join("\n"));
-    }
-
-    /// The first state past the frames the arms', the gates' and the orders' tests
-    /// ask of row `k`.
-    fn asked_to(k: usize) -> i32 {
-        match FORTY_FIFTH_PREDICTED[k].0 {
-            -1 => FORTY_FIFTH_FRAMES + 1,
-            last => last + 1,
-        }
-    }
-
-    fn judge_end(k: usize, r: &Row) -> Vec<String> {
-        let mut wrong = Vec::new();
-        let e = r.ended();
-        let last = e.over.map_or(-1, |o| o - 1);
-        // The end's walk goes 64 frames past the close looking for ours'.
-        wrong.extend(r.bounded("end", e.over.unwrap_or(FORTY_FIFTH_FRAMES + 65)));
-        let got = (last, e.won, e.defeated, e.victory_type, e.defeat_type);
-        let want = FORTY_FIFTH_PREDICTED[k];
-        if got != want {
-            wrong.push(format!("{got:?}, not {want:?}"));
-        }
-        if e.fell != FORTY_FIFTH_FALLS[k] {
-            let want = FORTY_FIFTH_FALLS[k];
-            wrong.push(format!("fell {:?}, not {want:?}", e.fell));
-        }
-        wrong
+        HELD.asks()
     }
 
     /// [`the_forty_fifth_s_files_end_in_ours_as_predicted`], off the walk's rows.
     #[test]
     fn the_forty_fifth_s_rows_end_as_predicted() {
-        judged(judge_end);
-    }
-
-    /// Row `r`'s arms by kind, in the kinds' order, each arm with its count.
-    fn arms_of(r: &Row) -> Vec<(&'static str, Vec<(&str, usize)>)> {
-        let mut out: Vec<(&'static str, Vec<(&str, usize)>)> = Vec::new();
-        let given = r.all("arms", "arm");
-        for kind in kinds() {
-            let mut arms: Vec<(&str, usize)> = Vec::new();
-            for l in given.iter().filter(|l| l[1] == kind) {
-                match arms.iter_mut().find(|a| a.0 == l[2]) {
-                    Some(a) => a.1 += 1,
-                    None => arms.push((l[2], 1)),
-                }
-            }
-            if !arms.is_empty() {
-                out.push((kind, arms));
-            }
-        }
-        out
-    }
-
-    fn judge_arms(k: usize, r: &Row) -> Vec<String> {
-        let mut wrong: Vec<String> = r.bounded("arms", asked_to(k)).into_iter().collect();
-        let mlrs = r.all("arms", "mlrs");
-        let mlrs: Vec<i32> = mlrs.iter().map(|l| number(l[0])).collect();
-        if mlrs != FORTY_FIFTH_MLRS[k] {
-            wrong.push(format!("the MLRS packages are {mlrs:?}"));
-        }
-        let skips = r.all("arms", "skipped");
-        for kind in kinds() {
-            let skipped = skips.iter().filter(|l| l[1] == kind).count();
-            let want = FORTY_FIFTH_SKIPS[k].iter().find(|s| s.0 == kind);
-            if skipped != want.map_or(0, |s| s.1) {
-                wrong.push(format!("the stream skips {skipped} {kind}"));
-            }
-        }
-        let have = arms_of(r);
-        let want = FORTY_FIFTH_ARMS[k].iter().map(|a| (a.0, a.1.to_vec()));
-        let want: Vec<_> = want.collect();
-        if have != want {
-            let other = have.iter().find(|a| !want.contains(a));
-            wrong.push(format!("its arms are not the pinned: {other:?}"));
-        }
-        wrong
+        HELD.judged(|k, r| HELD.end(k, r));
     }
 
     /// [`the_forty_fifth_s_files_enter_each_kind_by_its_arm`], off the walk's rows.
     #[test]
     fn the_forty_fifth_s_rows_enter_each_kind_by_its_arm() {
-        judged(judge_arms);
-        let rows = walked(&mut Vec::new());
-        for kind in kinds().into_iter().filter(|_| rows.len() == 8) {
-            let acts = |r: &Row| {
-                let arms = arms_of(r).into_iter().find(|a| a.0 == kind);
-                arms.is_some_and(|a| a.1.iter().any(|a| !IDLE.contains(&a.0)))
-            };
-            let n = rows.iter().filter(|(_, r)| acts(r)).count();
-            // The purse is [`Term::Taken`]'s, one row's.
-            let least = 2 - usize::from(kind == "cheat_increase_buckets");
-            assert!(n >= least, "{kind} acts on {n} files");
-        }
+        HELD.enter_each_kind();
     }
 
     fn judge_gates(k: usize, r: &Row) -> Vec<String> {
-        let mut wrong: Vec<String> = r.bounded("gates", asked_to(k)).into_iter().collect();
-        let own = format!("{:?}", FORTY_FIFTH_BESIDE[k].rule());
-        let open = r.all("gates", "open");
-        let (own, others): (Vec<_>, Vec<_>) = open.iter().partition(|l| l[1] == own);
-        let others = others.iter().map(|l| (number(l[0]), l[1].to_owned()));
-        let others: Vec<(i32, String)> = others.collect();
-        let want = FORTY_FIFTH_OTHERS[k].iter();
-        let want: Vec<(i32, String)> = want.map(|o| (o.0, format!("{:?}", o.1))).collect();
-        if others != want {
-            wrong.push(format!("another term's gate opens on {others:?}"));
-        }
-        let at: Vec<i32> = own.iter().map(|l| number(l[0])).collect();
-        if at.is_empty() || at != FORTY_FIFTH_GATES[k] {
-            wrong.push(format!("its gate opens on {at:?}"));
-        }
-        wrong
+        let own = FORTY_FIFTH_BESIDE[k].rule();
+        HELD.opens((k, r), own, FORTY_FIFTH_GATES[k], FORTY_FIFTH_OTHERS[k])
     }
 
     /// [`the_forty_fifth_s_files_open_their_gates`], off the walk's rows: the row
     /// holds every rule's openings, and the term says which are its own.
     #[test]
     fn the_forty_fifth_s_rows_open_their_gates() {
-        judged(judge_gates);
+        HELD.judged(judge_gates);
     }
 
     fn judge_orders(k: usize, r: &Row) -> Vec<String> {
         const WORDS: [&str; 5] = ["patrol", "spared", "typed", "disband", "toggle"];
         const WHOM: [&str; 4] = ["foot", "air", "both", "nobody"];
-        let mut wrong: Vec<String> = r.bounded("orders", asked_to(k)).into_iter().collect();
+        let mut wrong = HELD.bounded(k, r, "orders");
         let term = FORTY_FIFTH_BESIDE[k];
         let rec = file(k).expect("a row has its file");
         let base = building_part(k);
-        // A package's place in the file; the frame-0 order is the first. A line
-        // whose frame is not its package's names another.
         let orders = orders_in(&rec);
-        let mut of = |word: &str| -> Vec<Vec<&str>> {
-            let mut war = Vec::new();
-            for l in r.all("orders", word) {
-                let sent = number::<usize>(l[1]).checked_sub(1);
-                match sent.and_then(|p| orders.get(p)) {
-                    Some(o) if o.0 == number::<i32>(l[0]) => {
-                        if !base.contains(o) {
-                            war.push(l);
-                        }
-                    }
-                    _ => wrong.push(format!("{word}: no such package: {l:?}")),
-                }
-            }
-            war
-        };
+        let mut of = |word| packages(r, ("orders", word), &orders, &base, &mut wrong);
         let [patrols, spared, typed, disbands, toggles] = WORDS.map(&mut of);
         let (mut n, mut long) = ([0; 6], [0; 4]);
         let mut clicks = (0, 0);
@@ -3353,28 +3222,7 @@ pub(crate) mod tests {
     /// human's own are left out by the file.
     #[test]
     fn the_forty_fifth_s_rows_hold_only_what_the_original_takes() {
-        judged(judge_orders);
-    }
-
-    fn judge_sums(k: usize, r: &Row) -> Vec<String> {
-        let score = match r.score() {
-            Ok(score) => score,
-            Err(why) => return vec![why],
-        };
-        let Some(pin) = &FORTY_FIFTH_SCORES[k] else {
-            return vec!["it is taken and unpinned".to_owned()];
-        };
-        let last = pin.last.unwrap_or(FORTY_FIFTH_FRAMES);
-        let mut wrong: Vec<String> = r.bounded("sums", last).into_iter().collect();
-        let want = pin.moved.unwrap_or(pin.found);
-        let (fails, drift) = crate::diff::held_out::held_verdict(&want, &score);
-        for d in &drift {
-            eprintln!("HELD OUT DRIFT {k}: {d} (printed, not held)");
-        }
-        if !fails.is_empty() {
-            wrong.push(format!("{}; got {score:?}", fails.join("; ")));
-        }
-        wrong
+        HELD.judged(judge_orders);
     }
 
     /// **The handlers the original enters on the eight takes ahead of the state each
@@ -3384,7 +3232,7 @@ pub(crate) mod tests {
     fn the_forty_fifth_s_rows_enter_the_original_s_handlers() {
         use crate::diff::handlers::{own_takes_enter, takes_enter};
         let mut wrong = Vec::new();
-        let rows = walked(&mut wrong);
+        let rows = HELD.walked(&mut wrong);
         assert!(wrong.is_empty(), "{}", wrong.join("\n"));
         if rows.len() < 8 {
             return;
@@ -3416,7 +3264,7 @@ pub(crate) mod tests {
     /// scorer's own verdict (`held_out::held_verdict`).
     #[test]
     fn the_forty_fifth_s_rows_score_as_pinned() {
-        judged(judge_sums);
+        HELD.judged(|k, r| HELD.sums(k, r));
     }
 
     /// The handlers the original enters on the eight takes between them, each ahead
@@ -3427,7 +3275,7 @@ pub(crate) mod tests {
     /// word and place: the frames of the arms and of the skips, which the old tests
     /// printed and never held, a gate's own words, printed too, and the army of the
     /// fallen, which is `game_end`'s.
-    const UNREAD: &[(&str, &str, usize)] = &[
+    const UNREAD: &[Field] = &[
         ("arms", "arm", 1),
         ("arms", "skipped", 1),
         ("end", "fell", 4),
@@ -3438,23 +3286,7 @@ pub(crate) mod tests {
     /// some line of some game's, or is named in [`UNREAD`]. No walk.
     #[test]
     fn every_field_of_the_forty_fifth_s_rows_is_read() {
-        let all: [Judge; 5] = [judge_sums, judge_end, judge_arms, judge_gates, judge_orders];
-        let mut wrong = Vec::new();
-        let rows = walked(&mut wrong);
-        assert!(wrong.is_empty(), "{}", wrong.join("\n"));
-        let mut read = std::collections::BTreeMap::new();
-        for (k, r) in &rows {
-            for (at, field, other) in r.perturbed() {
-                let red = read.entry((at.0, at.1, field)).or_insert(false);
-                *red = *red || all.iter().any(|judge| !judge(*k, &other).is_empty());
-            }
-        }
-        let unread = read.iter().filter(|(_, red)| !**red);
-        let unread: Vec<_> = unread
-            .map(|((s, w, n), _)| (s.as_str(), w.as_str(), *n))
-            .collect();
-        println!("READ {read:?}");
-        assert!(rows.is_empty() || unread == UNREAD, "{unread:?}");
+        HELD.every_field_is_read(UNREAD);
     }
 
     /// **The forty-fifth's games score as pinned**: each row's file against

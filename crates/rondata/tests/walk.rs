@@ -23,6 +23,7 @@ fn a_game_that_fails_is_its_own_red_row() {
             to: None,
             stride: Stride::dense(),
             kinds: Vec::new(),
+            also: Vec::new(),
         };
         let path = dir.join(format!("{name}.ask"));
         std::fs::write(&path, ask.text()).expect("an ask");

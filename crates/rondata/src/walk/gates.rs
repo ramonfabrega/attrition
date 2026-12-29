@@ -1422,12 +1422,97 @@ impl Gate {
     }
 }
 
-/// The rider: a [`Gate`] of no term's, so that a row holds no pin.
-pub(crate) struct Gates(Gate);
+/// Whether the original refuses an Entrench's package on `s`: its group
+/// names a General of slot 0's, and none of them stands on the seat's ground
+/// or an ally's (`GroupOut::validate_spell@007095e0`).
+pub(crate) fn refuses_entrench(s: &sim::Sim, cmds: &[Command]) -> bool {
+    let Some(Command::Group { objects, .. }) = cmds.first() else {
+        return false;
+    };
+    let led = generals(s);
+    let mut named = led.iter().filter(|g| objects.contains(&g.0)).peekable();
+    named.peek().is_some() && named.all(|g| abroad(s, g.1))
+}
+
+/// A `build`'s type, if it is a Farm's.
+fn farm(s: &sim::Sim, build: i32) -> Option<usize> {
+    let ty = usize::try_from(build - crate::load::BASE_BUILDTYPES).ok();
+    ty.filter(|&t| s.tables.build_types.get(t).map(|b| b.ident) == Some(Ident::Farm))
+}
+
+/// Whether the original refuses a Farm's package on `s` for the city it would
+/// stand in: that city holds a `DISBAND`, and the site's verdict is
+/// `RAZING_TOWN` (`BuildTypeData::blocked_location@006375b0`).
+pub(crate) fn refuses_razed_farm(s: &sim::Sim, cmds: &[Command]) -> bool {
+    let Some(&Command::Build { x, y, build, .. }) = cmds.last() else {
+        return false;
+    };
+    let (Some(ty), at) = (farm(s, build), sim::Pos { x, y }) else {
+        return false;
+    };
+    let town = s.get_town(0, ty, at).map(|c| s.cities.cities[c].building);
+    town.is_some_and(|b| s.buildings[b].queue.count_disband() != 0)
+        && s.blocked_site(Some(0), ty, at, None) == sim::cities::place::Blocked::RazingTown
+}
+
+/// The rider: a [`Gate`] of no term's, so that a row holds no pin, and the two
+/// watches of [`super::ALSO`] that are its.
+pub(crate) struct Gates {
+    gate: Gate,
+    turn: bool,
+    press: bool,
+    /// The state before's: whether each leader's agenda is on slot 0, and whether
+    /// the two were at war.
+    was: [(bool, bool); 8],
+    lines: Vec<String>,
+}
 
 impl Gates {
-    pub(crate) fn new() -> Self {
-        Gates(Gate::of(None))
+    pub(crate) fn of(also: &[String]) -> Self {
+        let asked = |word: &str| also.iter().any(|w| w == word);
+        Gates {
+            gate: Gate::of(None),
+            turn: asked("turn"),
+            press: asked("press"),
+            was: [(false, false); 8],
+            lines: Vec::new(),
+        }
+    }
+
+    /// **Each pass that sets the 0x20 of a computer's agenda on slot 0**, on the
+    /// frame ahead of the state it shows on, and whether they were at war ahead of
+    /// it (item 5690, `docs/RECGAME.md` §278).
+    fn see_turns(&mut self, frame: i32, s: &sim::Sim) {
+        for (me, was) in self.was.iter_mut().enumerate().skip(1) {
+            let now = s.leaders.agendas[me][0] & 0x20 != 0;
+            if now && !was.0 {
+                let with = if was.1 { "at war" } else { "at peace" };
+                self.lines
+                    .push(format!("turn | {} | {me} | {with}", frame - 1));
+            }
+            *was = (now, s.is_enemy(me as u8, 0));
+        }
+    }
+
+    /// **Each Entrench and each Farm pressed**, and whether the original refuses it
+    /// on the state it lands on.
+    fn see_presses(&mut self, at: &At) {
+        let s = &at.built.sim;
+        for (p, (_, _, cmds)) in at.sent.iter().enumerate() {
+            let (what, refused) = match cmds.as_slice() {
+                [_, Command::Spell { spell, .. }] if *spell == sim::orders::spell::ENTRENCH => {
+                    ("Entrench", refuses_entrench(s, cmds))
+                }
+                [_, Command::Build { build, .. }] if farm(s, *build).is_some() => {
+                    ("Farm", refuses_razed_farm(s, cmds))
+                }
+                _ => continue,
+            };
+            let says = if refused { "refused" } else { "taken" };
+            let (f, p) = (at.frame, at.first + p);
+            self.lines
+                .push(format!("press | {f} | {p} | {what} | {says}"));
+        }
     }
 }
 
@@ -1442,15 +1527,22 @@ impl Rider for Gates {
         }
         // The frame-0 order is no term's, and no gate was ever shown it.
         let sent = &at.sent[usize::from(at.first == 0 && !at.sent.is_empty())..];
-        self.0.see(at.frame, &at.built.sim, sent);
+        self.gate.see(at.frame, &at.built.sim, sent);
+        if self.turn {
+            self.see_turns(at.frame, &at.built.sim);
+        }
+        if self.press {
+            self.see_presses(at);
+        }
         true
     }
 
     fn applied(&mut self, _: &Sent, _: &crate::input::Applied) {}
 
     fn lines(&self) -> Vec<String> {
-        let open = self.0.beside.iter();
+        let open = self.gate.beside.iter();
         open.map(|(f, rule, what)| format!("open | {f} | {rule:?} | {what}"))
+            .chain(self.lines.iter().cloned())
             .collect()
     }
 }
