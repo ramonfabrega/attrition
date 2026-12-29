@@ -3396,9 +3396,15 @@ pub(crate) mod tests {
     }
 
     /// The fields of a row no reader of the forty-fifth's turns red on, by section,
-    /// word and place: a line's own words, what the old tests printed and never
-    /// held, and the army of the fallen, which is `game_end`'s.
-    const UNREAD: &[(&str, &str, usize)] = &[];
+    /// word and place: the frames of the arms and of the skips, which the old tests
+    /// printed and never held, a gate's own words, printed too, and the army of the
+    /// fallen, which is `game_end`'s.
+    const UNREAD: &[(&str, &str, usize)] = &[
+        ("arms", "arm", 1),
+        ("arms", "skipped", 1),
+        ("end", "fell", 4),
+        ("gates", "open", 3),
+    ];
 
     /// **Each field of a row is seen red in a reader by another value in it**, on
     /// some line of some game's, or is named in [`UNREAD`]. No walk.
