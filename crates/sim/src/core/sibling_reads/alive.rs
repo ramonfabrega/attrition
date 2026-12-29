@@ -154,6 +154,8 @@ pub(super) const ALIVE: &[Site] = &[
     a("economy/holdings.rs", "ceo_city", "LeaderData::calc_city_resources@006d5530 :173-176", B), // :413 s4
     a("economy/pricing.rs", "scholar_militia", "Leader::track_unit_type@006e0dd0 :81 (writers: Objects::init_unit@0065e0c0 :82,:164; Unit::close@0060ee50 :237; Unit::set_type@00612fa0 :63,:274)", B), // :1111 s4
     a("gaia.rs", "live_birds", "Objects::process_all@0065dce0 :114", B), // :188 s4
+    a("groups/action_spell_view.rs", "obj_flag1", "Group::action_spell@006fe1a0 :451-452 (lay loop)", B), // item 5740
+    a("groups/action_spell_view.rs", "obj_alive", "Group::action_spell@006fe1a0 :121-124 (best-mana), also :183-184, :316-318", B), // item 5740
     a("groups/alarm.rs", "stranger_in_sight", "ObjectsData::find@0065c6b0:53-55 (chain branch), :92 (leader walk)", B), // :205 s2
     a("groups/alarm.rs", "group_gather", "Group::action_gather@00700b90:147-149", B), // :396 s2
     a("groups/alarm.rs", "group_gather", "Group::action_gather@00700b90:256-257", B), // :435 s2
@@ -234,7 +236,6 @@ pub(super) const ALIVE: &[Site] = &[
     a("orders/topp.rs", "up", "Unit::target_opportunity@005fffc0 :66-77", N), // :147 s4
     a("spells/cast.rs", "has_ceo_shield", "ObjectData::has_general@00646b00 :42 -> HeroesData::find_hero@0073a1b0 :24-30", B), // :517 s5
     a("spells/cast.rs", "group_action_spell", "GroupOut::validate_spell@007095e0 :321", B), // item 5664
-    a("spells/cast.rs", "group_action_spell", "Group::action_spell@006fe1a0 :121-124 (best-mana), :451-452 (lay loop), also :183-184, :316-318", B), // :665 s5
     a("spells/cast.rs", "group_action_stop_spell", "Group::action_stop_spell@006fd7a0 :36-38", B), // :750 s5
     a("spells/cast.rs", "obj_alive", "no single original; its callers: Object::do_damage@0064a480 :194-195 (delivery.rs:255), Object::take_damage@00652020 :148-153 (delivery.rs:1557)", B), // :1356 s5
     a("spells/cast.rs", "cast_entrench", "SpellType::cast_entrench@00672820 :108-109", B), // :1637 s5
