@@ -2129,3 +2129,68 @@ fn the_options_window_s_difficulty_is_laid_and_writes_nothing() {
         assert_eq!(whole(&mut d, Some(v)), untouched, "the slider at {v}");
     }
 }
+
+/// **A solo game opens on a tip, and waits under it** (item 5736,
+/// `docs/CLIENT_INPUT.md` §162.5; DECISIONS 219 §1). The starts are
+/// `pass-1242/runner-6/r5697b.py`'s (`Game::run@00584590`'s five tests on
+/// two packets) that a game of ours can have, 6 of its 12: a solo game, a
+/// playback and a start revealed, each with the profile's `show_tips` 1 and
+/// 0. The other six are a network game's, a campaign's and
+/// `semaphore[1] & 8`'s. Show Tips opens it whatever the profile says.
+/// **Red first** on the base: nothing opened it.
+#[test]
+fn a_solo_game_opens_on_a_tip() {
+    let mut parted: Vec<String> = Vec::new();
+    let mut rows = 0;
+    let mut row = |what: String, ours: String, want: &str| {
+        rows += 1;
+        if ours != want {
+            parted.push(format!("{what}: {ours}, for {want}"));
+        }
+    };
+    for start in ["a solo game", "a playback", "a start revealed"] {
+        for show in [true, false] {
+            let Some(mut d) = Driver::page() else {
+                return;
+            };
+            if start == "a start revealed" {
+                d.app.world.fog = None;
+            }
+            d.app.tips.show = show && start != "a playback";
+            d.start();
+            if start == "a playback" {
+                d.tick(0);
+                frames_in(&mut d, 5_000);
+                d.app.tips.show = show;
+                d.app.view_playback().expect("the game's own file plays");
+                assert!(d.app.playing_back());
+            }
+            let of = format!("{start}, show_tips {}", i32::from(show));
+            let (opens, stands) = if show {
+                ("Tips", "true")
+            } else {
+                ("-", "false")
+            };
+            row(of.clone(), modal_name(&d), opens);
+            let at = d.app.bare.map_or(0, |b| b.ms);
+            d.tick(at + 1);
+            let stood = frames_in(&mut d, 1_000) == 0;
+            row(format!("{of}: the game waits"), stood.to_string(), stands);
+            d.key(named(NamedKey::Escape));
+            if !show {
+                // The empty selection's Escape is the menu's.
+                all_shut(&mut d);
+            }
+            row(format!("{of}: shut"), modal_name(&d), "-");
+            let on = frames_in(&mut d, 1_000) > 0;
+            row(format!("{of}: it goes on"), on.to_string(), "true");
+            all_shut(&mut d);
+            d.key(named(NamedKey::F10));
+            let (x, y) = d.menu_button(gamemenu::Item::Tips);
+            d.click(MouseButton::Left, x, y);
+            row(format!("{of}: Show Tips"), modal_name(&d), "Tips");
+        }
+    }
+    let n = parted.len();
+    assert!(parted.is_empty(), "{n} of {rows} rows part: {parted:#?}");
+}

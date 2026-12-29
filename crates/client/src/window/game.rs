@@ -67,6 +67,7 @@ impl App {
             question_focus: None,
             game_menu,
             options,
+            tips: tipwin::TipWin::default(),
             console_win: console::ConsoleWin::new(
                 console::Clipboard::for_app(),
                 console::words(&args.install),

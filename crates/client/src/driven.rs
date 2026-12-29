@@ -157,6 +157,9 @@ impl Driver {
             size: (1920, 1080),
             ms: 0,
         });
+        // A new profile's `show_tips` is 1, and the window it opens stops the
+        // game: a driven game says 0 (item 5736, §162.5).
+        app.tips.show = false;
         Some(Driver { app })
     }
 
