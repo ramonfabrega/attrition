@@ -16052,7 +16052,7 @@ the decided bit; the whole bar is the control of the same run. The simulation is
 | a site, of the city or the Senate; of the University or the Temple | the rally point; nothing |
 | **a Market** | **its sales, all eight live, and nothing else**: `IFaceMarket::setup_selected@008134d0` calls the options' own, filter and all, then lays rows 2 and 3 over it. The rally point and the way out go to (4, 3) and (3, 3), under them |
 | a Market's site, the ordinary window | the rally point at **(4, 3)**: its own column, the filter's row |
-| a Library | its window, with no button of the 32 (`IFaceLibrary::options_disabled@00806b50`) |
+| a Library | its window, with no button of the 32 (`IFaceLibrary::options_disabled@00806b50`), where another is the leader's first; the only one, the ordinary window (item 5731, §158.4) |
 | any of these but the exempt, with a pick armed | nothing: `CANCEL` and `CLEAR_GATHER` are not of the seven |
 
 The Market's was run with the nuclear embargo answered 0, the whole Market's sales the control: this packet is under one, and the sales' loop then
@@ -16068,8 +16068,8 @@ behind `under_a_pick`. For a type that needs a city it is the simulation's `Sim:
 the filter asks a city's by its type (`is(VILLAGE)`) and not by its bit, and adds the building of no city. Held by `a_captured_city_s_bar_is_the_ways_out`,
 37 bars: ours' adds against the buttons the original laid, typed from the runs. **Red as found, 24 of the 37**; the 13 alike were an exempt type's and bars already empty.
 
-*Not established*: a Market with a good not on offer, whose cell the sales do not take (by the loop, what the filter left there stands); the Library's window in
-no city, which the run shows and `IFaceMain::update_visibility@00809980` :205 asks a city for: ours lays no button either way.
+*Not established*: a Market with a good not on offer, whose cell the sales do not take (by the loop, what the filter left there stands); ~~the Library's window in
+no city~~ (the first Library's, §158.4).
 
 **A decided game.** `SelectGroup::make_options@00716320` :29 refuses another leader's selection only while `semaphore[0] & 0x40` is clear. With the
 bit, slot 0's Village from slot 1's seat lays five buttons and its Citizen twelve; without it none. The presses are dead there on both sides
@@ -16975,9 +16975,9 @@ button in either. Ours: `slots::selected`, the columns off the rules' `GRID_X` a
 | an ally's building, both ways | `EJECT_ALL` alone, **live**, where it holds one's own; else nothing, infiltrated or not | the same, and its press sends nothing |
 | **a unit**, an ally's too, with the bit, or **with one of the console's own aboard** | its owner's bar, dark | the same |
 | a unit with neither | nothing | its owner's bar, dark, an ally's too |
-| two or more, but Libraries (below) | nothing, infiltrated or not | the group's bar, dark; an ally's units too, an ally's buildings none |
-| a finished Library, an ally's too, with the bit or decided | its own window in its owner's look, ten buttons of 32 not dark, and no press sends; an ally's `EJECT_ALL` is under it | the same, and for two |
-| a Library that is no ally's, holding one's own, no bit | the ordinary window: its researches, the way out, the rally point, dark | its own window |
+| two or more, but Libraries, the first Library's (below) | nothing, infiltrated or not | the group's bar, dark; an ally's units too, an ally's buildings none |
+| a finished Library that is his first, an ally's too, with the bit or decided | its own window in its owner's look, ten buttons of 32 not dark, and no press sends; an ally's `EJECT_ALL` is under it | the same, and for two |
+| a Library that is no ally's, holding one's own, the first with no bit | the ordinary window: its researches, the way out, the rally point, dark | its own window |
 | a Market | its trains, rally point and eight sales, dark (the embargo answered 0); **one that holds one's own, with no bit, the ordinary window: no sale** (E1, below) | the same |
 | any that lays a bar, under a pick | `CANCEL`, and `CLEAR_GATHER` under the rally pick, dark: **a press leaves the pick standing** | the same |
 
@@ -16986,18 +16986,26 @@ alliance is none. **Ours, red as found**: the infiltrated's bars 485 of 826 part
 sending; 24 of 45 selections, and 32 Libraries of 32. All 0 since, 118 sends of 2,111 presses, an ally's way out each. Held by `an_infiltrated_building_lays_its_owner_s_cells_dark` and
 `another_s_selection_lays_its_bar_where_the_original_does`.
 
-**Two windows ours asks wrongly** (reader E's E1 and E2, the pass of 2026-12-28, evening; run, `pass-1243/reader-e/e1.py`, `e2.py`; ours read; the ledger's A-27).
+**Two windows asked of the wrong object** (the pass of 2026-12-28, evening, `pass-1243/reader-e/e1.py`, `e2.py`; built, item 5731, with 27 poses more and the sales, `item-5731/lib1.py`, `market.py`; all run on run1164).
 
-- *An enemy's Market that holds one's own unit and is not infiltrated*, the game undecided: four buttons, two trains, the way out and the rally point, where ours lays the eight sales too.
-- *Libraries.* `IFaceMain::update_visibility@00809980` puts the alliance, the bit and the decided question to the leader's **first** Library (`LeaderData::get_first_library@006db6c0`) and never to the
-  selected ones (the second Library made by poke):
+- *An enemy's Market that holds one's own unit and is not infiltrated*, the game undecided: four buttons, two trains, the way out and the rally point; ~~ours lays the eight sales too~~
+  the sales are the Market's window's and ours asks now whether it is up. Held by `an_enemy_s_market_that_holds_ours_lays_four`.
+- *Libraries.* `IFaceMain::update_visibility@00809980` asks that every one selected be a finished Library, then puts the alliance, the bit and the decided question to the leader's **first**
+  (`LeaderData::get_first_library@006db6c0`: finished, in a city, the city assimilated) and never to the selected ones. **With no first the ordinary window stays**, one's own too:
 
-| selected, of slot 1's | the original | ours |
+| selected | the first | what lays |
 |---|---|---|
-| two of an ally's, undecided | the Library's window, 32 buttons | nothing |
-| two, no ally's, both infiltrated | the same | nothing |
-| the second alone, infiltrated, the first not | the ordinary window, its researches dark | the Library's |
-| the second alone, not infiltrated, the first is | the Library's | nothing |
+| one's own or an ally's, one or two | any | the Library's window; with no button where the one alone stands in a captured city |
+| the same | none: the only one stands in a captured city or in none | the ordinary window: the way out where it holds one's own, and one's own the rally point with it; else nothing |
+| two of one's own, both captured | none | the ordinary window's group: two researches |
+| no ally's, one or two | infiltrated, or the game decided | the Library's window, whichever is selected |
+| the second alone, infiltrated or holding one's own | not infiltrated | the ordinary window, dark: its researches; holding one's own, the way out and the rally point too |
+| two, the second infiltrated or holding one's own | not infiltrated | nothing |
+
+  Held by `the_library_s_window_asks_the_first_library`, 32 selections, `frame::panels` asked with each; `slots::library_window`.
+- *A Market's sales ask Coinage of any nation.* `make_options` asks the tribe bonus 4 or `has_preq(BUY_SELL)` (`0x2ad`), a bonus whose one prerequisite is Coinage (`0x22f`). Run on slot 1's
+  Market as tribes 20 (its own), 0, 1, 4 and 8: eight sales with Coinage, none without, but the Nubians' eight either way. Ours looked for the bonus among the technologies, where it is not,
+  and **no nation but the Nubians had a sale to press**, on its own Market too (item 4960 to item 5731). Held by `a_market_sells_for_a_leader_who_holds_coinage`.
 
 **Another's that item 5720 left unrun** (the pass of 2026-12-28, evening; reader E, `pass-1243/reader-e/e2.py`, `e2.txt`, run1164's packet; the type or the decoy's bit
 `+0x68 & 1` poked; ours read). With the bit and decided alike, and nothing with neither:
