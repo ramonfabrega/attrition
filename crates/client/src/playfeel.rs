@@ -8,7 +8,7 @@
 //! stays unchanged.
 
 use crate::frame::slots::{OPTION_BUY, OPTION_DISBAND, OPTION_SELL};
-use crate::hud::{self, Cell, GOODS, Names};
+use crate::hud::{self, Cell, GOODS};
 use crate::input::Stroke;
 use crate::overlay::{self, Painter};
 use render::draw::Placed;
@@ -469,7 +469,7 @@ pub fn format_cost(cost: [i32; 6]) -> Option<String> {
 pub fn tooltip_for_hover(
     hover: Option<(i32, i32)>,
     cells: &[Cell],
-    names: &Names,
+    names: &hud::Names,
     scene: &Scene,
     sim: &sim::Sim,
     player: sim::Player,
