@@ -43,6 +43,7 @@ SUITES = (
     'test_census',
     'test_queueledger',
     'test_release_gate',
+    'test_gate',  # DECISIONS 223: three-mode gate (reflex, landing, pass) with step/row keys
     'test_refill',  # the sixty-second pass, Loop 3769
     'test_ctx',  # the pass of 2026-11-14, second: a lane reads its own context
     'test_census_marks',  # the forty-seventh pass, Loop 3405
