@@ -619,6 +619,13 @@ impl Sim {
         let members = std::mem::take(&mut self.cities.cities[c].members);
         for m in members {
             self.buildings[m].city = None;
+            // `:106`-`:158`: a member Library's queue, whatever is in it.
+            if self.buildings[m].is_library && !self.buildings[m].queue.items.is_empty() {
+                match self.first_library(owner) {
+                    Some(first) => self.copy_queue_over(m, first),
+                    None => self.clean_queue(m, true),
+                }
+            }
             // `737966`, ahead of the re-homing: an unfinished member leaves
             // `num_queued` and stands (item 5708).
             self.city_close_takes(m);

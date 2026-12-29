@@ -66,18 +66,31 @@ impl Sim {
         {
             return;
         }
-        let items = std::mem::take(&mut self.buildings[first].queue.items);
-        let n = items.len();
-        {
-            let src = &mut self.buildings[first].queue;
-            let mut raw = items.clone();
-            raw.append(&mut src.vacated);
-            src.vacated = raw;
+        self.copy_queue_over(first, b);
+    }
+
+    /// The copy `Build::new_library@00627fe0:36`-`:61` and `City::close
+    /// @00737550:125`-`:157` share: `from`'s count and entries written over
+    /// `to`'s from slot 0, and `from`'s count cleared. Both arrays keep
+    /// every other byte, and no `num_queued` moves, so a Disband of `to`'s
+    /// own that is written over leaves its 1 in the leader's word for good
+    /// ([`crate::cities::CitiesState::disbands_lost`]; run, item 5747,
+    /// `docs/RECGAME.md` §291).
+    pub(super) fn copy_queue_over(&mut self, from: usize, to: usize) {
+        let src = &mut self.buildings[from].queue;
+        let items = std::mem::take(&mut src.items);
+        let mut raw = items.clone();
+        raw.append(&mut src.vacated);
+        src.vacated = raw;
+        let who = self.buildings[to].owner;
+        let q = &mut self.buildings[to].queue;
+        let lost = q.count_disband();
+        if lost != 0 {
+            *self.cities.disbands_lost.entry(who).or_insert(0) += lost;
         }
-        let q = &mut self.buildings[b].queue;
         let mut raw = std::mem::take(&mut q.items);
         raw.append(&mut q.vacated);
-        q.vacated = raw.into_iter().skip(n).collect();
+        q.vacated = raw.into_iter().skip(items.len()).collect();
         q.items = items;
     }
 
@@ -1626,10 +1639,10 @@ impl Sim {
                 let plans: Vec<_> = (0..slots)
                     .map(|slot| {
                         let plan = self.slot_plan(at, slot);
-                        (plan, self.tech_clock_out(at, slot, plan))
+                        (self.buildings[at].queue.items[slot], plan)
                     })
                     .collect();
-                for (slot, (plan, out_tech)) in plans.into_iter().enumerate().rev() {
+                for (slot, (head, plan)) in plans.into_iter().enumerate().rev() {
                     // **A deeper Disband closes the Library under the walk**
                     // (item 5738, `docs/RECGAME.md` §288), and the queue has
                     // gone to the next one. A slot still running returns
@@ -1640,10 +1653,14 @@ impl Sim {
                     // stand, and the next Library finishes it again.
                     // A closed Library that kept its Disband moves nothing
                     // here either: its array is freed.
-                    if !self.buildings[at].alive {
-                        if let Some(t) = out_tech {
-                            self.gain_tech(who, t);
-                        }
+                    //
+                    // **A deeper gain moves the queue off a Library that
+                    // stands** (item 5747, `docs/RECGAME.md` §291), and the
+                    // count here is 0: the same head, and past `finished`
+                    // the unqueue, at the Library that took the queue.
+                    let bd = &self.buildings[at];
+                    if !bd.alive || bd.queue.items.len() <= slot {
+                        self.finish_moved_slot(at, slot, head, plan);
                         continue;
                     }
                     if let Advanced::Trained(p) = self.advance_slot_with(at, slot, plan) {
@@ -1771,19 +1788,63 @@ impl Sim {
         Some((self.queue_target(at, slot), accel))
     }
 
-    /// The technology in `slot` whose clock is out as `do_queue` reads it at
-    /// its head (`bVar8`: `train_time <= job_counter`), if one is; `plan` is
-    /// the slot's [`Sim::slot_plan`].
-    fn tech_clock_out(
-        &self,
+    /// The rest of a Library slot's `do_queue` where a deeper slot has taken
+    /// the queue from under it, by the building's close or by a gain:
+    /// `head` and `plan` are the entry and the clock as they were read before
+    /// the deeper slot ran.
+    ///
+    /// Still running, it writes its clock into the array that was left
+    /// (`:361`-`:367`, on the array's size and not its count), and the live
+    /// copy waits a frame; a closed building's array is freed, and nothing is
+    /// written. Done (`bVar8`: `train_time <= job_counter`), it is `finished`
+    /// by the type read at the head, and a building that still stands then
+    /// unqueues it ([`Sim::unqueue_finished`]).
+    fn finish_moved_slot(
+        &mut self,
         at: usize,
         slot: usize,
+        head: crate::cities::production::Item,
         plan: Option<(i32, i32)>,
-    ) -> Option<tech::TypeId> {
-        let mut item = self.buildings[at].queue.items[slot];
-        crate::cities::production::advance(&mut item, plan?.0, 0)
-            .then_some(item.tech)
-            .flatten()
+    ) {
+        let Some((target, accel)) = plan else {
+            return;
+        };
+        let mut item = head;
+        if !crate::cities::production::advance(&mut item, target, accel) {
+            let bd = &mut self.buildings[at];
+            if bd.alive
+                && let Some(left) = slot
+                    .checked_sub(bd.queue.items.len())
+                    .and_then(|k| bd.queue.vacated.get_mut(k))
+            {
+                left.job_counter = item.job_counter;
+            }
+            return;
+        }
+        let who = self.buildings[at].owner;
+        if let Some(t) = head.tech {
+            self.gain_tech(who, t);
+        } else if head.disband && self.buildings[at].alive {
+            self.finish_disband(at);
+        }
+        if self.buildings[at].alive {
+            self.unqueue_finished(at, slot);
+            self.economy_changed(who);
+            self.senate_gov_hero(at);
+        }
+    }
+
+    /// `do_queue`'s `Build::unqueue(slot, 0)` of an entry just finished at
+    /// `at`, at the Library that holds the queue by now
+    /// (`Build::unqueue@006207c0:32`-`:38`): the entry goes with its count,
+    /// and with no refund.
+    fn unqueue_finished(&mut self, at: usize, slot: usize) {
+        let home = self.unqueue_home(at, slot);
+        let mut ledger = economy::Ledger::default();
+        let q = &mut self.buildings[home].queue;
+        if let Some(item) = q.unqueue(slot, false, &mut ledger) {
+            self.untrack_item(self.buildings[home].owner, &item);
+        }
     }
 
     /// `LeaderData::get_building_cities@006e06f0(LIBRARY)`: the leader's
@@ -1821,6 +1882,7 @@ impl Sim {
             // A technology entry: research pace, and on completion
             // `Leader::gain_tech` and nothing else — no unit, no refund, no
             // population test.
+            let clock = self.buildings[at].queue.items[slot].job_counter;
             let done = crate::cities::production::advance(
                 &mut self.buildings[at].queue.items[slot],
                 target,
@@ -1829,8 +1891,11 @@ impl Sim {
             if !done {
                 return Advanced::Pending;
             }
-            self.tech[who as usize].queued[t] -= 1;
-            self.track_age_epoch_queued(who, t, -1);
+            // The Library arm writes no counter on a done slot, and a gain
+            // that moves the queue leaves the clock in the array it left.
+            if self.buildings[at].is_library {
+                self.buildings[at].queue.items[slot].job_counter = clock;
+            }
             self.gain_tech(who, t);
             // **The gain before the unqueue** (`Build::do_queue@0061e410`:
             // `finished` at `61ec12`, `unqueue` after it returns): a Science
@@ -1839,9 +1904,11 @@ impl Sim {
             // re-priced bytes ([`crate::cities::production::Queue::vacated`]). The minted game's Library
             // `1/2005` reads `cost[0]` 108 there on 987, 120 with the unqueue
             // first (item 4222, run1583).
-            debug_assert_eq!(self.buildings[at].queue.items[slot].tech, Some(t));
-            let mut ledger = economy::Ledger::default();
-            self.buildings[at].queue.unqueue(slot, false, &mut ledger);
+            //
+            // **And at the Library that holds the queue by then** (item 5747,
+            // `docs/RECGAME.md` §291): World Government's assimilation, or a
+            // Civic level's sweep, hands it to one of a lower number.
+            self.unqueue_finished(at, slot);
             self.economy_changed(who);
             self.senate_gov_hero(at);
             return Advanced::Researched;
