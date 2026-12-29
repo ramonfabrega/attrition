@@ -2321,10 +2321,9 @@ fn the_tips_window_s_keys_and_buttons_are_the_original_s() {
     assert!(parted.is_empty(), "{n} of 26 rows part: {parted:#?}");
 }
 
-/// How many of `tips_walk_run1629.tsv`'s rows ours parts on: the window has
-/// no focus yet (item 5751 lands the measure; the build takes it to 0): 12
-/// of the 80 of the keys, and 11 of the 29 of the mouse by the Space after.
-const TIPS_WALK_PARTED: usize = 23;
+/// How many of `tips_walk_run1629.tsv`'s rows ours parts on: 23 with no
+/// focus (item 5751), none since item 5765 built it.
+const TIPS_WALK_PARTED: usize = 0;
 
 /// **The tips' window's focus** (item 5751, `docs/CLIENT_INPUT.md` §162.5;
 /// run on two packets, the same): 80 rows, each key at each of the four
@@ -2337,8 +2336,6 @@ fn tab_walks_the_tips_window() {
     let Some(mut d) = game() else {
         return;
     };
-    // Ours has none to ask.
-    let focus = |_: &Driver| -> Option<Spot> { None };
     let spot = |name: &str| match name {
         "check" => Spot::Show,
         "prev" => Spot::Previous,
@@ -2400,7 +2397,7 @@ fn tab_walks_the_tips_window() {
             if t.open { "up" } else { "shut" },
         );
         let theirs = (index.into(), show.into(), checked.into(), window);
-        let stands = focus(&d).unwrap_or(spot(from)) == spot(after);
+        let stands = t.focus == spot(after);
         if ours != theirs || !stands {
             parted.push(format!("{from}: {acts}: {ours:?} {stands}, for {theirs:?}"));
         }

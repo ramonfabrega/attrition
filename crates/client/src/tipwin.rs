@@ -68,6 +68,9 @@ pub struct TipWin {
     pub checked: bool,
     /// `Window::internal_capture`: what a press went down on.
     pub held: Option<Option<Spot>>,
+    /// Where the keyboard stands, the box as the window opens; no mouse
+    /// moves it (run, `item-5751/tipmouse.py`).
+    pub focus: Spot,
     laid: Option<Laid>,
     /// The tip shown, as laid in its box, and the first line drawn.
     pub lines: Vec<Vec<Run>>,
@@ -85,6 +88,7 @@ impl Default for TipWin {
             open: false,
             checked: false,
             held: None,
+            focus: Spot::Show,
             laid: None,
             lines: Vec::new(),
             top: 0,
@@ -232,6 +236,7 @@ impl TipWin {
     pub fn exec(&mut self, install: &Path) {
         self.laid.get_or_insert_with(|| Laid::read(install));
         (self.open, self.held, self.checked) = (true, None, self.show);
+        self.focus = Spot::Show;
         self.load();
     }
 
@@ -336,6 +341,20 @@ impl TipWin {
                 self.load();
             }
         }
+    }
+
+    /// **Tab and shift Tab** (run, `pass-1244/runner-6/tipkeys.py`): the
+    /// box, Previous, Next, Close and round, the layout's order; the tip's
+    /// scroll bar is no stop (`item-5751/tipmouse.py`).
+    pub fn walk(&mut self, back: bool) {
+        let Some(spots) = self.laid().map(|w| &w.spots) else {
+            return;
+        };
+        let n = spots.len();
+        let Some(at) = spots.iter().position(|s| s.0 == self.focus) else {
+            return;
+        };
+        self.focus = spots[(at + if back { n - 1 } else { 1 }) % n].0;
     }
 
     /// The window's corner, centred (`Window::center`).
