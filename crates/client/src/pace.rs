@@ -50,6 +50,12 @@ pub fn watch_up(speed: u8) -> u8 {
     (speed + 1).min(TIMINGS.len() as u8 - 1)
 }
 
+/// The speed a `speed_set` command names (`TurnControl::speed_set
+/// @009567d0` writes it as it stands), held to the table's rows.
+pub fn speed_set(speed: i32) -> u8 {
+    speed.clamp(0, TIMINGS.len() as i32 - 1) as u8
+}
+
 /// The speed after a `speed_down` command is processed
 /// (`CommandPackage::process_speed_down@00946290`): one slower, never
 /// below Very Slow.

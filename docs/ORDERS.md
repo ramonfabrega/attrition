@@ -6186,8 +6186,8 @@ names the unit unprompted — two rows, both `1/51`'s animation clock,
   option lives in the UI. ~~`OptionsWinGame::do_save@0082c520` writes it
   and `Options::describe@00724460` names the arms; neither was read.~~
   `do_save` is read (§42.1): it sends the option as a command, and one of
-  its boxes can give only 0 or 2. Which controls the window lays out is
-  still open.
+  its boxes can give only 0 or 2. ~~Which controls the window lays out is
+  still open.~~ The slider's six, 0 to 5, sent as they are (§42.5).
 - **Whether the gate's `(idle − 2) % 5` tail is right above 12.** The
   citizen here re-tasks on its *first* pass of the threshold, so the
   window measured never exercises a retry. The expression is §5.9's and
@@ -8729,7 +8729,23 @@ All are at `cover=1`. `CM` is `[Misc Logging] COMMANDMANAGER=1`; `U3` is `[End F
 |---|---|
 | `ScenarioFuncSet::set_auto_peasant_level@009ff620` | It is reached only through the script host's table, and only the three tutorials call it. Scenarios are cut from v1. A Tutorial 2 load at `cover=1` would enter it if that scope changes |
 
-**What this has *not* established.** Which controls the in-game Options window lays out (§42.1). Whether
+### 42.5 The window's OK, run (item 5735)
+
+*Run: `pass-1243/runner-5/opts2.py`, `OptionsWinGame::do_save` whole on run1923b's packet and run1629's, a control at a time, in a solo
+game, a playback and a network game. Built as `rondata::prefs::LeaderOption::issue` and `client`'s `optionswin.rs`; the bytes are held by
+`driven::modal::the_options_window_s_ok_sends_the_leader_s_options`.*
+
+- **One `0x49` whatever was changed**, after `TurnControl::issue_speed_set`'s `0x34`. Fifteen of the Game tab's controls are in it.
+- `peasants` is the `id` of the box set among Auto Citizen's four, `buildings` among the stances' six.
+- **`peasants_wait` is the slider's own 0 to 5**, never folded: `0x19028` is `auto_peasants_timing`, and `0x19064`, the box that gives
+  only 0 or 2 (§42.1), is not in the layout. The frame-0 order folds the profile's to 0 or 2 (§26.1 of `docs/CLIENT_INPUT.md`).
+- The mask: bit 0 `craft_as_group`, 1 `auto_transport`, 3 `auto_deploy`, 5 `auto_all_clear`; bit 4, `auto_cast`, has no control. Its
+  `flags` word is 0 with bit 5 set and 2 without.
+- **The simulation's record changes on the order's frame and not before**, ours held by the same test (`peasants` 0 → 3).
+- A `0x49` past frame 0 is in no scored game; a reserve of the forty-sixth battery's.
+
+**What this has *not* established.** ~~Which controls the in-game Options window lays out (§42.1).~~ §42.5. Whether a `0x49` past frame 0 does
+all the original's does (`peasants_wait` past 2, the push over the units): no scored game holds one. Whether
 vslot `0x138` is the stance type. Rows 1, 2 and 5's lobbies are not on disk.
 
 **Coverage.** Every claim of §42, and of the amendments it made to §5.10 and §21, is reading-only.

@@ -12,7 +12,7 @@ use crate::window::modal::Answer;
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Item {
     Return,
-    /// Its window is not built: pressed, the menu closes.
+    /// `OptionsWin::exec` (item 5735).
     Options,
     Save,
     Load,

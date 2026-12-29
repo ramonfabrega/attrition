@@ -37,6 +37,7 @@ impl App {
             words: gamemenu::Words::read(&args.install),
             ..Default::default()
         };
+        let options = optionswin::OptionsWin::read(&args.install);
         let builds = world.names.builds.clone();
         let feedback = frame::feedback::Feedback {
             words: frame::feedback::Words::read(&args.install, builds),
@@ -65,6 +66,7 @@ impl App {
             resigning: false,
             question_focus: None,
             game_menu,
+            options,
             console_win: console::ConsoleWin::new(
                 console::Clipboard::for_app(),
                 console::words(&args.install),
@@ -302,6 +304,8 @@ impl App {
         self.playing = true;
         self.running = false;
         self.input.menu = false;
+        // `init_rules_and_teams` makes the staging record anew.
+        (self.options.open, self.options.staged) = (false, None);
         self.page = None;
         self.playback = None;
         self.keep_game();
@@ -417,6 +421,7 @@ impl App {
     /// even on the same choices.
     pub(crate) fn return_to_lobby(&mut self) {
         self.input.menu = false;
+        self.options.open = false;
         self.playing = false;
         self.playback = None;
         let note = self.close_recording();
