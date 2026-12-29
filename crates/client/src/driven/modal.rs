@@ -2321,10 +2321,9 @@ fn the_tips_window_s_keys_and_buttons_are_the_original_s() {
     assert!(parted.is_empty(), "{n} of 26 rows part: {parted:#?}");
 }
 
-/// How many of `tips_walk_run1629.tsv`'s rows ours parts on: the window has
-/// no focus yet (item 5751 lands the measure; the build takes it to 0): 12
-/// of the 80 of the keys, and 11 of the 29 of the mouse by the Space after.
-const TIPS_WALK_PARTED: usize = 23;
+/// How many of `tips_walk_run1629.tsv`'s rows ours parts on: 23 with no
+/// focus (item 5751), none since item 5765 built it.
+const TIPS_WALK_PARTED: usize = 0;
 
 /// **The tips' window's focus** (item 5751, `docs/CLIENT_INPUT.md` §162.5;
 /// run on two packets, the same): 80 rows, each key at each of the four
@@ -2337,8 +2336,6 @@ fn tab_walks_the_tips_window() {
     let Some(mut d) = game() else {
         return;
     };
-    // Ours has none to ask.
-    let focus = |_: &Driver| -> Option<Spot> { None };
     let spot = |name: &str| match name {
         "check" => Spot::Show,
         "prev" => Spot::Previous,
@@ -2400,7 +2397,7 @@ fn tab_walks_the_tips_window() {
             if t.open { "up" } else { "shut" },
         );
         let theirs = (index.into(), show.into(), checked.into(), window);
-        let stands = focus(&d).unwrap_or(spot(from)) == spot(after);
+        let stands = t.focus == spot(after);
         if ours != theirs || !stands {
             parted.push(format!("{from}: {acts}: {ours:?} {stands}, for {theirs:?}"));
         }
@@ -2408,6 +2405,166 @@ fn tab_walks_the_tips_window() {
     let n = parted.len();
     assert_eq!(rows, 109);
     assert_eq!(n, TIPS_WALK_PARTED, "of {rows} rows part: {parted:#?}");
+}
+
+/// **The five controls of the tips' window stand in their art** (item 5765,
+/// `docs/CLIENT_INPUT.md` §162.5; run on two packets, the same,
+/// `pass-1244/runner-6/tipdraw.py`): the ground, the title's box, the
+/// text's border, a button and the check, in nine of the run's states.
+/// Each state's pieces are laid here from `tips_draw_run1629.tsv` alone, by
+/// a sampler and a blend of the test's own, and every pixel of the window
+/// is ours' to two levels.
+#[test]
+fn the_tips_window_s_controls_stand_in_their_art() {
+    use tipwin::Spot;
+    let Some(mut d) = game() else {
+        return;
+    };
+    let root = d.app.args.install.clone();
+    let xml = std::fs::read_to_string(root.join("Data/interface.xml")).expect("the layout");
+    let pages = ["TEX_CIV", "TEX_DIPLO", "TEX_WRAPPER_1"]
+        .map(|id| (id, frame::load_page(&root, &xml, id).expect("the page")));
+    let rows: Vec<Vec<&str>> = include_str!("../tips_draw_run1629.tsv")
+        .lines()
+        .filter(|l| !l.starts_with('#'))
+        .map(|l| l.split('\t').collect())
+        .collect();
+    all_shut(&mut d);
+    (d.app.tips.show, d.app.tips.index) = (true, 5);
+    d.app.tips_go();
+    const W: usize = 496;
+    const H: usize = 408;
+    // Premultiplied, 0 to 255: a state's rows with its place at `(x, y)`.
+    let lay = |out: &mut Vec<[f64; 4]>, state: &str, (x, y): (i32, i32)| {
+        let mut n = 0;
+        for f in rows.iter().filter(|f| f[0] == state) {
+            n += 1;
+            let v: Vec<i32> = f[2..]
+                .iter()
+                .map(|v| v.parse().expect("a number"))
+                .collect();
+            let page = pages.iter().find(|p| p.0 == f[1]).map(|p| &p.1);
+            let tint = f64::from(v[8]) / 255.0 * if v[9] == 3 { 2.0 } else { 1.0 };
+            for (dy, dx) in (0..v[7]).flat_map(|dy| (0..v[6]).map(move |dx| (dy, dx))) {
+                // The texel's four neighbours, off the crop where they fall.
+                let along = |at: i32, crop: i32, drawn: i32, from: i32| {
+                    let s = (f64::from(at) + 0.5) * f64::from(crop) / f64::from(drawn) - 0.5;
+                    (from + s.floor() as i32, s - s.floor())
+                };
+                let ((u, fu), (w, fw)) = (along(dx, v[2], v[6], v[0]), along(dy, v[3], v[7], v[1]));
+                let mut c = [0.0, 0.0, 0.0, 255.0];
+                if let Some(page) = page {
+                    c = [0.0; 4];
+                    for (du, dw) in [(0, 0), (1, 0), (0, 1), (1, 1)] {
+                        let part = (if du == 0 { 1.0 - fu } else { fu })
+                            * (if dw == 0 { 1.0 - fw } else { fw });
+                        let at = |v: i32, n: usize| v.clamp(0, n as i32 - 1) as usize;
+                        let i = at(w + dw, page.height) * page.width + at(u + du, page.width);
+                        for (k, c) in c.iter_mut().enumerate() {
+                            *c += part * f64::from(page.rgba[4 * i + k]);
+                        }
+                    }
+                }
+                let i = (y + v[5] + dy + 4) as usize * W + (x + v[4] + dx + 8) as usize;
+                let a = c[3] / 255.0;
+                for k in 0..3 {
+                    out[i][k] = (c[k] * tint).min(255.0) * a + out[i][k] * (1.0 - a);
+                }
+                out[i][3] = c[3] + out[i][3] * (1.0 - a);
+            }
+        }
+        assert!(n > 0, "no rows of {state}");
+    };
+    // The controls' own corners, the layout's.
+    let (check, prev, next, close) = ((10, 325), (10, 360), (115, 360), (370, 360));
+    let control = |x: i32, y: i32| {
+        let within =
+            |l: i32, t: i32, w: i32, h: i32| (l..l + w).contains(&x) && (t..t + h).contains(&y);
+        if within(10, 324, 25, 22) {
+            "check"
+        } else if within(10, 360, 205, 30) && !within(110, 360, 5, 30) || within(370, 360, 100, 30)
+        {
+            "button"
+        } else if within(30, 10, 420, 30) {
+            "title"
+        } else if within(25, 55, 430, 240) && !within(28, 58, 424, 234) {
+            "border"
+        } else {
+            "ground"
+        }
+    };
+    let button = ["Previous", "Previous under the pointer", "Previous held"];
+    let boxes = [
+        (
+            "the box set, the focus on it (as it opens)",
+            true,
+            Spot::Show,
+        ),
+        ("the box clear, the focus on it", false, Spot::Show),
+        ("the box set, the focus on Previous", true, Spot::Previous),
+        (
+            "the box clear, the focus on Previous",
+            false,
+            Spot::Previous,
+        ),
+    ];
+    let mut parted = std::collections::BTreeMap::<&str, (usize, String)>::new();
+    let mut seen = std::collections::BTreeSet::new();
+    for (n, (look, (check_state, set, focus))) in button
+        .iter()
+        .flat_map(|b| boxes.iter().map(move |c| (b, *c)))
+        .enumerate()
+    {
+        let mut theirs = vec![[0.0; 4]; W * H];
+        lay(&mut theirs, "the window", (0, 0));
+        lay(&mut theirs, look, prev);
+        lay(&mut theirs, "Previous", next);
+        lay(&mut theirs, "Close", close);
+        lay(&mut theirs, check_state, check);
+        let tips = &mut d.app.tips;
+        (tips.checked, tips.focus) = (set, focus);
+        tips.held = (*look == button[2]).then_some(Some(Spot::Previous));
+        let pointed = (*look == button[1]).then_some(Spot::Previous);
+        let ours = tips.image(None, pointed, false).expect("its art");
+        assert_eq!((ours.w, ours.h), (W, H));
+        for (i, (a, b)) in ours.rgba.chunks(4).zip(&theirs).enumerate() {
+            let (x, y) = ((i % W) as i32 - 8, (i / W) as i32 - 4);
+            let name = control(x, y);
+            seen.insert(name);
+            let alpha = f64::from(a[3]);
+            let far = (0..3)
+                .map(|k| (f64::from(a[k]) * alpha / 255.0 - b[k]).abs())
+                .fold((alpha - b[3]).abs(), f64::max);
+            if far > 2.0 {
+                let first = || (0, format!("scene {n} at ({x}, {y}): {a:?}, for {b:?}"));
+                parted.entry(name).or_insert_with(first).0 += 1;
+            }
+        }
+        // The words: a button's stand on its middle, and 2 off it held.
+        let worded = d.app.tips.image(None, pointed, true).expect("its words");
+        let moved: Vec<(i32, i32)> = (0..W * H)
+            .filter(|i| ours.rgba[4 * i..4 * i + 4] != worded.rgba[4 * i..4 * i + 4])
+            .map(|i| ((i % W) as i32 - 8, (i / W) as i32 - 4))
+            .collect();
+        let of = |(x, y): (i32, i32), w: i32, h: i32| {
+            let inside = |p: &&(i32, i32)| (x..x + w).contains(&p.0) && (y..y + h).contains(&p.1);
+            let all: Vec<_> = moved.iter().filter(inside).collect();
+            let (l, r) = (all.iter().map(|p| p.0).min(), all.iter().map(|p| p.0).max());
+            (l.expect("words") - x, x + w - 1 - r.expect("words"))
+        };
+        let (left, right) = of(prev, 100, 30);
+        let held = 2 * i32::from(*look == button[2]);
+        // A shadow is one more to the right.
+        assert!(
+            (left - right - 2 * held).abs() <= 3,
+            "{look}: {left} {right}"
+        );
+        assert!((of(check, 460, 20).0 - 30).abs() <= 2, "the check's words");
+        let (left, right) = of((30, 10), 420, 30);
+        assert!((left - right).abs() <= 3, "the title: {left} {right}");
+    }
+    assert_eq!(seen.len(), 5);
+    assert!(parted.is_empty(), "of 5 controls: {parted:#?}");
 }
 
 /// The letters in each of the 77 tips' first line entry, its marks counted

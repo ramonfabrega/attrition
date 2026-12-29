@@ -20,6 +20,8 @@ pub(crate) struct Built {
     underlay: Vec<gpu::ScreenLayer>,
     /// The cities' plates (item 4410), the screen pass's layers.
     screen: Vec<gpu::ScreenLayer>,
+    /// The tips' window (item 5765), over the overlay.
+    top: Vec<gpu::ScreenLayer>,
     /// The wheat boxes and their texture (item 4650, §6.1).
     wheat: Option<(farms::WheatMesh, std::sync::Arc<render::silhouette::Mips>)>,
 }
@@ -111,6 +113,7 @@ fn build_live(
     } else {
         Default::default()
     };
+    let mut top = Vec::new();
     // The HUD (item 4197), over the debug overlay's quads.
     if let Some(input) = hud {
         let screen = (size.0 as i32, size.1 as i32);
@@ -198,7 +201,9 @@ fn build_live(
                 optionswin::paint(&mut p, screen, options, input.hover);
             }
             if let Some(tips) = live.tips {
-                tipwin::paint(&mut p, screen, tips, input.hover);
+                let framed = frame::console_frame(world, input.player);
+                let civ = framed.as_ref().map(|f| &*f.civ);
+                top = tipwin::layers(screen, tips, input.hover, civ);
             }
             if let Some(line) = &live.question {
                 hud::paint_notice(&mut p, screen, line);
@@ -337,6 +342,7 @@ fn build_live(
         overlay,
         underlay,
         screen,
+        top,
         wheat,
     }
 }
@@ -392,6 +398,7 @@ pub(crate) fn draw(
         overlay: (&b.overlay.0, &b.overlay.1),
         underlay: &b.underlay,
         screen: &b.screen,
+        top: &b.top,
         sprites: &b.sprites,
         shadows: &b.shadows,
         particles: &b.particles,
@@ -554,6 +561,7 @@ pub(crate) fn still_minimap(
         overlay: (&[], &[]),
         underlay: &underlay,
         screen: &screen,
+        top: &[],
         sprites: &b.sprites,
         shadows: &b.shadows,
         particles: &b.particles,
