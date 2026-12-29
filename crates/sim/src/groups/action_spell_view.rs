@@ -15,17 +15,11 @@
 //! Three things run before the walk: `GroupOut::validate_spell` (a refusal
 //! ends the call with the group's formation untouched), the formation reset,
 //! and — for a craft carrying `m` (0x1000) — the pick of the one member with
-//! the most `mana_left` (the arm [`crate::spells::cast`]'s `group_action_spell`
-//! already models as `BEST_MANA`).
+//! the most `mana_left`.
 //!
-//! **Not wired.** The crate's `Sim::group_action_spell` is the same arm over
-//! `Sim`'s own state, with `validate_spell`, `can_pay_cost`, the pack and
-//! unpack members' tests, a building caster's queue and the feedback left as
-//! SEAMs, and `group.rs`'s `FinishInsertView::action_spell` is an empty stub.
-//! The view carries what that method leaves out (the mana the order's head
-//! cast has pending, the `is_castable == 3` pick, the busy and cost counters,
-//! the epilogue's feedback), so wiring it would add refusals and sounds to
-//! every capture whose human presses a spell: parked, not done here.
+//! **The crate's walk is this one** (item 5740): [`SimSpell`] is the view over
+//! a [`crate::Sim`], and `Sim::group_action_spell` asks `validate_spell`'s
+//! refusals ahead of it.
 //!
 //! **Not swept** (a flag the generator lacks, in the sweep's head): the
 //! aircraft arm (a unit type whose `unittypes[ty] + 0x218` is 2) and the
@@ -306,4 +300,216 @@ pub fn action_spell_steps<V: SpellView>(v: &mut V, ty: i32, ox: i32, whom: i32, 
             v.feedback(MSG_BUSY_54);
         }
     }
+}
+
+/// The crate's view over a [`crate::Sim`] and a [`crate::groups::group::Group`]:
+/// `o` and `u` are places in [`crate::Sim::units`], and the target is the
+/// object itself beside its `(ox, whom)`.
+///
+/// Where the crate models less than the original:
+///
+/// - SEAM: the scenario's ignore-orders sweep and the group's refresh (as in
+///   [`crate::groups::garrison_view::SimGarrison`]), and the leader option
+///   `+0x1c & 1` that turns the pick off.
+/// - SEAM: `can_pay_cost` (the type's slot `+0x84`) is taken as met (run246:
+///   10, affordable).
+/// - The epilogue's feedback and sounds are the console's: nothing here.
+/// - Every group in the simulation is a unit group, so the building's arm
+///   (slot `+0x20`) is never taken.
+pub(crate) struct SimSpell<'a> {
+    sim: &'a mut crate::Sim,
+    g: &'a crate::groups::group::Group,
+    target: Option<crate::combat::Obj>,
+    at: crate::Pos,
+    laid: usize,
+}
+
+impl<'a> SimSpell<'a> {
+    /// The press past `validate_spell`: the orders laid.
+    pub(crate) fn press(
+        sim: &'a mut crate::Sim,
+        g: &'a crate::groups::group::Group,
+        ty: i32,
+        target: Option<crate::combat::Obj>,
+        at: crate::Pos,
+    ) -> usize {
+        let (ox, whom) = match target {
+            Some(t) => crate::groups::attack_view::obj_key(sim, t),
+            None => (-1, -1),
+        };
+        let mut v = SimSpell {
+            sim,
+            g,
+            target,
+            at,
+            laid: 0,
+        };
+        action_spell_steps(&mut v, ty, ox, whom, at.x, at.y);
+        v.laid
+    }
+}
+
+impl GarrisonHead for SimSpell<'_> {
+    fn who(&self) -> i32 {
+        i32::from(self.g.who)
+    }
+    fn ignore_orders(&self) -> bool {
+        false
+    }
+    fn ignoring_count(&self, _who: i32) -> i32 {
+        0
+    }
+    fn ignoring_at(&self, _who: i32, _i: i32) -> i32 {
+        -1
+    }
+    fn drop_ignored(&mut self, _o: i32, _who: i32) {}
+    fn refresh(&mut self) {}
+}
+
+impl SpellView for SimSpell<'_> {
+    fn validate_spell(&mut self, _a: [i32; 5]) -> bool {
+        false
+    }
+    fn set_form(&mut self) {
+        if let Some(st) = self.sim.gstate_mut(self.g) {
+            st.form = -1;
+        }
+    }
+    fn count(&self) -> i32 {
+        self.g.list.len() as i32
+    }
+    fn member(&self, i: i32) -> i32 {
+        self.g.list[i as usize] as i32
+    }
+    fn type_is_spell(&mut self, ty: i32) -> bool {
+        self.sim.spell(ty).is_some()
+    }
+    fn type_is_unit(&mut self, _ty: i32) -> bool {
+        false
+    }
+    fn unit_type_is_aircraft(&mut self, _ty: i32) -> bool {
+        false
+    }
+    fn leader_no_best(&self, _p: i32) -> bool {
+        false
+    }
+    fn obj_flag1(&self, _p: i32, o: i32) -> bool {
+        self.sim.units[o as usize].alive()
+    }
+    fn obj_alive(&mut self, _p: i32, o: i32) -> bool {
+        self.sim.units[o as usize].alive()
+    }
+    fn obj_bc(&mut self, _p: i32, o: i32) -> bool {
+        self.sim.units[o as usize].on_map
+    }
+    fn obj_s18(&mut self, _p: i32, _o: i32) -> bool {
+        true
+    }
+    fn obj_s20(&mut self, _p: i32, _o: i32) -> bool {
+        false
+    }
+    fn obj_s0c(&mut self, _p: i32, _o: i32) -> bool {
+        unreachable!("a building's arm")
+    }
+    fn obj_queue_up(&mut self, _p: i32, _o: i32, _ty: i32) {
+        unreachable!("a building's arm")
+    }
+    fn spell_flags(&self, t: i32) -> i32 {
+        self.sim.spell(t).map_or(0, |d| d.flags as i32)
+    }
+    fn spell_mana(&self, t: i32) -> i32 {
+        self.sim.spell(t).map_or(0, |d| d.mana)
+    }
+    fn unit_is_casting(&mut self, _p: i32, u: i32, ty: i32) -> bool {
+        self.sim.is_casting(u as usize, ty)
+    }
+    fn is_castable(&mut self, t: i32, u: i32, _p: i32) -> i32 {
+        if self.sim.spell_castable(t, u as usize) {
+            3
+        } else {
+            0
+        }
+    }
+    fn mana_left(&mut self, _p: i32, u: i32) -> i32 {
+        self.sim.mana_left(u as usize)
+    }
+    fn mana(&mut self, _p: i32, u: i32) -> i32 {
+        self.sim.unit_mana(u as usize)
+    }
+    fn mana_burn(&self, _p: i32, u: i32) -> i32 {
+        i32::from(self.sim.units[u as usize].mana_burn)
+    }
+    fn unit_flags(&self, _p: i32, u: i32) -> i32 {
+        if self.sim.units[u as usize].combat.packed {
+            UNIT_BUSY_FLAG
+        } else {
+            0
+        }
+    }
+    fn pending_mana(&mut self, _p: i32, u: i32) -> i32 {
+        let u = u as usize;
+        let action = self.sim.action_of(u);
+        match action.map(|a| &self.sim.units[u].orders[a].body) {
+            Some(crate::orders::Body::Cast(c)) => self.spell_mana(c.spell),
+            _ => 0,
+        }
+    }
+    fn type_s84(&mut self, _ty: i32, _who: i32, _u: i32) -> bool {
+        true
+    }
+    fn is_valid_target(&mut self, t: i32, _who: i32, _ox: i32, _whom: i32) -> bool {
+        self.target
+            .is_none_or(|o| self.sim.spell_valid_target(t, self.g.who, o))
+    }
+    fn type_s50(&mut self, ty: i32) -> bool {
+        crate::orders::spell::is_pack(ty)
+    }
+    fn type_s54(&mut self, ty: i32) -> bool {
+        crate::orders::spell::is_unpack(ty)
+    }
+    fn get_job_time(&mut self, _ty: i32, _u: i32, _p: i32) -> bool {
+        unreachable!("a building's arm")
+    }
+    fn pay_and_cast(&mut self, _ty: i32, _u: i32, _p: i32) {
+        unreachable!("a building's arm")
+    }
+    fn unit_is_busy(&mut self, _p: i32, u: i32) -> bool {
+        self.sim.is_busy(u as usize)
+    }
+    fn write_target(&mut self, _p: i32, u: i32, _ox: i32, whom: i32) {
+        let uid = self.target.map(|t| self.sim.obj_uid(t));
+        let unit = &mut self.sim.units[u as usize];
+        if unit.cast_target == self.target && i32::from(unit.cavarch_who) == whom {
+            return;
+        }
+        unit.spell_time = 0;
+        unit.cast_target = self.target;
+        unit.cavarch_who = whom as i8;
+        // `:588`: the uid under `-1 < ox` alone (item 4476).
+        if let Some(uid) = uid {
+            unit.cavarch_uid = uid;
+        }
+    }
+    fn order_type(&mut self, _p: i32, u: i32) -> i32 {
+        i32::from(self.sim.order_type(u as usize))
+    }
+    fn kill_current_order(&mut self, _p: i32, u: i32) {
+        self.sim.kill_current_order(u as usize);
+    }
+    fn add_cast_order(&mut self, _p: i32, u: i32, args: [i32; 5], queue: i32) {
+        let pos = if queue == 0 {
+            crate::orders::QueuePos::First
+        } else {
+            crate::orders::QueuePos::New
+        };
+        self.sim
+            .add_cast_order_on(u as usize, args[4], self.target, self.at, pos, true);
+        self.laid += 1;
+    }
+    fn console_who(&self) -> i32 {
+        -1
+    }
+    fn warn_resources(&mut self, _who: i32, _ty: i32, _last: i32) {}
+    fn play(&mut self, _who: i32, _sound: i32) {}
+    fn feedback(&mut self, _msg: i32) {}
 }

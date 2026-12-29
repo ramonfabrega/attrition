@@ -1586,3 +1586,37 @@ fn a_walking_caster_gets_its_mana_back() {
         assert_eq!(got, (1, vec![format!("CAST {far:?}")]), "a leg: {leg}");
     }
 }
+
+/// **A General in ambush is passed over for a second Ambush** (item 5740):
+/// the one craft of the `m` kind with a bit that `is_casting` reads. The one
+/// in ambush has the more mana left and holds no order; the other takes the
+/// cast. Off the bit, the first is picked.
+#[test]
+fn a_second_ambush_goes_to_the_other_general() {
+    use crate::orders::{SpellType, spell};
+    for ambushing in [None, Some(500)] {
+        let (mut s, [a, _, _, _]) = casters(Tuning::RON);
+        let mut second = Unit::new(1, 0, Pos::new(4 * 768, 3 * 768), 20);
+        second.ty = s.units[a].ty;
+        let b = s.add_unit(second);
+        s.units[b].mana_burn = 200;
+        s.units[a].ambushing = ambushing;
+        s.orders.spells =
+            vec![SpellType::default(); usize::try_from(spell::LAST - spell::FIRST + 1).unwrap()];
+        s.orders.spells[usize::try_from(spell::AMBUSH - spell::FIRST).unwrap()] = SpellType {
+            flags: super::craft::BEST_MANA,
+            mana: 500,
+            from: [Some(super::GENERAL), None],
+            ..SpellType::default()
+        };
+        let mut g = crate::groups::group::Group::stack(1);
+        s.group_add(&mut g, a);
+        s.group_add(&mut g, b);
+        assert!(s.push_group(&mut g, true));
+        let laid = s.group_action_spell(&g, spell::AMBUSH, None, Pos::new(0, 0));
+        assert_eq!(laid, 1, "{ambushing:?}");
+        let orders = (s.units[a].orders.len(), s.units[b].orders.len());
+        let want = if ambushing.is_some() { (0, 1) } else { (1, 0) };
+        assert_eq!(orders, want, "{ambushing:?}");
+    }
+}

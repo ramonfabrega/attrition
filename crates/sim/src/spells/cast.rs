@@ -625,21 +625,16 @@ impl Sim {
     }
 
     /// `Group::action_spell@006fe1a0`, the arm a craft that is neither a
-    /// unit type nor `TRANSPORT` takes (`docs/GOLDEN.md` §27): each member
-    /// that can cast it, or the one with the most `mana_left` when the
-    /// craft carries `m`, with the mana the craft asks, the target valid,
-    /// and not busy, is written the target and handed
-    /// `add_cast_order(ox, whom, x, y, spell, queue, 1)` — `QUEUE_NEW`, or
-    /// `QUEUE_FIRST` behind a kill of its head casts for a `g` craft.
+    /// unit type nor `TRANSPORT` takes (`docs/GOLDEN.md` §27, `docs/ORDERS.md`
+    /// §37): the refusals ahead of the walk, then the walk itself, which is
+    /// the swept one ([`crate::groups::action_spell_view::SimSpell`]).
     /// Returns the orders laid.
     ///
     /// SEAM: `validate_spell`'s refusals past the Informer's and the count of
     /// casters (a Bribe of a building, Paradrop's own, the tribe's
     /// substitute for the lineage, and the game semaphore's `[2] & 0x10`,
-    /// a scenario's, which waives Entrench's ground), `can_pay_cost`
-    /// (run246: 10, affordable), the pack and unpack members' tests, a
-    /// building caster's queue, the feedback and the sounds; and the
-    /// unit-type and transport arms. No capture reaches one.
+    /// a scenario's, which waives Entrench's ground); and the unit-type and
+    /// transport arms. No capture reaches one.
     pub fn group_action_spell(&mut self, g: &Group, s: i32, target: Option<Obj>, at: Pos) -> usize {
         // `:171`: a unit type whose `+0x218` is 2 is the carrier's button,
         // the plane's own type on the wire (item 3981, `crate::air::carrier_queue`).
@@ -686,76 +681,10 @@ impl Sim {
         {
             return 0;
         }
-        if let Some(group) = self.gstate_mut(g) {
-            group.form = -1;
-        }
-        let on_map = |s: &Sim, u: usize| s.units[u].alive() && s.units[u].on_map;
-        // The `m` craft's caster: the most `mana_left` among the members
-        // that can cast it and are not already casting it. SEAM: the
-        // leader option `+0x1c & 1` that turns the choice off.
-        let mut chosen = None;
-        if d.flags & craft::BEST_MANA != 0 {
-            let mut best = 0;
-            for (i, &u) in g.list.iter().enumerate() {
-                if !on_map(self, u) || !self.spell_castable(s, u) || self.is_casting(u, s) {
-                    continue;
-                }
-                let left = self.mana_left(u);
-                if best < left {
-                    best = left;
-                    chosen = Some(i);
-                }
-            }
-        }
-        let mut laid = 0;
-        for (i, &u) in g.list.iter().enumerate() {
-            if !on_map(self, u) || !self.spell_castable(s, u) {
-                continue;
-            }
-            if chosen.is_some_and(|c| c != i) {
-                continue;
-            }
-            // The mana, with what a cast already at the head has spent
-            // counted back in, capped at the pool.
-            let pending = match self.current_order(u).map(|o| &o.body) {
-                Some(Body::Cast(c)) => self.spell(c.spell).map_or(0, |h| h.mana),
-                _ => 0,
-            };
-            let left = (self.mana_left(u) + pending).min(self.unit_mana(u));
-            if d.mana != 0 && left < d.mana {
-                continue;
-            }
-            if target.is_some_and(|t| !self.spell_valid_target(s, g.who, t)) {
-                continue;
-            }
-            if self.is_busy(u) {
-                continue;
-            }
-            // `(ox, whom)` against `(cavarch_o, cavarch_who)`: a change
-            // restarts the clock and writes the pair.
-            let whom = target.map_or(-1, |t| self.owner_of(t) as i8);
-            if self.units[u].cast_target != target || self.units[u].cavarch_who != whom {
-                self.units[u].spell_time = 0;
-                self.units[u].cast_target = target;
-                self.units[u].cavarch_who = whom;
-                // `action_spell@006fe1a0:588`: the uid under `-1 < ox`
-                // alone (item 4476).
-                if let Some(t) = target {
-                    self.units[u].cavarch_uid = self.obj_uid(t);
-                }
-            }
-            let pos = if d.flags & craft::CRAFT_FIRST != 0 {
-                while matches!(self.current_order(u).map(|o| &o.body), Some(Body::Cast(_))) {
-                    self.kill_current_order(u);
-                }
-                QueuePos::First
-            } else {
-                QueuePos::New
-            };
-            self.add_cast_order_on(u, s, target, at, pos, true);
-            laid += 1;
-        }
-        laid
+        // `TRANSPORT`, `RAZE` and `DISBAND` name no unit in `FROM`, so none
+        // of the three is past the count above: the walk refuses the first,
+        // and asks no `is_castable` of the other two.
+        crate::groups::action_spell_view::SimSpell::press(self, g, s, target, at)
     }
 
     /// Whether the cell under `at` is `who`'s or an ally's
@@ -819,12 +748,17 @@ impl Sim {
         self.is_packing_or_unpacking(u)
     } // absorbs UnitData::is_entering_or_exiting
 
-    /// `UnitData::is_casting@0060a530`, and not its rule: ours asks whether the
-    /// head order is a cast of that craft, any craft; the original asks no order
-    /// and answers for the Ambush's and the Forced March's `unit_masks` bits
-    /// alone (run; the readings' ledger, A-27).
-    pub(crate) fn is_casting(&self, u: usize, s: i32) -> bool {
-        matches!(self.current_order(u).map(|o| &o.body), Some(Body::Cast(c)) if c.spell == s)
+    /// `UnitData::is_casting@0060a530`, whole (item 5740, swept by
+    /// `unit_data_is_casting`): the Forced March's bit (`unit_masks &
+    /// 0x8000`) and the Ambush's (`& 0x2000`), each for its own craft, and
+    /// no for every other. It asks no order: a Spy at an Informer is not
+    /// casting one.
+    pub fn is_casting(&self, u: usize, s: i32) -> bool {
+        match s {
+            spell::FORCED_MARCH => self.units[u].marching.is_some(),
+            spell::AMBUSH => self.units[u].ambushing.is_some(),
+            _ => false,
+        }
     }
 
     /// `Unit::add_cast_order@005e4a60` with a target: the record, and the
