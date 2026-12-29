@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """scroll_gate.py — the original's scroll check over its key states, on a packet.
 
-    uv run --locked --project tools/emu python tools/recomp/scroll_gate.py <install> <frame-snapshot.bin> <out.tsv>
+    uv run --locked --project tools/emu python tools/recomp/scroll_gate.py <install> <frame-snapshot.bin> <out.tsv> [--rate]
 
 Item 5384's oracle (`docs/CLIENT_INPUT.md` §77, `docs/CLIENT_FIDELITY.md`
 F15). `Camera::check_scroll@008440f0` decides each present whether a held
@@ -46,6 +46,14 @@ bit 0 direction 1, bit 1 direction 2, bit 2 direction 3, bit 3 direction 4
 (`crates/client/src/playfeel.rs`, `ORIGINAL_SCROLL_GATE`). A reading
 instrument: nothing here is a source, and neither the packet nor the TSV
 enters the repository.
+
+`--rate` asks the same machine how FAR a step goes (item 5752, §77.11): the
+profile's `scroll_speed` (`player_profile` `+0x68`) poked 0 to 12, 13 and
+-1, the clock's step 4 to 268 ms, right held (and down, and the left edge,
+at two steps); then the camera's `zoom_level` 0 to 6 at 16 ms; then
+`panning` 1; then the console's `dragging` 0 to 7 with `MiscAccess::options`'
+`+0x24` 0 and 1. Its rows are `speed ms key level panning dragging option dx
+dy`, the last two `loc_x`'s and `loc_y`'s change.
 """
 import os
 import struct
@@ -60,6 +68,11 @@ CHECK_SCROLL, SCROLL_DIR = 0x8440F0, 0x842F60
 TIME_IAT = 0xAC5460  # `call dword ptr [0xac5460]` at 844145
 KEYSTATE = 0xAF0
 PANNING, FOLLOW, LAST_SCROLL, SCROLL_CLOCK, LOC, LOCK, CAMERA_SIZE = 0x2A0, 0x2B4, 0x2E8, 0x2EC, 0x304, 0x35C, 0x370
+# `Camera::zoom_level`, and `scroll_speed` in `player_profile`.
+ZOOM_LEVEL, SCROLL_SPEED = 0x294, 0x68
+# `RenderWindow::mouse_to_xy_plane`, and the word of `MiscAccess::options`
+# that `8442d8` compares with 0.
+MOUSE_TO_XY_PLANE, OPTION = 0x7F16A0, 0x24
 DRAGGING = 0x2DC
 SCREEN = 0x360
 SYMBOLS = {
@@ -71,6 +84,8 @@ SYMBOLS = {
     "graphsys": "?graphsys@@3PAVGraphSys@@A",
     "iface_current": "?iface_current@MiscAccess@@2PAVIFaceMainBase@@A",
     "last_frame": "?last_frame@?1??check_scroll@Camera@@QAEXXZ@4HA",
+    "options": "?options@MiscAccess@@2AAVOptions@@A",
+    "player_profile": "?player_profile@@3UPlayerProfile@@A",
     "last_edge": "?last_edge@?1??check_scroll@Camera@@QAEXXZ@4HA",
 }
 ARROWS, KEYPAD = (0x25, 0x27, 0x26, 0x28), (0x64, 0x66, 0x68, 0x62)
@@ -112,6 +127,8 @@ def rows():
 
 
 def main(argv):
+    rate = "--rate" in argv
+    argv = [a for a in argv if a != "--rate"]
     if len(argv) != 4:
         print(__doc__)
         return 2
@@ -164,7 +181,14 @@ def main(argv):
     def point(x, y):
         uc.mem_write(at, struct.pack("<ii", x, y))
 
-    uc.mem_write(clock, bytes([0xB8]) + struct.pack("<I", (u32(camera + SCROLL_CLOCK) + 16) & 0xFFFFFFFF) + bytes([0xC3]))
+    # The clock is read from data too, for `--rate`'s steps.
+    uc.mem_write(clock, bytes([0xA1]) + struct.pack("<I", at + 8) + bytes([0xC3]))
+    since = u32(camera + SCROLL_CLOCK)
+
+    def step(ms):
+        uc.mem_write(at + 8, struct.pack("<I", (since + ms) & 0xFFFFFFFF))
+
+    step(16)
     uc.mem_write(vtable + 0x48, struct.pack("<I", active))
     uc.mem_write(vtable + 0x38, struct.pack("<I", pointer))
     poke(graphsys, struct.pack("<I", vtable))
@@ -185,6 +209,48 @@ def main(argv):
         dirs.append(struct.unpack("<i", uc.mem_read(uc.reg_read(UC_X86_REG_ESP) + 4, 4))[0])
 
     uc.hook_add(UC_HOOK_CODE, on_dir, begin=SCROLL_DIR, end=SCROLL_DIR)
+
+    if rate:
+        speed_at = g["player_profile"] + SCROLL_SPEED
+        page_in(speed_at)
+        states = [(s, ms, key, None, 0, 0, 0) for s in (*range(13), 13, -1) for ms in (4, 8, 16, 33, 67, 134, 268)
+                  for key in (("right", "down", "left edge") if ms in (16, 67) else ("right",))]
+        states += [(6, 16, "right", z, 0, 0, 0) for z in range(7)] + [(6, 16, "right", None, 1, 0, 0)]
+        states += [(6, 16, key, None, 0, drag, armed) for key in ("right", "left edge") for drag in range(8)
+                   for armed in (0, 1)]
+        lines = []
+        options = u32(g["options"])
+        # Under `dragging` the check asks the ground under the middle of
+        # the screen, whose answer it leaves unread; the renderer's code is
+        # a library's, so it returns at once (`ret 0x14`).
+        poke(MOUSE_TO_XY_PLANE, bytes([0xC2, 0x14, 0x00]))
+        for speed, ms, key, level, panning, drag, armed in states:
+            poke(console + DRAGGING, struct.pack("<i", drag))
+            poke(options + OPTION, struct.pack("<i", armed))
+            uc.mem_write(camera, held_camera)
+            for a, b in held_statics:
+                uc.mem_write(a, b)
+            for vk in SWEPT + (0x10, 0x11, 0x12):
+                uc.mem_write(game + KEYSTATE + vk, bytes(1))
+            if key != "left edge":
+                uc.mem_write(game + KEYSTATE + {"right": 0x27, "down": 0x28}[key], bytes([0x80]))
+            point(0 if key == "left edge" else xs // 2, ys // 2)
+            uc.mem_write(g["modal_count"], bytes(4))
+            uc.mem_write(g["key_capture"], bytes(4))
+            uc.mem_write(camera + PANNING, struct.pack("<i", panning))
+            if level is not None:
+                uc.mem_write(camera + ZOOM_LEVEL, struct.pack("<i", level))
+            level = struct.unpack("<i", uc.mem_read(camera + ZOOM_LEVEL, 4))[0]
+            uc.mem_write(speed_at, struct.pack("<i", speed))
+            step(ms)
+            m.call(CHECK_SCROLL, (), ecx=camera, max_insns=200_000)
+            was = struct.unpack("<ff", held_camera[LOC:LOC + 8])
+            now = struct.unpack("<ff", uc.mem_read(camera + LOC, 8))
+            lines.append(f"{speed}\t{ms}\t{key}\t{level}\t{panning}\t{drag}\t{armed}\t{now[0] - was[0]:.3f}\t{now[1] - was[1]:.3f}")
+        with open(out, "w") as f:
+            f.write("speed\tms\tkey\tlevel\tpanning\tdragging\toption\tdx\tdy\n" + "\n".join(lines) + "\n")
+        print(f"{len(lines)} rows -> {out}")
+        return 0
 
     lines, pin = [], []
     for where, ctrl, alt, shift, modal, capture, keys in rows():

@@ -1920,7 +1920,7 @@ fn set_option(d: &mut Driver, name: &str, id: i32, value: i32) {
     d.click(MouseButton::Left, x, y);
     let (mut x, y) = option_at(d, Spot::Control(n));
     if let Kind::Slider { min, max, caret } = c.kind {
-        x += caret / 2 - c.at.w / 2 + (c.at.w - caret) / (max - min) * (value - min);
+        x += caret / 2 - c.at.w / 2 + (c.at.w - caret) * (value - min) / (max - min);
     }
     d.click(MouseButton::Left, x, y);
     assert_eq!(d.app.options.controls[n].value, value, "{name} {id}");
@@ -2091,6 +2091,41 @@ fn the_options_window_s_ok_sends_the_leader_s_options() {
     let fresh = rondata::prefs::Prefs::FRESH;
     assert_eq!(sent(&mut d), [fresh.issue_leader_option(0)]);
     assert_eq!(frames_in(&mut d, 500), 0, "the game went on under Reset");
+}
+
+/// **F11: Map Scroll Speed sets the pan** (item 5752, `docs/CLIENT_INPUT.md`
+/// §77.11): each of the slider's 13 values set by the mouse and OK pressed, a
+/// held arrow then moves the window's camera across a present of 67 ms as
+/// `Camera::check_scroll@008440f0` moved run1923b's.
+#[test]
+fn the_options_window_s_scroll_speed_sets_the_pan() {
+    use optionswin::{Button, Tab};
+    const AT_67_MS: [f32; 13] = [
+        67.197, 101.813, 152.720, 183.264, 203.626, 223.989, 254.533, 305.440, 356.346, 407.253,
+        610.879, 814.505, 1018.132,
+    ];
+    let Some(mut d) = game() else {
+        return;
+    };
+    let mut parted = Vec::new();
+    for (value, want) in (0..).zip(AT_67_MS) {
+        options_posed(&mut d, Tab::Control);
+        set_option(&mut d, "scroll_speed", -1, value);
+        press_option(&mut d, Button::Ok);
+        assert_eq!(modal_name(&d), "-", "{value}: OK left the window");
+        d.move_to(960, 540);
+        (d.app.camera.loc_x, d.app.camera.loc_y) = (6_000.0, 6_000.0);
+        let now = d.app.bare.as_ref().unwrap().ms;
+        d.tick(now + 1);
+        d.down(named(NamedKey::ArrowRight));
+        d.tick(now + 68);
+        d.up(named(NamedKey::ArrowRight));
+        let ours = d.app.camera.loc_x - 6_000.0;
+        if (ours - want).abs() > 0.003 {
+            parted.push((value, want, ours));
+        }
+    }
+    assert!(parted.is_empty(), "{} of 13 part: {parted:?}", parted.len());
 }
 
 /// **The two tabs are laid as the install lays them, 31 controls**, and
