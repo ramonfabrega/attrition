@@ -4349,8 +4349,8 @@ alone; `a_repair_pick_takes_an_ally_s_building`), and the seven lands by one's o
   `pass-1242/reader-e/uni.py`, six of run2393's; a Camp with the same room is `gather`). Built by item 5715: two rows more, 108 of 108.
 - ~~The pointer over a damaged building, `9` whatever the land: ours −1.~~ Built by item 5715 (§6.1).
 - ~~The green flash the order or its refusal leaves on the building (ours none): 5701a.~~ Built, below.
-- ~~A caravan alone on its owner's damaged building is not run; ours sends what a Citizen's press does.~~ It walks there and never repairs, and on a city it trades (5701c); ours
-  sends what a Citizen's press does.
+- ~~A caravan alone on its owner's damaged building is not run; ours sends what a Citizen's press does.~~ It walks there and never
+  repairs, and on a city it trades. Built by item 5716 (§157.4).
 
 **What a press marks** (item 5717). *Run on the same packet, seat 4: 19 presses, 120 drawings, and the flags of 121 units with an
 order (`~/Library/Caches/attrition/pass-1242/runner-7/ping.py`, `flags.py`). `draw_thick_rectangle`, `draw_unit_circles` and
@@ -4975,7 +4975,7 @@ diff-backed by the emulator's sweep (`crates/sim/tests/sweep/find_angle.rs`).*
   Custom profiles remain open.
 - A right press is now minted at its release, not at its press, at the release's pixel.
 - ~~The trade arm's test is the press naming any object, not `find_first_target`'s market.~~ The search and
-  `verify_trade` are built, §74. The traders are matched by `TypeIndex`, not by lineage.
+  `verify_trade` are built, §74. ~~The traders are matched by `TypeIndex`, not by lineage.~~ By lineage, `0x3c` and `0x13f` too (item 5716).
 - ~~`drag_form`'s cycling by a left press during the drag is not taken.~~ Taken and run on a packet, §82 (item 5418).
 
 ### 34.5 Confidence, and what is not established
@@ -16052,7 +16052,7 @@ the decided bit; the whole bar is the control of the same run. The simulation is
 | a site, of the city or the Senate; of the University or the Temple | the rally point; nothing |
 | **a Market** | **its sales, all eight live, and nothing else**: `IFaceMarket::setup_selected@008134d0` calls the options' own, filter and all, then lays rows 2 and 3 over it. The rally point and the way out go to (4, 3) and (3, 3), under them |
 | a Market's site, the ordinary window | the rally point at **(4, 3)**: its own column, the filter's row |
-| a Library | its window, with no button of the 32 (`IFaceLibrary::options_disabled@00806b50`) |
+| a Library | its window, with no button of the 32 (`IFaceLibrary::options_disabled@00806b50`), where another is the leader's first; the only one, the ordinary window (item 5731, §158.4) |
 | any of these but the exempt, with a pick armed | nothing: `CANCEL` and `CLEAR_GATHER` are not of the seven |
 
 The Market's was run with the nuclear embargo answered 0, the whole Market's sales the control: this packet is under one, and the sales' loop then
@@ -16068,8 +16068,8 @@ behind `under_a_pick`. For a type that needs a city it is the simulation's `Sim:
 the filter asks a city's by its type (`is(VILLAGE)`) and not by its bit, and adds the building of no city. Held by `a_captured_city_s_bar_is_the_ways_out`,
 37 bars: ours' adds against the buttons the original laid, typed from the runs. **Red as found, 24 of the 37**; the 13 alike were an exempt type's and bars already empty.
 
-*Not established*: a Market with a good not on offer, whose cell the sales do not take (by the loop, what the filter left there stands); the Library's window in
-no city, which the run shows and `IFaceMain::update_visibility@00809980` :205 asks a city for: ours lays no button either way.
+*Not established*: a Market with a good not on offer, whose cell the sales do not take (by the loop, what the filter left there stands); ~~the Library's window in
+no city~~ (the first Library's, §158.4).
 
 **A decided game.** `SelectGroup::make_options@00716320` :29 refuses another leader's selection only while `semaphore[0] & 0x40` is clear. With the
 bit, slot 0's Village from slot 1's seat lays five buttons and its Citizen twelve; without it none. The presses are dead there on both sides
@@ -16850,8 +16850,8 @@ weapon's range; the twenty that part are the plane's aboard and are named there.
 
 - ~~**A plane aboard shows −1 here** (parked 5675a). A plane in the air was not run.~~ Run, and built: §157.4.
 - **A Commando alone** shows `0xc` or `0x1b` at war and **a Spy alone** `0x3b` (run with the type poked, reader D's F22 table); ours −1.
-- **A trader's cursor is open** (run, the same pass; `pass-1241/reader-c/lone.tsv`): a Caravan over a City shows `0x35`, at war, at peace and
-  allied, and beside infantry at peace; ours −1, and `0x1b` beside infantry.
+- ~~**A trader's cursor is open** (run, the same pass; `pass-1241/reader-c/lone.tsv`): a Caravan over a City shows `0x35`, at war, at peace and
+  allied, and beside infantry at peace; ours −1, and `0x1b` beside infantry.~~ Built, §157.4: `0x35` is a refused trade's, `0x18` one that goes out.
 - A melee captain's refusal of a target on a forest is `valid_target_const`'s own, held by its sweep; no cursor row was run on one.
 - ~~A one-way alliance was not run of units.~~ `0x1b` and no order, of infantry, a plane and a Helicopter (§157.4). ~~The keys.~~ Run, §159.1.
 
@@ -16905,8 +16905,35 @@ places that ask it.
 - A Carrier selected is an arm of its own (run, not built); a Carrier **under** a plane shows `0x2b` or `0x1e` by the plane's type, and ours `0x1e`.
 - A refused Airbase with another's unit nearer: the original's `flight` goes to the unit, and ours' by the same search; no row holds it.
 - A missile selected shows its own numbers (`0x3d`, `0x3e`, `0x2a`, `0x3f`); no person selects one.
-- A trader over one's own building is given nothing here, where the original trades or walks (§157.3): run whole, 154 cells, 5701c.
-- The green and red pings are not drawn.
+- ~~A trader over one's own building is given nothing here, where the original trades or walks (§157.3): run whole, 154 cells, 5701c.~~ Built, below.
+- ~~The green and red pings are not drawn.~~ Drawn, §32.10.6 (item 5717).
+
+**A trader's** (item 5716; run on run2393's packet, seat 4: `~/Library/Caches/attrition/pass-1242/runner-7/trader.tsv`, seven selections of 22
+targets, and `pass-1242/item-5716/more.tsv`, three of 21, with the sites, the keys and two objects under one pixel). A trader is a type that `is`
+`0x3b` or `0x13e`: `0x3c` and `0x13f` too, for the press as for the drag (`fleet.py` there, eleven types).
+
+| over | the pointer | the press |
+|---|---|---|
+| a city of one's own, an ally's or a peace partner's | `0x18` | `trade(o, who, −1, −1, queued)`, sound `0xad`, a green flash |
+| the same, refused by `Console::verify_trade@007c4fa0` | `0x35` | none: sound `0x11f` and slot 686's line, no flash |
+| an enemy's city | `0x35` | none: `0x11f` and slot 683's |
+| any other building, damaged, a site or on any land; an ally's; the ground | −1 | `move_to` |
+| one's own unit | −1 | `guard` |
+
+- **A city not at war is found under whatever stands nearer**: a unit of anyone's, an enemy's too, or one's own Tower. An enemy's under one's own Tower is not, and he walks.
+- **With soldiers along**: over an enemy theirs; at peace the pointer is the trader's, `0x18` or `0x35`, and the press theirs, `tell_no_war`.
+- **With a Citizen along**: one's own and an ally's buildings are the Citizen's; the rest as with soldiers, whose press his is.
+- **A site is not refused for being one**: with its city's record it trades. The packet's own unfinished city (6/2060) is refused as 686.
+- **The keys**: queued 2, shift 1, shift and alt 0. Ctrl is the attack-move ahead of the arm. Under alt alone the pointer is −1 and the press the plain one.
+
+**Ours**: `Input::trade_under`, for the press and the pointer; `Sim::trade_refusal`, `verify_trade` with its reason; `Said::NoTrade`. **The count**
+(`driven::press::trader`): of the four selections with no Citizen **88 cells, the press 53 → 0 parting and the pointer 27 → 0**; a Citizen's 22, the pointer
+1 → 0; the sites and the keys 23, 13 and 13 → 0.
+
+**Not established**: slots 684 (another's city, the technology not held; ours names it by the type's own name) and 685 are read and in no row, and no press of
+one end reaches 685. Why 6/2060 is refused is `valid_filter`'s own (686), its city's record unread; the stage poses it in no city. An enemy's city under an
+enemy's unit, a Caravan alone: not run, and ours follows the unit. Ours says no line where the reveal alone shows the enemy (slot 700).
+The drag and the minimap refuse in silence, as they did.
 
 ## 158. A trainer's options stand in a window of their own, and its trains on the original's grid (item 5676)
 
@@ -16975,9 +17002,9 @@ button in either. Ours: `slots::selected`, the columns off the rules' `GRID_X` a
 | an ally's building, both ways | `EJECT_ALL` alone, **live**, where it holds one's own; else nothing, infiltrated or not | the same, and its press sends nothing |
 | **a unit**, an ally's too, with the bit, or **with one of the console's own aboard** | its owner's bar, dark | the same |
 | a unit with neither | nothing | its owner's bar, dark, an ally's too |
-| two or more, but Libraries (below) | nothing, infiltrated or not | the group's bar, dark; an ally's units too, an ally's buildings none |
-| a finished Library, an ally's too, with the bit or decided | its own window in its owner's look, ten buttons of 32 not dark, and no press sends; an ally's `EJECT_ALL` is under it | the same, and for two |
-| a Library that is no ally's, holding one's own, no bit | the ordinary window: its researches, the way out, the rally point, dark | its own window |
+| two or more, but Libraries, the first Library's (below) | nothing, infiltrated or not | the group's bar, dark; an ally's units too, an ally's buildings none |
+| a finished Library that is his first, an ally's too, with the bit or decided | its own window in its owner's look, ten buttons of 32 not dark, and no press sends; an ally's `EJECT_ALL` is under it | the same, and for two |
+| a Library that is no ally's, holding one's own, the first with no bit | the ordinary window: its researches, the way out, the rally point, dark | its own window |
 | a Market | its trains, rally point and eight sales, dark (the embargo answered 0); **one that holds one's own, with no bit, the ordinary window: no sale** (E1, below) | the same |
 | any that lays a bar, under a pick | `CANCEL`, and `CLEAR_GATHER` under the rally pick, dark: **a press leaves the pick standing** | the same |
 
@@ -16986,18 +17013,26 @@ alliance is none. **Ours, red as found**: the infiltrated's bars 485 of 826 part
 sending; 24 of 45 selections, and 32 Libraries of 32. All 0 since, 118 sends of 2,111 presses, an ally's way out each. Held by `an_infiltrated_building_lays_its_owner_s_cells_dark` and
 `another_s_selection_lays_its_bar_where_the_original_does`.
 
-**Two windows ours asks wrongly** (reader E's E1 and E2, the pass of 2026-12-28, evening; run, `pass-1243/reader-e/e1.py`, `e2.py`; ours read; the ledger's A-27).
+**Two windows asked of the wrong object** (the pass of 2026-12-28, evening, `pass-1243/reader-e/e1.py`, `e2.py`; built, item 5731, with 27 poses more and the sales, `item-5731/lib1.py`, `market.py`; all run on run1164).
 
-- *An enemy's Market that holds one's own unit and is not infiltrated*, the game undecided: four buttons, two trains, the way out and the rally point, where ours lays the eight sales too.
-- *Libraries.* `IFaceMain::update_visibility@00809980` puts the alliance, the bit and the decided question to the leader's **first** Library (`LeaderData::get_first_library@006db6c0`) and never to the
-  selected ones (the second Library made by poke):
+- *An enemy's Market that holds one's own unit and is not infiltrated*, the game undecided: four buttons, two trains, the way out and the rally point; ~~ours lays the eight sales too~~
+  the sales are the Market's window's and ours asks now whether it is up. Held by `an_enemy_s_market_that_holds_ours_lays_four`.
+- *Libraries.* `IFaceMain::update_visibility@00809980` asks that every one selected be a finished Library, then puts the alliance, the bit and the decided question to the leader's **first**
+  (`LeaderData::get_first_library@006db6c0`: finished, in a city, the city assimilated) and never to the selected ones. **With no first the ordinary window stays**, one's own too:
 
-| selected, of slot 1's | the original | ours |
+| selected | the first | what lays |
 |---|---|---|
-| two of an ally's, undecided | the Library's window, 32 buttons | nothing |
-| two, no ally's, both infiltrated | the same | nothing |
-| the second alone, infiltrated, the first not | the ordinary window, its researches dark | the Library's |
-| the second alone, not infiltrated, the first is | the Library's | nothing |
+| one's own or an ally's, one or two | any | the Library's window; with no button where the one alone stands in a captured city |
+| the same | none: the only one stands in a captured city or in none | the ordinary window: the way out where it holds one's own, and one's own the rally point with it; else nothing |
+| two of one's own, both captured | none | the ordinary window's group: two researches |
+| no ally's, one or two | infiltrated, or the game decided | the Library's window, whichever is selected |
+| the second alone, infiltrated or holding one's own | not infiltrated | the ordinary window, dark: its researches; holding one's own, the way out and the rally point too |
+| two, the second infiltrated or holding one's own | not infiltrated | nothing |
+
+  Held by `the_library_s_window_asks_the_first_library`, 32 selections, `frame::panels` asked with each; `slots::library_window`.
+- *A Market's sales ask Coinage of any nation.* `make_options` asks the tribe bonus 4 or `has_preq(BUY_SELL)` (`0x2ad`), a bonus whose one prerequisite is Coinage (`0x22f`). Run on slot 1's
+  Market as tribes 20 (its own), 0, 1, 4 and 8: eight sales with Coinage, none without, but the Nubians' eight either way. Ours looked for the bonus among the technologies, where it is not,
+  and **no nation but the Nubians had a sale to press**, on its own Market too (item 4960 to item 5731). Held by `a_market_sells_for_a_leader_who_holds_coinage`.
 
 **Another's that item 5720 left unrun** (the pass of 2026-12-28, evening; reader E, `pass-1243/reader-e/e2.py`, `e2.txt`, run1164's packet; the type or the decoy's bit
 `+0x68 & 1` poked; ours read). With the bit and decided alike, and nothing with neither:
