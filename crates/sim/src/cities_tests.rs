@@ -18579,6 +18579,7 @@ fn a_disband_behind_a_technology_moves_to_the_next_library() {
     assert_eq!(entries(&sim, a), []);
     assert_eq!(entries(&sim, b), [(false, 0), (true, OUT)]);
     assert_eq!((word(&sim), sim.tech[0].queued[tech]), (1, 1));
+    assert!(!sim.tech[0].tech[tech], "a technology still running waits");
     // The next Library runs its technology, one slot of it.
     sim.process_queue(b, &mut Vec::new());
     assert_eq!(entries(&sim, b), [(false, 100), (true, OUT)]);
