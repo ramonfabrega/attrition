@@ -819,7 +819,10 @@ fn the_army_size_gate_draws_once_per_military_type_and_never_on_moderate() {
 fn the_lobby_s_limit_bounds_the_computer_s_civilians() {
     let offered = |limit: i32, civilians: i32| {
         let (mut sim, ids) = barracks_sim(false);
-        sim.tables.unit_types[ids.rec].worker = Worker::Citizen;
+        let ty = &mut sim.tables.unit_types[ids.rec];
+        // The stored word, or `worker` would take the military bit off it.
+        ty.cols.role = role::ROLE_MILITARY | role::ROLE_LAND;
+        ty.worker = Worker::Citizen;
         sim.ai.lobby.pop_limit = limit;
         sim.ai.ai[0].census.peasants = civilians;
         sim.create_units(0);
