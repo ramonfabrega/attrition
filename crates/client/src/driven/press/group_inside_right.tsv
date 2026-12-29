@@ -1,0 +1,532 @@
+run	way	armed	prefs	target	group	can_activate	sent	pick after	line after
+run2393	click	-	-	ground	ab:out	through	move_to	0	0
+run2393	click	-	-	ground	ab:in	refused	-	0	1
+run2393	click	-	-	ground	160:went	refused	-	0	1
+run2393	click	-	-	ground	109:went	refused	-	0	1
+run2393	click	-	-	ground	39:went	refused	-	0	1
+run2393	click	-	-	ground	34:went	refused	-	0	1
+run2393	click	-	-	ground	none	refused	-	0	1
+run2393	click	-	-	ground	ab:dead	refused	-	0	1
+run2393	click	-	-	ground	160:went ab:out	through	move_to	0	0
+run2393	click	-	-	ground	ab:out 160:went	through	move_to	0	0
+run2393	click	-	-	ground	160:went 109:went	refused	-	0	1
+run2393	click	-	-	ground	ab:dead 160:went	refused	-	0	1
+run2393	click	-	-	ground	32:out	through	move_to	0	0
+run2393	click	-	-	ground	32:in	refused	-	0	1
+run2393	click	-	-	mine	ab:out	through	move_to	0	0
+run2393	click	-	-	mine	ab:in	refused	-	0	1
+run2393	click	-	-	mine	160:went	refused	-	0	1
+run2393	click	-	-	mine	109:went	refused	-	0	1
+run2393	click	-	-	mine	39:went	refused	-	0	1
+run2393	click	-	-	mine	34:went	refused	-	0	1
+run2393	click	-	-	mine	none	refused	-	0	1
+run2393	click	-	-	mine	ab:dead	refused	-	0	1
+run2393	click	-	-	mine	160:went ab:out	through	move_to	0	0
+run2393	click	-	-	mine	ab:out 160:went	through	move_to	0	0
+run2393	click	-	-	mine	160:went 109:went	refused	-	0	1
+run2393	click	-	-	mine	ab:dead 160:went	refused	-	0	1
+run2393	click	-	-	mine	32:out	through	-	0	0
+run2393	click	-	-	mine	32:in	refused	-	0	1
+run2393	click	-	-	foe	ab:out	through	move_to	0	0
+run2393	click	-	-	foe	ab:in	refused	-	0	1
+run2393	click	-	-	foe	160:went	refused	-	0	1
+run2393	click	-	-	foe	109:went	refused	-	0	1
+run2393	click	-	-	foe	39:went	refused	-	0	1
+run2393	click	-	-	foe	34:went	refused	-	0	1
+run2393	click	-	-	foe	none	refused	-	0	1
+run2393	click	-	-	foe	ab:dead	refused	-	0	1
+run2393	click	-	-	foe	160:went ab:out	through	move_to	0	0
+run2393	click	-	-	foe	ab:out 160:went	through	move_to	0	0
+run2393	click	-	-	foe	160:went 109:went	refused	-	0	1
+run2393	click	-	-	foe	ab:dead 160:went	refused	-	0	1
+run2393	click	-	-	foe	32:out	through	move_to	0	0
+run2393	click	-	-	foe	32:in	refused	-	0	1
+run2393	click	-	-	theirs	ab:out	through	move_to	0	0
+run2393	click	-	-	theirs	ab:in	refused	-	0	1
+run2393	click	-	-	theirs	160:went	refused	-	0	1
+run2393	click	-	-	theirs	109:went	refused	-	0	1
+run2393	click	-	-	theirs	39:went	refused	-	0	1
+run2393	click	-	-	theirs	34:went	refused	-	0	1
+run2393	click	-	-	theirs	none	refused	-	0	1
+run2393	click	-	-	theirs	ab:dead	refused	-	0	1
+run2393	click	-	-	theirs	160:went ab:out	through	move_to	0	0
+run2393	click	-	-	theirs	ab:out 160:went	through	move_to	0	0
+run2393	click	-	-	theirs	160:went 109:went	refused	-	0	1
+run2393	click	-	-	theirs	ab:dead 160:went	refused	-	0	1
+run2393	click	-	-	theirs	32:out	through	move_to	0	0
+run2393	click	-	-	theirs	32:in	refused	-	0	1
+run2393	drag	-	-	ground	ab:out	through	move_to	0	1
+run2393	drag	-	-	ground	ab:in	refused	-	0	1
+run2393	drag	-	-	ground	160:went	refused	-	0	1
+run2393	drag	-	-	ground	109:went	refused	-	0	1
+run2393	drag	-	-	ground	39:went	refused	-	0	1
+run2393	drag	-	-	ground	34:went	refused	-	0	1
+run2393	drag	-	-	ground	none	refused	-	0	1
+run2393	drag	-	-	ground	ab:dead	refused	-	0	1
+run2393	drag	-	-	ground	160:went ab:out	through	move_to	0	1
+run2393	drag	-	-	ground	ab:out 160:went	through	move_to	0	1
+run2393	drag	-	-	ground	160:went 109:went	refused	-	0	1
+run2393	drag	-	-	ground	ab:dead 160:went	refused	-	0	1
+run2393	drag	-	-	ground	32:out	through	move_to	0	1
+run2393	drag	-	-	ground	32:in	refused	-	0	1
+run2393	click	patrol	-	ground	ab:out	through	-	0	-
+run2393	click	patrol	-	ground	ab:in	refused	-	1	-
+run2393	click	patrol	-	ground	160:went	refused	-	1	-
+run2393	click	patrol	-	ground	109:went	refused	-	1	-
+run2393	click	patrol	-	ground	39:went	refused	-	1	-
+run2393	click	patrol	-	ground	34:went	refused	-	1	-
+run2393	click	patrol	-	ground	none	refused	-	1	-
+run2393	click	patrol	-	ground	ab:dead	refused	-	1	-
+run2393	click	patrol	-	ground	160:went ab:out	through	-	0	-
+run2393	click	patrol	-	ground	ab:out 160:went	through	-	0	-
+run2393	click	patrol	-	ground	160:went 109:went	refused	-	1	-
+run2393	click	patrol	-	ground	ab:dead 160:went	refused	-	1	-
+run2393	click	patrol	-	ground	32:out	through	-	0	-
+run2393	click	patrol	-	ground	32:in	refused	-	1	-
+run2393	click	patrol	-	mine	ab:out	through	-	0	-
+run2393	click	patrol	-	mine	ab:in	refused	-	1	-
+run2393	click	patrol	-	mine	160:went	refused	-	1	-
+run2393	click	patrol	-	mine	109:went	refused	-	1	-
+run2393	click	patrol	-	mine	39:went	refused	-	1	-
+run2393	click	patrol	-	mine	34:went	refused	-	1	-
+run2393	click	patrol	-	mine	none	refused	-	1	-
+run2393	click	patrol	-	mine	ab:dead	refused	-	1	-
+run2393	click	patrol	-	mine	160:went ab:out	through	-	0	-
+run2393	click	patrol	-	mine	ab:out 160:went	through	-	0	-
+run2393	click	patrol	-	mine	160:went 109:went	refused	-	1	-
+run2393	click	patrol	-	mine	ab:dead 160:went	refused	-	1	-
+run2393	click	patrol	-	mine	32:out	through	-	0	-
+run2393	click	patrol	-	mine	32:in	refused	-	1	-
+run2393	click	patrol	-	foe	ab:out	through	-	0	-
+run2393	click	patrol	-	foe	ab:in	refused	-	1	-
+run2393	click	patrol	-	foe	160:went	refused	-	1	-
+run2393	click	patrol	-	foe	109:went	refused	-	1	-
+run2393	click	patrol	-	foe	39:went	refused	-	1	-
+run2393	click	patrol	-	foe	34:went	refused	-	1	-
+run2393	click	patrol	-	foe	none	refused	-	1	-
+run2393	click	patrol	-	foe	ab:dead	refused	-	1	-
+run2393	click	patrol	-	foe	160:went ab:out	through	-	0	-
+run2393	click	patrol	-	foe	ab:out 160:went	through	-	0	-
+run2393	click	patrol	-	foe	160:went 109:went	refused	-	1	-
+run2393	click	patrol	-	foe	ab:dead 160:went	refused	-	1	-
+run2393	click	patrol	-	foe	32:out	through	-	0	-
+run2393	click	patrol	-	foe	32:in	refused	-	1	-
+run2393	click	patrol	-	theirs	ab:out	through	-	0	-
+run2393	click	patrol	-	theirs	ab:in	refused	-	1	-
+run2393	click	patrol	-	theirs	160:went	refused	-	1	-
+run2393	click	patrol	-	theirs	109:went	refused	-	1	-
+run2393	click	patrol	-	theirs	39:went	refused	-	1	-
+run2393	click	patrol	-	theirs	34:went	refused	-	1	-
+run2393	click	patrol	-	theirs	none	refused	-	1	-
+run2393	click	patrol	-	theirs	ab:dead	refused	-	1	-
+run2393	click	patrol	-	theirs	160:went ab:out	through	-	0	-
+run2393	click	patrol	-	theirs	ab:out 160:went	through	-	0	-
+run2393	click	patrol	-	theirs	160:went 109:went	refused	-	1	-
+run2393	click	patrol	-	theirs	ab:dead 160:went	refused	-	1	-
+run2393	click	patrol	-	theirs	32:out	through	-	0	-
+run2393	click	patrol	-	theirs	32:in	refused	-	1	-
+run2393	drag	patrol	-	ground	ab:out	through	move_to	1	-
+run2393	drag	patrol	-	ground	ab:in	refused	-	1	-
+run2393	drag	patrol	-	ground	160:went	refused	-	1	-
+run2393	drag	patrol	-	ground	109:went	refused	-	1	-
+run2393	drag	patrol	-	ground	39:went	refused	-	1	-
+run2393	drag	patrol	-	ground	34:went	refused	-	1	-
+run2393	drag	patrol	-	ground	none	refused	-	1	-
+run2393	drag	patrol	-	ground	ab:dead	refused	-	1	-
+run2393	drag	patrol	-	ground	160:went ab:out	through	move_to	1	-
+run2393	drag	patrol	-	ground	ab:out 160:went	through	move_to	1	-
+run2393	drag	patrol	-	ground	160:went 109:went	refused	-	1	-
+run2393	drag	patrol	-	ground	ab:dead 160:went	refused	-	1	-
+run2393	drag	patrol	-	ground	32:out	through	move_to	1	-
+run2393	drag	patrol	-	ground	32:in	refused	-	1	-
+run2393	click	patrol	x20	ground	ab:out	through	patrol	0	-
+run2393	click	patrol	x20	ground	ab:in	refused	-	1	-
+run2393	click	patrol	x20	ground	160:went	refused	-	1	-
+run2393	click	patrol	x20	ground	109:went	refused	-	1	-
+run2393	click	patrol	x20	ground	39:went	refused	-	1	-
+run2393	click	patrol	x20	ground	34:went	refused	-	1	-
+run2393	click	patrol	x20	ground	none	refused	-	1	-
+run2393	click	patrol	x20	ground	ab:dead	refused	-	1	-
+run2393	click	patrol	x20	ground	160:went ab:out	through	patrol	0	-
+run2393	click	patrol	x20	ground	ab:out 160:went	through	patrol	0	-
+run2393	click	patrol	x20	ground	160:went 109:went	refused	-	1	-
+run2393	click	patrol	x20	ground	ab:dead 160:went	refused	-	1	-
+run2393	click	patrol	x20	ground	32:out	through	patrol	0	-
+run2393	click	patrol	x20	ground	32:in	refused	-	1	-
+run2393	drag	patrol	x20	ground	ab:out	through	move_to	1	-
+run2393	drag	patrol	x20	ground	ab:in	refused	-	1	-
+run2393	drag	patrol	x20	ground	160:went	refused	-	1	-
+run2393	drag	patrol	x20	ground	109:went	refused	-	1	-
+run2393	drag	patrol	x20	ground	39:went	refused	-	1	-
+run2393	drag	patrol	x20	ground	34:went	refused	-	1	-
+run2393	drag	patrol	x20	ground	none	refused	-	1	-
+run2393	drag	patrol	x20	ground	ab:dead	refused	-	1	-
+run2393	drag	patrol	x20	ground	160:went ab:out	through	move_to	1	-
+run2393	drag	patrol	x20	ground	ab:out 160:went	through	move_to	1	-
+run2393	drag	patrol	x20	ground	160:went 109:went	refused	-	1	-
+run2393	drag	patrol	x20	ground	ab:dead 160:went	refused	-	1	-
+run2393	drag	patrol	x20	ground	32:out	through	move_to	1	-
+run2393	drag	patrol	x20	ground	32:in	refused	-	1	-
+run2393	click	farm	-	ground	ab:out	through	-	0	-
+run2393	click	farm	-	ground	ab:in	refused	-	1	-
+run2393	click	farm	-	ground	160:went	refused	-	1	-
+run2393	click	farm	-	ground	109:went	refused	-	1	-
+run2393	click	farm	-	ground	39:went	refused	-	1	-
+run2393	click	farm	-	ground	34:went	refused	-	1	-
+run2393	click	farm	-	ground	none	refused	-	1	-
+run2393	click	farm	-	ground	ab:dead	refused	-	1	-
+run2393	click	farm	-	ground	160:went ab:out	through	-	0	-
+run2393	click	farm	-	ground	ab:out 160:went	through	-	0	-
+run2393	click	farm	-	ground	160:went 109:went	refused	-	1	-
+run2393	click	farm	-	ground	ab:dead 160:went	refused	-	1	-
+run2393	click	farm	-	ground	32:out	through	-	0	-
+run2393	click	farm	-	ground	32:in	refused	-	1	-
+run2393	click	farm	-	mine	ab:out	through	-	0	-
+run2393	click	farm	-	mine	ab:in	refused	-	1	-
+run2393	click	farm	-	mine	160:went	refused	-	1	-
+run2393	click	farm	-	mine	109:went	refused	-	1	-
+run2393	click	farm	-	mine	39:went	refused	-	1	-
+run2393	click	farm	-	mine	34:went	refused	-	1	-
+run2393	click	farm	-	mine	none	refused	-	1	-
+run2393	click	farm	-	mine	ab:dead	refused	-	1	-
+run2393	click	farm	-	mine	160:went ab:out	through	-	0	-
+run2393	click	farm	-	mine	ab:out 160:went	through	-	0	-
+run2393	click	farm	-	mine	160:went 109:went	refused	-	1	-
+run2393	click	farm	-	mine	ab:dead 160:went	refused	-	1	-
+run2393	click	farm	-	mine	32:out	through	-	0	-
+run2393	click	farm	-	mine	32:in	refused	-	1	-
+run2393	click	farm	-	foe	ab:out	through	-	0	-
+run2393	click	farm	-	foe	ab:in	refused	-	1	-
+run2393	click	farm	-	foe	160:went	refused	-	1	-
+run2393	click	farm	-	foe	109:went	refused	-	1	-
+run2393	click	farm	-	foe	39:went	refused	-	1	-
+run2393	click	farm	-	foe	34:went	refused	-	1	-
+run2393	click	farm	-	foe	none	refused	-	1	-
+run2393	click	farm	-	foe	ab:dead	refused	-	1	-
+run2393	click	farm	-	foe	160:went ab:out	through	-	0	-
+run2393	click	farm	-	foe	ab:out 160:went	through	-	0	-
+run2393	click	farm	-	foe	160:went 109:went	refused	-	1	-
+run2393	click	farm	-	foe	ab:dead 160:went	refused	-	1	-
+run2393	click	farm	-	foe	32:out	through	-	0	-
+run2393	click	farm	-	foe	32:in	refused	-	1	-
+run2393	click	farm	-	theirs	ab:out	through	-	0	-
+run2393	click	farm	-	theirs	ab:in	refused	-	1	-
+run2393	click	farm	-	theirs	160:went	refused	-	1	-
+run2393	click	farm	-	theirs	109:went	refused	-	1	-
+run2393	click	farm	-	theirs	39:went	refused	-	1	-
+run2393	click	farm	-	theirs	34:went	refused	-	1	-
+run2393	click	farm	-	theirs	none	refused	-	1	-
+run2393	click	farm	-	theirs	ab:dead	refused	-	1	-
+run2393	click	farm	-	theirs	160:went ab:out	through	-	0	-
+run2393	click	farm	-	theirs	ab:out 160:went	through	-	0	-
+run2393	click	farm	-	theirs	160:went 109:went	refused	-	1	-
+run2393	click	farm	-	theirs	ab:dead 160:went	refused	-	1	-
+run2393	click	farm	-	theirs	32:out	through	-	0	-
+run2393	click	farm	-	theirs	32:in	refused	-	1	-
+run2393	drag	farm	-	ground	ab:out	through	move_to	1	-
+run2393	drag	farm	-	ground	ab:in	refused	-	1	-
+run2393	drag	farm	-	ground	160:went	refused	-	1	-
+run2393	drag	farm	-	ground	109:went	refused	-	1	-
+run2393	drag	farm	-	ground	39:went	refused	-	1	-
+run2393	drag	farm	-	ground	34:went	refused	-	1	-
+run2393	drag	farm	-	ground	none	refused	-	1	-
+run2393	drag	farm	-	ground	ab:dead	refused	-	1	-
+run2393	drag	farm	-	ground	160:went ab:out	through	move_to	1	-
+run2393	drag	farm	-	ground	ab:out 160:went	through	move_to	1	-
+run2393	drag	farm	-	ground	160:went 109:went	refused	-	1	-
+run2393	drag	farm	-	ground	ab:dead 160:went	refused	-	1	-
+run2393	drag	farm	-	ground	32:out	through	move_to	1	-
+run2393	drag	farm	-	ground	32:in	refused	-	1	-
+run2393	click	farm	x20	ground	ab:out	through	other	0	-
+run2393	click	farm	x20	ground	ab:in	refused	-	1	-
+run2393	click	farm	x20	ground	160:went	refused	-	1	-
+run2393	click	farm	x20	ground	109:went	refused	-	1	-
+run2393	click	farm	x20	ground	39:went	refused	-	1	-
+run2393	click	farm	x20	ground	34:went	refused	-	1	-
+run2393	click	farm	x20	ground	none	refused	-	1	-
+run2393	click	farm	x20	ground	ab:dead	refused	-	1	-
+run2393	click	farm	x20	ground	160:went ab:out	through	other	0	-
+run2393	click	farm	x20	ground	ab:out 160:went	through	other	0	-
+run2393	click	farm	x20	ground	160:went 109:went	refused	-	1	-
+run2393	click	farm	x20	ground	ab:dead 160:went	refused	-	1	-
+run2393	click	farm	x20	ground	32:out	through	other	0	-
+run2393	click	farm	x20	ground	32:in	refused	-	1	-
+run2393	drag	farm	x20	ground	ab:out	through	move_to	1	-
+run2393	drag	farm	x20	ground	ab:in	refused	-	1	-
+run2393	drag	farm	x20	ground	160:went	refused	-	1	-
+run2393	drag	farm	x20	ground	109:went	refused	-	1	-
+run2393	drag	farm	x20	ground	39:went	refused	-	1	-
+run2393	drag	farm	x20	ground	34:went	refused	-	1	-
+run2393	drag	farm	x20	ground	none	refused	-	1	-
+run2393	drag	farm	x20	ground	ab:dead	refused	-	1	-
+run2393	drag	farm	x20	ground	160:went ab:out	through	move_to	1	-
+run2393	drag	farm	x20	ground	ab:out 160:went	through	move_to	1	-
+run2393	drag	farm	x20	ground	160:went 109:went	refused	-	1	-
+run2393	drag	farm	x20	ground	ab:dead 160:went	refused	-	1	-
+run2393	drag	farm	x20	ground	32:out	through	move_to	1	-
+run2393	drag	farm	x20	ground	32:in	refused	-	1	-
+run2393	map	-	-	ground	ab:out	through	move_to	0	-
+run2393	map	patrol	-	ground	ab:out	through	-	0	-
+run2393	map	patrol	x20	ground	ab:out	through	patrol	0	-
+run2393	click	disembark	x20	ground	ab:out	through	other	0	-
+run2393	click	-	-	foe-revealed	ab:out	through	move_to	0	-
+run2393	map	-	-	ground	ab:in	refused	-	0	-
+run2393	map	patrol	-	ground	ab:in	refused	-	1	-
+run2393	map	patrol	x20	ground	ab:in	refused	-	1	-
+run2393	click	disembark	x20	ground	ab:in	refused	-	1	-
+run2393	click	-	-	foe-revealed	ab:in	refused	-	0	-
+run2393	map	-	-	ground	160:went	refused	-	0	-
+run2393	map	patrol	-	ground	160:went	refused	-	1	-
+run2393	map	patrol	x20	ground	160:went	refused	-	1	-
+run2393	click	disembark	x20	ground	160:went	refused	-	1	-
+run2393	click	-	-	foe-revealed	160:went	refused	-	0	-
+run2393	map	-	-	ground	none	refused	-	0	-
+run2393	map	patrol	-	ground	none	refused	-	1	-
+run2393	map	patrol	x20	ground	none	refused	-	1	-
+run2393	click	disembark	x20	ground	none	refused	-	1	-
+run2393	click	-	-	foe-revealed	none	refused	-	0	-
+run2393	map	-	-	ground	ab:dead	refused	-	0	-
+run2393	map	patrol	-	ground	ab:dead	refused	-	1	-
+run2393	map	patrol	x20	ground	ab:dead	refused	-	1	-
+run2393	click	disembark	x20	ground	ab:dead	refused	-	1	-
+run2393	click	-	-	foe-revealed	ab:dead	refused	-	0	-
+run2393	map	-	-	ground	160:went ab:out	through	move_to	0	-
+run2393	map	patrol	-	ground	160:went ab:out	through	-	0	-
+run2393	map	patrol	x20	ground	160:went ab:out	through	patrol	0	-
+run2393	click	disembark	x20	ground	160:went ab:out	through	other	0	-
+run2393	click	-	-	foe-revealed	160:went ab:out	through	move_to	0	-
+run2393	map	-	-	ground	ab:dead ab:out	through	move_to	0	-
+run2393	map	patrol	-	ground	ab:dead ab:out	through	-	0	-
+run2393	map	patrol	x20	ground	ab:dead ab:out	through	patrol	0	-
+run2393	click	disembark	x20	ground	ab:dead ab:out	through	other	0	-
+run2393	click	-	-	foe-revealed	ab:dead ab:out	through	move_to	0	-
+run2393	map	-	-	ground	ab:out ab:dead	through	move_to	0	-
+run2393	map	patrol	-	ground	ab:out ab:dead	through	-	0	-
+run2393	map	patrol	x20	ground	ab:out ab:dead	through	patrol	0	-
+run2393	click	disembark	x20	ground	ab:out ab:dead	through	other	0	-
+run2393	click	-	-	foe-revealed	ab:out ab:dead	through	move_to	0	-
+run2393	click	-	-	ground	ab:dead ab:out	through	move_to	0	-
+run2393	drag	-	-	ground	ab:dead ab:out	through	move_to	0	-
+run2393	click	patrol	-	ground	ab:dead ab:out	through	-	0	-
+run2393	click	patrol	x20	ground	ab:dead ab:out	through	patrol	0	-
+run2393	click	-	-	ground	ab:out ab:dead	through	move_to	0	-
+run2393	drag	-	-	ground	ab:out ab:dead	through	move_to	0	-
+run2393	click	patrol	-	ground	ab:out ab:dead	through	-	0	-
+run2393	click	patrol	x20	ground	ab:out ab:dead	through	patrol	0	-
+run2393	click	-	-	ground	19e:out	through	gather_point	0	-
+run2393	drag	-	-	ground	19e:out	through	-	0	-
+run2393	map	-	-	ground	19e:out	through	gather_point	0	-
+run2393	click	-	-	ground	19e:dead	refused	-	0	-
+run2393	drag	-	-	ground	19e:dead	refused	-	0	-
+run2393	map	-	-	ground	19e:dead	refused	-	0	-
+run1164	click	-	-	ground	3a:out	through	move_to	0	-
+run1164	click	-	-	ground	3a:in	refused	-	0	-
+run1164	click	-	-	ground	34:went	refused	-	0	-
+run1164	click	-	-	ground	none	refused	-	0	-
+run1164	click	-	-	ground	3a:dead	refused	-	0	-
+run1164	click	-	-	ground	130:out	through	patrol	0	-
+run1164	click	-	-	ground	126:went	through	patrol	0	-
+run1164	click	-	-	ground	130:in	through	patrol	0	-
+run1164	click	-	-	ground	34:went 126:went	through	patrol	0	-
+run1164	click	-	-	mine	3a:out	through	move_to	0	-
+run1164	click	-	-	mine	3a:in	refused	-	0	-
+run1164	click	-	-	mine	34:went	refused	-	0	-
+run1164	click	-	-	mine	none	refused	-	0	-
+run1164	click	-	-	mine	3a:dead	refused	-	0	-
+run1164	click	-	-	mine	130:out	through	flight	0	-
+run1164	click	-	-	mine	126:went	through	flight	0	-
+run1164	click	-	-	mine	130:in	through	flight	0	-
+run1164	click	-	-	mine	34:went 126:went	through	flight	0	-
+run1164	click	-	-	foe	3a:out	through	move_to	0	-
+run1164	click	-	-	foe	3a:in	refused	-	0	-
+run1164	click	-	-	foe	34:went	refused	-	0	-
+run1164	click	-	-	foe	none	refused	-	0	-
+run1164	click	-	-	foe	3a:dead	refused	-	0	-
+run1164	click	-	-	foe	130:out	through	patrol	0	-
+run1164	click	-	-	foe	126:went	through	patrol	0	-
+run1164	click	-	-	foe	130:in	through	patrol	0	-
+run1164	click	-	-	foe	34:went 126:went	through	patrol	0	-
+run1164	click	-	-	theirs	3a:out	through	other	0	-
+run1164	click	-	-	theirs	3a:in	refused	-	0	-
+run1164	click	-	-	theirs	34:went	refused	-	0	-
+run1164	click	-	-	theirs	none	refused	-	0	-
+run1164	click	-	-	theirs	3a:dead	refused	-	0	-
+run1164	click	-	-	theirs	34:went 3a:out	through	other	0	-
+run1164	click	-	-	theirs	130:out	through	flight	0	-
+run1164	click	-	-	theirs	126:went	through	flight	0	-
+run1164	click	-	-	theirs	130:in	through	flight	0	-
+run1164	click	-	-	theirs	34:went 126:went	through	flight	0	-
+run1164	drag	-	-	ground	3a:out	through	move_to	0	-
+run1164	drag	-	-	ground	3a:in	refused	-	0	-
+run1164	drag	-	-	ground	34:went	refused	-	0	-
+run1164	drag	-	-	ground	none	refused	-	0	-
+run1164	drag	-	-	ground	3a:dead	refused	-	0	-
+run1164	drag	-	-	ground	34:went 3a:out	through	move_to	0	-
+run1164	drag	-	-	ground	130:out	through	patrol	0	-
+run1164	drag	-	-	ground	126:went	through	patrol	0	-
+run1164	drag	-	-	ground	130:in	through	patrol	0	-
+run1164	drag	-	-	ground	34:went 126:went	through	patrol	0	-
+run1164	click	patrol	-	ground	3a:out	through	-	0	-
+run1164	click	patrol	-	ground	3a:in	refused	-	1	-
+run1164	click	patrol	-	ground	34:went	refused	-	1	-
+run1164	click	patrol	-	ground	none	refused	-	1	-
+run1164	click	patrol	-	ground	3a:dead	refused	-	1	-
+run1164	click	patrol	-	ground	34:went 3a:out	through	-	0	-
+run1164	click	patrol	-	ground	130:out	through	-	0	-
+run1164	click	patrol	-	ground	126:went	through	-	0	-
+run1164	click	patrol	-	ground	130:in	through	-	0	-
+run1164	click	patrol	-	ground	34:went 126:went	through	-	0	-
+run1164	click	patrol	-	mine	3a:out	through	-	0	-
+run1164	click	patrol	-	mine	3a:in	refused	-	1	-
+run1164	click	patrol	-	mine	34:went	refused	-	1	-
+run1164	click	patrol	-	mine	none	refused	-	1	-
+run1164	click	patrol	-	mine	3a:dead	refused	-	1	-
+run1164	click	patrol	-	mine	34:went 3a:out	through	-	0	-
+run1164	click	patrol	-	mine	130:out	through	-	0	-
+run1164	click	patrol	-	mine	126:went	through	-	0	-
+run1164	click	patrol	-	mine	130:in	through	-	0	-
+run1164	click	patrol	-	mine	34:went 126:went	through	-	0	-
+run1164	click	patrol	-	foe	3a:out	through	-	0	-
+run1164	click	patrol	-	foe	3a:in	refused	-	1	-
+run1164	click	patrol	-	foe	34:went	refused	-	1	-
+run1164	click	patrol	-	foe	none	refused	-	1	-
+run1164	click	patrol	-	foe	3a:dead	refused	-	1	-
+run1164	click	patrol	-	foe	34:went 3a:out	through	-	0	-
+run1164	click	patrol	-	foe	130:out	through	-	0	-
+run1164	click	patrol	-	foe	126:went	through	-	0	-
+run1164	click	patrol	-	foe	130:in	through	-	0	-
+run1164	click	patrol	-	foe	34:went 126:went	through	-	0	-
+run1164	click	patrol	-	theirs	3a:out	through	-	0	-
+run1164	click	patrol	-	theirs	3a:in	refused	-	1	-
+run1164	click	patrol	-	theirs	34:went	refused	-	1	-
+run1164	click	patrol	-	theirs	none	refused	-	1	-
+run1164	click	patrol	-	theirs	3a:dead	refused	-	1	-
+run1164	click	patrol	-	theirs	34:went 3a:out	through	-	0	-
+run1164	click	patrol	-	theirs	130:out	through	-	0	-
+run1164	click	patrol	-	theirs	126:went	through	-	0	-
+run1164	click	patrol	-	theirs	130:in	through	-	0	-
+run1164	click	patrol	-	theirs	34:went 126:went	through	-	0	-
+run1164	drag	patrol	-	ground	3a:out	through	move_to	1	-
+run1164	drag	patrol	-	ground	3a:in	refused	-	1	-
+run1164	drag	patrol	-	ground	34:went	refused	-	1	-
+run1164	drag	patrol	-	ground	none	refused	-	1	-
+run1164	drag	patrol	-	ground	3a:dead	refused	-	1	-
+run1164	drag	patrol	-	ground	34:went 3a:out	through	move_to	1	-
+run1164	drag	patrol	-	ground	130:out	through	patrol	1	-
+run1164	drag	patrol	-	ground	126:went	through	patrol	1	-
+run1164	drag	patrol	-	ground	130:in	through	patrol	1	-
+run1164	drag	patrol	-	ground	34:went 126:went	through	patrol	1	-
+run1164	click	patrol	x20	ground	3a:out	through	patrol	0	-
+run1164	click	patrol	x20	ground	3a:in	refused	-	1	-
+run1164	click	patrol	x20	ground	34:went	refused	-	1	-
+run1164	click	patrol	x20	ground	none	refused	-	1	-
+run1164	click	patrol	x20	ground	3a:dead	refused	-	1	-
+run1164	click	patrol	x20	ground	34:went 3a:out	through	patrol	0	-
+run1164	click	patrol	x20	ground	130:out	through	patrol	0	-
+run1164	click	patrol	x20	ground	126:went	through	patrol	0	-
+run1164	click	patrol	x20	ground	130:in	through	patrol	0	-
+run1164	click	patrol	x20	ground	34:went 126:went	through	patrol	0	-
+run1164	drag	patrol	x20	ground	3a:out	through	move_to	1	-
+run1164	drag	patrol	x20	ground	3a:in	refused	-	1	-
+run1164	drag	patrol	x20	ground	34:went	refused	-	1	-
+run1164	drag	patrol	x20	ground	none	refused	-	1	-
+run1164	drag	patrol	x20	ground	3a:dead	refused	-	1	-
+run1164	drag	patrol	x20	ground	34:went 3a:out	through	move_to	1	-
+run1164	drag	patrol	x20	ground	130:out	through	patrol	1	-
+run1164	drag	patrol	x20	ground	126:went	through	patrol	1	-
+run1164	drag	patrol	x20	ground	130:in	through	patrol	1	-
+run1164	drag	patrol	x20	ground	34:went 126:went	through	patrol	1	-
+run1164	click	farm	-	ground	3a:out	through	-	0	-
+run1164	click	farm	-	ground	3a:in	refused	-	1	-
+run1164	click	farm	-	ground	34:went	refused	-	1	-
+run1164	click	farm	-	ground	none	refused	-	1	-
+run1164	click	farm	-	ground	3a:dead	refused	-	1	-
+run1164	click	farm	-	ground	34:went 3a:out	through	-	0	-
+run1164	click	farm	-	ground	130:out	through	-	0	-
+run1164	click	farm	-	ground	126:went	through	-	0	-
+run1164	click	farm	-	ground	130:in	through	-	0	-
+run1164	click	farm	-	ground	34:went 126:went	through	-	0	-
+run1164	click	farm	-	mine	3a:out	through	-	0	-
+run1164	click	farm	-	mine	3a:in	refused	-	1	-
+run1164	click	farm	-	mine	34:went	refused	-	1	-
+run1164	click	farm	-	mine	none	refused	-	1	-
+run1164	click	farm	-	mine	3a:dead	refused	-	1	-
+run1164	click	farm	-	mine	34:went 3a:out	through	-	0	-
+run1164	click	farm	-	mine	130:out	through	-	0	-
+run1164	click	farm	-	mine	126:went	through	-	0	-
+run1164	click	farm	-	mine	130:in	through	-	0	-
+run1164	click	farm	-	mine	34:went 126:went	through	-	0	-
+run1164	click	farm	-	foe	3a:out	through	-	0	-
+run1164	click	farm	-	foe	3a:in	refused	-	1	-
+run1164	click	farm	-	foe	34:went	refused	-	1	-
+run1164	click	farm	-	foe	none	refused	-	1	-
+run1164	click	farm	-	foe	3a:dead	refused	-	1	-
+run1164	click	farm	-	foe	34:went 3a:out	through	-	0	-
+run1164	click	farm	-	foe	130:out	through	-	0	-
+run1164	click	farm	-	foe	126:went	through	-	0	-
+run1164	click	farm	-	foe	130:in	through	-	0	-
+run1164	click	farm	-	foe	34:went 126:went	through	-	0	-
+run1164	click	farm	-	theirs	3a:out	through	-	0	-
+run1164	click	farm	-	theirs	3a:in	refused	-	1	-
+run1164	click	farm	-	theirs	34:went	refused	-	1	-
+run1164	click	farm	-	theirs	none	refused	-	1	-
+run1164	click	farm	-	theirs	3a:dead	refused	-	1	-
+run1164	click	farm	-	theirs	34:went 3a:out	through	-	0	-
+run1164	click	farm	-	theirs	130:out	through	-	0	-
+run1164	click	farm	-	theirs	126:went	through	-	0	-
+run1164	click	farm	-	theirs	130:in	through	-	0	-
+run1164	click	farm	-	theirs	34:went 126:went	through	-	0	-
+run1164	drag	farm	-	ground	3a:out	through	move_to	1	-
+run1164	drag	farm	-	ground	3a:in	refused	-	1	-
+run1164	drag	farm	-	ground	34:went	refused	-	1	-
+run1164	drag	farm	-	ground	none	refused	-	1	-
+run1164	drag	farm	-	ground	3a:dead	refused	-	1	-
+run1164	drag	farm	-	ground	34:went 3a:out	through	move_to	1	-
+run1164	drag	farm	-	ground	130:out	through	patrol	1	-
+run1164	drag	farm	-	ground	126:went	through	patrol	1	-
+run1164	drag	farm	-	ground	130:in	through	patrol	1	-
+run1164	drag	farm	-	ground	34:went 126:went	through	patrol	1	-
+run1164	click	farm	x20	ground	3a:in	refused	-	1	-
+run1164	click	farm	x20	ground	34:went	refused	-	1	-
+run1164	click	farm	x20	ground	none	refused	-	1	-
+run1164	click	farm	x20	ground	3a:dead	refused	-	1	-
+run1164	drag	farm	x20	ground	3a:out	through	move_to	1	-
+run1164	drag	farm	x20	ground	3a:in	refused	-	1	-
+run1164	drag	farm	x20	ground	34:went	refused	-	1	-
+run1164	drag	farm	x20	ground	none	refused	-	1	-
+run1164	drag	farm	x20	ground	3a:dead	refused	-	1	-
+run1164	drag	farm	x20	ground	34:went 3a:out	through	move_to	1	-
+run1164	drag	farm	x20	ground	130:out	through	patrol	1	-
+run1164	drag	farm	x20	ground	126:went	through	patrol	1	-
+run1164	drag	farm	x20	ground	130:in	through	patrol	1	-
+run1164	drag	farm	x20	ground	34:went 126:went	through	patrol	1	-
+run1164	map	-	-	ground	3a:out	through	move_to	0	-
+run1164	map	patrol	-	ground	3a:out	through	-	0	-
+run1164	map	patrol	x20	ground	3a:out	through	patrol	0	-
+run1164	click	disembark	x20	ground	3a:out	through	other	0	-
+run1164	map	-	-	ground	3a:in	refused	-	0	-
+run1164	map	patrol	-	ground	3a:in	refused	-	1	-
+run1164	map	patrol	x20	ground	3a:in	refused	-	1	-
+run1164	click	disembark	x20	ground	3a:in	refused	-	1	-
+run1164	map	-	-	ground	34:went	refused	-	0	-
+run1164	map	patrol	-	ground	34:went	refused	-	1	-
+run1164	map	patrol	x20	ground	34:went	refused	-	1	-
+run1164	click	disembark	x20	ground	34:went	refused	-	1	-
+run1164	map	-	-	ground	none	refused	-	0	-
+run1164	map	patrol	-	ground	none	refused	-	1	-
+run1164	map	patrol	x20	ground	none	refused	-	1	-
+run1164	click	disembark	x20	ground	none	refused	-	1	-
+run1164	map	-	-	ground	3a:dead	refused	-	0	-
+run1164	map	patrol	-	ground	3a:dead	refused	-	1	-
+run1164	map	patrol	x20	ground	3a:dead	refused	-	1	-
+run1164	click	disembark	x20	ground	3a:dead	refused	-	1	-
+run1164	map	-	-	ground	126:went	through	patrol	0	-
+run1164	map	patrol	-	ground	126:went	through	-	0	-
+run1164	map	patrol	x20	ground	126:went	through	patrol	0	-
+run1164	click	disembark	x20	ground	126:went	through	other	0	-
+run1164	click	-	-	ground	19e:out	through	gather_point	0	-
+run1164	drag	-	-	ground	19e:out	through	-	0	-
+run1164	map	-	-	ground	19e:out	through	gather_point	0	-
+run1164	click	-	-	ground	19e:dead	refused	-	0	-
+run1164	drag	-	-	ground	19e:dead	refused	-	0	-
+run1164	map	-	-	ground	19e:dead	refused	-	0	-
