@@ -305,8 +305,8 @@ impl TipWin {
     /// **The bar of a tip taller than its box** (`Scroll::on_redraw`,
     /// `compute_thumb_rect` and `on_button_redraw`, one reading each): as
     /// wide as its ground's crop, an arrow's square at each end, the thumb
-    /// one more, 25 down at the top and a pixel short of the lower arrow at
-    /// the end.
+    /// one more, a pixel under the upper arrow at the top and against the
+    /// lower one at the end.
     fn bar(&self, art: &Art, tip: Rect, out: &mut Texels) -> Result<(), String> {
         let side = art.back[0].2 as i32;
         let x = tip.x + tip.w - side;

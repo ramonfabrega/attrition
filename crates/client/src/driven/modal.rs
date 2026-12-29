@@ -2410,7 +2410,7 @@ fn tab_walks_the_tips_window() {
 /// **The five controls of the tips' window stand in their art** (item 5765,
 /// `docs/CLIENT_INPUT.md` §162.5; run on two packets, the same,
 /// `pass-1244/runner-6/tipdraw.py`): the ground, the title's box, the
-/// text's border, a button and the check, in the ten states the run drew.
+/// text's border, a button and the check, in nine of the run's states.
 /// Each state's pieces are laid here from `tips_draw_run1629.tsv` alone, by
 /// a sampler and a blend of the test's own, and every pixel of the window
 /// is ours' to two levels.
