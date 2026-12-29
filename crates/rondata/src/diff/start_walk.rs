@@ -831,7 +831,7 @@ pub(crate) mod recording {
     }
 
     /// The header fields where two recordings part, by name.
-    fn header_parts(a: &RecGame, b: &RecGame) -> Vec<String> {
+    pub(crate) fn header_parts(a: &RecGame, b: &RecGame) -> Vec<String> {
         let mut out = Vec::new();
         let mut cmp = |name: &str, x: String, y: String| {
             if x != y {

@@ -36,7 +36,9 @@
 # pass of 2026-12-28, evening): the forty-fifth's eight carried another
 # lobby's unit levels, and twelve games were played on them before a score
 # showed it (item 5722). The one reader of a header's rules is that item's
-# test, `a_held_file_s_unit_levels_are_its_lobby_s`, handed the files in
+# test, `a_held_file_s_unit_levels_are_its_lobby_s`, which since item 5728 asks
+# the original's own unit levels and the declaration's whole header too
+# (`docs/RECGAME.md` §285.5), handed the files in
 # `RON_HELD_FILES`: two seconds behind the release build of `rondata`'s tests,
 # which the score of these takes needs anyway. Its print is
 # `<out dir>/files-run<first run>.log`.
