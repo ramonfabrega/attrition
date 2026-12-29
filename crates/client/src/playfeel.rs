@@ -435,6 +435,13 @@ pub(crate) fn option_title(option: i32) -> Option<&'static str> {
         crate::input::OPTION_RETURN => "RETURN",
         crate::frame::slots::OPTION_REPEAT => "REPEAT",
         crate::frame::slots::OPTION_RECALL => "RECALL",
+        // Item 5741: an Airbase's, the ways out's, a Missile Silo's and the
+        // rally pick's.
+        crate::frame::slots::OPTION_SCRAMBLE => "SCRAMBLE",
+        crate::input::OPTION_BACK_TO_WORK => "BACK TO WORK",
+        crate::input::OPTION_EJECT_ALL => "EJECT ALL",
+        crate::input::OPTION_ATTACK_GROUND => "BOMBARD GROUND",
+        crate::frame::slots::OPTION_CLEAR_GATHER => "CLEAR RALLY POINT",
         _ => return None,
     })
 }

@@ -1557,6 +1557,7 @@ mod building_attack;
 mod building_cursor;
 mod double;
 mod group_inside;
+mod lit;
 mod map_pick;
 mod marks;
 mod refused;

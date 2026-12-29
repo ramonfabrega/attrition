@@ -4779,7 +4779,8 @@ sound and whether it stands: **0 of 73 → 73** (45 and 28; `TRANSFER_PICKS`, `D
 `COUNT_PEASANTS` counts such a transport (`do_repair` arms on it, and not on one of Archers), so V, the pages' keys and a page's own
 building answer on it too.
 
-**Ours, not the original's**: the cards' titles, REPEAT, RECALL, RETURN, AIRSTRIKE, TRANSFER and DISEMBARK, as §32.7's labels are.
+**Ours, not the original's**: the cards' titles, REPEAT, RECALL, RETURN, AIRSTRIKE, TRANSFER and DISEMBARK, as §32.7's labels are. **REPEAT, EXPLORE and TRANSPORT
+are lit orange while they are on**, a new Carrier's REPEAT from its birth: §158.6 (item 5741).
 
 **What is not established**: ~~TRANSFER's pick on an Airbase; what the original does with a site laid under a transport's page (the pick
 armed, and the packet's ground refused the site); a Citizen behind another first passenger;~~ (run, the pass of 2026-12-28, `pass-1242/runner-7`: one's own Airbase takes
@@ -17118,27 +17119,21 @@ button in either. Ours: `slots::selected`, the columns off the rules' `GRID_X` a
 
 `driven::press::beside`, in the window:
 
-- `no_train_box_takes_a_click_on_the_minimap`: the nine types in eight ages. **Red as found: 171 of 380 boxes stood on the minimap,
-  and each took its click**; now none.
+- `no_train_box_takes_a_click_on_the_minimap`: the nine types in eight ages; 171 of 380 as found.
 - `the_window_s_cells_are_the_original_s`, `TRAIN_GRID` **144 of 144 bars, 612 cells** of 620 adds: option, type, `disable` and cell,
   finished and not, against `make_options` run whole (`tools/recomp/train_grid.py` on run1164's packet,
   `~/ron-data/train-grid/run1164.tsv`), the nation, the ages, the technologies and the lobby's two ages posed as the test's and the
-  slot's queues emptied. With a research on its train's row, 85.
-- `HUD_BUILDING_CELLS`, on the packets of our own walk, unposed: **305 → 309 of 314 buildings, 1,469 → 1,497 of 1,506 cells**: slot 1's
-  Barracks at four frames, a site at the first. The five left are its Tower at four frames and its University at one.
+  slot's queues emptied.
+- `HUD_BUILDING_CELLS`, on the packets of our own walk, unposed: §158.5.
 - `a_trainer_s_buttons_share_no_pixel`: the window's cells and the queue's, with none queued and five, under either bar.
 - `every_cell_of_a_trainer_s_window_answers`: each cell pressed.
 
 ### 158.4 What is not established
 
-- ~~**Five other buildings' rows still stand on the minimap** (5676a), and a group of buildings' rows (5676b): theirs are the ordinary
-  window's cells, which ours does not lay.~~ Laid, every type's and a group's: §158.5.
-- ~~`make_options`' second loop over the units (:453 to :720) offers an upgrade on a cell of row 1 the first left empty: its case was not
-  met.~~ Met twice, a Missile Silo's and a Tower's, and built: §158.5.
+- ~~Five other buildings' rows on the minimap (5676a), a group's (5676b), and `make_options`' second loop over the units (:453 to :720).~~ Built: §158.5.
 - **With a pick armed the bar is `CANCEL` alone**, at (4, 3), and `CLEAR_GATHER` at (0, 0) beside it under the rally pick (run, the pass of
-  2026-12-27, evening, `pass-1241/reader-d/pick_grid.py`; the 144 bars pose no pick). ~~Ours keeps the whole window and its cells act: item
-  5698.~~ Built: §163.
-- An infiltrated enemy's trainer shows its trains, disabled, each with its owner's count, in the original (read); ~~ours lays the headings alone~~ ours lays the trains, dark (item 5720, below); the counts are not compared.
+  2026-12-27, evening, `pass-1241/reader-d/pick_grid.py`; the 144 bars pose no pick). Built: §163.
+- An infiltrated enemy's trainer shows its trains, disabled, each with its owner's count, in the original (read); ours lays the trains, dark (item 5720, below); the counts are not compared.
 
 **Another's bar** (item 5720; `slots::shows`, `slots::selected`). Run on run1164's packet from slot 0's seat, slot 1's objects, the bits, the stances and who is inside poked:
 `make_options` whole on 826 lone buildings (`pass-1242/runner-6/r5696a.py`, `r5696d.py`), and the window, each button's flag and its press (`r5696w.py`, `r5720.py`, `r5720b.py` to `r5720f.py`, `r5720l.py`).
@@ -17157,8 +17152,7 @@ button in either. Ours: `slots::selected`, the columns off the rules' `GRID_X` a
 | any that lays a bar, under a pick | `CANCEL`, and `CLEAR_GATHER` under the rally pick, dark: **a press leaves the pick standing** | the same |
 
 Dark is the window's (`IFaceOptions::update_visibility@00816df0`): the add's own `disable` is as its owner has it, so ours keeps the two apart (`slots::DARK`). A half
-alliance is none. **Ours, red as found**: the infiltrated's bars 485 of 826 parting, the other ten poses' 2,289 of 3,481, the decided's 108 of 177, and 118 presses of 118
-sending; 24 of 45 selections, and 32 Libraries of 32. All 0 since, 118 sends of 2,111 presses, an ally's way out each. Held by `an_infiltrated_building_lays_its_owner_s_cells_dark` and
+alliance is none. **Ours** parts on none of the infiltrated's 826 bars, the other ten poses' 3,481, the decided's 177, 45 selections and 32 Libraries; 118 of 2,111 presses send, an ally's way out each. Held by `an_infiltrated_building_lays_its_owner_s_cells_dark` and
 `another_s_selection_lays_its_bar_where_the_original_does`.
 
 **Two windows asked of the wrong object** (the pass of 2026-12-28, evening, `pass-1243/reader-e/e1.py`, `e2.py`; built, item 5731, with 27 poses more and the sales, `item-5731/lib1.py`, `market.py`; all run on run1164).
@@ -17197,8 +17191,7 @@ sending; 24 of 45 selections, and 32 Libraries of 32. All 0 since, 118 sends of 
 *Not established*: a bar with `prefs & 2` set; the sales' ink where the bar is dark (ours red, as a greyed one's); a tip over a dark button. **A playback's bit, 0x10** (park 5720a, re-worded by the pass of 2026-12-28, evening): **a selection in a playback
 seats the console on its owner**, so the bar is the owner's own (`SelectGroup::add@00716c10` :46 to :87; run on two objects, reader E's E5, the bar itself read; §112.5; the ledger's A-16). ~~Shows the
 garrison's and the trainers' window with no button in it, and a Library's whole~~: that is of a group the rig wrote by itself, which no click makes. Not built.
-- No picture was compared with the original's: no photograph of this window was looked for in the captures. The headings' face and ink
-  are one reading.
+- No picture was compared with the original's: no photograph of this window was looked for in the captures. The headings' face and ink are one reading.
 - One nation was run (4, `LeaderData::tribe`), and no building with a research under way or neutralized.
 
 ### 158.5 Every other type's options, and a group's (item 5696)
@@ -17231,10 +17224,9 @@ cell, and an option counted fewer times than the group holds members is dropped.
 - `every_selection_of_buildings_lays_the_original_s_cells`, `OPTION_GRID`: option, type, `disable` and cell against the original run whole
   on the same selection (`tools/recomp/option_grid.py` on run1164's packet, `~/ron-data/train-grid/run1164-every.tsv`, 1,389 runs, all
   returned). **826 of 826 alone**: 59 types in eight ages, held by a Citizen or a soldier in two, a site in one. **563 of 563 groups**:
-  the pass's 559 (366 of them on the packet's own technologies and types) and the four of the Tower's. Of the groups 278 lay more than
-  the way out; with the way out alone laid, as found, 277 part (three groups of Libraries aside, which laid nothing). The 826 are one Barracks given each type, its city bit
+  the pass's 559 (366 of them on the packet's own technologies and types) and the four of the Tower's. The 826 are one Barracks given each type, its city bit
   clear, so no row holds an alarm. **Without the file the test says it skips and is green**, and no fixture door asks for it (reader E's E9; item 5597).
-- `HUD_BUILDING_CELLS`, unposed: **314 of 314 buildings, 1,506 of 1,506 cells** (309 and 1,497).
+- `HUD_BUILDING_CELLS`, unposed: **314 of 314 buildings, 1,506 of 1,506 cells** (305 and 1,469 as found, 309 and 1,497 with item 5676).
 - `ON_THE_MINIMAP` is empty: five types as found. `every_building_lays_its_cells_and_no_row` holds that no row of text stands beside a
   building's cells, and no two boxes share a pixel, under either bar and with a queue.
 - `two_barracks_lay_one_s_cells_in_the_ordinary_window` (each train's press names every member), `two_libraries_open_the_library_s_window`,
@@ -17249,9 +17241,29 @@ a type with no garrison limit that holds somebody (a Farm), arms no pick in ours
 - `disable` of a merged add is the least of the members' (a reading of `Options::add`): no run has two that differ.
 - The way out's and the rally point's count of a member's own inside is the squads', and of the selection's the population's; no run has a
   decoy beside the rally point.
-- ~~`make_options`' flag of its own building (slot `+0x180`, :116), which greys the second loop's adds, is not read; it was 0 in the 1,389.~~ It is `is_neutralized`, `return 0` for
+- `make_options`' flag of its own building (slot `+0x180`, :116), which greys the second loop's adds, is `is_neutralized`, `return 0` for
   every building (`docs/RECGAME.md` §283).
 - An ally's group, a scenario's, and four members but by the counts.
+
+### 158.6 An option that is on is lit orange, and every option has a card (item 5741)
+
+**Run** on run1164's packet from slot 1's seat, the bits and the types poked (`pass-1242/runner-5/d2.py`; three, four and mixed types, `item-5741/`):
+`IFaceOptions::setup_button@00817010` writes a button's colour, `WHITE` or `ORANGE`, (255, 160, 0), and `IFaceButton::on_redraw@007fc730` lays the picture and the overlay under it, a greyed cell's too at half.
+
+| option | its bit | lit where |
+|---|---|---|
+| `REPEAT` (44) | an Airbase's `+0x60 & 0x80`; a unit's `+0x68 & 0x200000` | **at least half of those selected have it**: one of two, two of three, two of four |
+| `EXPLORE` (33) | `+0x68 & 0x100` | the same |
+| `TRANSPORT` (14) | `+0x68 & 0x800000` | **the first selected has it**, of any type, in either order |
+
+The half is of all those selected, of any type. Ours: `slots::lit`, `slots::draw`. Held by
+`a_repeating_airbase_s_cell_is_orange`, on the drawn texels: **164 of 164 patterns of 27 selections** (`driven/press/lit.tsv`), 94 of them lit.
+
+**Every option of the bar has a card.** Five had none: `SCRAMBLE` (43), `BACK TO WORK` (30), `EJECT ALL` (31), `BOMBARD GROUND` (34) and the rally pick's `CLEAR RALLY POINT` (52). Held by
+`every_option_has_its_card`, 28 options. The five's words are the original's (`Options::describe@00724460`, run).
+
+**Not established**: whether a click's selection has the original's order; a member dead or aboard in the half; the colour by a photograph. Not ours: the card's "Repeat Orders: ON" and its help,
+`AIR/AIRREPEAT` (5741a); a garrisoned unit's button has no card (5741b).
 
 ## 159. A camp's room is its gatherers at work, and alt alone shows the main cursor (item 5677)
 

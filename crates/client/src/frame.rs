@@ -558,7 +558,7 @@ impl MinimapFrame {
         slots: &[slots::Slot],
         sales: &[market::Sale],
     ) -> Texels {
-        self.left_shown(false, line, slots, sales)
+        self.left_shown(false, line, slots, &[], sales)
     }
 
     /// The grid's buttons in the options' window, or in the buildings'.
@@ -573,12 +573,14 @@ impl MinimapFrame {
     /// **The left window whole**, its options' window the buildings' where
     /// `building` ([`Panels::building`], item 5676): that one's two
     /// headings are written over their bars, `0xd4d4d4` in the clock's face
-    /// (`FontFamily::get(&fonts, 12, -1)`) by `write_cent_l`.
+    /// (`FontFamily::get(&fonts, 12, -1)`) by `write_cent_l`. The options
+    /// of `on` are lit ([`lit_options`]).
     pub fn left_shown(
         &self,
         building: bool,
         line: Option<&str>,
         slots: &[slots::Slot],
+        on: &[i32],
         sales: &[market::Sale],
     ) -> Texels {
         let mut win = if building {
@@ -592,7 +594,7 @@ impl MinimapFrame {
             }
         }
         if let Some(art) = &self.slot_art {
-            slots::draw(&mut win, self.spans(building), art.cells.0, art, slots);
+            slots::draw(&mut win, self.spans(building), art.cells.0, art, slots, on);
             // Item 4934: a Library's window in the grid's place.
             if let (Some(lib), Some(o)) = (&art.library, self.library_origin())
                 && slots.iter().any(library::is_window)
@@ -658,6 +660,7 @@ impl MinimapFrame {
         building: bool,
         line: Option<&str>,
         slots: &[slots::Slot],
+        on: &[i32],
         sales: &[market::Sale],
         figures: Option<caps::Figures>,
         panel: Option<selected::Panel>,
@@ -686,7 +689,7 @@ impl MinimapFrame {
         }));
         // Item 4724: the bar's left window; item 4727, its clock.
         let b = self.bar_origin(size);
-        let win = self.left_shown(building, line, slots, sales);
+        let win = self.left_shown(building, line, slots, on, sales);
         let (x1, y1) = (
             (b.0 + win.w as i32).min(size.0),
             (b.1 + win.h as i32).min(size.1),
@@ -1444,6 +1447,11 @@ pub fn laid_slots(world: &crate::world::World, input: &crate::input::Input) -> V
     }
     let rally = input.picking == Some(slots::OPTION_GATHER);
     slots::under_a_pick(sim, input.player, input.bar_selection(), laid, rally)
+}
+
+/// **The options lit in `input`'s bar** (item 5741, [`slots::lit`]).
+pub fn lit_options(world: &crate::world::World, input: &crate::input::Input) -> Vec<i32> {
+    slots::lit(world.runner.sim(), input.bar_selection())
 }
 
 /// **The cells the window lays for `input` on a `size` window** (item

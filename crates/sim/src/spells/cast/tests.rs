@@ -1445,3 +1445,183 @@ fn the_sniper_s_kill_of_a_vehicle_is_the_sabotage_s_death() {
         );
     }
 }
+
+/// Two Spies of player 1 at war with player 0, each on a march of its own,
+/// and two buildings of player 0 an Informer (500 of a pool of 1,000, `m`)
+/// may name: the stage of run1857b's cells
+/// (`pass-1243/reader-a/spies.py`).
+fn two_spies() -> (Sim, [usize; 2], [crate::combat::Obj; 2]) {
+    use crate::orders::{SpellType, spell};
+    let (mut s, [_, a, _, _]) = casters(Tuning::RON);
+    let mut second = Unit::new(1, 0, Pos::new(4 * 768, 3 * 768), 20);
+    second.ty = s.units[a].ty;
+    let b = s.add_unit(second);
+    for u in [a, b] {
+        s.units[u].type_index = i32::try_from(super::SPY).unwrap();
+        s.order_move(u, Pos::new(6 * 768, 6 * 768));
+    }
+    s.orders.spells =
+        vec![SpellType::default(); usize::try_from(spell::LAST - spell::FIRST + 1).unwrap()];
+    s.orders.spells[usize::try_from(spell::INFORMER - spell::FIRST).unwrap()] = SpellType {
+        job_time: 40,
+        flags: 0x1826,
+        range: 10 * 192,
+        mana: 500,
+        from: [Some(super::SPY), None],
+        ..SpellType::default()
+    };
+    s.declare_war(0, 1);
+    let to = [Pos::new(768, 6 * 768), Pos::new(6 * 768, 768)].map(|p| {
+        let b = s.add_building(0, p, 0);
+        let bd = &mut s.buildings[b];
+        (bd.started, bd.active, bd.health) = (true, true, 1200);
+        bd.combat = Some(crate::combat::Profile::default());
+        crate::combat::Obj::Building(b)
+    });
+    (s, [a, b], to)
+}
+
+/// The press of an Informer by `list` at `t`: the casts laid.
+fn inform(s: &mut Sim, list: &[usize], t: crate::combat::Obj) -> usize {
+    let mut g = crate::groups::group::Group::stack(1);
+    for &u in list {
+        s.group_add(&mut g, u);
+    }
+    assert!(s.push_group(&mut g, true));
+    let at = s.pos_of(t);
+    s.group_action_spell(&g, crate::orders::spell::INFORMER, Some(t), at)
+}
+
+/// A unit's orders as the cells print them: a cast by its target, a walk by
+/// its action bit.
+fn held(s: &Sim, u: usize) -> Vec<String> {
+    use crate::orders::{Body, flag};
+    let own = s.units[u].orders.iter();
+    own.map(|o| match o.body {
+        Body::Cast(c) => format!("CAST {:?}", c.target.expect("a target")),
+        Body::Move(_) if o.has(flag::ACTION) => "MARCH".to_string(),
+        Body::Move(_) => "LEG".to_string(),
+        _ => format!("{:?}", o.body),
+    })
+    .collect()
+}
+
+/// **A second Informer re-aims the first Spy** (item 5740, `docs/ORDERS.md`
+/// §37; `UnitData::is_casting@0060a530`, whole: the Ambush's bit and the
+/// Forced March's, 0 for every other craft). The Spy already at an Informer
+/// is still picked for its mana, and the other keeps its march. The cells are
+/// `pass-1243/reader-a/spies.py`'s 3, 8 and 4, run on run1857b's packet with
+/// `mana_burn` poked: a second Informer elsewhere at burns 0 and 200; the
+/// same once the first has paid (500) and the other is drained (800); and an
+/// `attack` with `ignore` 1 at the head, whose copy of the leader's craft
+/// goes through the same pick. The first press alone is the control.
+#[test]
+fn a_second_informer_re_aims_the_first_spy() {
+    use crate::orders::QueuePos;
+    let mut parted = Vec::new();
+    for (cell, first, then) in [(3, [0, 200], [0, 200]), (8, [0, 800], [500, 800])] {
+        let (mut s, [a, b], [near, far]) = two_spies();
+        [s.units[a].mana_burn, s.units[b].mana_burn] = first;
+        assert_eq!(inform(&mut s, &[a, b], near), 1, "cell {cell}: the control");
+        let control = (vec![format!("CAST {near:?}")], vec!["MARCH".to_string()]);
+        assert_eq!((held(&s, a), held(&s, b)), control, "cell {cell}");
+        [s.units[a].mana_burn, s.units[b].mana_burn] = then;
+        s.units[a].spell_time = 12;
+        let laid = inform(&mut s, &[a, b], far);
+        let got = (laid, held(&s, a), held(&s, b));
+        let want = (1, vec![format!("CAST {far:?}")], control.1);
+        if got != want {
+            parted.push(format!("cell {cell}: {got:?}, theirs {want:?}"));
+        }
+        // `:579`-`:581`, read: another target restarts the clock.
+        assert_eq!(s.units[a].spell_time, 0, "cell {cell}: the clock");
+    }
+    let (mut s, [a, b], [near, _]) = two_spies();
+    s.units[b].mana_burn = 200;
+    let mut g = crate::groups::group::Group::stack(1);
+    s.group_add(&mut g, a);
+    s.group_add(&mut g, b);
+    assert!(s.push_group(&mut g, true));
+    let at = s.pos_of(near);
+    let informer = crate::orders::spell::INFORMER;
+    assert_eq!(s.group_action_spell(&g, informer, Some(near), at), 1);
+    assert_eq!(s.group_find_leader(&g), Some(a), "the copy is the first's");
+    let head = s.units[a].head_serial.0;
+    s.units[a].spell_time = 12;
+    s.group_action_attack(&g, near, true, QueuePos::First, 1);
+    // `spies.out`: the CAST at `&ac38` is one at `&adf8` after it.
+    let copied = s.units[a].head_serial.0 != head || held(&s, b) != ["MARCH"];
+    assert!(copied, "the attack gave the leader's craft again");
+    let got = (held(&s, a), held(&s, b));
+    let want = (vec![format!("CAST {near:?}")], vec!["MARCH".to_string()]);
+    if got != want {
+        parted.push(format!("cell 4: {got:?}, theirs {want:?}"));
+    }
+    assert_eq!(s.units[a].spell_time, 12, "the same target keeps the clock");
+    assert!(parted.is_empty(), "{}", parted.join("\n"));
+}
+
+/// **A walking caster gets its craft's mana back** (item 5740,
+/// `docs/ORDERS.md` §37; `Group::action_spell@006fe1a0` at `:468`-`:484`):
+/// the cost counted back is that of the cast which is the unit's *action*,
+/// the first order that is not a leg, at the head or behind one. The cells
+/// are `spies.py`'s 6 at 100 mana left: with no craft held the Informer is
+/// refused, with one at the head it is laid, and with a leg ahead of that
+/// one it is laid too.
+#[test]
+fn a_walking_caster_gets_its_mana_back() {
+    use crate::orders::{MoveKind, QueuePos};
+    let (mut s, [a, _], [near, far]) = two_spies();
+    s.units[a].mana_burn = 900;
+    assert_eq!(inform(&mut s, &[a], far), 0, "no craft held: refused");
+    assert_eq!(held(&s, a), ["MARCH"]);
+    for leg in [false, true] {
+        s.units[a].mana_burn = 0;
+        assert_eq!(inform(&mut s, &[a], near), 1);
+        let mut before = vec![format!("CAST {near:?}")];
+        if leg {
+            let to = Pos::new(2 * 768, 5 * 768);
+            s.add_move_order(a, to, MoveKind::MoveTo, QueuePos::First, false);
+            before.insert(0, "LEG".to_string());
+        }
+        assert_eq!(held(&s, a), before);
+        s.units[a].mana_burn = 900;
+        let laid = inform(&mut s, &[a], far);
+        let got = (laid, held(&s, a));
+        assert_eq!(got, (1, vec![format!("CAST {far:?}")]), "a leg: {leg}");
+    }
+}
+
+/// **A General in ambush is passed over for a second Ambush** (item 5740):
+/// the one craft of the `m` kind with a bit that `is_casting` reads. The one
+/// in ambush has the more mana left and holds no order; the other takes the
+/// cast. Off the bit, the first is picked.
+#[test]
+fn a_second_ambush_goes_to_the_other_general() {
+    use crate::orders::{SpellType, spell};
+    for ambushing in [None, Some(500)] {
+        let (mut s, [a, _, _, _]) = casters(Tuning::RON);
+        let mut second = Unit::new(1, 0, Pos::new(4 * 768, 3 * 768), 20);
+        second.ty = s.units[a].ty;
+        let b = s.add_unit(second);
+        s.units[b].mana_burn = 200;
+        s.units[a].ambushing = ambushing;
+        s.orders.spells =
+            vec![SpellType::default(); usize::try_from(spell::LAST - spell::FIRST + 1).unwrap()];
+        s.orders.spells[usize::try_from(spell::AMBUSH - spell::FIRST).unwrap()] = SpellType {
+            flags: super::craft::BEST_MANA,
+            mana: 500,
+            from: [Some(super::GENERAL), None],
+            ..SpellType::default()
+        };
+        let mut g = crate::groups::group::Group::stack(1);
+        s.group_add(&mut g, a);
+        s.group_add(&mut g, b);
+        assert!(s.push_group(&mut g, true));
+        let laid = s.group_action_spell(&g, spell::AMBUSH, None, Pos::new(0, 0));
+        assert_eq!(laid, 1, "{ambushing:?}");
+        let orders = (s.units[a].orders.len(), s.units[b].orders.len());
+        let want = if ambushing.is_some() { (0, 1) } else { (1, 0) };
+        assert_eq!(orders, want, "{ambushing:?}");
+    }
+}
