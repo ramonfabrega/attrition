@@ -587,7 +587,7 @@ impl Sim {
 
     /// `UnitData::has_repeat_air@0046cec0`: the bit as it stands, `init`'s
     /// value and what a person's air repeat has turned (item 5499).
-    pub(crate) fn unit_repeats_air(&self, u: usize) -> bool {
+    pub fn unit_repeats_air(&self, u: usize) -> bool {
         self.unit_can_carry_air(u) != self.units[u].repeat_toggled
     }
 
