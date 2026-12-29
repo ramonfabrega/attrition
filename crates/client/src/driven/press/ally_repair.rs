@@ -900,11 +900,12 @@ fn scholars() -> Vec<(&'static str, Over, Out, char, i32, Did)> {
     t
 }
 
-/// Of the run's 53 cells with a Scholar out and no Citizen, and the 15 of one
-/// inside: the pointers and the presses that part. As found
-/// `[(17, 19), (0, 7)]`. The two left are an enemy's and one at peace under
-/// a unit inside a building, whose attack ours does not see (parked, 5732a).
-const SCHOLARS: [(usize, usize); 2] = [(0, 0), (0, 2)];
+/// Of the run's 53 cells with a Scholar out and no Citizen: the pointers and
+/// the presses that part. As found `(17, 19)`. Then the pointers of the 15 of
+/// one inside a building, 0 as found: his press is not asked, for the rig
+/// called the dispatch below `Console::on_right_up`'s `can_activate(1)`, which
+/// sends nothing for him (item 5739), and only that he never studies is held.
+const SCHOLARS: [(usize, usize); 2] = [(0, 0); 2];
 
 /// **A Scholar studies at his own finished University** (item 5732, §6.1):
 /// with no Citizen selected his pointer is 26 there, damaged or full, and his
@@ -969,7 +970,9 @@ fn a_scholar_studies_at_his_university() {
         };
         let none = String::new();
         let green = Some((id, Colour::Green));
+        let studied = did.iter().any(|c| matches!(c, Command::Gather { .. }));
         let same = match press {
+            _ if inside => !studied && said != set.texts[1645],
             Gathers => {
                 let cmd = Command::Gather { ox, queued };
                 (did, heard, said, flash) == (vec![group, cmd], vec![], none, green)

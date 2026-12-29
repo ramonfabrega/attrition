@@ -302,13 +302,13 @@ and nobody inside are pokes. Archers beside him or shift change no number; ctrl 
 - **A Scholar with no Citizen** (item 5732; `COUNT_WORKERS`' arm, :1290 to :1370, behind the gatherers' and ahead of the air's; run, `pass-1243/runner-5/scholar2.tsv`,
   run1857b seat 0, room, damage and the site posed): over his own **finished University**, full or damaged too, the pointer is 26 and the press `gather`. A full one
   sends no order: slot 1645's line, 0x40 then 0xab, and a **green** flash. Archers beside him or another Scholar change nothing; alt, the press alone; ctrl, the move.
-  Over a site, an ally's, a Farm or a Camp he walks. **Inside a building** he shows −1 (`COUNT_ON_MAP`) and his press is the one outside's.
+  Over a site, an ally's, a Farm or a Camp he walks. **Inside a building** he shows −1 (`COUNT_ON_MAP`) and a right
+  click sends nothing (`Console::on_right_up`'s `can_activate(1)`, item 5739's run; `scholar2.tsv`'s presses for him are the dispatch's, called below that test).
 
 **Ours**: `cursor::citizen` and the press's arm. As found → now, of the 92: the pointer 79 → 0, the press 17 → 0; with the Platform's
 eight, the Scholar's fourteen and those again by two Scholars and by two Citizens, **156 of 156 each** (`a_citizen_s_pointer_over_a_building`,
-`a_university_takes_no_citizen`). `View::study` is the Scholars' arm: of 53 cells, the pointer 17 → 0, the press 19 → 0; of the 15 of one
-inside, the press 7 → 2 (`a_scholar_studies_at_his_university`). An ally's University with a Scholar beside the Citizen is the Citizen's (run, `scholar2.tsv`), as ours.
-**What is not established**: ~~a Scholar alone~~ (built); a unit inside a building over an enemy's or at peace, whose attack ours does not see, the 2 left (5732a);
+`a_university_takes_no_citizen`). `View::study` is the Scholars' arm: of 53 cells, the pointer 17 → 0, the press 19 → 0 (`a_scholar_studies_at_his_university`). An ally's University with a Scholar beside the Citizen is the Citizen's (run, `scholar2.tsv`), as ours.
+**What is not established**: ~~a Scholar alone~~ (built); 
 a Militia that was a Scholar, whom `COUNT_CAN_BE_SCHOLARS` counts (read) and ours does not; the gather's own sound, 0xab here, where ours has one for every gather.
 
 ### 6.2 The third script
@@ -4767,7 +4767,7 @@ sound and whether it stands: **0 of 73 → 73** (45 and 28; `TRANSFER_PICKS`, `D
 
 - **TRANSFER asks `ObjectData::can_carry@00646c40`**, 1 for an Airbase, for `0x15f` and for `0x208` (run on run1164's own three Silos,
   `pass-1243/reader-f/silo2.py`, 12 of 12; built, item 5732). The first run's "silo", `0x1be`, is the Redoubt, and it stands there. What the plane
-  then does at a Silo is not run (5732b).
+  then does at a Silo is not run (5732a).
 - The pointer stands with the pick, as every pick's does (§42.1). The search is
   `SEARCH_FRIENDLY` over buildings, and the Airbase is asked for `TRANSFER_ACK`, its own voice (`picked_spot@00721c40`, read).
 - **The line is `add_instructions`' for these two picks alone**: the feedback line's box with no shadow and no clock (§155.5).

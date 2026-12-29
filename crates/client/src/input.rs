@@ -3309,7 +3309,7 @@ impl View<'_> {
     }
 
     /// `GroupData::count(COUNT_CAN_BE_SCHOLARS)`: the members that are
-    /// Scholars, inside a building or out (run, item 5732). With one beside the
+    /// Scholars, inside a building or out. With one beside the
     /// Citizen a University gathers as a camp does (run, item 5715, §6.1).
     /// Ours: the original counts a Militia that was a Scholar too (read).
     pub fn scholars(&self, selection: &[ObjId]) -> usize {
@@ -6498,8 +6498,9 @@ impl Input {
         }
     }
 
-    /// Whether a member is on the map (`COUNT_ON_MAP`, which the preview's
-    /// `can_activate@00708290` asks and the press's does not; run, §6.1).
+    /// Whether a member is on the map (`COUNT_ON_MAP`): `can_activate
+    /// @00708290` asks it of the preview, and `Console::on_right_up` ahead of
+    /// the press (item 5732, §6.1; every other press is item 5739's).
     pub(crate) fn on_map(&self, view: &View) -> bool {
         let out = |id: &ObjId| view.scene.units.iter().any(|u| u.id == *id);
         self.selection.iter().any(out)
@@ -9315,7 +9316,9 @@ impl Input {
                 // The Scholars' University (item 5732, §6.1): at a full one
                 // `issue_gather` says so and orders nothing, and the sound and
                 // the green flash follow all the same.
-                if let Some((id, room)) = view.study(&self.selection, target) {
+                if let Some((id, room)) = view.study(&self.selection, target)
+                    && self.on_map(view)
+                {
                     if !room {
                         use crate::frame::feedback::{NoRoom, Said, UNIVERSITY_GATHER_ACK};
                         self.say(&Said::Garrison(NoRoom::Full));
