@@ -25,6 +25,8 @@ key Space
 mods
 still 03-ctrl-keys-do-nothing
 key Space
+# View Playback plays the game (item 5524), and opens on its tip too.
+key Escape
 still 04-view-playback-refused
 move 960 570
 still 05-the-pointer-on-examine-map

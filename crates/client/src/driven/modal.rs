@@ -2418,7 +2418,7 @@ fn the_77_tips_are_shown_as_the_original_loads_them() {
             parted.push(format!("tip {n}: {letters:?}, for {theirs:?}"));
         }
         if d.app.tips.lines.len() * 21 > 230 {
-            tall.push(n);
+            tall.push((n, d.app.tips.lines.len()));
         }
         let (x, y) = tip_at(&d, tipwin::Spot::Next);
         d.click(MouseButton::Left, x, y);

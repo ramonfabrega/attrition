@@ -8702,7 +8702,7 @@ call sites through `+0x3c0` in the export (a grep of `+ 0x3c0))`: 52 functions, 
 **Over a game, and no window of ours**: ~~the options (`OptionsWin::exec`)~~ (item 5735, §162.5), achievements (`AchieveWin`),
 credits (`CreditsWin`) and workshop (`WorkshopWin`) windows, each flag 2 while `playing`; the objectives
 (`ObjectivesDlg`, 2), a pulldown (`PullDown::show`), the load window (`LoadWin::exec`, 0, and 3 by its direct
-call; `LoadWin::on_key_click`), the tip window (`IFaceTipWin`, 2), the report (`GameReportWin`, 2, off the end window), a popup
+call; `LoadWin::on_key_click`), ~~the tip window (`IFaceTipWin`, 2)~~ (item 5736, §162.5), the report (`GameReportWin`, 2, off the end window), a popup
 (`BasePop::exec`, `Popup::on_modal_end`) but the two in §85.1's rows, the tutorial's two (`TutorialWin`, `TutorialPromptWin`) and the
 multiplayer drop (`DropControl::process_need_syncs`). **Never over a game**: the frontend and its loading
 (`SetupWin`, `TopMenuSelection`, `Game::run`'s two, `AboutBox`, `SkillTestWin`), Conquer the World (17), the
@@ -17392,8 +17392,8 @@ menu raised from the console, and each question's yes: one `resign` and the end 
 
 ### 162.5 Ours, not the original's
 
-- **~~Options,~~ Game Stats and Show Tips open nothing**: the menu closes and the client prints that the window is not built (~~5697a,~~ F40,
-  5697b). Options opens its window (item 5735, below).
+- **~~Options,~~ Game Stats ~~and Show Tips~~ opens nothing**: the menu closes and the client prints that the window is not built (~~5697a,~~ F40~~,
+  5697b~~). Options opens its window (item 5735, below), and Show Tips its own (item 5736, below).
 - **The Options window** (item 5735; run, `pass-1243/runner-5/opts1.py` to `opts3.py`, run1923b's packet and run1629's). F11 whole, one
   key of 380, or the menu's Options opens it at the next loop, and no frame runs until it shuts, in a solo game or a playback. F11 drops
   an armed pick. Under the menu, ctrl Q's question and the chat line F11 is that window's, **and under a diplomacy screen too**:
@@ -17417,6 +17417,27 @@ menu raised from the console, and each question's yes: one `resign` and the end 
   - **Ours, not the original's**: Hot Keys, Graphics and Sound open nothing and are dimmed (Player is shut in a game in the original as well);
     the profile lives as long as the client, no `Player.dat` being written; and `message_length`, `scroll_speed`, the next lobby's speed and
     the profile's bits that no rule of ours asks are kept and read by nothing (5735a).
+- **The tips' window** (item 5736; run, `pass-1242/runner-6/r5697b.py`, and `pass-1243/runner-5/tips.py` with the document answered, both on
+  run1923b's packet and run1629's). Where the profile's `show_tips` is 1 a solo game, a playback and a start revealed open it before
+  their first frame, and no frame runs until it shuts; the menu's Show Tips opens it whatever the profile says.
+  - **The starts**: `Game::run@00584590` asks five things ahead of it. Of the run's 12 starts 3 open it, and the 6 that a game of ours can
+    have are held by `driven::modal::a_solo_game_opens_on_a_tip`; the other 6 are a network game's, a campaign's and `semaphore[1] & 8`'s,
+    which v1 has none of. **A loaded game opens it too**, one reading: a load runs the same function.
+  - **The keys and the buttons**, 26 rows of 26: Enter, Escape and Close write the box to `show_tips`, step `tip_index` (76 to 0) and shut
+    it; Previous and Next turn it, round both ends; Space, F10 and Left do nothing. The box alone writes nothing.
+    `driven::modal::the_tips_window_s_keys_and_buttons_are_the_original_s`, the buttons and the box by the mouse.
+  - **The text**, 77 tips of 77: `Data/help.xml`'s `TIPS`, the entry `T<index>`, its marks not drawn, a `[ ]` run green and a `{ }` run as the
+    rest; tip 73 is a line and three bulleted ones. `driven::modal::the_77_tips_are_shown_as_the_original_loads_them`: each entry's letters
+    are the run's count, and the words shown are the file's in order.
+  - **The face** is `georgia.ttf` at 18, 21 a line: its advances are the packets' on the 33 letters they hold.
+  - **A reading**: a new profile has `show_tips` 1 and `tip_index` 0, and the window opens with its box as the profile's.
+  - **Its look**: the places, sizes and words are the layout's, a reading (no still of the original's was compared). Ours: the title and the
+    buttons in the client's own face, every colour but the text's, and the check, the borders and the buttons drawn plain (5736a).
+  - **Ours, not the original's**: the two words live as long as the client, no `Player.dat` being written (`TipWin::show` and `index`), so a box
+    cleared holds until the client closes; 18 point under 1280 wide too, where the original has 14; a tip taller than its box is turned
+    by the wheel, a line a notch.
+  - **Not established**: whether tip 13 scrolls in the original (ours lays 11 lines of it, 231 on a box of 230, and 61 is the only other taller); the
+    focus and its keys; what Space does past the window's own handler, which hands it on.
 - Save Game writes the next file and Load Game takes the newest (§46), with no screen.
 - The panel's width (the rig answered the original's), its face, its colours, the focus's border, and each question drawn as one line
   with its two keys named.
