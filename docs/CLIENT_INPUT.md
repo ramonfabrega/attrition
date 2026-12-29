@@ -16173,8 +16173,23 @@ the decided bit; the whole bar is the control of the same run. The simulation is
 | a Library | its window, with no button of the 32 (`IFaceLibrary::options_disabled@00806b50`), where another is the leader's first; the only one, the ordinary window (item 5731, §158.4) |
 | any of these but the exempt, with a pick armed | nothing: `CANCEL` and `CLEAR_GATHER` are not of the seven |
 
-The Market's was run with the nuclear embargo answered 0, the whole Market's sales the control: this packet is under one, and the sales' loop then
-**hides the cells it would have used**, the rally point's with them. Ours has no embargo (§6.28 of `docs/RENDERER.md`).
+The Market's was run with the nuclear embargo answered 0; under one the sales' loop **hides the cells it would have used**, the rally
+point's with them (built, item 5755):
+
+**What a Market's window writes** (`IFaceMarket::on_redraw@00812d20`, run on the same Market: `pass-1244/runner-6/mktext.py`,
+`gates/item-5755/line5755.py`). L: `Sell:` and `Buy:`; N: "Need Commerce Level 2 To Buy/Sell Resources"; E: "Nuclear Embargo: "
+and minutes and seconds of 15 frames (3,218 is 03:34, 900 01:00, 14 00:00).
+
+| the Market | Coinage | none, an embargo or not | Coinage, an embargo |
+|---|---|---|---|
+| one's own; under a pick | 8 sales, L; `CANCEL`, L | N | no sale, E |
+| another's, infiltrated or decided; an ally's | 8 dark, nothing; no sale, nothing | N | no sale, E |
+| in a captured city; in no city | 8, L; 8, nothing | nothing | no sale, E; no sale, nothing |
+| a site; another's unmarked | nothing | nothing | nothing |
+
+Right, embargo and prices are the Market's leader's. N and E stand in the labels' face and ink, centred and wrapped in the window, 313 by 161. **A sale the mouse holds** (`Button::state & 1`) is grey with a red price, 8 of 8: the left press sets it,
+off the button it goes, over it it is back. Ours: `market::says`, `market::write`, `Input::pressed`; `a_market_says_why_it_does_not_sell`, 30 cells, red
+on 19 as found; `a_sale_held_by_the_mouse_is_greyed`. *Not run*: N's break in two lines (`selected::wrap`'s).
 
 **Two such cities selected together pass the filter**: `OPTION_ASSIMILATE` (193) at the first free cell, clear, and its press nothing; the train greyed,
 `disable` 2 (`BuildData::can_make` is 0 there, by the building; ours asked the leader's `type_avail`); the rally point. With one of the two captured the
@@ -16184,17 +16199,14 @@ a neutralized building's, which none is.
 **Ours** (`frame::slots`): `ways_out_alone`, the filter's question; `filtered`, its seven options on row 3, ahead of `place` and of the Market's sales, and
 behind `under_a_pick`. For a type that needs a city it is the simulation's `Sim::building_unassimilated`, which reads as `BuildData::is_unassimilated@0062d470`;
 the filter asks a city's by its type (`is(VILLAGE)`) and not by its bit, and adds the building of no city. Held by `a_captured_city_s_bar_is_the_ways_out`,
-37 bars: ours' adds against the buttons the original laid, typed from the runs. **Red as found, 24 of the 37**; the 13 alike were an exempt type's and bars already empty.
+37 bars, typed from the runs, **red as found on 24**.
 
-*Not established*: a Market with a good not on offer, whose cell the sales do not take (by the loop, what the filter left there stands); ~~the Library's window in
+*Not established*: a captured building's own line, "Captured! Assimilating", and "Needs Nearby City" (5755a); a Market with a good not on offer, whose cell the sales do not take (by the loop, what the filter left there stands); ~~the Library's window in
 no city~~ (the first Library's, §158.4).
 
 **A decided game.** `SelectGroup::make_options@00716320` :29 refuses another leader's selection only while `semaphore[0] & 0x40` is clear. With the
 bit, slot 0's Village from slot 1's seat lays five buttons and its Citizen twelve; without it none. The presses are dead there on both sides
 (§122's decided gate); the pictures and the hovers are not. Built, item 5720: §158.4's table.
-
-**Why no test saw the first**: `OPTION_GRID` holds the original's adds, laid by ours' own `place`, and the filter is a step of the laying; and no row
-of the 1,389, nor of `HUD_BUILDING_CELLS`, has a race that is not its owner's.
 
 ## 146. A held ping ends on its release, and a right press on the minimap takes it away (item 5640, ledger A-22)
 

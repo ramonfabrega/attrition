@@ -3044,7 +3044,18 @@ fn the_mini_library_s_toggle_is_drawn() {
     for (size, x) in [((1367, 768), 634), ((1440, 900), 671), ((2560, 1440), 1231)] {
         let rect = mini_library_button(size);
         assert_eq!(rect, at(x), "the press's, at {size:?}");
-        let open = mod_.layers(size, false, None, &[], &[], &[], None, None, None, false);
+        let open = mod_.layers(
+            size,
+            false,
+            None,
+            &[],
+            &[],
+            &Default::default(),
+            None,
+            None,
+            None,
+            false,
+        );
         let closed = mod_.closed_layers(size, None, None, None);
         for layers in [open, closed] {
             assert_eq!(drawn_part(&layers, size, rect), picture, "at {size:?}");
