@@ -5338,26 +5338,14 @@ impl Input {
     /// `Group::can_activate@00708290(1, −1)` (item 5455, §95.1 row 12):
     /// the group's `who` byte the console's (listing `708331`; another
     /// slot's, or a team's, answers 0), and not every member off the map
-    /// with none of the air (`COUNT_ON_MAP`, `COUNT_DOMAIN` 2), read as
-    /// [`Input::picked_attack_ground`] reads it. Without a simulation the
-    /// members are taken as on the map. A decided game (`semaphore[0] &
+    /// with none of the air (`COUNT_ON_MAP`, `COUNT_DOMAIN` 2):
+    /// [`Input::can_activate`]. A decided game (`semaphore[0] &
     /// 0x40`, `leaders.victory_checked`) answers 0 (:46; item 5505, §115.4).
     pub fn cycles_form(&self, dragged: bool, cursor: i32, sim: Option<&sim::Sim>) -> bool {
         self.prefs.prefs & 0x400 == 0
-            && !self.selection.is_empty()
             && !self.building
-            && !self.foreign()
-            && sim.is_none_or(|sim| {
-                !sim.leaders.victory_checked
-                    && self.selection.iter().any(|id| {
-                        sim.units
-                            .iter()
-                            .rposition(|u| u.owner == id.who && u.index == id.o)
-                            .is_some_and(|u| {
-                                sim.units[u].alive() && (sim.units[u].on_map || sim.unit_is_air(u))
-                            })
-                    })
-            })
+            && sim.is_none_or(|sim| !sim.leaders.victory_checked)
+            && self.can_activate(sim)
             && (dragged || cursor == crate::cursor::MAIN)
     }
 
@@ -6432,20 +6420,26 @@ impl Input {
         }
     }
 
-    /// `picked_spot`'s head, `Group::can_activate(1, −1)`: the slot's own
-    /// selection of units with a member alive on the map or of the air
-    /// ([`sim::Sim::unit_is_air`]). Without it an armed pick stands.
-    fn units_activate(&self, sim: &sim::Sim) -> bool {
-        !self.selection.is_empty()
-            && !self.foreign()
-            && self.selection.iter().any(|id| {
-                sim.units
-                    .iter()
-                    .rposition(|u| u.owner == id.who && u.index == id.o)
-                    .is_some_and(|u| {
-                        sim.units[u].alive() && (sim.units[u].on_map || sim.unit_is_air(u))
-                    })
+    /// **`Group::can_activate@00708290(1, −1)`**, `picked_spot`'s head (item
+    /// 5730, `docs/CLIENT_INPUT.md` §153.4): the slot's own selection with a
+    /// member alive, a unit on the map or of the air
+    /// ([`sim::Sim::unit_is_air`]). Without it an armed pick stands. Its
+    /// `semaphore[0] & 0x40` is the callers'. Without a simulation the
+    /// members are taken as on the map.
+    fn can_activate(&self, sim: Option<&sim::Sim>) -> bool {
+        let Some(sim) = sim else {
+            return !self.selection.is_empty() && !self.foreign();
+        };
+        let acts = |id: &ObjId| {
+            if self.building {
+                return sim.building_by_o(id.who, id.o).is_some();
+            }
+            let held = |u: &sim::Unit| u.owner == id.who && u.index == id.o;
+            sim.units.iter().rposition(held).is_some_and(|u| {
+                sim.units[u].alive() && (sim.units[u].on_map || sim.unit_is_air(u))
             })
+        };
+        !self.foreign() && self.selection.iter().any(acts)
     }
 
     /// **`picked_spot`'s `OPTION_TRANSFER` arm** (item 5718, §32.16): the
@@ -6455,9 +6449,6 @@ impl Input {
     /// key words 0. Any other, or none: nothing, and the pick stands. The
     /// Airbase is asked for a voice (`S_TRANSFER_ACK`), and none has one.
     fn picked_transfer(&mut self, frame: i32, view: &View, (x, y): (i32, i32)) -> Option<Order> {
-        if !self.units_activate(view.sim?) {
-            return None;
-        }
         let b = view.building_near(self.eyes(), x, y, |who| who == self.player)?;
         if !is_of_type(b, sim::ids::ty::AIRBASE as i32) {
             return None;
@@ -6475,9 +6466,6 @@ impl Input {
     /// its `add_group`: the second repeats the first, and is written empty.
     /// The queue is the minimap's ([`Self::map_queue`]).
     fn picked_disembark(&mut self, frame: i32, view: &View, spot: Spot) -> Option<Order> {
-        if !self.units_activate(view.sim?) {
-            return None;
-        }
         self.picking = None;
         let at = spot.ground(view)?;
         let mut to = move_to(at, -1, -1, self.map_queue());
@@ -6498,9 +6486,8 @@ impl Input {
     /// **`Options::picked_spot@00721c40`'s `OPTION_ATTACK_GROUND` arm**
     /// (item 5417, `docs/CLIENT_INPUT.md` §80.8), at the release's point.
     ///
-    /// - The head's `Group::can_activate(1, −1)`: the slot's own
-    ///   selection with a member alive on the map or of the air
-    ///   ([`sim::Sim::unit_is_air`]); else nothing, and the pick stands.
+    /// - The arm's own `Group::can_activate(1, −1)`, behind the head's
+    ///   ([`Self::can_activate`]); else nothing, and the pick stands.
     /// - `WorldData::is_valid@0043f360`: the point inside `tile_xs ·
     ///   0xc0` by `tile_ys · 0xc0`; else nothing, and the pick stands.
     /// - `reset`: the pick is spent, shift or not.
@@ -6518,7 +6505,7 @@ impl Input {
     fn picked_attack_ground(&mut self, frame: i32, view: &View, spot: Spot) -> Option<Order> {
         let sim = view.sim?;
         let who = self.player;
-        if self.selection.is_empty() || self.selection.iter().any(|id| id.who != who) {
+        if !self.can_activate(Some(sim)) {
             return None;
         }
         let unit = |id: &ObjId| {
@@ -6531,18 +6518,6 @@ impl Input {
                 .iter()
                 .rposition(|b| b.owner == id.who && b.index == id.o)
         };
-        let activates = self.selection.iter().any(|id| {
-            if self.building {
-                building(id).is_some_and(|b| sim.buildings[b].alive)
-            } else {
-                unit(id).is_some_and(|u| {
-                    sim.units[u].alive() && (sim.units[u].on_map || sim.unit_is_air(u))
-                })
-            }
-        });
-        if !activates {
-            return None;
-        }
         let at = spot.ground(view)?;
         let (tw, th) = sim.world.tile_dims();
         if at.x < 0 || at.y < 0 || at.x >= tw * 0xc0 || at.y >= th * 0xc0 {
@@ -6590,9 +6565,6 @@ impl Input {
     /// **`Options::picked_spot@00721c40`'s `OPTION_AIRSTRIKE` arm** (item
     /// 5421, `docs/CLIENT_INPUT.md` §80.9), at the release's point.
     ///
-    /// - The head's `Group::can_activate(1, −1)`: the slot's own
-    ///   selection with a member alive on the map or of the air
-    ///   ([`sim::Sim::unit_is_air`]); else nothing, and the pick stands.
     /// - `reset` unless shift is held; the point to `drag_x2`/`drag_y2`;
     ///   `Console::execute_at_cursor@007c6630(0, 2)`, whose queue is the
     ///   dispatch's ([`Self::dispatch_queue`]). No `is_valid`: a point off
@@ -6618,9 +6590,6 @@ impl Input {
         let sim = view.sim?;
         let who = self.player;
         let (x, y) = spot.px;
-        if !self.units_activate(sim) {
-            return None;
-        }
         if !self.mods.shift {
             self.picking = None;
         }
@@ -7433,6 +7402,12 @@ impl Input {
         if armed && view.sim.is_some_and(|s| s.leaders.victory_checked) {
             return Some(None);
         }
+        // The head's `Group::can_activate(1, −1)`, ahead of every arm but
+        // the ping's (run, item 5730, §153.4): a group of none, of the dead
+        // or of units inside a building orders nothing, and the pick stands.
+        if armed && self.picking != Some(OPTION_PING) && !self.can_activate(view.sim) {
+            return Some(None);
+        }
         if let Some(option) = self.picking {
             return Some(self.picked_pick(frame, view, spot, option));
         }
@@ -7542,7 +7517,7 @@ impl Input {
             build: ty,
             queued,
         };
-        // An empty group drops the order, and the press is spent all the same.
+        // A group no member goes into drops the order, and the pick is spent.
         Some(self.group(view).map(|g| (frame, play, vec![g, cmd])))
     }
 
