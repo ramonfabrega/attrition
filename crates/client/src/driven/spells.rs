@@ -178,6 +178,7 @@ fn the_original_s_spell_keys_cast_here() {
 /// card's title is the type's own name off the install, never the number's
 /// fallback. **Red first**: a craft's `TypeIndex` is in none of the three
 /// tables the names read (19 cards of 11 crafts), nor is a sale's good (8).
+/// Item 5742 asks the help too, of all 55: 0 of the 45 that have an entry.
 #[test]
 fn every_craft_s_card_has_its_name() {
     const SIZE: (i32, i32) = (1920, 1080);
@@ -266,6 +267,51 @@ fn every_craft_s_card_has_its_name() {
         assert_eq!(label, n.to_uppercase());
     }
     assert_eq!(names.len(), 55);
+    // Item 5742: every craft's card, its first line and its help, under a
+    // unit and under a building (`craft_cards.tsv`, the original's run). The
+    // control is the General's own train, whose help stood.
+    let help = rondata::help::Help::load(&root).expect("the help");
+    let scene = d.app.world.runner.scene(Some(0));
+    let card = |ty: i32, sel: &[ObjId]| {
+        let rect = hud::Rect {
+            x: 0,
+            y: 0,
+            w: 8,
+            h: 8,
+        };
+        let mut slot = crate::frame::slots::Slot::typeless(input::OPTION_SPELL, (0, 0));
+        slot.ty = ty;
+        craft_card(&d, &scene, sel, &hud::Cell { slot, rect })
+    };
+    assert!(!card(0x36, &[]).help.is_empty(), "the control");
+
+    let sim = d.app.world.runner.sim();
+    let building = sim.buildings.iter().find(|b| b.alive && b.owner == 0);
+    let building = building.expect("a building").index;
+    let unit = sim.units.iter().find(|u| u.alive() && u.owner == 0);
+    let unit = unit.expect("a unit").index;
+    let (mut helped, mut with, mut lines) = ([0; 2], [0; 2], [0; 2]);
+    let table = include_str!("craft_cards.tsv").lines();
+    for l in table.filter(|l| !l.starts_with('#')) {
+        let c = Vec::from_iter(l.split('\t'));
+        let ty = i32::from_str_radix(&c[0][2..], 16).expect("a type");
+        let k = usize::from(c[1] == "building");
+        let o = [unit, building][k];
+        let tip = card(ty, &[ObjId { who: 0, o }]);
+        let want = help.lines(c[3], rondata::help::DEFAULT_VERBOSITY);
+        with[k] += usize::from(!want.is_empty());
+        helped[k] += usize::from(!want.is_empty() && tip.help == want);
+        let first = c[2].trim_matches(['{', '}']);
+        lines[k] += usize::from(tip.title == first);
+        if tip.help != want || tip.title != first {
+            wrong.push(format!(
+                "{l}: ours {:?}, {} lines",
+                tip.title,
+                tip.help.len()
+            ));
+        }
+    }
+    println!("CRAFT_CARDS lines {lines:?}, helped {helped:?} of {with:?}");
     println!("{} crafts hovered: {hovered:?}", hovered.len());
     assert!(
         (634..=637).all(|t| hovered.contains(&t)),
@@ -276,4 +322,24 @@ fn every_craft_s_card_has_its_name() {
         "the Spy's"
     );
     assert!(wrong.is_empty(), "{} cards: {wrong:#?}", wrong.len());
+    assert_eq!((lines, helped, with), ([55, 4], [45, 4], [45, 4]));
+}
+
+/// The card of `cell` under the selection `sel`, as the window has it.
+fn craft_card(
+    d: &Driver,
+    scene: &sim::observe::Scene,
+    _sel: &[ObjId],
+    cell: &hud::Cell,
+) -> crate::playfeel::Tooltip {
+    crate::playfeel::tooltip_for_hover(
+        Some(cell.rect.centre()),
+        std::slice::from_ref(cell),
+        &d.app.world.names,
+        scene,
+        d.app.world.runner.sim(),
+        0,
+        rondata::help::DEFAULT_VERBOSITY,
+    )
+    .expect("a card")
 }
