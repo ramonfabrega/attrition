@@ -2078,7 +2078,8 @@ def kept_closed(tree, whole=()):
     `TIER1_CLOSED_HELD_OUT_PREFIXES`, but for those `TIER1_KEPT_CLOSED`
     keeps (this script's own copy's, for a tree from before that name).
     `whole` is rows to read as whole: what a close would owe, for the brief
-    of the lane that may bring it (`brief.close_lines`)."""
+    of the lane that may bring it (`brief.close_lines`), whose write it is
+    and no booking's."""
     lists = {name: gate_tuple(tree, name) for name in ('TIER1_KEPT_HELD_OUT_MODULES', 'TIER1_CLOSED_HELD_OUT_PREFIXES')}
     for name, value in lists.items():
         if value is None:
@@ -2105,7 +2106,7 @@ def kept_closed(tree, whole=()):
                        f"gate's lists a write: in {GATE_PY}{tree.where()}, take '{module}' off "
                        f"TIER1_KEPT_HELD_OUT_MODULES{f' ({GATE_PY}:{off})' if off else ''} and put '{prefix}' on "
                        f"TIER1_CLOSED_HELD_OUT_PREFIXES{f', after {GATE_PY}:{after}' if after else ''}, or every "
-                       f'tier-1 gate plays its games again (a booking carries it: --also {GATE_PY})')
+                       'tier-1 gate plays its games again' + ('' if whole else f' (a booking carries it: --also {GATE_PY})'))
     return out
 
 

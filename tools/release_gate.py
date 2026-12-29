@@ -569,8 +569,8 @@ TIER1_CORE_HELD_OUT = (
 # **Every battery's module is classified** (the pass of 2026-12-16): closed, and
 # so left to tier 2 but for its core anchors, or kept whole in tier 1. A module
 # in neither list is kept, the safe side, and `test_release_gate.py` is red on
-# it: a battery that closes is moved to the closed list by the pass that
-# closes it, or tier 1 grows by eight Huge games a battery and nothing says so.
+# it: a battery that closes is moved to the closed list by the lane that
+# closes it (`brief.close_lines`), or tier 1 grows by eight Huge games a battery and nothing says so.
 TIER1_KEPT_HELD_OUT_MODULES = (
     'held_twenty_eighth',  # the first battery whose human fights
 )
