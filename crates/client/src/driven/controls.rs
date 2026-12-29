@@ -93,8 +93,6 @@ fn client_controls_against_the_installed_image() {
                 let mut cam = pinned_camera();
                 cam.loc_x = 10000.;
                 cam.loc_y = 10000.;
-                // Same 100-unit axial step as the oracle. Absolute speed is open.
-                cam.parallel_distance = 100. / (playfeel::PAN_SPEED_FACTOR * 0.1);
                 let mut feel = playfeel::CameraFeel::default();
                 feel.cursor_inside = true;
                 feel.arrows = playfeel::HeldArrows {
@@ -103,7 +101,7 @@ fn client_controls_against_the_installed_image() {
                     up: mask & 4 != 0,
                     down: mask & 8 != 0,
                 };
-                for t in [0, 100] {
+                for t in [0, 200] {
                     feel.advance(
                         &mut cam,
                         t,
@@ -113,7 +111,9 @@ fn client_controls_against_the_installed_image() {
                         Some((24576, 24576)),
                     );
                 }
-                let got = [cam.loc_x, cam.loc_y];
+                // The oracle's axial step is 100, ours' the whole one's
+                // 9 × 63.9936 × 1.25 (§77.11), so ours' displacement is taken to its scale.
+                let got = [cam.loc_x, cam.loc_y].map(|at| 10000. + (at - 10000.) * 100. / 719.928);
                 if got.iter().zip(want).all(|(a, b)| (a - b).abs() <= 0.002) {
                     pan += 1;
                 } else {

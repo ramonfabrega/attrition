@@ -123,6 +123,10 @@ impl App {
                 modal: self.modal().is_some(),
                 captured: self.input.line.is_some(),
             };
+            self.feel.scroll_speed = self.options.profile.scroll_speed;
+            // `selecting_spot` is up under every arm, a placement's too
+            // (`Options::exec@007188c0:1691`).
+            self.feel.boxing = self.dragging & 1 != 0 && !self.input.armed();
             // It scrolls at an edge whatever `dragging` is (§95.1 row 34;
             // item 5517): a box drawn to the edge goes on past it, and a
             // stroke whose release a modal window took holds nothing off.

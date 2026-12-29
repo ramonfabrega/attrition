@@ -1920,7 +1920,7 @@ fn set_option(d: &mut Driver, name: &str, id: i32, value: i32) {
     d.click(MouseButton::Left, x, y);
     let (mut x, y) = option_at(d, Spot::Control(n));
     if let Kind::Slider { min, max, caret } = c.kind {
-        x += caret / 2 - c.at.w / 2 + (c.at.w - caret) / (max - min) * (value - min);
+        x += caret / 2 - c.at.w / 2 + (c.at.w - caret) * (value - min) / (max - min);
     }
     d.click(MouseButton::Left, x, y);
     assert_eq!(d.app.options.controls[n].value, value, "{name} {id}");
@@ -2091,6 +2091,41 @@ fn the_options_window_s_ok_sends_the_leader_s_options() {
     let fresh = rondata::prefs::Prefs::FRESH;
     assert_eq!(sent(&mut d), [fresh.issue_leader_option(0)]);
     assert_eq!(frames_in(&mut d, 500), 0, "the game went on under Reset");
+}
+
+/// **F11: Map Scroll Speed sets the pan** (item 5752, `docs/CLIENT_INPUT.md`
+/// §77.11): each of the slider's 13 values set by the mouse and OK pressed, a
+/// held arrow then moves the window's camera across a present of 67 ms as
+/// `Camera::check_scroll@008440f0` moved run1923b's.
+#[test]
+fn the_options_window_s_scroll_speed_sets_the_pan() {
+    use optionswin::{Button, Tab};
+    const AT_67_MS: [f32; 13] = [
+        67.197, 101.813, 152.720, 183.264, 203.626, 223.989, 254.533, 305.440, 356.346, 407.253,
+        610.879, 814.505, 1018.132,
+    ];
+    let Some(mut d) = game() else {
+        return;
+    };
+    let mut parted = Vec::new();
+    for (value, want) in (0..).zip(AT_67_MS) {
+        options_posed(&mut d, Tab::Control);
+        set_option(&mut d, "scroll_speed", -1, value);
+        press_option(&mut d, Button::Ok);
+        assert_eq!(modal_name(&d), "-", "{value}: OK left the window");
+        d.move_to(960, 540);
+        (d.app.camera.loc_x, d.app.camera.loc_y) = (6_000.0, 6_000.0);
+        let now = d.app.bare.as_ref().unwrap().ms;
+        d.tick(now + 1);
+        d.down(named(NamedKey::ArrowRight));
+        d.tick(now + 68);
+        d.up(named(NamedKey::ArrowRight));
+        let ours = d.app.camera.loc_x - 6_000.0;
+        if (ours - want).abs() > 0.003 {
+            parted.push((value, want, ours));
+        }
+    }
+    assert!(parted.is_empty(), "{} of 13 part: {parted:?}", parted.len());
 }
 
 /// **The two tabs are laid as the install lays them, 31 controls**, and
@@ -2286,6 +2321,95 @@ fn the_tips_window_s_keys_and_buttons_are_the_original_s() {
     assert!(parted.is_empty(), "{n} of 26 rows part: {parted:#?}");
 }
 
+/// How many of `tips_walk_run1629.tsv`'s rows ours parts on: the window has
+/// no focus yet (item 5751 lands the measure; the build takes it to 0): 12
+/// of the 80 of the keys, and 11 of the 29 of the mouse by the Space after.
+const TIPS_WALK_PARTED: usize = 23;
+
+/// **The tips' window's focus** (item 5751, `docs/CLIENT_INPUT.md` §162.5;
+/// run on two packets, the same): 80 rows, each key at each of the four
+/// stops, and 29 of the mouse, which moves no focus. A stop is reached by
+/// Tab alone, as the run reached it. Each row is `tip_index`, `show_tips`,
+/// the box, whether the window is up and, where the row moved it, the focus.
+#[test]
+fn tab_walks_the_tips_window() {
+    use tipwin::Spot;
+    let Some(mut d) = game() else {
+        return;
+    };
+    // Ours has none to ask.
+    let focus = |_: &Driver| -> Option<Spot> { None };
+    let spot = |name: &str| match name {
+        "check" => Spot::Show,
+        "prev" => Spot::Previous,
+        "next" => Spot::Next,
+        "close" => Spot::Close,
+        other => panic!("no stop {other}"),
+    };
+    let stops = ["check", "prev", "next", "close"];
+    let (mut parted, mut rows) = (Vec::new(), 0);
+    let table = include_str!("../tips_walk_run1629.tsv").lines();
+    for line in table.filter(|l| !l.starts_with('#')) {
+        rows += 1;
+        let f: Vec<&str> = line.split('\t').collect();
+        let [from, acts, after, index, show, checked, window] = f[..] else {
+            panic!("a row of seven: {line}");
+        };
+        all_shut(&mut d);
+        (d.app.tips.show, d.app.tips.index) = (true, 5);
+        d.app.tips_go();
+        assert_eq!(modal_name(&d), "Tips");
+        let tabs = stops.iter().position(|s| *s == from).expect("a stop");
+        for _ in 0..tabs {
+            press_named(&mut d, "Tab");
+        }
+        let close = tip_at(&d, Spot::Close);
+        for act in acts.split(" | ") {
+            let (what, on) = act.split_once(' ').expect("an act and its place");
+            if what == "key" {
+                let key = match on {
+                    "ctrl Q" => "c-q".to_string(),
+                    "pad 8" | "pad 2" => on[4..].to_string(),
+                    k => k.replace("shift ", "s-"),
+                };
+                press_named(&mut d, &key);
+                continue;
+            }
+            // The middle of Close is (420, 375) of the window.
+            let (x, y) = match on {
+                "off" => (5, 5),
+                "tip" => (close.0 - 220, close.1 - 225),
+                "ground" => (close.0 - 120, close.1),
+                on => tip_at(&d, spot(on)),
+            };
+            d.move_to(x, y);
+            match what {
+                "ldown" => d.press(MouseButton::Left),
+                "lup" => d.release(MouseButton::Left),
+                "rdown" => d.press(MouseButton::Right),
+                "rup" => d.release(MouseButton::Right),
+                other => panic!("no act {other}"),
+            }
+        }
+        let t = &d.app.tips;
+        let ours = (
+            t.index.to_string(),
+            i32::from(t.show).to_string(),
+            // A window that shut has left its box.
+            i32::from(t.checked).to_string(),
+            if t.open { "up" } else { "shut" },
+        );
+        let theirs = (index.into(), show.into(), checked.into(), window);
+        let stands = focus(&d).unwrap_or(spot(from)) == spot(after);
+        if ours != theirs || !stands {
+            parted.push(format!("{from}: {acts}: {ours:?} {stands}, for {theirs:?}"));
+        }
+    }
+    let n = parted.len();
+    assert_eq!(rows, 109);
+    assert_eq!(n, TIPS_WALK_PARTED, "of {rows} rows part: {parted:#?}");
+}
+
 /// The letters in each of the 77 tips' first line entry, its marks counted
 /// (`pass-1243/runner-5/tips.py`: `IFaceTipWin::load_tip` whole on two
 /// packets), and the three bulleted ones of tip 73.
@@ -2429,6 +2553,19 @@ fn the_77_tips_are_shown_as_the_original_loads_them() {
         "round, and the green ones"
     );
     println!("taller than the box: {tall:?}");
+    // `StringBox::add_fixup@005232f0` measures at the width less its bar's
+    // 24 whether the bar is up or not (read; item 5751): ours asks the whole
+    // width first.
+    let advance = |c| face.advance(c).unwrap_or(0);
+    let lines = |n: usize| {
+        let entry = help.entry(&format!("TIPS/T{n}")).expect("the entry");
+        tipwin::lay(advance, entry, 420 - 24).len()
+    };
+    let bars: Vec<_> = (0..77)
+        .map(|n| (n, lines(n)))
+        .filter(|b| b.1 > 10)
+        .collect();
+    println!("a bar in the original: {bars:?}");
     let n = parted.len();
     assert!(parted.is_empty(), "{n} of 77 tips part: {parted:#?}");
 }

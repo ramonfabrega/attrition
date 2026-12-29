@@ -8666,7 +8666,7 @@ contradicted the listing, which is how it was caught; the stub now reads its poi
   ~~The page stops the whole advance as before.~~ The page is never over a game (§77.9).
 - **Who takes a press.** A keypad key pressed under the line or the page is not held, as an arrow is not (P5).
   The original's `keystate` holds every key and the check alone decides.
-- The pan's rate and the edges' own conditions are untouched (F11, F12).
+- ~~The pan's rate and~~ the edges' own conditions are untouched (F12); the rate is §77.11's.
 
 ### 77.6 Confidence, and what is not established
 
@@ -8798,6 +8798,50 @@ ours' walk of run1164's game at the packet's frame: **40 of 40** (`MINIMAP_TRADE
 release (each takes the capture), so `MapRightPress` carries both points, or nothing off the minimap
 (`driven::map_right`); `has_plane` counts a plane off the map: §77.7's rows on the walk, 18 (6 before). The story:
 the journals.
+
+## 77.11 The pan's rate, and the Map Scroll Speed (item 5752, F11)
+
+How far one `Camera::check_scroll@008440f0` moves the camera, in the listing (`844145` to `8442e5`) and run:
+
+    step = scroll_speeds[zoom_level] × 63.9936 × min(1, ms / 134) × the slider's factor × (a quarter, or 1)
+
+on each axis by `dir_angle_sin` and `dir_angle_cos` (`Camera::scroll_dir@00842f60`), once for each direction a key or an edge gives.
+
+- **`scroll_speeds`** (`+0x2c4`): 48, 32, 24, 16, 12, 9, 8 for `zoom_level` 0 to 6. The unit is the word `0x427ff972` at `0xb6968c`, **63.9936 and not 64**.
+- **ms** is `timeGetTime` less `scroll_clock`, the last check that got that far. Over 134 ms a step grows no more.
+- **The factor**, by the profile's `scroll_speed`, 0 to 12: 0.33, 0.5, 0.75, 0.9, 1, 1.1, 1.25, 1.5, 1.75, 2, 3, 4, 5. A new profile's 6
+  is 1.25. Any other value is 1.
+- **The quarter** (`8442ca` to `8442dd`): with bit 1 of `Console::dragging` up, the left button held on the main view, and
+  `Options::selecting_spot` 0. It is in the listing and not in the decompile, whose float in `xmm2` is lost.
+
+**The oracle.** `tools/recomp/scroll_gate.py <install> <packet> <out.tsv> --rate` runs the check whole: 15 slider values (0 to 12, 13, −1) by
+seven clock steps, right held, with down and the left edge at 16 and 67 ms; the seven levels; `panning` 1; `dragging` 0 to 7 by
+`selecting_spot` 0 and 1, for a key and for the edge. On run1923b's packet and run1629's, 205 rows each, exit 0, the two within 0.001. At
+level 5 and a slider of 6, 16 ms moves `loc_x` 60.784, and 15.196 under `dragging` 1, 3, 5 and 7 with no spot. Under `dragging`
+the check also calls `RenderWindow::mouse_to_xy_plane@007f16a0`, which the rig returns from at once; its answer goes to two locals
+nothing of the step reads. Under `panning` the check returns ahead of the clock and moves nothing.
+
+**Built.** `CameraFeel::advance` takes that step; the present gives it the profile's `scroll_speed` and `boxing`, the window's `dragging & 1`
+with `Input::armed` false. `ZOOM_LEVELS` holds the seven levels' distances, and the hot keys' stored screens read them.
+
+**Red first**, each at its first run of the client but where said:
+
+- `playfeel::tests::a_held_arrow_pans_as_check_scroll`: 13 of the slider's 13 values parted, 315 of 315 steps; 0 now, within 0.003.
+- `playfeel::tests::a_scroll_step_is_its_zoom_level_s`: 7 of 7 levels; 0 now.
+- `driven::modal::the_options_window_s_scroll_speed_sets_the_pan`: each value set by the mouse in the window, OK pressed, an arrow held
+  across a present: 13 of 13, ours 345.874 whatever the slider; 0 now. (Its first run stopped in the test's own slider arithmetic.)
+- `driven::scroll::a_held_left_button_pans_at_a_quarter`: 2 of 8 rows, the left's by key and by edge, on the build without the quarter.
+
+**Ours, not the original's.**
+
+- **A view between two levels has the nearer's, by distance** (`playfeel::zoom_level`; `a_view_between_two_levels_has_the_nearer_s`). The
+  original has no such view: `Camera::zoom_in_times@00843840` and `zoom_out_times@008449e0` move a whole level in one present. Ours' wheel moves by
+  1.12 (F13), between 3,200 and 28,000, so levels 6 to 2 are reached.
+- The first present of a game steps nothing, having no clock before it; the original's `scroll_clock` starts wherever it was left.
+
+**Confidence.** The step is the original's own run, and ours is diffed against it. **One reading**: that `selecting_spot` is up under every
+arm of ours, a placement's too (`Options::exec@007188c0:1691`). **Not established**: what `scroll_clock` holds at a game's first check; a held key while a hot key's pan runs, where ours
+moves and the original does not (parked 5752a).
 
 ## 78. A drive: the window's events read off a file (item 5389)
 
@@ -17561,7 +17605,7 @@ menu raised from the console, and each question's yes: one `resign` and the end 
     reading (no still of the original's was compared). Ours: the tabs side by side from the first one's rectangle, their six words, every
     face and colour, a slider's number, and where a title stands. None of `wrapper_pieces_01` and `_02` is drawn.
   - **Ours, not the original's**: Hot Keys, Graphics and Sound open nothing and are dimmed (Player is shut in a game in the original as well);
-    the profile lives as long as the client, no `Player.dat` being written; and `message_length`, `scroll_speed`, the next lobby's speed and
+    the profile lives as long as the client, no `Player.dat` being written; and `message_length`, ~~`scroll_speed`~~ (the pan's since item 5752, §77.11), the next lobby's speed and
     ~~the profile's bits that no rule of ours asks~~ three bits, Friend/Foe Colors, Show City Names and Start Game Paused, are kept and read by nothing, and Show Advanced Options by one reader (5735a; what each does is run,
     `pass-1244/runner-6/profile.py`, `scrollspeed.py`; F48).
 - **The tips' window** (item 5736; run, `pass-1242/runner-6/r5697b.py`, and `pass-1243/runner-5/tips.py` with the document answered, both on
@@ -17571,8 +17615,8 @@ menu raised from the console, and each question's yes: one `resign` and the end 
     have are held by `driven::modal::a_solo_game_opens_on_a_tip`; the other 6 are a network game's, a campaign's and `semaphore[1] & 8`'s,
     which v1 has none of. **A loaded game opens it too**, one reading: a load runs the same function.
   - **The keys and the buttons**, 26 rows of 26: Enter, Escape and Close write the box to `show_tips`, step `tip_index` (76 to 0) and shut
-    it; Previous and Next turn it, round both ends; ~~Space,~~ F10 and Left do nothing. The box alone writes nothing. **Space presses where the focus stands**, which is the box as the window opens (reader H's H7; run on the laid window by runner 6 of the
-    pass of 2026-12-29, morning, `pass-1244/runner-6/tipkeys.py`): the three booked rows of Space were the handler's of a window with no child and no focus. Tab and shift Tab walk box, Previous, Next, Close. Ours has no focus, 12 rows of 80.
+    it; Previous and Next turn it, round both ends; ~~Space,~~ F10 and Left do nothing. The box alone writes nothing. **Space presses where the focus stands**, the box as it opens; Tab
+    and shift Tab walk box, Previous, Next, Close (`pass-1244/runner-6/tipkeys.py`).
     `driven::modal::the_tips_window_s_keys_and_buttons_are_the_original_s`, the buttons and the box by the mouse.
   - **The text**, 77 tips of 77: `Data/help.xml`'s `TIPS`, the entry `T<index>`, its marks not drawn, a `[ ]` run green and a `{ }` run as the
     rest; tip 73 is a line and three bulleted ones. `driven::modal::the_77_tips_are_shown_as_the_original_loads_them`: each entry's letters
@@ -17584,8 +17628,10 @@ menu raised from the console, and each question's yes: one `resign` and the end 
   - **Ours, not the original's**: the two words live as long as the client, no `Player.dat` being written (`TipWin::show` and `index`), so a box
     cleared holds until the client closes; 18 point under 1280 wide too, where the original has 14; a tip taller than its box is turned
     by the wheel, a line a notch.
-  - **Not established**: whether tip 13 scrolls in the original (ours lays 11 lines of it, 231 on a box of 230, and 61 is the only other taller); ~~the
-    focus and its keys; what Space does past the window's own handler, which hands it on;~~ the keys with a scroll bar up.
+  - **No mouse moves the focus, and a scroll bar adds no stop** (item 5751; run). `driven::modal::tab_walks_the_tips_window`: **23 of 109 rows part**.
+  - **One reading each** (item 5751): the bar is up where the text passes 230 on a box 396 wide (`StringBox::add_fixup@005232f0`), tips 13 and 61, as ours; the focused box is
+    drawn at twice (200, 200, 200) (`setup_render_states@0051e170`); the title is `georgiab.ttf` 22 (`FontFamily::get@00522810`).
+  - **Not established**: the border's left side, `edge1` or `edge3`.
 - Save Game writes the next file and Load Game takes the newest (§46), with no screen.
 - The panel's width (the rig answered the original's), its face, its colours, the focus's border, and each question drawn as one line
   with its two keys named.
