@@ -8135,8 +8135,8 @@ the tests are `a_second_informer_re_aims_the_first_spy` and
 Both sides refuse cell 6's Spy with no craft held, and both lay it with the
 cast at the head. **The mana is counted by `action_spell` and given back by
 the kill** (`kill_current_order@005e2cb0`), of a paid order alone: with `paid`
-set too, cell 8's burn goes 500 to 0 in the original (E5, run), and no test
-asserts it of ours. `is_casting` itself is swept, 300 rows, and the walk
+set too, cell 8's burn goes 500 to 0 in the original (E5, run), and in ours
+(`a_re_aimed_caster_has_its_paid_mana_back`, item 5750). `is_casting` itself is swept, 300 rows, and the walk
 2,000. **The sweep of `is_casting` writes the two options itself** from the
 row's flag word, so it holds the function, which craft asks which bit, and
 cannot fail on the claim that the two `Option`s are the two bits: that is a

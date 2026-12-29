@@ -91,6 +91,10 @@ pub struct CitiesState {
     /// building record: what `City::close@00737550` took ([`site_count`], item
     /// 5708). No entry is none.
     pub sites_taken: std::collections::BTreeMap<(crate::Player, usize), i32>,
+    /// What a leader's `num_queued[0x29a]` counts past the Disbands on his
+    /// buildings' queues: those another Library's queue was written over
+    /// ([`crate::Sim::copy_queue_over`], item 5747). No entry is none.
+    pub disbands_lost: std::collections::BTreeMap<crate::Player, i32>,
     /// `CityData +0x56..=+0x58`, the granary, lumber mill and smelter bytes
     /// as `City::calc_gather@00737c60` last wrote them, by city index (item
     /// 4450). The original writes them only inside `Leader::calc_gather`'s

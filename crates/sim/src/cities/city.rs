@@ -619,8 +619,8 @@ impl Sim {
         let members = std::mem::take(&mut self.cities.cities[c].members);
         for m in members {
             self.buildings[m].city = None;
-            // `737966`, ahead of the re-homing: an unfinished member leaves
-            // `num_queued` and stands (item 5708).
+            // Ahead of the re-homing: `:106`, a Library's queue; `737966`, a site's count.
+            self.city_close_queue(m);
             self.city_close_takes(m);
             if self.buildings[m].alive && !self.building_is_city(m) {
                 self.find_city(m);

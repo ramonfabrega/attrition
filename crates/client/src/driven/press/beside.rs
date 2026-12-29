@@ -943,6 +943,8 @@ impl Stage {
             }
         }
         (p.ages, p.tribe) = (n(0), n(1) as _);
+        // The nation's powers are its own: `has_tribe_bonus` reads this alone.
+        p.power = usize::try_from(n(1)).ok();
         sim.tables.setup.starting_age = n(3) as _;
         sim.tables.setup.ending = n(4) as _;
     }
@@ -1055,6 +1057,26 @@ fn every_selection_of_buildings_lays_the_original_s_cells() {
     println!("OPTION_GRID {count:?}, {more} groups lay more than the way out");
     assert!(wrong.is_empty(), "{}:\n{}", wrong.len(), wrong.join("\n"));
     assert_eq!((count, more), OPTION_GRID);
+}
+
+/// **A posed nation has its own power and no other's** (item 5750, reader f's
+/// f3): `TechTree::has_tribe_bonus` reads `power` alone, and the stage's leader
+/// is a Nubian until [`Stage::pose_case`] says otherwise. No line of the files
+/// lays an option by a nation's power, so the counts below do not ask it.
+#[test]
+fn a_posed_nation_has_its_own_powers() {
+    let Some(mut s) = medieval() else {
+        return;
+    };
+    let had = "00".repeat(0x60);
+    for tribe in [4, 20, 9] {
+        s.pose_case(&["3", &tribe.to_string(), &had, "0", "7"]);
+        let sim = s.d.app.world.runner.sim();
+        let (tree, setup) = (&sim.tables.tech_tree, &sim.tables.setup);
+        let has = (0..24).filter(|&n| tree.has_tribe_bonus(setup, &sim.tech[0], n));
+        assert_eq!(Vec::from_iter(has), [tribe], "tribe {tribe}");
+    }
+    let _ = std::fs::remove_dir_all(&s.saves);
 }
 
 /// ([(alike, of) alone, in a group], the groups that lay more than the way

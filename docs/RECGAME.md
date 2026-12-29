@@ -22300,6 +22300,29 @@ own term opens in `open`, another's in `beside`, pinned as `_GATES` and `_OTHERS
   too, five times behind their own war (§289.1, which mends all three). The Refinery's opens on
   a Disband at a city's own building alone, where `City::close@00737550` has a second caller, `Cities::capture_city@00733380`, and asks neither of the rule's clauses, that no other city takes
   the Refinery in and that the oil income is not 0; nothing has opened it. No number moves by the three.
+- **A typed line is read by playback's own reading** (item 5750): `golden::levels_behind` hands a watcher the seat and what it holds behind the line, so the six words, every form of who and level, the prefix's case and the
+  bits are the stream's. The cap's, the transports', Mathematics' and the map's watchers each ask what was held and is not. `a_typed_line_is_read_as_playback_reads_it`: 22 lines on two Spaniards, the rules opened against
+  the rules playback's own act enters.
+- **The map's asks what is held behind the loss and nothing of before** (`fix_tech_flags@006d2480:33`), and counts technologies alone: a Spaniard who loses Electronics itself opens it. No file on disk holds one.
+- **A taken home is seen with no package, at any seat** (`Rule::Homed`): a unit aloft whose air order's home is dead and whose number a live object of the owner's holds. Its openings stand in `_OTHERS`; the term's
+  stays the `recall`. **Over the 368 batteries' files, ours' walks to our close, 11 rows enter it** (`the_closed_files_with_a_home_s_number_taken`, a print; the watcher it stands beside saw two), all whole:
+
+| the file | states | whose planes | what holds the number |
+|---|---|---|---|
+| `item5031-row097` | 6,186 | seat 1, one | a site of kind `Other` |
+| `item5103-row092` | 6,786 | seat 1, six | a Farm's site |
+| `item5126-row100` | 3,236 | seat 7, one | a Farm's |
+| `item5178-row105` | 10,108 | seat 4, one | a University's |
+| `item5245-row106` | 22,908; 23,336; 23,533; 23,536 | seat 4, three; seat 3, three | `Other`; a Factory's, a Missile Silo's, a Barracks' |
+| `item5288-row131` | 5,286 | seat 5, one | a Senate's |
+| `item5300-row097` | 5,836 | seat 7, one | a University's |
+| `item5377-row029` | 8,508 | seat 4, two | a Farm's |
+| `item5622-row2044` | 22,582 | seat 1, one | `Other` |
+| `item5726-row2080` | 5,879; 8,345; 18,479 | slot 0, one each | the next Airbase's |
+| `item5726-row2081` | 6,039 | slot 0, two | a Farm's |
+
+  Every holder is a bare site when it takes the number, none is finished under a plane of the old one, and none is a unit: those two cells rest on the runs of §290 alone.
+- **Not established**: a technology lost with Mathematics kept writes the ally byte again too (§282.1), and a fallen ally's bit in it is no watcher's (5750a).
 
 ### 284.2 The terms, and the gate of each
 
@@ -22965,14 +22988,63 @@ Behind it `Unit::check_fuel@005e9be0` asks the holder whether it is finished (vs
   the gather list of a *site* a Recall names, which the original clears and ours keeps (A2).
 - An order of type `0x19` at the head hands the question to the one behind it: still a seam, no plane here holds one. That is `action_recall`'s half; `home_base` does so for its kind 1 alone, and for a landing
   answers the order's own building with no test of it (reader A's A12).
-- The next Airbase finished while a plane of the old one still flies: run with the flags poked, held by a unit test; whether a scored row enters it was not asked.
+- The next Airbase finished while a plane of the old one still flies: run with the flags poked, held by a unit test; ~~whether a scored row enters it was not asked~~ no closed battery's file enters it (item 5750, §284.1).
 
-## 291. Reserved for the next item on the parity track
+## 291. Three hands a Library's queue passes through: a gain that moves it, a refused head, a city's close (item 5747)
 
-A stub the pass lands so two rows' sections never touch adjacent lines
-(DECISIONS 184 §5): the booking assigns it by number in the queue's own
-words and edits nothing here; the item's worker renames the heading and
-writes the section in the stub's place.
+**No row moves; all ten of `moved.py`'s cells agree now**, and ours no longer panics on a file of the shipped rules. The original was run on row 2070's state 14,842 over run2906's packet, poked
+(`pass-1244/reader-d/moved.py`, `moved.out`; this item's seven more, `gates/item-5747/more.py`, `more.out`). No recorded game enters any of the three.
+
+**1. The unqueue goes where the queue went.** `Build::do_queue@0061e410`, in its Library arm, gains a technology (`:348`) and unqueues it after (`:357`). Between the two
+`Build::new_library@00627fe0` can hand the queue to a Library of a lower object number: World Government assimilates a taken city that holds one, or a Civic level's sweep joins one that stood in
+no city. `Build::unqueue@006207c0:32`-`:38` then forwards to the seat's first Library, by the slot less this one's count, which is 0. Raw slots are shown as `type@clock`:
+
+| cell | on the first Library | the Library that took it | the first's array, left |
+|---|---|---|---|
+| G0, the control: a gain that moves nothing | a technology done, one behind | nothing | the one behind |
+| G1 | World Government done, a technology at 5,000 | the technology at 5,000; 5,100 on its own call | as it stood |
+| G2 | World Government alone | empty, slot 0 its type at 0 | as it stood |
+| G3, two slots | a technology at 5,000, World Government done | the technology at 5,000 | the technology at **5,100** |
+| G4, two slots | both done | empty, both gained | as it stood |
+| C1 | a Civic level done, a technology at 5,000 | the technology at 5,000 | as it stood |
+| G5, two slots | a Disband at 300, World Government done | the Disband at 300 | the Disband at **400** |
+| G6, two slots | a Disband done, World Government done | the Disband, its clock out | closed: the Disband razes it |
+
+**A shallower slot whose queue has gone** writes its clock into the array that was left (`:361`-`:367` ask the array's size, not its count), so the live copy waits a frame. Done, it is `finished` by the type read at its
+head and unqueued at the new Library. It is the same rule as §288's closed building, whose array is freed; ours has one arm for both (`Sim::finish_moved_slot`).
+A done slot of a Library writes no counter, so the array left keeps the clock as it stood.
+
+Ours, before (run): the entry was looked up on the emptied queue. A debug build panicked with one slot. Read: a release build took the count to −1 and gained it twice with one slot, and panicked with two.
+
+**2. A Disband is no unit type.** Behind a head that `finished` refuses, `do_queue:417` runs `BuildQueueData::get_next_non_unit@00630b10`'s slot: the first behind the head whose type is outside `0x32..0x19d`, or whose
+bit is clear. A Disband is 0x29a. Run (N1): a Barracks at the cap, its man done and a Disband at 300 behind him, 300 → 400; with the clock out, razed, and the man refunded. Ours held 300 for ever. Under a Caravan at its limit
+the Disband is the slot too, ahead of a Merchant, since the second fallback is asked only where this one finds none (read). The console's finish asks the same function.
+
+**3. A city's close hands its Library's queue on.** `City::close@00737550:106`-`:158`, in the member walk, the member already out of the city: a Library with a queue asks for the seat's first one. With one, the count
+and the entries are copied **over** that Library's from slot 0, and no count moves; with none, `Build::clean_queue(1)` refunds it.
+
+| cell | the closing city's Library | the other Library | after | `num_queued` |
+|---|---|---|---|---|
+| K1 | a technology at 5,000 | empty | the other holds it at 5,000 | its 1 |
+| K2 | a technology at 5,000 | its own Disband | the technology alone | both 1 |
+| K3 | a technology at 5,000 | in a city not assimilated | both empty, the price back | 0 |
+| K4 | its own Disband at 300 | first: two technologies | **the Disband alone** | the two technologies' 1 each, the Disband's 1 |
+| K5 | its own Disband at 300 | first: its own Disband at 900 | the Disband at 300 | 2 |
+
+**An entry written over leaves its count for good**, and `new_library` does the same (G7: the taken Library's own Disband, gone from the queue, 1 in the word). So by K4, a second city razed while its Library is
+under its own Disband loses the seat's research, and the technologies are refused after as being researched. A technology's count is stored in ours; a Disband's is counted off the queues, so those written over are
+kept beside them, `CitiesState::disbands_lost`.
+
+**What backs it.** Run in the original: every cell of the tables. Held by `a_gain_that_moves_the_queue_is_unqueued_where_it_went`, `a_disband_behind_a_refused_unit_runs` and
+`a_closing_city_hands_on_its_library_s_queue`, each red at its first run. `sweep/build_queue_data_get_next_non_unit.rs` now calls `Queue::next_research` on its 220 rows, where it had written the rule out for itself. No diff
+against a recorded game backs them.
+
+**Not established**
+
+- A Disband behind a Caravan at its limit, with a Merchant between: read, not run.
+- N1's control, room under the cap: the original's run stops in the emulator inside the training, so the control is ours' alone.
+- A hand-off past the next Library's ten slots (`Build::close:485`-`:512`; reader D's D7): the original writes past the array, ours' queue grows.
+- Three readers of the queue that take a Disband for a Citizen's (§288).
 
 ## 292. Reserved for the next item on the parity track
 

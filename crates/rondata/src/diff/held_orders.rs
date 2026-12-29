@@ -2923,12 +2923,14 @@ mod tests {
             wrong.len()
         );
         assert!(wrong.is_empty(), "{}", wrong.join("\n"));
-        println!(
-            "HEADERS {} files held to their declarations",
-            files.iter().filter(|p| game_of(p).is_some()).count()
-        );
+        let headers = files.iter().filter(|p| game_of(p).is_some()).count();
+        println!("HEADERS {headers} files held to their declarations");
         if table.is_some() && named.is_none() {
             println!("LEVELS {} files held to the original's table", files.len());
+        }
+        // Half an archive, or a list cut short, is no green.
+        if named.is_none() && recordings.is_dir() {
+            assert_eq!((headers, files.len()), RULES_HELD, "(headers, files)");
         }
     }
 
@@ -2976,6 +2978,11 @@ mod tests {
         let off = off(&rewalk);
         assert!(off.len() == 1 && off[0].starts_with("at Some("), "{off:?}");
     }
+
+    /// The files [`a_held_file_s_unit_levels_are_its_lobby_s`] holds where the
+    /// archive stands: (to their declaration's header, to the original's levels).
+    /// A battery declared adds its eight to both.
+    const RULES_HELD: (usize, usize) = (368, 371);
 
     /// The recordings a mint wrote beside the batteries' own rows: item
     /// 5266's, and item 5594's two whose rows item 5607 minted again.

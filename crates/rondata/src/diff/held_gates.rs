@@ -10,6 +10,7 @@ use super::held_out::ROUND_EVERY;
 use crate::commands::Command;
 use crate::recgame::Order;
 use sim::cities::build::Ident;
+use sim::combat::Obj;
 use sim::orders::Body;
 
 /// A term, `held_orders::Beside`'s `Opens`.
@@ -543,7 +544,7 @@ fn floored(
         return Vec::new();
     }
     if !free {
-        if frame < at || frame % ROUND_EVERY != LINE_AFTER || floor(s, line).is_none() {
+        if frame < at || frame % ROUND_EVERY != LINE_AFTER || floor(s, 1, line).is_empty() {
             return Vec::new();
         }
         held.typed = true;
@@ -568,32 +569,34 @@ fn floored(
         .unwrap_or_default()
 }
 
-/// What a typed level cheat takes that ours keeps, on `s`: `(rule, words)`.
-/// A Military level lost leaves the population cap where it stands
-/// (`Leader::set_epoch`: no store on the loss's chain); Written Word lost ends
-/// in `Leader::check_transport@006bc5f0`, which takes the three transport bits
-/// and every live unit's own.
-fn floor(s: &sim::Sim, line: &str) -> Option<(Rule, String)> {
-    let (who, epoch, to) = typed_level(line)?;
-    let to = usize::try_from(to).ok()?;
-    let m = &s.roster.muster[who];
-    match epoch {
-        sim::tech::Line::Military => {
-            let held = s.tech[who].military_level();
-            let limit = s.ai.lobby.pop_limit;
-            let less = sim::economy::cost::pop_cap(&s.tables.tuning, to, limit, &m.bonuses);
-            let line = format!("{who}: Military {held} to {to}, cap {} for {less}", m.cap);
-            (held > to && less < m.cap).then_some((Rule::Cap, line))
-        }
-        sim::tech::Line::Science if to == 0 => {
-            let up = s.ai.transport[who].level() != sim::ai::transport::TransportType::None;
-            let own = |u: &&sim::Unit| usize::from(u.owner) == who && u.alive() && u.auto_transport;
-            let n = s.units.iter().filter(own).count();
-            let line = format!("{who}: {n} units with the transport bit");
-            (up && n != 0).then_some((Rule::Transport, line))
-        }
-        _ => None,
+/// What a line typed to leaders `bits` takes that ours kept, on `s`: each
+/// `(rule, words)`. A Military level lost leaves the population cap where it
+/// stands (`Leader::set_epoch`: no store on the loss's chain); Written Word lost
+/// ends in `Leader::check_transport@006bc5f0`, which takes the three transport
+/// bits and every live unit's own. Asked of the seat's levels behind the line,
+/// whichever word takes them.
+fn floor(s: &sim::Sim, bits: i32, line: &str) -> Vec<(Rule, String)> {
+    let Some((who, behind)) = behind_line(s, bits, line) else {
+        return Vec::new();
+    };
+    let (had, m) = (&s.tech[who], &s.roster.muster[who]);
+    let (held, to) = (had.military_level(), behind.military_level());
+    let limit = s.ai.lobby.pop_limit;
+    let less = sim::economy::cost::pop_cap(&s.tables.tuning, to, limit, &m.bonuses);
+    let mut out = Vec::new();
+    if held > to && less < m.cap {
+        let line = format!("{who}: Military {held} to {to}, cap {} for {less}", m.cap);
+        out.push((Rule::Cap, line));
     }
+    let up = s.ai.transport[who].level() != sim::ai::transport::TransportType::None;
+    let word = s.tables.tech_tree.roles.transport_preq;
+    if up && holds(s, had, word) && !holds(s, &behind, word) {
+        let own = |u: &&sim::Unit| usize::from(u.owner) == who && u.alive() && u.auto_transport;
+        let n = s.units.iter().filter(own).count();
+        let line = format!("{who}: {n} units with the transport bit");
+        out.push((Rule::Transport, line));
+    }
+    out
 }
 
 /// Whether Library `b` closes ahead of its Disband's unqueue
@@ -815,34 +818,47 @@ fn out(s: &sim::Sim, frame: i32, citizen: bool, held: &mut Held) -> Vec<Order> {
     vec![(frame, 0, vec![Command::ComeOut { who, o, uid }])]
 }
 
-/// What a typed line takes that ours keeps of a Spanish leader's map
-/// (`Leader::fix_tech_flags@006d2480`): any technology lost, with Electronics
-/// not held behind it, and `leader_flags & 0x1000` falls.
-fn map_bit(s: &sim::Sim, line: &str) -> Option<String> {
-    let (who, behind) = behind_line(s, line)?;
+/// What a line typed to leaders `bits` takes that ours kept of a Spanish
+/// leader's map (`Leader::fix_tech_flags@006d2480`): any technology lost, with
+/// Electronics not held **behind** it, and `leader_flags & 0x1000` falls. What
+/// the seat held before is not asked.
+fn map_bit(s: &sim::Sim, bits: i32, line: &str) -> Option<String> {
+    let (who, behind) = behind_line(s, bits, line)?;
     let (tree, setup, had) = (&s.tables.tech_tree, &s.tables.setup, &s.tech[who]);
     let spanish = tree.has_tribe_bonus(setup, had, sim::ids::tribe::SPANISH);
-    let lost = had.tech.iter().zip(&behind.tech);
-    let lost = lost.filter(|(was, is)| **was && !**is).count();
-    let map = tree.roles.explore_map_preq;
-    let electronics = |p| map.is_some_and(|t| tree.has_tech(setup, p, t));
+    let lost = techs_lost(s, had, &behind);
+    let kept = holds(s, &behind, tree.roles.explore_map_preq);
     let live = !s.leaders.defeated[who];
     let cities = s.cities.cities.iter();
     let cities = cities.filter(|c| c.alive && usize::from(c.owner) == who);
-    let open = spanish && live && lost != 0 && !electronics(&behind) && !electronics(had);
-    open.then(|| {
+    (spanish && live && lost != 0 && !kept).then(|| {
         let n = cities.count();
         format!(
-            "{who}, Spanish: {:?} to {:?}, {lost} types lost, {n} cities",
+            "{who}, Spanish: {:?} to {:?}, {lost} technologies lost, {n} cities",
             had.epoch, behind.epoch
         )
     })
 }
 
+/// Whether `p` holds the technology a role names.
+fn holds(s: &sim::Sim, p: &sim::tech::PlayerTech, t: Option<sim::tech::TypeId>) -> bool {
+    t.is_some_and(|t| s.tables.tech_tree.has_tech(&s.tables.setup, p, t))
+}
+
+/// The technologies `had` holds and `behind` does not: what
+/// `Leader::lose_tech@006d2850` hands `fix_tech_flags`, a unit's or a
+/// building's type apart.
+fn techs_lost(s: &sim::Sim, had: &sim::tech::PlayerTech, behind: &sim::tech::PlayerTech) -> usize {
+    let tree = &s.tables.tech_tree;
+    let all = (0..had.tech.len()).filter(|&t| tree.kind(t).is_tech());
+    all.filter(|&t| holds(s, had, Some(t)) && !holds(s, behind, Some(t)))
+        .count()
+}
+
 /// `Term::Mapped`'s line, once.
 fn mapped(s: &sim::Sim, frame: i32, at: i32, line: &str, held: &mut Held) -> Vec<Order> {
     let round = frame >= at && frame % ROUND_EVERY == LINE_AFTER;
-    if held.typed || !round || map_bit(s, line).is_none() {
+    if held.typed || !round || map_bit(s, 1, line).is_none() {
         return Vec::new();
     }
     held.typed = true;
@@ -892,40 +908,52 @@ fn sees_by_ally(s: &sim::Sim, who: usize) -> Option<Vec<u8>> {
     (held && !allies.is_empty()).then_some(allies)
 }
 
-/// A typed level cheat of one line, `CHEAT <epoch> <level> <who>`: the seat, the
-/// epoch and the level it is set to.
-fn typed_level(line: &str) -> Option<(usize, sim::tech::Line, i32)> {
-    use sim::tech::Line;
-    let mut words = line.strip_prefix("CHEAT ")?.split(' ');
-    let epoch = match words.next()? {
-        "military" => Line::Military,
-        "civic" => Line::Civic,
-        "commerce" => Line::Commerce,
-        "science" => Line::Science,
-        _ => return None,
-    };
-    let to = words.next()?.parse().ok()?;
-    let who = words.next()?.parse().ok().filter(|&w: &usize| w < 8)?;
-    Some((who, epoch, to))
+/// The seat a line typed to leaders `bits` names, and what it holds behind it:
+/// playback's own reading ([`levels_behind`](crate::golden::levels_behind)), so
+/// its six words, its forms and its bits, and `None` for a line nobody obeys.
+fn behind_line(s: &sim::Sim, bits: i32, line: &str) -> Option<(usize, sim::tech::PlayerTech)> {
+    crate::golden::levels_behind(bits, line, s)
 }
 
-/// The seat a typed line names, and what it holds behind the line
-/// (`Leader::set_epoch@006d26f0`): `s` itself is not moved.
-fn behind_line(s: &sim::Sim, line: &str) -> Option<(usize, sim::tech::PlayerTech)> {
-    let (who, epoch, to) = typed_level(line)?;
-    let mut p = s.tech[who].clone();
-    let (tree, setup) = (&s.tables.tech_tree, &s.tables.setup);
-    tree.set_epoch(setup, &mut p, epoch, to, s.frame);
-    Some((who, p))
-}
-
-/// The typed lines of a frame's packages.
-fn lines_of(sent: &[Order]) -> impl Iterator<Item = &str> {
+/// The typed lines of a frame's packages, each with its bits.
+fn lines_of(sent: &[Order]) -> impl Iterator<Item = (i32, &str)> {
     let all = sent.iter().flat_map(|o| &o.2);
     all.filter_map(|c| match c {
-        Command::Chat { text, .. } if text.starts_with("CHEAT ") => Some(text.as_str()),
+        Command::Chat { bits, text, .. } => Some((*bits, text.as_str())),
         _ => None,
     })
+}
+
+/// Each object aloft whose air order's home is dead, with the live object of its
+/// owner's that holds the home's number now: `(owner, number, unit, holder)`. An
+/// `AirOrder` keeps `oxx` and `whose` and no uid, so every reader of a home
+/// (`Unit::check_fuel@005e9be0`, `UnitData::home_base@00609dc0`) asks the holder,
+/// finished or not, and no package is needed.
+fn homes_taken(s: &sim::Sim) -> Vec<(u8, i16, usize, Obj)> {
+    let mut out = Vec::new();
+    for (k, u) in s.units.iter().enumerate() {
+        if !u.alive() || !u.on_map {
+            continue;
+        }
+        let home = match s.current_order(k).map(|o| &o.body) {
+            Some(Body::Strafe(f)) => f.home,
+            Some(Body::AirPatrol(p)) => p.home,
+            Some(Body::AirAttackGround(g)) => g.home,
+            _ => None,
+        };
+        let (owner, o) = match home {
+            Some(Obj::Building(b)) if !s.buildings[b].alive => {
+                (s.buildings[b].owner, s.buildings[b].index)
+            }
+            Some(Obj::Unit(c)) if !s.units[c].alive() => (s.units[c].owner, s.units[c].index),
+            _ => continue,
+        };
+        let holder = s.building_by_o(owner, o).map(Obj::Building);
+        if let Some(holder) = holder.or_else(|| s.unit_by_o(owner, o).map(Obj::Unit)) {
+            out.push((owner, o, k, holder));
+        }
+    }
+    out
 }
 
 /// The type `t` a building of `who`'s is made again as: the newest of its
@@ -1119,8 +1147,12 @@ pub(super) enum Rule {
     Taken,
     /// A finished Refinery left in no city: a reserve, no term's.
     Refinery,
-    /// A plane's home is a number, whoever holds it now.
+    /// A plane's home is a number, whoever holds it now: [`Term::Rehomed`]'s
+    /// `recall` at a taken one.
     Rehomed,
+    /// The same rule with no package, at any seat: a home's number is taken
+    /// with a plane of the dead holder's aloft.
+    Homed,
     /// A `move_to`'s `disembark` byte.
     Landed,
     /// A `come_out` at a unit ashore.
@@ -1190,6 +1222,8 @@ pub(super) struct Gate {
     eighth: Vec<i16>,
     /// The orphaned Refineries already opened on, `(owner, number)`.
     orphans: Vec<(u8, i16)>,
+    /// The taken homes already opened on, `(unit, holder, finished)`.
+    homed: Vec<(usize, Obj, bool)>,
 }
 
 /// The units of package `cmds`, named by its `group` half.
@@ -1220,6 +1254,7 @@ impl Gate {
             razing: Vec::new(),
             eighth: Vec::new(),
             orphans: Vec::new(),
+            homed: Vec::new(),
         }
     }
 
@@ -1429,12 +1464,11 @@ impl Gate {
     /// ally** (`Leader::fix_tech_flags@006d2480`), whichever level it names.
     fn see_typed(&mut self, frame: i32, s: &sim::Sim, sent: &[Order]) {
         let mut landed = false;
-        for line in lines_of(sent) {
-            let Some((who, behind)) = behind_line(s, line) else {
+        for (bits, line) in lines_of(sent) {
+            let Some((who, behind)) = behind_line(s, bits, line) else {
                 continue;
             };
-            let id = s.tables.tech_tree.roles.ally_los_preq;
-            let has = |p| id.is_some_and(|t| s.tables.tech_tree.has_tech(&s.tables.setup, p, t));
+            let has = |p| holds(s, p, s.tables.tech_tree.roles.ally_los_preq);
             let (by, taken) = (sees_by_ally(s, who), has(&s.tech[who]) && !has(&behind));
             let what = format!("{who} sees by {by:?}, Mathematics taken {taken}");
             landed = true;
@@ -1587,10 +1621,8 @@ impl Gate {
 
     /// **Open where a level cheat lands that takes what [`floor`] names.**
     fn see_floor(&mut self, frame: i32, s: &sim::Sim, sent: &[Order]) {
-        for c in sent.iter().flat_map(|o| &o.2) {
-            if let Command::Chat { text, .. } = c
-                && let Some((rule, line)) = floor(s, text)
-            {
+        for (bits, line) in lines_of(sent) {
+            for (rule, line) in floor(s, bits, line) {
                 self.opens(frame, rule, line);
             }
         }
@@ -1598,8 +1630,8 @@ impl Gate {
             let docks = mine_of(s, Ident::Dock).filter(|(_, b)| b.active).count();
             let line = format!(
                 "{docks} Docks; {:?}; {:?}",
-                floor(s, "CHEAT military 0 0"),
-                floor(s, "CHEAT science 0 0")
+                floor(s, 1, "CHEAT military 0 0"),
+                floor(s, 1, "CHEAT science 0 0")
             );
             self.seen.push((frame, line));
         }
@@ -1632,11 +1664,45 @@ impl Gate {
         }
     }
 
+    /// **Open where a home's number is taken with a unit of the dead holder's
+    /// aloft** ([`homes_taken`]), any seat's and no package asked. Once a unit
+    /// and a holder, and again where the holder is finished under it.
+    fn see_homed(&mut self, frame: i32, s: &sim::Sim) {
+        for (owner, o, u, holder) in homes_taken(s) {
+            // A site is no home and a finished hangar is: two states.
+            let finished = match holder {
+                Obj::Building(b) => s.buildings[b].active,
+                Obj::Unit(_) => true,
+            };
+            if self.homed.contains(&(u, holder, finished)) {
+                continue;
+            }
+            self.homed.push((u, holder, finished));
+            let ty = s.units[u].ty.map(|t| s.tables.unit_types[t].type_index);
+            let by = match holder {
+                Obj::Building(b) => {
+                    let ident = s.buildings[b].ty.map(|t| s.tables.build_types[t].ident);
+                    format!("a building, {ident:?}, finished {finished}")
+                }
+                Obj::Unit(c) => {
+                    let ty = s.units[c].ty.map(|t| s.tables.unit_types[t].type_index);
+                    format!("a unit, type {ty:?}")
+                }
+            };
+            let line = format!(
+                "{owner}/{} (type {ty:?}): home {o} is {by}",
+                s.units[u].index
+            );
+            self.opens(frame, Rule::Homed, line);
+        }
+    }
+
     /// **Open where a `recall` names a live building of slot 0's whose number is
     /// the home of a plane out on the map, and the plane's own home is dead**
     /// (`Group::action_recall@006fa7e0`, `GroupData::member@0070f8f0`): the
     /// number answers, a site's as an Airbase's. Prints a Disband of an Airbase.
     fn see_rehomed(&mut self, frame: i32, s: &sim::Sim, sent: &[Order]) {
+        self.see_homed(frame, s);
         for (.., cmds) in sent {
             let [Command::Group { objects, .. }, order] = cmds.as_slice() else {
                 continue;
@@ -1744,8 +1810,8 @@ impl Gate {
     /// **Open where a line lands that takes a Spanish leader's map bit**
     /// ([`map_bit`]).
     fn see_mapped(&mut self, frame: i32, s: &sim::Sim, sent: &[Order]) {
-        for line in lines_of(sent) {
-            if let Some(what) = map_bit(s, line) {
+        for (bits, line) in lines_of(sent) {
+            if let Some(what) = map_bit(s, bits, line) {
                 self.opens(frame, Rule::Mapped, format!("{line}: {what}"));
             }
         }
@@ -1893,5 +1959,334 @@ mod tests {
         };
         assert_eq!(opened(100), [(2, Rule::Refinery)], "an orphan pays");
         assert_eq!(opened(0), [], "no oil income");
+    }
+
+    /// The sweep page's game at its start, with the install it was built on;
+    /// `None` where the machine has neither.
+    fn a_page() -> Option<(crate::load::Loaded, crate::recgame::RecGame)> {
+        let home = std::env::var("HOME").unwrap_or_default();
+        let recordings = std::path::PathBuf::from(home).join("ron-golden/recordings");
+        let page = crate::testenv::experiment(&recordings, "item5383-v080-start254.rcx");
+        let (page, inst) = (page?, crate::testenv::install()?);
+        let loaded = crate::load::load(&inst).unwrap();
+        let page = crate::recgame::read(&page.to_string_lossy()).expect("the sweep page");
+        Some((loaded, page))
+    }
+
+    /// `line` typed to leaders `bits` by slot 0, as a file holds it.
+    fn typed(bits: i32, line: &str) -> Vec<Order> {
+        let chat = Command::Chat {
+            bits,
+            taunt: 0,
+            taunt_num: 0,
+            text: line.to_string(),
+        };
+        vec![(1, 0, vec![chat])]
+    }
+
+    /// Playback's own act on such a line, `CommandPackage::process_chat`'s.
+    fn obey(built: &mut crate::diff::Built, sent: &[Order]) {
+        let mut stream = crate::input::Stream::pump_empty();
+        for o in sent {
+            stream.push(o);
+        }
+        stream.apply(1, built);
+    }
+
+    /// Slots 0 and 1 allied Spaniards on every level and age, each with a
+    /// Dock, a unit with the transport bit, and the other's bit in its byte.
+    fn two_spaniards(
+        loaded: &crate::load::Loaded,
+        page: &crate::recgame::RecGame,
+    ) -> crate::diff::Built {
+        let mut built = crate::checksum::playback::recording_start(loaded, page);
+        for who in 0..2u8 {
+            let w = usize::from(who);
+            let s = &mut built.sim;
+            s.set_tribe(who, sim::ids::tribe::SPANISH as i64);
+            (s.leaders.allied[w][1 - w], s.ai.lobby.pop_limit) = (true, 200);
+            obey(&mut built, &typed(1, &format!("CHEAT library 7 {who}")));
+            // Slot 0 holds no Electronics, nor what hangs on it: its map is the
+            // nation's bit alone.
+            let map = built.sim.tables.tech_tree.roles.explore_map_preq;
+            built.sim.tech[w].tech[map.expect("Electronics")] = who == 1;
+            obey(&mut built, &typed(1, &format!("CHEAT civic 7 {who}")));
+            let s = &mut built.sim;
+            let dock = s
+                .tables
+                .build_types
+                .iter()
+                .position(|b| b.ident == Ident::Dock);
+            let at = s
+                .cities
+                .cities
+                .iter()
+                .find(|c| c.owner == who)
+                .expect("a city")
+                .pos;
+            let b = s.setup().init_build(who, dock.expect("a Dock"), at, false);
+            s.setup().activate(b, false, false);
+            s.check_transport(who);
+            s.leaders.spanish_map[w] = true;
+            s.ai.ai[w].census.ally_mask |= 1 << (1 - w);
+            // Slot 1's units have none: the leader's three bits go all the same.
+            for u in s.units.iter_mut().filter(|u| u.owner == who) {
+                u.auto_transport = who == 0;
+            }
+        }
+        built
+    }
+
+    /// The rules a line is typed for that `s` has entered between two states:
+    /// what playback's act on it took from each seat.
+    fn taken_by(was: &sim::Sim, is: &sim::Sim) -> Vec<(Rule, usize)> {
+        let none = sim::ai::transport::TransportType::None;
+        let mut out = Vec::new();
+        for w in 0..2usize {
+            let mask = |s: &sim::Sim| s.ai.ai[w].census.ally_mask >> (1 - w) & 1 != 0;
+            let level = |s: &sim::Sim| s.tech[w].military_level();
+            let map = is.tables.tech_tree.roles.explore_map_preq;
+            let fell = was.leaders.spanish_map[w] && !is.leaders.spanish_map[w];
+            let up = |s: &sim::Sim| s.ai.transport[w].level() != none;
+            let had = [
+                (Rule::Typed, mask(was) && !mask(is)),
+                (Rule::Cap, level(was) > level(is)),
+                (Rule::Transport, up(was) && !up(is)),
+                // `0x1000` is the nation's bit or Electronics'.
+                (Rule::Mapped, fell && !holds(is, &is.tech[w], map)),
+            ];
+            out.extend(had.iter().filter(|h| h.1).map(|h| (h.0, w)));
+        }
+        out.sort_unstable();
+        out
+    }
+
+    /// **A typed line is read as playback reads it** (item 5750, reader c's C4
+    /// of the pass of 2026-12-29, morning): on two Spaniards with every level,
+    /// the rules the watchers open on a line are the ones the state enters
+    /// when playback obeys it (`golden::typed_cheat`, `type_level_cheat`), in
+    /// each of its forms, its six words and its bits. A line nobody obeys
+    /// opens nothing.
+    #[test]
+    fn a_typed_line_is_read_as_playback_reads_it() {
+        let Some((loaded, page)) = a_page() else {
+            return;
+        };
+        let lines = [
+            (1, "CHEAT science 1 0"),
+            (1, "CHEAT science 1 1"),
+            (1, "CHEAT science 1"),
+            (1, "cheat Science 1 who=1"),
+            (1, "CHEAT science who=1 1"),
+            (1, "CHEAT  science  1  1"),
+            (2, "CHEAT science 0 1"),
+            (1, "CHEAT military 0 1"),
+            (1, "CHEAT civic 2 1"),
+            (1, "CHEAT commerce 2"),
+            (1, "CHEAT age 2 1"),
+            (1, "CHEAT age 2"),
+            (1, "CHEAT library 3 1"),
+            (1, "CHEAT library 0"),
+            (1, "CHEAT science 7 1"),
+            (1, "CHEAT civic 7"),
+            (1, "CHEAT science -1 1"),
+            (-1, "CHEAT science 1 1"),
+            (0, "CHEAT science 1 1"),
+            (1, "CHEAT science"),
+            (1, "CHEAT resource 500"),
+            (1, "science 1 1"),
+        ];
+        let mut parted = Vec::new();
+        let mut entered = std::collections::BTreeSet::new();
+        for (bits, line) in lines {
+            let mut built = two_spaniards(&loaded, &page);
+            let (was, sent) = (built.sim.clone(), typed(bits, line));
+            let mut gate = Gate::of(Term::Sited);
+            gate.see_typed(1, &was, &sent);
+            gate.see_floor(1, &was, &sent);
+            gate.see_mapped(1, &was, &sent);
+            obey(&mut built, &sent);
+            let read = behind_line(&was, bits, line);
+            for w in 0..2 {
+                let is = &built.sim.tech[w];
+                let own = read.as_ref().filter(|r| r.0 == w).map(|r| &r.1);
+                let held = own.unwrap_or(&was.tech[w]);
+                assert_eq!((&held.tech, held.epoch), (&is.tech, is.epoch), "{line}");
+                assert_eq!(held.ages, is.ages, "{line}");
+            }
+            let want: Vec<Rule> = taken_by(&was, &built.sim).iter().map(|t| t.0).collect();
+            entered.extend(want.iter().copied());
+            let mut got: Vec<Rule> = gate.beside.iter().map(|o| o.1).collect();
+            got.sort_unstable();
+            println!("LINE {bits} {line}: {want:?}");
+            if got != want {
+                parted.push(format!("{bits} {line:?}: opens {got:?}, playback {want:?}"));
+            }
+        }
+        let all = [Rule::Typed, Rule::Cap, Rule::Transport, Rule::Mapped];
+        assert!(
+            all.iter().all(|r| entered.contains(r)),
+            "entered: {entered:?}"
+        );
+        assert!(parted.is_empty(), "{}", parted.join("\n"));
+    }
+
+    /// **The map's gate opens on a Spaniard who loses Electronics itself**
+    /// (item 5750, reader c's C3; `Leader::fix_tech_flags@006d2480:33`): what is
+    /// asked is what is held behind the loss. A line that keeps it is the control.
+    #[test]
+    fn a_spaniard_who_loses_electronics_opens_the_map_s_gate() {
+        let Some((loaded, page)) = a_page() else {
+            return;
+        };
+        let mut parted = Vec::new();
+        for (line, keeps) in [("CHEAT library 0 1", false), ("CHEAT military 6 1", true)] {
+            let mut built = two_spaniards(&loaded, &page);
+            let tree = &built.sim.tables.tech_tree;
+            let map = tree.roles.explore_map_preq.expect("Electronics");
+            built.sim.tech[1].tech[map] = true;
+            let (was, sent) = (built.sim.clone(), typed(1, line));
+            let mut gate = Gate::of(Term::Sited);
+            gate.see_mapped(1, &was, &sent);
+            obey(&mut built, &sent);
+            assert_eq!(built.sim.tech[1].tech[map], keeps, "{line}");
+            let lost = was.tech[1].tech != built.sim.tech[1].tech;
+            assert!(lost, "{line}: something is lost");
+            let open = gate.beside.iter().any(|o| o.1 == Rule::Mapped);
+            if open == keeps {
+                parted.push(format!("{line}: Electronics kept {keeps}, open {open}"));
+            }
+        }
+        assert!(parted.is_empty(), "{}", parted.join("\n"));
+    }
+
+    /// **Which closed rows back the readers of a home**: [`homes_taken`] on every
+    /// state of every battery's file to our close, printed (item 5750,
+    /// `docs/RECGAME.md` §290).
+    #[test]
+    #[ignore = "a print: every battery's file walked whole"]
+    fn the_closed_files_with_a_home_s_number_taken() {
+        use crate::diff::held_out::{BATTERIES, tests::paths};
+        let Some(inst) = crate::testenv::install() else {
+            return;
+        };
+        let loaded = crate::load::load(&inst).unwrap();
+        let games = BATTERIES
+            .iter()
+            .flat_map(|b| (0..b.table.len()).map(move |k| (b, k)));
+        let games: Vec<_> = games.collect();
+        let seen = crate::diff::held_thirty_seventh::tests::eight_at_a_time(&games, |&(b, k)| {
+            let rec = crate::recgame::read(&paths(b, k).0?.to_string_lossy()).expect("a file");
+            let last = b.scores[k].as_ref().and_then(|p| p.last);
+            let mut built = crate::checksum::playback::recording_start(&loaded, &rec);
+            let mut stream = crate::input::Stream::pump(&rec);
+            let mut gate = Gate::of(Term::Sited);
+            for frame in 0..=last.unwrap_or(b.frames) {
+                gate.see_homed(frame, &built.sim);
+                stream.apply(frame, &mut built);
+                built.sim.command().tick();
+            }
+            Some(gate.beside)
+        });
+        let walked = seen.iter().flatten().count();
+        let mut rows = 0;
+        for ((b, k), open) in games.iter().zip(&seen) {
+            let open = open.iter().flatten().collect::<Vec<_>>();
+            rows += usize::from(!open.is_empty());
+            for (f, _, what) in open {
+                println!("TAKEN {} state {f}: {what}", b.file_name(*k));
+            }
+        }
+        println!("TAKEN {rows} rows of {walked} files");
+    }
+
+    /// **A taken number is seen at any seat, with no package** (item 5750,
+    /// reader c's C5; `Unit::check_fuel@005e9be0`, `UnitData::home_base@00609dc0`):
+    /// a unit's air order whose home is dead, and whose number a live object of
+    /// the owner's holds. Each of the three air orders, two seats, a building's
+    /// number and a unit's; shut while the home stands and while nobody holds
+    /// the number. Once a holder, and once more when a site is finished.
+    #[test]
+    fn a_taken_number_is_seen_from_any_seat() {
+        use sim::orders::{AirAttackGroundOrder, AirPatrolOrder, CRUISING_ALT, StrafeOrder};
+        let Some((loaded, page)) = a_page() else {
+            return;
+        };
+        let built = crate::checksum::playback::recording_start(&loaded, &page);
+        let mut parted = Vec::new();
+        for who in [0u8, 1] {
+            for (kind, afloat) in [(0, false), (1, false), (2, false), (0, true)] {
+                let mut s = built.sim.clone();
+                let own = s.cities.cities.iter().find(|c| c.owner == who);
+                let at = own.expect("a city").pos;
+                let unit = |i| s.tables.unit_types.iter().position(|t| t.type_index == i);
+                let [fighter, carrier] = [291, 0x15f].map(|i| unit(i).expect("a type"));
+                let build = |i| s.tables.build_types.iter().position(|b| b.ident == i);
+                let [base, farm] = [Ident::Airbase, Ident::Farm].map(|i| build(i).expect("a type"));
+                let lay = |s: &mut sim::Sim, first: bool| match (afloat, first) {
+                    (true, _) => Obj::Unit(s.setup().init_unit(who, carrier, at)),
+                    (_, true) => Obj::Building(s.setup().init_build(who, base, at, false)),
+                    (_, false) => Obj::Building(s.setup().init_build(who, farm, at, false)),
+                };
+                let home = lay(&mut s, true);
+                let plane = s.setup().init_unit(who, fighter, at);
+                let (cruising_alt, sharp_turn, returning) = (CRUISING_ALT, 0, false);
+                let body = match kind {
+                    0 => Body::AirPatrol(AirPatrolOrder::over(at, Some(home))),
+                    1 => Body::Strafe(StrafeOrder {
+                        target: None,
+                        mandatory: false,
+                        home: Some(home),
+                        cruising_alt,
+                        sharp_turn,
+                        returning,
+                        at: None,
+                        cleared_uid: None,
+                    }),
+                    _ => Body::AirAttackGround(AirAttackGroundOrder {
+                        at,
+                        home: Some(home),
+                        cruising_alt,
+                        sharp_turn,
+                        returning,
+                    }),
+                };
+                s.units[plane].orders.clear();
+                let order = sim::orders::Order { flags: 0, body };
+                s.units[plane].orders.push_back(order);
+                assert!(s.units[plane].on_map && s.is_plane(plane));
+                let mut gate = Gate::of(Term::Sited);
+                gate.see_rehomed(1, &s, &[]);
+                let o = match home {
+                    Obj::Building(b) => {
+                        s.buildings[b].alive = false;
+                        s.buildings[b].index
+                    }
+                    Obj::Unit(u) => {
+                        (s.units[u].closed_with_hits, s.units[u].health) = (true, 0);
+                        s.units[u].index
+                    }
+                };
+                gate.see_rehomed(2, &s, &[]);
+                match lay(&mut s, false) {
+                    Obj::Building(b) => s.buildings[b].index = o,
+                    Obj::Unit(u) => s.units[u].index = o,
+                }
+                gate.see_rehomed(3, &s, &[]);
+                gate.see_rehomed(4, &s, &[]);
+                if let Some(b) = s.building_by_o(who, o) {
+                    s.buildings[b].active = true;
+                }
+                gate.see_rehomed(5, &s, &[]);
+                let want: &[i32] = if afloat { &[3] } else { &[3, 5] };
+                let at: Vec<i32> = gate.beside.iter().map(|b| b.0).collect();
+                if at != want {
+                    parted.push(format!(
+                        "seat {who}, order {kind}, afloat {afloat}: opens on {at:?}"
+                    ));
+                }
+            }
+        }
+        assert!(parted.is_empty(), "{}", parted.join("\n"));
     }
 }

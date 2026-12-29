@@ -2177,8 +2177,9 @@ mechanic (the other is the cancel refund, §9.2); an integer `v × min(jc2, ct)
 `City::close(old, captor)`: `city_num--`, `world_cities--`, `city_mine--`,
 `lost_city_stamp = frame`; `pop −= pv`, world and region too, `reg_cities--`;
 armies released; `city_flags &= ~1`; **`Leader::lost_a_city(O, was_capital,
-race == who, captor)`**; every member: `city = −1`, a library's queue moved to
-the next library or cleared, `decrement_stats` unless `e` or its type is `NO_CITY`
+race == who, captor)`**; every member: `city = −1`, a library's queue copied
+over the seat's first library's, or refunded where there is none (built, item 5747,
+`docs/RECGAME.md` §291), `decrement_stats` unless `e` or its type is `NO_CITY`
 (the test at `737966`, run on a Barracks' and a Farm's site: `docs/RECGAME.md`
 §279.1; the site stands and is not counted again: built, item 5708,
 `docs/RECGAME.md` §283), `city_down = −1`,

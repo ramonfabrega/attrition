@@ -2671,7 +2671,8 @@ impl Sim {
                 }
                 // The one craft a building queues: `could_queue` refuses a
                 // Raze (`0x29b`), run (item 5689, `docs/RECGAME.md` §277).
-                v[crate::cities::queue_disband::DISBAND as usize] = pre.disbands[w];
+                let lost = self.cities.disbands_lost.get(&who).copied().unwrap_or(0);
+                v[crate::cities::queue_disband::DISBAND as usize] = pre.disbands[w] + lost;
                 sink.leaf_slice_i32(name, width, count, &v[..cap]);
             }
             arm::F_NUM_BUILDINGS => sink.leaf_u16s(name, count, &pre.num_buildings[w]),

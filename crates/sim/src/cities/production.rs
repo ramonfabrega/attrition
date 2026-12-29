@@ -210,8 +210,14 @@ impl Queue {
     /// availability bit is clear, and advances that one instead. `research`
     /// answers "is this type's entry a research job" — in a simulation with no
     /// technology types, that is `!researched[ty]`.
+    ///
+    /// **A Disband is no unit type** (0x29a, past `0x32..0x19d`; item 5747,
+    /// `docs/RECGAME.md` §291) and its `ty` is nobody's.
     pub fn next_research<F: Fn(usize) -> bool>(&self, research: F) -> Option<usize> {
-        (1..self.items.len()).find(|&i| self.items[i].tech.is_some() || research(self.items[i].ty))
+        (1..self.items.len()).find(|&i| {
+            let it = &self.items[i];
+            it.disband || it.tech.is_some() || research(it.ty)
+        })
     } // twin of BuildQueueData::get_next_non_unit
 
     /// Appends a technology entry for tree id `t` and returns its slot.

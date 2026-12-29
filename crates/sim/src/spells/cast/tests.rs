@@ -1561,6 +1561,37 @@ fn a_second_informer_re_aims_the_first_spy() {
     assert!(parted.is_empty(), "{}", parted.join("\n"));
 }
 
+/// **A caster re-aimed has its paid craft's mana back** (item 5750,
+/// `docs/ORDERS.md` §37; `Unit::kill_current_order@005e2cb0:122`-`:133`):
+/// counting the cost and refunding it are two acts, and the refund is the
+/// dying order's, for one that was *paid*. Reader e's cell D
+/// (`pass-1244/reader-e/opt.py`, run1857b, burns 500 and 800, the first
+/// Spy's order poked paid): the burn 500 -> 0 and a new cast, unpaid. Not
+/// paid, the burn stands: the control.
+#[test]
+fn a_re_aimed_caster_has_its_paid_mana_back() {
+    use crate::orders::Body;
+    let mut got = Vec::new();
+    for paid in [false, true] {
+        let (mut s, [a, b], [near, far]) = two_spies();
+        [s.units[a].mana_burn, s.units[b].mana_burn] = [0, 800];
+        assert_eq!(inform(&mut s, &[a, b], near), 1);
+        s.units[a].mana_burn = 500;
+        match &mut s.units[a].orders.front_mut().expect("the cast").body {
+            Body::Cast(c) => c.paid = paid,
+            other => panic!("{other:?}"),
+        }
+        assert_eq!(inform(&mut s, &[a, b], far), 1, "paid {paid}");
+        assert_eq!(held(&s, a), [format!("CAST {far:?}")], "paid {paid}");
+        let laid = match s.units[a].orders.front().expect("the cast").body {
+            Body::Cast(c) => c.paid,
+            _ => true,
+        };
+        got.push((s.units[a].mana_burn, s.units[b].mana_burn, laid));
+    }
+    assert_eq!(got, [(500, 800, false), (0, 800, false)]);
+}
+
 /// **A walking caster gets its craft's mana back** (item 5740,
 /// `docs/ORDERS.md` §37; `Group::action_spell@006fe1a0` at `:468`-`:484`):
 /// the cost counted back is that of the cast which is the unit's *action*,

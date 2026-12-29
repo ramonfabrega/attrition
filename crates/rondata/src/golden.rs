@@ -2240,6 +2240,39 @@ pub(crate) fn type_level_cheat(line: &str, built: &mut Built) -> Result<(), &'st
     }
 }
 
+/// **What a typed line leaves its seat holding**, `sim` itself not moved
+/// (item 5750): the seat, and its technologies behind [`type_level_cheat`]'s
+/// act. `None` for a line playback does not obey, so a watcher that asks this
+/// reads a line as the stream does.
+#[cfg(test)]
+pub(crate) fn levels_behind(
+    bits: i32,
+    text: &str,
+    sim: &sim::Sim,
+) -> Option<(usize, sim::tech::PlayerTech)> {
+    let cheat = parse_as(typed_cheat(bits, text)?, 0);
+    let (who, age, epochs) = match cheat {
+        Cheat::Age { who, level } => (who, Some(level), 0..0),
+        Cheat::Library { who, level } => (who, Some(level), 0..4),
+        Cheat::Epoch { who, cat, .. } => (who, None, cat..cat + 1),
+        _ => return None,
+    };
+    let to = match cheat {
+        Cheat::Epoch { level, .. } => level,
+        _ => age?,
+    };
+    let who = usize::try_from(who).ok()?;
+    let (tree, setup) = (&sim.tables.tech_tree, &sim.tables.setup);
+    let mut p = sim.tech.get(who)?.clone();
+    for line in epochs.filter_map(sim::tech::Line::of) {
+        tree.set_epoch(setup, &mut p, line, to, sim.frame);
+    }
+    if let Some(age) = age {
+        tree.set_age(setup, &mut p, age, sim.frame);
+    }
+    Some((who, p))
+}
+
 /// **The console's cursor on the staged channel**, `console_win +0x518/
 /// +0x51c` (`mouse_coord_x/y`) — the point `bird` reads.
 ///
