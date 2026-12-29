@@ -525,9 +525,11 @@ impl Sim {
     /// leader left without the transport's technology loses its level's
     /// three bits and every live unit's `0x800000`.
     ///
-    /// The bonus bits it rewrites, `0x800`, `0x1000` and `0x2000`, are stored
-    /// in the original and read live here ([`Sim::holds_bonus`]): a
-    /// Spaniard's `0x1000` stands in ours alone (the same ledger, A-25).
+    /// **The nation's map goes** (item 5745, §192): `0x1000` is written from
+    /// Electronics alone, so a Spaniard's falls here until the next city
+    /// ([`crate::leaders::LeadersState::spanish_map`]). The rest of the
+    /// three bonus bits, `0x800`, `0x1000` and `0x2000`, are read live
+    /// ([`Sim::holds_bonus`]).
     fn fix_tech_flags(&mut self, who: Player) {
         self.territory.gain_fix_owed = true;
         let w = who as usize;
@@ -542,6 +544,7 @@ impl Sim {
         if let Some(l) = self.ai.ai.get_mut(w) {
             l.census.ally_mask = mask;
         }
+        self.leaders.spanish_map[w] = false;
         self.check_transport(who);
     }
 

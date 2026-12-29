@@ -1,0 +1,126 @@
+# Item 5742: the card of each option, run on run1164's packet from slot 1's seat (Options::describe@00724460 whole, the help
+# loader's key read): the option; the members in the selection's order (* any); each one's bit, REPEAT's, EXPLORE's or TRANSPORT's;
+# the state (whether the Science is held and the Docks, where the button is greyed); the first line; the help key.
+0	*	-	-	{Buildings}: Click to construct a new building.	-
+1	*	-	-	{Military Buildings}: Click to construct a new military building.	-
+2	*	-	-	{Wonders}: Click to construct a new wonder.	-
+3	*	-	-	{Repair/Build}: Click to repair a building or add workers to the construction of a building.	REPAIR
+9	*	-	-	{Move}: Click to move.	ORDERS/MOVETO
+10	*	-	-	{Attack}: Click to attack.	ORDERS/ATTACKTO
+25	*	-	-	{Halt}: Click to halt the current action.	HALT
+27	*	-	-	{Alarm Peasant}: Click to send this worker to safety.	ALARMPEASANT
+28	*	-	-	{Alarm}: Click to sound the alarm.	ALARM
+29	*	-	-	{All Clear}: Click to sound the all clear.	ALLCLEAR
+30	*	-	-	{Back To Work}: Click to send garrisoned citizens back to work.	BACKTOWORK
+31	*	-	-	{Eject All}: Click to eject cargo/garrison.	EJECTS/EJECTALL
+32	*	-	-	{Disembark}: Click to disembark units at a specific location.	DISEMBARK
+34	*	-	-	{Bombard Ground}: Click to bombard a map location instead of attacking a specific target.	ATTACKGROUND
+35	*	-	-	{Transfer}	AIR/AIRTRANSFER
+36	*	-	-	{Air Mission}	AIR/AIRSTRIKE
+43	*	-	-	{Scramble}	AIR/AIRSCRAMBLE
+45	*	-	-	{Return To Base}	AIR/AIRRETURN
+46	*	-	-	{Recall}	AIR/AIRRECALL
+51	*	-	-	{Rally Point}: Click to set building rally point.	GATHERPOINT
+52	*	-	-	{Clear Rally Point}	CLEARGATHER
+65	*	-	-	{Next}	NEXT
+66	*	-	-	{Back}	BACK
+67	*	-	-	{Cancel}	CANCELS/CANCEL
+279	*	-	-	{Rename}: Click to rename this city.	RENAME
+193	*	-	-	{Assimilating}	ASSIMILATE
+33	0x8b	0	-	{Auto Explore: }{OFF} - Click to turn on Auto Explore.	ORDERS/AUTOEXPLORE
+33	0x8b	1	-	{Auto Explore: }{ON} - Click to turn off Auto Explore.	ORDERS/AUTOEXPLORE
+14	0x8b	0	-	{Auto Transport: OFF} - Click to turn on Auto Transport.	SPELLS/TRANSPORT
+14	0x8b	1	-	{Auto Transport: ON} - Click to turn off Auto Transport.	SPELLS/TRANSPORT
+44	0x15f	0	-	{Repeat Orders}{: }{OFF}	AIR/AIRREPEAT
+44	0x15f	1	-	{Repeat Orders}{: }{ON}	AIR/AIRREPEAT
+44	0x1bf	0	-	{Repeat Orders}{: }{OFF}	AIR/AIRREPEAT
+44	0x1bf	1	-	{Repeat Orders}{: }{ON}	AIR/AIRREPEAT
+14	0x8b 0x130	00	-	{Auto Transport: OFF} - Click to turn on Auto Transport.	SPELLS/TRANSPORT
+14	0x8b 0x130	10	-	{Auto Transport: OFF} - Click to turn on Auto Transport.	SPELLS/TRANSPORT
+14	0x8b 0x130	01	-	{Auto Transport: OFF} - Click to turn on Auto Transport.	SPELLS/TRANSPORT
+14	0x8b 0x130	11	-	{Auto Transport: ON} - Click to turn off Auto Transport.	SPELLS/TRANSPORT
+14	0x130 0x8b	00	-	{Auto Transport: OFF} - Click to turn on Auto Transport.	SPELLS/TRANSPORT
+14	0x130 0x8b	10	-	{Auto Transport: OFF} - Click to turn on Auto Transport.	SPELLS/TRANSPORT
+14	0x130 0x8b	01	-	{Auto Transport: OFF} - Click to turn on Auto Transport.	SPELLS/TRANSPORT
+14	0x130 0x8b	11	-	{Auto Transport: ON} - Click to turn off Auto Transport.	SPELLS/TRANSPORT
+14	0x130 0x130	00	-	{Auto Transport: OFF} - Click to turn on Auto Transport.	SPELLS/TRANSPORT
+14	0x130 0x130	10	-	{Auto Transport: OFF} - Click to turn on Auto Transport.	SPELLS/TRANSPORT
+14	0x130 0x130	01	-	{Auto Transport: OFF} - Click to turn on Auto Transport.	SPELLS/TRANSPORT
+14	0x130 0x130	11	-	{Auto Transport: ON} - Click to turn off Auto Transport.	SPELLS/TRANSPORT
+14	0x8b 0x32	00	-	{Auto Transport: OFF} - Click to turn on Auto Transport.	SPELLS/TRANSPORT
+14	0x8b 0x32	10	-	{Auto Transport: OFF} - Click to turn on Auto Transport.	SPELLS/TRANSPORT
+14	0x8b 0x32	01	-	{Auto Transport: OFF} - Click to turn on Auto Transport.	SPELLS/TRANSPORT
+14	0x8b 0x32	11	-	{Auto Transport: ON} - Click to turn off Auto Transport.	SPELLS/TRANSPORT
+14	0x8b 0x142	00	-	{Auto Transport: OFF} - Click to turn on Auto Transport.	SPELLS/TRANSPORT
+14	0x8b 0x142	10	-	{Auto Transport: ON} - Click to turn off Auto Transport.	SPELLS/TRANSPORT
+14	0x8b 0x142	01	-	{Auto Transport: OFF} - Click to turn on Auto Transport.	SPELLS/TRANSPORT
+14	0x8b 0x142	11	-	{Auto Transport: ON} - Click to turn off Auto Transport.	SPELLS/TRANSPORT
+14	0x142 0x8b	00	-	{Auto Transport: OFF} - Click to turn on Auto Transport.	SPELLS/TRANSPORT
+14	0x142 0x8b	10	-	{Auto Transport: OFF} - Click to turn on Auto Transport.	SPELLS/TRANSPORT
+14	0x142 0x8b	01	-	{Auto Transport: ON} - Click to turn off Auto Transport.	SPELLS/TRANSPORT
+14	0x142 0x8b	11	-	{Auto Transport: ON} - Click to turn off Auto Transport.	SPELLS/TRANSPORT
+14	0x8b 0x15f	00	-	{Auto Transport: OFF} - Click to turn on Auto Transport.	SPELLS/TRANSPORT
+14	0x8b 0x15f	10	-	{Auto Transport: OFF} - Click to turn on Auto Transport.	SPELLS/TRANSPORT
+14	0x8b 0x15f	01	-	{Auto Transport: OFF} - Click to turn on Auto Transport.	SPELLS/TRANSPORT
+14	0x8b 0x15f	11	-	{Auto Transport: ON} - Click to turn off Auto Transport.	SPELLS/TRANSPORT
+14	0x15f 0x8b	00	-	{Auto Transport: OFF} - Click to turn on Auto Transport.	SPELLS/TRANSPORT
+14	0x15f 0x8b	10	-	{Auto Transport: OFF} - Click to turn on Auto Transport.	SPELLS/TRANSPORT
+14	0x15f 0x8b	01	-	{Auto Transport: OFF} - Click to turn on Auto Transport.	SPELLS/TRANSPORT
+14	0x15f 0x8b	11	-	{Auto Transport: ON} - Click to turn off Auto Transport.	SPELLS/TRANSPORT
+14	0x8b 0x140	00	-	{Auto Transport: OFF} - Click to turn on Auto Transport.	SPELLS/TRANSPORT
+14	0x8b 0x140	10	-	{Auto Transport: ON} - Click to turn off Auto Transport.	SPELLS/TRANSPORT
+14	0x8b 0x140	01	-	{Auto Transport: OFF} - Click to turn on Auto Transport.	SPELLS/TRANSPORT
+14	0x8b 0x140	11	-	{Auto Transport: ON} - Click to turn off Auto Transport.	SPELLS/TRANSPORT
+33	0x8b 0x130	00	-	{Auto Explore: }{OFF} - Click to turn on Auto Explore.	ORDERS/AUTOEXPLORE
+33	0x8b 0x130	10	-	{Auto Explore: } - Click to turn on Auto Explore.	ORDERS/AUTOEXPLORE
+33	0x8b 0x130	01	-	{Auto Explore: } - Click to turn on Auto Explore.	ORDERS/AUTOEXPLORE
+33	0x8b 0x130	11	-	{Auto Explore: }{ON} - Click to turn off Auto Explore.	ORDERS/AUTOEXPLORE
+33	0x130 0x8b	00	-	{Auto Explore: }{OFF} - Click to turn on Auto Explore.	ORDERS/AUTOEXPLORE
+33	0x130 0x8b	10	-	{Auto Explore: } - Click to turn on Auto Explore.	ORDERS/AUTOEXPLORE
+33	0x130 0x8b	01	-	{Auto Explore: } - Click to turn on Auto Explore.	ORDERS/AUTOEXPLORE
+33	0x130 0x8b	11	-	{Auto Explore: }{ON} - Click to turn off Auto Explore.	ORDERS/AUTOEXPLORE
+44	0x15f 0x15f	00	-	{Repeat Orders}{: }{OFF}	AIR/AIRREPEAT
+44	0x15f 0x15f	10	-	{Repeat Orders}{: }{ON}	AIR/AIRREPEAT
+44	0x15f 0x15f	01	-	{Repeat Orders}{: }{OFF}	AIR/AIRREPEAT
+44	0x15f 0x15f	11	-	{Repeat Orders}{: }{ON}	AIR/AIRREPEAT
+44	0x15f 0x8b	00	-	{Repeat Orders}{: }{OFF}	AIR/AIRREPEAT
+44	0x15f 0x8b	10	-	{Repeat Orders}{: }{OFF}	AIR/AIRREPEAT
+44	0x15f 0x8b	01	-	{Repeat Orders}{: }{ON}	AIR/AIRREPEAT
+44	0x15f 0x8b	11	-	{Repeat Orders}{: }{ON}	AIR/AIRREPEAT
+44	0x8b 0x15f	00	-	{Repeat Orders}{: }{OFF}	AIR/AIRREPEAT
+44	0x8b 0x15f	10	-	{Repeat Orders}{: }{ON}	AIR/AIRREPEAT
+44	0x8b 0x15f	01	-	{Repeat Orders}{: }{OFF}	AIR/AIRREPEAT
+44	0x8b 0x15f	11	-	{Repeat Orders}{: }{ON}	AIR/AIRREPEAT
+44	0x1bf 0x1bf	00	-	{Repeat Orders}{: }{OFF}	AIR/AIRREPEAT
+44	0x1bf 0x1bf	10	-	{Repeat Orders}{: }{ON}	AIR/AIRREPEAT
+44	0x1bf 0x1bf	01	-	{Repeat Orders}{: }{OFF}	AIR/AIRREPEAT
+44	0x1bf 0x1bf	11	-	{Repeat Orders}{: }{ON}	AIR/AIRREPEAT
+33	0x8b 0x8b	10	-	{Auto Explore: } - Click to turn on Auto Explore.	ORDERS/AUTOEXPLORE
+14	0x8b 0x8b	10	-	{Auto Transport: OFF} - Click to turn on Auto Transport.	SPELLS/TRANSPORT
+33	0x8b 0x8b	01	-	{Auto Explore: } - Click to turn on Auto Explore.	ORDERS/AUTOEXPLORE
+14	0x8b 0x8b	01	-	{Auto Transport: OFF} - Click to turn on Auto Transport.	SPELLS/TRANSPORT
+33	0x8b 0x8b	11	-	{Auto Explore: }{ON} - Click to turn off Auto Explore.	ORDERS/AUTOEXPLORE
+14	0x8b 0x8b	11	-	{Auto Transport: ON} - Click to turn off Auto Transport.	SPELLS/TRANSPORT
+33	0x8b 0x8b 0x8b	100	-	{Auto Explore: } - Click to turn on Auto Explore.	ORDERS/AUTOEXPLORE
+33	0x8b 0x8b 0x8b	110	-	{Auto Explore: } - Click to turn on Auto Explore.	ORDERS/AUTOEXPLORE
+33	0x8b 0x8b 0x8b	011	-	{Auto Explore: } - Click to turn on Auto Explore.	ORDERS/AUTOEXPLORE
+26	0x8b	-	-	{Garrison/Heal}: Click to garrison this unit	GARRISON
+26	0x8b 0x8b	-	-	{Garrison/Heal}: Click to garrison these units	GARRISON
+51	0x1bf	-	-	{Rally Point}: Click to set building rally point.	GATHERPOINTAIR
+51	0x1bf 0x1bf	-	-	{Rally Point}: Click to set building rally point.	GATHERPOINTAIR
+51	0x1bf 0x1ab	-	-	{Rally Point}: Click to set building rally point.	GATHERPOINT
+51	0x1ab 0x1bf	-	-	{Rally Point}: Click to set building rally point.	GATHERPOINT
+15	0x8b	-	-	{Disband}: Click to disband the selected unit(s).	DISBAND
+15	0x8b 0x8b	-	-	{Disband}: Click to disband the selected unit(s).	DISBAND
+15	0x1ab	-	-	{Raze}	SPELLS/RAZE
+15	0x1ab 0x1ab	-	-	{Disband}: Click to disband the selected unit(s).	RAZE
+14	0x8b	1	stays	{Auto Transport: OFF} - Click to turn on Auto Transport.{This unit cannot Auto Transport.}	SPELLS/TRANSPORT
+14	0x8b	0	held 0	{Auto Transport: OFF} - Click to turn on Auto Transport. [(Requires at least one Dock)]	SPELLS/TRANSPORT
+14	0x1b0	-	held 0	{Transporting Troops: AUTOMATIC} [(Requires Science Level 1 (Written Word) #ICON27 and at least one Dock)]	SPELLS/TRANSPORTDOCK
+14	0x8b	0	held 1	{Auto Transport: OFF} - Click to turn on Auto Transport. [(Requires at least one Dock)]	SPELLS/TRANSPORT
+14	0x1b0	-	held 1	{Transporting Troops: AUTOMATIC} [(Requires Science Level 1 (Written Word) #ICON27)]	SPELLS/TRANSPORTDOCK
+14	0x8b	0	lacking 0	{Auto Transport: OFF} - Click to turn on Auto Transport. [(Requires Science Level 1 (Written Word) #ICON27 and at least one Dock)]	SPELLS/TRANSPORT
+14	0x1b0	-	lacking 0	{Transporting Troops: AUTOMATIC} [(Requires Science Level 1 (Written Word) #ICON27 and at least one Dock)]	SPELLS/TRANSPORTDOCK
+14	0x8b	0	lacking 1	{Auto Transport: OFF} - Click to turn on Auto Transport. [(Requires Science Level 1 (Written Word) #ICON27)]	SPELLS/TRANSPORT
+14	0x1b0	-	lacking 1	{Transporting Troops: AUTOMATIC} [(Requires Science Level 1 (Written Word) #ICON27)]	SPELLS/TRANSPORTDOCK
+14	0x1b0	-	civilian 1	{Transporting Troops: AUTOMATIC} [(No need to select Dock - just select troops and order into water)]	SPELLS/TRANSPORTDOCK

@@ -22051,6 +22051,62 @@ pub(crate) mod tests {
         window_agrees(forty_sixth, 1, "run3064/map-15", 6037, 6290);
     }
 
+    /// **Row 2082's soldiers carry the move's last byte** (item 5744,
+    /// `docs/RECGAME.md` §115): on 3,065 the orders of slot 0's 15 to 20 (types
+    /// 139 and 102) read flags 37, ours 5, and nothing else parts. Every line
+    /// of run3065's ranges, 3,063 to 3,315.
+    #[test]
+    fn row_2082_s_soldiers_carry_the_moves_last_byte_on_run3065_s_ranges() {
+        let forty_sixth = &super::super::held_forty_sixth::FORTY_SIXTH;
+        window_agrees(forty_sixth, 2, "run3065/map-20", 3063, 3315);
+    }
+
+    /// **Row 2083's too, both of a unit's two orders** (item 5744, §115): on
+    /// 2,465 five orders of slot 0's 21 to 24 (types 131 and 139) read flags 37,
+    /// ours 5. Every line of run3066's ranges, 2,463 to 2,715.
+    #[test]
+    fn row_2083_s_orders_carry_the_moves_last_byte_on_run3066_s_ranges() {
+        let forty_sixth = &super::super::held_forty_sixth::FORTY_SIXTH;
+        window_agrees(forty_sixth, 3, "run3066/map-8", 2463, 2715);
+    }
+
+    /// **Row 2084's soldier ashore steps at a `come_out`** (item 5744, §115):
+    /// on 2,465 slot 0's 21 (type 131) stands at (49560, 27384), ours at
+    /// (49553, 27329). Every line of run3067's ranges, 2,463 to 2,715.
+    #[test]
+    fn row_2084_s_soldier_steps_aside_on_run3067_s_ranges() {
+        let forty_sixth = &super::super::held_forty_sixth::FORTY_SIXTH;
+        window_agrees(forty_sixth, 4, "run3067/map-19", 2463, 2715);
+    }
+
+    /// **Row 2085's Citizen too** (item 5744, §115): on 2,465 slot 0's 1 (type
+    /// 50) stands at (12024, 45288), ours at (12000, 45216). Every line of
+    /// run3068's ranges, 2,463 to 2,715.
+    #[test]
+    fn row_2085_s_citizen_steps_aside_on_run3068_s_ranges() {
+        let forty_sixth = &super::super::held_forty_sixth::FORTY_SIXTH;
+        window_agrees(forty_sixth, 5, "run3068/map-21", 2463, 2715);
+    }
+
+    /// **Row 2086's Spaniard loses the map with one technology** (item 5745,
+    /// `docs/RECGAME.md` §192): on 6,803 leader 1's `leader_flags` has lost
+    /// 0x1000, where ours kept it. Every line of run3069's ranges, 6,801 to
+    /// 7,052.
+    #[test]
+    fn row_2086_s_spaniard_loses_the_map_on_run3069_s_ranges() {
+        let forty_sixth = &super::super::held_forty_sixth::FORTY_SIXTH;
+        window_agrees(forty_sixth, 6, "run3069/map-10", 6801, 7052);
+    }
+
+    /// **Row 2087's Spaniard loses it with six** (item 5745,
+    /// `docs/RECGAME.md` §192): on 6,203, the same bit. Every line of
+    /// run3070's ranges, 6,201 to 6,452.
+    #[test]
+    fn row_2087_s_spaniard_loses_the_map_on_run3070_s_ranges() {
+        let forty_sixth = &super::super::held_forty_sixth::FORTY_SIXTH;
+        window_agrees(forty_sixth, 7, "run3070/map-21", 6201, 6452);
+    }
+
     /// Game `k` of battery `b` against the ranges take under `run`, every line
     /// on every state of `lo..=hi`, each with a set.
     fn window_agrees(b: &Battery, k: usize, run: &str, lo: i32, hi: i32) {

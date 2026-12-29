@@ -4773,7 +4773,7 @@ sound and whether it stands: **0 of 73 → 73** (45 and 28; `TRANSFER_PICKS`, `D
 - **The line is `add_instructions`' for these two picks alone**: the feedback line's box with no shadow and no clock (§155.5).
 - **By name**: a Helicopter arms TRANSFER and a warship DISEMBARK, and neither has the cell. The run's 22 cells of them are not pressed.
 - **On the simulation's side** (`driven/effects.rs`) `flight` stands: a plane inside, and one on patrol, goes home to the other Airbase.
-  `set_transport` and `move_to` stand; `disembark`'s byte is dropped (`docs/ORDERS.md`, the order's `0x20`, whose reader for a hull is
+  `set_transport` and `move_to` stand; ~~`disembark`'s byte is dropped~~ it is carried since item 5744, `docs/RECGAME.md` §115 (`docs/ORDERS.md`, the order's `0x20`, whose reader for a hull is
   `PathFinder::astar_path@00683770` :447): the game is the same with it 0.
 
 `COUNT_PEASANTS` counts such a transport (`do_repair` arms on it, and not on one of Archers), so V, the pages' keys and a page's own
@@ -4785,7 +4785,7 @@ are lit orange while they are on**, a new Carrier's REPEAT from its birth: §158
 **What is not established**: ~~TRANSFER's pick on an Airbase; what the original does with a site laid under a transport's page (the pick
 armed, and the packet's ground refused the site); a Citizen behind another first passenger;~~ (run, the pass of 2026-12-28, `pass-1242/runner-7`: one's own Airbase takes
 `flight(o, who, 0, 0, 0, 1)` and spends the pick, 5702a; the click under a transport's page is a Citizen's, as ours; a Citizen behind another arms nothing, as ours) a land unit carrying others; a
-Carrier's craft cell greyed; what `disembark` changes in a hull's path (5718a); a TRANSFER pick on a unit standing over an Airbase.
+Carrier's craft cell greyed; ~~what `disembark` changes in a hull's path (5718a)~~ (`docs/RECGAME.md` §115); a TRANSFER pick on a unit standing over an Airbase.
 
 ## 33. The shift's queue: the modifiers each issuer reads (item 4293)
 
@@ -7685,17 +7685,34 @@ false`, `right: true`. With 380 ms put back for one run, the driven test went re
 
 `playfeel::host_pairs` is §66.2's test. `DoubleClick::down` and `DoubleClick::up` take every press and release
 the window sees, whatever then takes it (`App::on_mouse`, before the page and the menu). They keep the held
-buttons for the `wParam`. A left press's answer waits in `take_left` for the release that makes it an
-`Event::Press` or, let go a pixel off, an `Event::Click`. There the second press selects by §66.6, whatever the
-first press was over. `DOUBLE_CLICK_MS` is 500 and `DOUBLE_CLICK_RECT` is (4, 4).
+buttons for the `wParam`. `DOUBLE_CLICK_MS` is 500 and `DOUBLE_CLICK_RECT` is (4, 4).
+
+**The double acts at its second press, and a release inside 250 ms of it does nothing** (item 5733; **42 of 42
+rows on run1164 and run2393, 20 as found**, and the state after the press alone 42, 24 as found). The original's side is run:
+`Console::on_left_down`, `on_left_double_click`, `on_mouse_move` and `on_left_up`, whole and in the window's order
+(`pass-1243/runner-5/dbldrag.py`; the group and the pick posed; `double_run1164_run2393.tsv`).
+
+| the second press | at the press | let go at 100 or 249 ms | let go from 250 ms |
+|---|---|---|---|
+| on a unit, still / a drag | the type | the type stands | the single click's squad / the box in the type's place |
+| on a unit, shift, a drag | the type joins | it stands | the box beside it |
+| on nothing, still / a drag | the group stands | it stands | cleared / the box |
+| under a Move pick, still, one pixel off or a drag | nothing | nothing sent, the pick stands | the pick's order |
+
+- **The bound** is `tick − suppress_click_start_tick < half_double_click_time`. A dropped release ends the stroke and
+  clears the feedback line.
+- **Beside another hold** (`item-5733/near.py`, run1164): an armed ping's double sends its ping from 250 ms and nothing
+  sooner; under a held right button whose drag the left press cycles, the double takes the type all the same and its
+  release nothing; a right press inside the double ends the hold, and a release at 100 ms is then the single click's.
+- **Built** as `App::console_double`, after `App::console_down` whatever that did, and the test at the head of
+  `App::console_left_up`, after the return on `dragging` 2; `App::suppress_click` is the tick, and either button's press
+  on the main view clears it. A double on another window (a cell, the minimap) is that window's second press, as it was.
 
 **Ours, not the original's:**
 
 - The constants are the oracle prefix's. The original reads the host's settings, so a person who has changed
   theirs gets their own.
-- Ours acts on the double at the release, and the original at the press. Theirs then suppresses the release's
-  click inside 250 ms. A second press held longer than that ends, in theirs, with the release's single click.
-  Ours keeps the type.
+- ~~Ours acts on the double at the release, and the original at the press.~~ At the press in both, item 5733, above.
 - The hwnd identity has no counterpart: ours is one window.
 
 ### 66.5 Confidence, and what is not established
@@ -7763,17 +7780,18 @@ nothing, five under the Move and the rally pick. Read, and each borne out by a r
 Through the window a second click 100 ms after a Move pick's ground keeps the group, and under shift orders nothing more; 500 ms after it
 clears the group, or orders again (`driven::a_double_after_a_move_pick_orders_once_and_keeps_the_group`).
 
-**Ours, not the original's**: the double acts at the release (§66.4). The original drops that release only inside half the double's time,
-250 ms: a second press held longer ends, in theirs, in the single click's work, the pick's order or the clear, and in ours in nothing. A second press let
-go as a drag inside it is dropped whole in theirs, and in ours it is the drag it is. Both are read (`Console::on_left_up@007cde90` :126 to :136), neither run.
+**The release** is §66.4's: dropped inside 250 ms of the second press, and from there a single press's work, the box, the
+clear or the pick's order (item 5733).
 
-**Run, and ours parts** (reader E's E8, `off.py`): **the picked object passes the screen test as the rest do**, asked at its captain's own x and y and
+**Run, and ours parts** (reader E's E8, `off.py`; parked 5733a): **the picked object passes the screen test as the rest do**, asked at its captain's own x and y and
 the terrain's height there; no follower's point is asked. With the answer "off the screen" nobody is taken. Ours always takes the picked one, and asks
 the object's own height.
 
 **Not established**:
 
 - the press under the reveal on an object the fog hides: ours' pick does not read the reveal (§93.3), and the rows pose the pick;
+- a double whose first press armed the pick (not run). In ours a cell's second press is the cell's, and a pick armed by a key between the two is an
+  armed pick: the double does nothing and its release inside 250 ms leaves it standing;
 - alt's group select (`ak2.py`, run and not built, §60.5).
 
 ## 67. The 114 entries with no option, by what `exec_keymap` does with each (item 5358, `docs/PLAY.md` P21)
@@ -16662,8 +16680,40 @@ label and the cast's progress line take it. Held on every unit type a craft is c
 (`every_craft_s_card_has_its_name`): 11 crafts on 19 cards, the General's four, the Spy's three. **A city lays no craft's cell in
 ours.** A Market's sale read `TYPE 0` by the same fallback, its type a good's, and reads the verb and the good.
 
-- **Not established**: the title's place and wording in the original's window. A craft's card has no help here, where
-  `Scene::set_help_type@008be140` builds `SPELLS/` and the row's `GRAPH` (read; parked 5681a).
+**Its help** (item 5742): ~~a craft's card has no help here~~ the key is `SPELLS/` and the row's `GRAPH` (`Scene::set_help_type@008be140`, run on all 55), and **45 of the 55 have an entry**;
+`0x27e`, `0x282`, `0x285`, `0x287` to `0x289` and `0x295` to `0x298` have a name and no help. With a building selected `0x28a`'s is `SPELLS/TRANSPORTDOCK` and `0x29a` takes
+`0x29b`'s. The title is the type's name but for `0x299`'s, `Upgrade to` the newest building of the Air Defense's line. Ours: `Help::type_key`, `cards::Cards::craft`; held by the same test, 0 → 45 and, under a building, 0 → 4 of 4.
+
+- **Not established**: the title's place in the original's window; the words the original puts on the radar jam's card while it jams, and on a craft's the leader has not (`describe`, read).
+
+### 154.6 An option's card opens with the original's line, and gives its help (item 5742)
+
+**Run**, `Options::describe@00724460` whole on run1164's packet from slot 1's seat, the help loader stubbed to its key (`pass-1242/runner-5/cards.py`, `item-5741/cards2.py`, `item-5742/more*.py`; the types, the bits, the Science,
+the Docks and the help's level poked). `MouseOver::describe@007d09b0` hands it the bar's own record, `disable` with it (read). A line is the option's `NAME`, `": "` and its `DESC` (`options.xml`), as "Halt: Click to halt the current
+action."; the name alone for 35, 36, 43, 45, 46, 52, 65, 66, 67 and 193, and for every option at the help's level 1. **The states**:
+
+| option | the word | where |
+|---|---|---|
+| `EXPLORE` (33) | "ON" / none / "OFF" | every member has it / some have / none has; it reads "turn off" where all have, else "turn on" |
+| `TRANSPORT` (14), units | "ON" / "OFF" | each member on the map, and each plane, may be transported / else |
+| `TRANSPORT`, greyed | "OFF" and why | the Science lacked, with a Dock too where none stands; the Science held, "at least one Dock" |
+| `TRANSPORT`, a Dock's | "Transporting Troops: AUTOMATIC" and why | the Science, held or not, and a Dock where none stands; "No need to select Dock" at the last transport level |
+| `REPEAT` (44) | "ON" / "OFF" | the first building's bit, or the units' leader's (`find_leader`) |
+| `GARRISON` (26) | "this unit" / "these units" | one captain / more |
+| `DISBAND` (15) | "Raze", with the craft `0x286`'s help | one building; two read as the units' |
+
+**The word is not the light's bit** (§158.6): of two explorers with one on the button is lit and the card has no word; of two transports with the first on it is lit and reads "OFF".
+
+**The help** is by a key an option (`ORDERS/MOVETO`, `AIR/AIRREPEAT`, `SPELLS/TRANSPORT`), read as §154.5's. The rally pick's is `GATHERPOINTAIR` where every selected building is an Airbase. The three pages have no key; `REPAIR`,
+`BACKTOWORK`, `DISBAND`, `RAZE` and `ASSIMILATE` name no entry.
+
+**Ours**: `cards::Cards`, each word off the install by its slot. Held by `an_option_s_card_is_the_original_s` (`driven/press/cards.tsv`): **28 of 28 options a bar lays open with the run's line, 0 as found; 23 of the 23 with an entry give
+it, 0 as found; 123 of 123 posed rows**.
+
+**Ours, not the original's**: one ink and no icon (`{ }`, `[ ]` and `#ICON` are not drawn), the cut at 56 letters, and the Science named at the lowest level too, where the original draws its icon alone.
+
+**Not established**: the original's window, its place and its colours; the Science's other name in a game that starts past the first age (`say_name`, run: "Statistics"; ours has "Written Word"); the infinite queue's line (64, run once) and the
+panels' other buttons.
 
 ## 155. A Citizen's right press on a forest, a mountain or oil (item 5668)
 
@@ -17244,8 +17294,8 @@ The half is of all those selected, of any type. Ours: `slots::lit`, `slots::draw
 **Every option of the bar has a card.** Five had none: `SCRAMBLE` (43), `BACK TO WORK` (30), `EJECT ALL` (31), `BOMBARD GROUND` (34) and the rally pick's `CLEAR RALLY POINT` (52). Held by
 `every_option_has_its_card`, 28 options. The five's words are the original's (`Options::describe@00724460`, run).
 
-**Not established**: whether a click's selection has the original's order; a member dead or aboard in the half; the colour by a photograph. Not ours: the card's "Repeat Orders: ON" and its help,
-`AIR/AIRREPEAT` (5741a); a garrisoned unit's button has no card (5741b).
+**Not established**: whether a click's selection has the original's order; a member dead or aboard in the half; the colour by a photograph. ~~Not ours: the card's "Repeat Orders: ON" and its help,
+`AIR/AIRREPEAT` (5741a)~~ §154.6; a garrisoned unit's button has no card (5741b).
 
 ## 159. A camp's room is its gatherers at work, and alt alone shows the main cursor (item 5677)
 

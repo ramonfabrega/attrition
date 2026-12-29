@@ -1206,7 +1206,7 @@ fn an_animal_is_seen_through_the_ever_seen_plane() {
     s.units[a].herd = Some(0);
     s.tables.setup.starting_town = true;
     s.tech[1].has_city = true;
-    s.tech[1].power = Some(9);
+    s.set_tribe(1, 9);
     assert!(s.target_seen_by(1, t), "a Spanish viewer reads was_seen");
 }
 

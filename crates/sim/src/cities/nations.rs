@@ -176,11 +176,29 @@ impl Sim {
             .filter(|&i| i < self.tables.tech_tree.tribes.len())
             .unwrap_or(0);
         self.refresh_nation_powers(who);
+        // `Setup::build_empire@005abb80:34`: the map bit of a nation met at
+        // the setup, asked here because every start names its nations here.
+        self.leaders.spanish_map[w] = false;
+        self.raise_spanish_map(who);
         // `Leader::init`'s tail runs `calc_attrition` and
         // `calc_anti_attrition` once the tribe is known (`docs/LEADERS.md`
         // §5.2, §6.2).
         self.calc_attrition(who);
         self.calc_anti_attrition(who);
+    }
+
+    /// `if has_tribe_bonus(9) leader_flags |= 0x1000`, the statement
+    /// `Setup::build_empire@005abb80:34` and `Build::activate@00623e20:509`
+    /// share ([`crate::leaders::LeadersState::spanish_map`]).
+    pub(crate) fn raise_spanish_map(&mut self, who: Player) {
+        let w = who as usize;
+        if self
+            .tables
+            .tech_tree
+            .has_tribe_bonus(&self.tables.setup, &self.tech[w], power::SPANISH)
+        {
+            self.leaders.spanish_map[w] = true;
+        }
     }
 
     /// `city_num != 0` — the half of `has_tribe_bonus`'s city gate that

@@ -9932,6 +9932,53 @@ fn a_nomad_has_no_power_between_its_cities() {
     assert!(sim.cities.nation[0].british);
 }
 
+/// **The next city gives a Spaniard the map again** (item 5745,
+/// `docs/RECGAME.md` §192): `Build::activate@00623e20:509` raises
+/// `leader_flags & 0x1000` on the count the new city is in, so a Nomad's
+/// first raises it. `fix_tech_flags@006d2480` takes it at a technology lost;
+/// a Farm finished leaves it down (run on five packets), the next city
+/// raises it (row 2087, run3062), and another nation's raises nothing. A
+/// stored bit: the last city closed leaves it.
+#[test]
+fn the_next_city_gives_a_spaniard_the_map_again() {
+    let mut sim = world_sim();
+    let t = install_types(&mut sim);
+    let mut tree = tech::TechTree::new();
+    for n in 0..3 {
+        let line = tech::Line::Science;
+        let kind = tech::Kind::Epoch { line, level: n };
+        tree.add(tech::TypeDef::new("science", kind));
+    }
+    sim.set_tech_tree(tree);
+    sim.ai.lobby.starting_town = 0;
+    sim.sync_setup_from_lobby();
+    sim.set_tribe(0, crate::cities::nations::power::SPANISH as i64);
+    sim.set_tribe(1, crate::cities::nations::power::FRENCH as i64);
+    // Two cities: past the limit a bare tree allows.
+    sim.tech[0].epoch[tech::Line::Civic as usize] = 3;
+    let map = |s: &Sim| [0, 1].map(|w| s.sees_every_cell_bit(w));
+    assert_eq!(map(&sim), [false, false], "a Nomad, no city");
+    let (_, first) = city_at(&mut sim, &t, 0, 32, 32);
+    assert_eq!(map(&sim), [true, false], "its first city");
+    let mut nomad = sim.clone();
+    nomad.close_building(first, false);
+    assert!(!nomad.tech[0].has_city);
+    assert_eq!(map(&nomad), [true, false], "its last city closed");
+    for w in [0, 1] {
+        sim.set_leader_epoch(w, 3, 2);
+        sim.set_leader_epoch(w, 3, 1);
+    }
+    assert_eq!(map(&sim), [false, false], "a level lost");
+    let farm = sim.add_building(0, tile_pos(36, 36), 1);
+    sim.buildings[farm].ty = Some(t.farm);
+    sim.activate(farm, false, true);
+    assert_eq!(map(&sim), [false, false], "a Farm finished");
+    city_at(&mut sim, &t, 1, 56, 56);
+    assert_eq!(map(&sim), [false, false], "another leader's city");
+    city_at(&mut sim, &t, 0, 8, 8);
+    assert_eq!(map(&sim), [true, false], "the next city");
+}
+
 /// **A city's site closed unfinished computes its owner's cap** (item 5727,
 /// `docs/RECGAME.md` §287): `Build::close@00628980:209` calls `calc_pop_cap`
 /// for the whole city lineage, built or not. A Nomad's 0 becomes the level's
@@ -15796,6 +15843,136 @@ fn the_garrison_chain_s_words_name_the_order_of_entry() {
     assert_eq!(words(&sim, last), (-1, idx(&sim, tail)));
 }
 
+/// **A `come_out` at a unit already out moves its squad a step** (item 5744,
+/// `docs/RECGAME.md` §115): `Unit::come_out@00617c10`'s first arm,
+/// `get_inside` under 0 (`617d27`), sweeps the unit's own point from its
+/// `block_radius` out and puts it there, then each live member the same round
+/// its own. The original's own runs (`pass-1243/runner-2/{out,twice}.py`): on
+/// open ground the spot is the unit cell 48 due south, its centre; a member asked hands on to its
+/// captain; the unit asked has its orders closed, a person's members keep
+/// theirs and a computer's do not; a member dead in the chain ends the walk
+/// (`61876e`); and a second package moves the unit a second step.
+///
+/// Made to fail on the base, where nobody moved: 0 of 9 (rows 2084 and 2085 came after).
+#[test]
+fn a_come_out_ashore_moves_the_squad() {
+    let (mut sim, _, citizen, militia) = alarm_sim();
+    sim.cities.nation[0].human = true;
+    sim.cities.nation[1].human = false;
+    let ty = sim.tables.unit_types[militia].type_index;
+    for t in [citizen, militia] {
+        sim.tables.unit_types[t].combat.block_radius = 48;
+    }
+    let mut squad = |who: Player, y: i32| {
+        let us: Vec<usize> = (0..3)
+            .map(|k| sim.init_unit(who, militia, Pos::new(9624 + 960 * k, y)))
+            .collect();
+        let captain = i32::from(sim.units[us[0]].index);
+        for w in us.windows(2) {
+            sim.units[w[0]].o_down = Some(w[1]);
+            sim.units[w[1]].o_up = Some(w[0]);
+        }
+        for &u in &us {
+            sim.units[u].combat.captain = captain;
+            sim.add_move_order(
+                u,
+                Pos::new(11880, y),
+                crate::orders::MoveKind::MoveTo,
+                crate::orders::QueuePos::New,
+                true,
+            );
+        }
+        us
+    };
+    let (mine, theirs, broken) = (squad(0, 2424), squad(1, 4824), squad(0, 7224));
+    let lone = sim.init_unit(0, citizen, Pos::new(9624, 9624));
+    // Rows 2084 and 2085 on 2,465, each place under this world's width: the
+    // spot is the centre of the unit cell the candidate falls in.
+    let row_2084 = sim.init_unit(0, militia, Pos::new(401, 9617));
+    let row_2085 = sim.init_unit(0, citizen, Pos::new(2400, 9600));
+    sim.units[broken[1]].health = 0;
+    let at = |sim: &Sim, us: &[usize]| us.iter().map(|&u| sim.units[u].pos).collect::<Vec<_>>();
+    let held = |sim: &Sim, us: &[usize]| {
+        us.iter()
+            .map(|&u| sim.units[u].orders.len())
+            .collect::<Vec<_>>()
+    };
+    let mut moved = 0;
+    let mut wrong = Vec::new();
+    // Who is asked, whose places are read, their steps and the orders left.
+    for (what, asked, us, steps, left) in [
+        (
+            "a person's captain",
+            mine[0],
+            &mine,
+            [1, 1, 1],
+            vec![0, 1, 1],
+        ),
+        (
+            "a computer's member",
+            theirs[1],
+            &theirs,
+            [1, 1, 1],
+            vec![0, 0, 0],
+        ),
+        (
+            "a dead member",
+            broken[0],
+            &broken,
+            [1, 0, 0],
+            vec![0, 1, 1],
+        ),
+        ("a Citizen", lone, &vec![lone], [1, 0, 0], vec![0]),
+        ("the Citizen again", lone, &vec![lone], [1, 0, 0], vec![0]),
+        (
+            "row 2084's soldier",
+            row_2084,
+            &vec![row_2084],
+            [1, 0, 0],
+            vec![0],
+        ),
+        (
+            "row 2085's Citizen",
+            row_2085,
+            &vec![row_2085],
+            [1, 0, 0],
+            vec![0],
+        ),
+    ] {
+        let was = at(&sim, us);
+        let want: Vec<Pos> = was
+            .iter()
+            .zip(steps)
+            .map(|(p, k)| {
+                if k == 0 {
+                    return *p;
+                }
+                let cell = |v: i32| v.div_euclid(48) * 48 + 24;
+                Pos::new(cell(p.x), cell(p.y + 48))
+            })
+            .collect();
+        let (who, o, uid) = {
+            let u = &sim.units[asked];
+            (u.owner, u.index, u.uid)
+        };
+        assert!(sim.process_come_out(who, o, uid), "{what}: the uid holds");
+        let got = (at(&sim, us), held(&sim, us));
+        moved += got.0.iter().zip(&was).filter(|(a, b)| a != b).count();
+        if got != (want.clone(), left.clone()) {
+            wrong.push(format!("{what}: {got:?}, theirs {:?}", (want, left)));
+        }
+        for &u in us {
+            // `set_new_location(·, ·, 1, 1)`: the figure stands with its unit.
+            assert_eq!(sim.units[u].movement.body.pos, sim.units[u].pos, "{what}");
+        }
+    }
+    assert!(
+        wrong.is_empty(),
+        "type {ty}, {moved} moved of 11:\n{}",
+        wrong.join("\n")
+    );
+}
+
 /// **The two inside `who` bytes are stored, and only a chain's next entry
 /// or exit writes them** (item 5688, `docs/RECGAME.md` §276):
 /// `Object::insert_inside@00647e90` gives the chain's bottom the newcomer's
@@ -15981,6 +16158,28 @@ fn a_broken_alliance_empties_the_hosts() {
     assert!(s.sim.units[s.lodger].alive() && s.sim.units[s.lodger].on_map);
     assert_eq!(s.sim.buildings[s.host].garrison, vec![s.theirs]);
     assert!(s.sim.units[s.theirs].alive());
+
+    // **A squad whose captain is already out** (the readings' ledger, A-25;
+    // item 5744, `docs/RECGAME.md` §115): the member's `come_out` is the
+    // captain's own, who steps to a free spot and brings the rest. Nobody dies.
+    let mut s = stage();
+    let ids = s.guests.clone();
+    let militia = s.sim.units[ids[0]].ty.unwrap();
+    s.sim.tables.unit_types[militia].combat.block_radius = 48;
+    let captain = s.sim.init_unit(0, militia, Pos::new(9624, 2424));
+    let number = i32::from(s.sim.units[captain].index);
+    for w in [captain, ids[0], ids[1]].windows(2) {
+        s.sim.units[w[0]].o_down = Some(w[1]);
+        s.sim.units[w[1]].o_up = Some(w[0]);
+        s.sim.units[w[1]].combat.captain = number;
+    }
+    s.sim.set_diplo(0, 1, 0);
+    out(&s);
+    assert_ne!(
+        s.sim.units[captain].pos,
+        Pos::new(9624, 2424),
+        "the captain steps"
+    );
 }
 
 /// **A type with no block comes out past a unit standing on the ring**

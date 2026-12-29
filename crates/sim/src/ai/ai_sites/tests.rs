@@ -265,17 +265,19 @@ fn the_spanish_see_every_cell_once_they_hold_the_bonus() {
     let (mut sim, _) = kit(8, 8, 2);
     assert!(sim.world.set_fog(vec![0; 8 * 8 * 4]));
     let (fx, fy) = (2 * 5 + 1, 2 * 5 + 1);
-    sim.tech[1].power = Some(crate::cities::nations::power::SPANISH);
+    let spanish = crate::cities::nations::power::SPANISH as i64;
     sim.tables.setup.starting_town = false;
     sim.tech[1].has_city = false;
+    sim.set_tribe(1, spanish);
     assert!(!sim.was_seen_fog(fx, fy, 1), "no city, no bonus: unseen");
     sim.tech[1].has_city = true;
+    sim.set_tribe(1, spanish);
     assert!(sim.was_seen_fog(fx, fy, 1), "the Spanish: every cell");
     assert!(!sim.was_seen_fog(fx, fy, 0), "and only theirs");
-    sim.tech[1].power = Some(crate::cities::nations::power::FRENCH);
+    sim.set_tribe(1, crate::cities::nations::power::FRENCH as i64);
     assert!(!sim.was_seen_fog(fx, fy, 1), "another power: unseen");
-    sim.tech[1].power = Some(crate::cities::nations::power::SPANISH);
     sim.tables.setup.no_nation_powers = true;
+    sim.set_tribe(1, spanish);
     assert!(!sim.was_seen_fog(fx, fy, 1), "powers off: unseen");
 }
 

@@ -28,8 +28,9 @@ impl Sim {
     /// as `Group::action_return` closes them (`unit_masks &= ~0x4000000`,
     /// the path stack's length `+0xc0` to 0, `close_orders`,
     /// `clear_partial_path`, `update_action`), and then `come_out(this, 0)`
-    /// ([`Sim::come_out`]), which does nothing for a unit that is not
-    /// inside.
+    /// ([`Sim::come_out`]). Neither asks whether the unit is inside: one
+    /// already out steps to a free spot beside it, its squad with it (item
+    /// 5744, `docs/RECGAME.md` §115).
     ///
     /// SEAM: the merchant arm. A unit of type index `0x34` or `0x35`
     /// inside a plain building of its own owner's that `is(0x1a4)` sets

@@ -1813,7 +1813,8 @@ impl Sim {
         // `fix_tech_flags` turn a held bonus into them, so holding it is
         // the bit — as
         // `Sim::sees_every_cell` and `sees_every_unit` read them.
-        // `0x1000` explore the map (or the Spanish tribe bonus), `0x800`
+        // `0x1000` explore the map (or the map a Spaniard still has, a bit
+        // of its own: item 5745, `docs/RECGAME.md` §192), `0x800`
         // reveal the enemy (or the Space Program), `0x2000` the territory
         // revealed.
         let roles = &self.tables.tech_tree.roles;

@@ -192,7 +192,7 @@ fn a_spanish_box_on_its_own_ground_answers_was_seen() {
     let (mut s, u) = sweeper();
     assert!(s.world.set_fog(vec![0; 16 * 16]));
     s.tables.setup.starting_town = true;
-    s.tech[1].power = Some(crate::cities::nations::power::SPANISH);
+    s.set_tribe(1, crate::cities::nations::power::SPANISH as i64);
     assert!(!s.find_goody_box(u), "nobody's ground: the line of sight");
     let c = Cell::new(3, 2);
     s.world.set_owner(c, Owner::Player(1), Owner::None);
@@ -200,7 +200,7 @@ fn a_spanish_box_on_its_own_ground_answers_was_seen() {
     let mut enemy = s.clone();
     assert!(s.find_goody_box(u), "its own ground: was_seen");
     assert_eq!(aimed_at(&s, u), Some(c));
-    french.tech[1].power = Some(crate::cities::nations::power::FRENCH);
+    french.set_tribe(1, crate::cities::nations::power::FRENCH as i64);
     assert!(!french.find_goody_box(u), "another power: unseen");
     enemy.world.set_owner(c, Owner::Player(0), Owner::None);
     assert!(!enemy.find_goody_box(u), "an enemy's ground: unseen");
