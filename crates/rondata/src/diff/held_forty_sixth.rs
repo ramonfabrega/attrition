@@ -2102,7 +2102,7 @@ pub(crate) const FORTY_SIXTH_SCORES: [Option<super::held_out::FirstScore>; 8] = 
             over: None,
         }),
     }),
-    // run3062: row 2087
+    // run3072: row 2087 (run3062 the take `found` scored; item 5745)
     Some(super::held_out::FirstScore {
         last: None,
         found: super::held_out::Score {
@@ -2125,26 +2125,16 @@ pub(crate) const FORTY_SIXTH_SCORES: [Option<super::held_out::FirstScore>; 8] = 
             ],
             over: None,
         },
-        // Item 5745: the same bit, back with the next city on 13,958; `leaders`
-        // 6203 to 18983, behind a second leaf on 18,982 (§192.4).
+        // Item 5745 (`docs/RECGAME.md` §192): the same bit, back with the
+        // next city on 13,958. Past it 18,982 was the original against
+        // itself: run3072, a third take on run3062's own line, agrees with
+        // run3071 on every frame they share and parts from run3062 on frame
+        // 18,981 (units 2488618728 against 1242511281). Scored against
+        // run3072, every line whole.
         moved: Some(super::held_out::Score {
             states: 24001,
-            agreed: [
-                18982, 18986, 24001, 20085, 19474, 19063, 18982, 18983, 19440, 23219, 20124, 18982,
-            ],
-            first: &[
-                ("units", (18982, Some(2488618728), 1242511281)),
-                ("builds", (18986, Some(496110692), 1235880552)),
-                ("ammo", (19508, Some(1245555480), 1178643131)),
-                ("deaths", (19185, Some(1705990743), 1734957656)),
-                ("groups", (19063, Some(360977965), 986584622)),
-                ("guys", (18982, Some(2064873431), 256473099)),
-                ("leaders", (18983, Some(1572276198), 1870728084)),
-                ("cities", (19171, Some(1263119606), 4038765782)),
-                ("items", (23219, Some(943326331), 941884538)),
-                ("goods", (20124, Some(1072673747), 2410656739)),
-                ("world", (18982, Some(4236602342), 2773838822)),
-            ],
+            agreed: [24001; 12],
+            first: &[],
             over: None,
         }),
     }),
@@ -2159,7 +2149,7 @@ pub(crate) const FORTY_SIXTH: super::held_out::Battery = super::held_out::Batter
     label: FORTY_SIXTH_LABEL,
     item: 5726,
     run: 3055,
-    runs: &[],
+    runs: &[3055, 3056, 3057, 3058, 3059, 3060, 3061, 3072],
     items: &[],
     table: &HELD_OUT_FORTY_SIXTH,
     scores: &FORTY_SIXTH_SCORES,

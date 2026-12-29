@@ -16392,19 +16392,20 @@ A stored bit also outlives a Nomad's last city, where `has_tribe_bonus` no longe
 
 ### 192.2 Coverage
 
-**The two rows' first partings, 6,803 and 6,203 → whole and 18,982** (`held_forty_sixth::`, run3061 and run3062):
+**The two rows' first partings, 6,803 and 6,203 → whole** (`held_forty_sixth::`, run3061 and run3072):
 
 | row | the value on the word's state | `leaders`, as found | now |
 |---|---|---|---|
 | 2086 | leader 1's `leader_flags`, byte 1, on 6,803: ours 0x10, theirs 0x00 (run3069) | 6,803 | whole, all twelve lines on 24,001 states |
-| 2087 | the same byte on 6,203: ours 0x17, theirs 0x07 (run3070) | 6,203, and 11,228 states agreeing | 18,983, one state behind the row's next parting |
+| 2087 | the same byte on 6,203: ours 0x17, theirs 0x07 (run3070) | 6,203, and 11,228 states agreeing | the same |
 
 - **Diff-backed**: the fall at one type lost and at six, by both rows; **the store at a city founded**, which no run had reached: row 2087's `leaders` as found parted on
   6,203, agreed again, and parted on 18,983 with the other lines, so its 11,228 agreeing states put the bit's return on 13,958. Ours raises it there with that leader's next city, or the
   line would still part. Row 2086's leader founds none, and there the bit stays down to the end.
-- **Row 2087 parts again on 18,982**, in `units`, `guys` and `world`, `builds` on 18,986: with the bit built, ours' sums there are the ones as found, so it is another
-  rule's. §192.4.
-
+- **Row 2087's second parting was the original against itself** (DECISIONS 183 §2, the second odd take on file). run3062 as found parted on 18,982 in `units`, `guys` and `world`, and
+  ours' sums there are the same with the bit built or not. run3071, the window on 18,978 to 19,232, agrees with ours; run3072, a third take whole to 24,000 on run3062's own line, agrees
+  with run3071 on all 19,233 frames they share and with run3070 on all 6,454; both part from run3062 on frame 18,981 (`units` 2488618728 against 1242511281). The row is scored against
+  run3072; run3062 keeps its section and scores nothing. **What a computer that has lost a level does agrees whole**: the leaf §289.4 named is none.
 - **Run in the original** (`pass-1242/runner-4/spanish.py`, `pass-1243/runner-3/found.py`; five packets' own Spaniards): the fall at one type lost, `was_seen` behind
   it, a Farm finished leaving it down.
 - **Tests**: `a_spaniard_who_loses_a_level_loses_the_map` (Electronics held, nothing lost and another leader's loss its controls) and
@@ -16421,8 +16422,7 @@ Fouché stands leaves the bit up in the original after he dies too, until a tech
 ### 192.4 What is not established
 
 - `0x800`'s one state above (parked 5745a).
-- **Row 2087 from 18,982**: `units` ours 2488618728, theirs 1242511281; `guys` 2064873431 and 256473099; `world` 4236602342 and 2773838822. No ranges are read there yet
-  (parked 5745b). §289.4 named a computer that has lost a level.
+- Why run3062 parts from the two takes of its own file: one bad take, no cause read.
 
 ## 193. Row 129 of the thirty-third from 3,744: `come_out`'s enemy-unit arm (item 5381)
 
@@ -22822,8 +22822,8 @@ that scored them.*
 
 - **Row 2083 parts in `units` alone, and row 2086 in `leaders` alone**, to the last state: the byte on soldiers ashore and the bit of a leader who has seen
   the map move nothing else in those two games.
-- Row 2082's other lines part from 12,486, behind its first loaded hull (11,153, §289.4), and row 2087's `units` on 18,982. That either is its row's
-  declared second leaf is not established.
+- Row 2082's other lines part from 12,486, behind its first loaded hull (11,153, §289.4), ~~and row 2087's `units` on 18,982. That either is its row's
+  declared second leaf is not established~~; row 2087's 18,982 was run3062 against the original's two other takes (§192.2).
 - `world` parts with `units` on rows 2080, 2081, 2084 and 2085, where §289.4 named `units`, or `units` and `guys`: a unit that stands elsewhere is on
   another tile.
 
