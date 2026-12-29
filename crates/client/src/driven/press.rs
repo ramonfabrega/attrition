@@ -1560,6 +1560,7 @@ mod resource;
 mod right_pick;
 mod silo;
 mod six;
+mod trader;
 mod two;
 mod unit_cells;
 mod unit_cursor;
