@@ -1869,6 +1869,8 @@ fn a_market_sells_for_a_leader_who_holds_coinage() {
     let body = a_market(&mut s);
     let coinage = {
         let techs = &s.d.app.world.names.roster.techs;
+        // `BUY_SELL` is a bonus, and none of these.
+        assert!(techs.iter().all(|t| t.0 != 0x2ad));
         techs.iter().find(|t| t.0 == 0x22f).expect("Coinage").1
     };
     let mut laid = Vec::new();
