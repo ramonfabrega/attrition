@@ -7782,7 +7782,7 @@ clears the group, or orders again (`driven::a_double_after_a_move_pick_orders_on
 **The release** is §66.4's: dropped inside 250 ms of the second press, and from there a single press's work, the box, the
 clear or the pick's order (item 5733).
 
-**Run, and ours parts** (reader E's E8, `off.py`): **the picked object passes the screen test as the rest do**, asked at its captain's own x and y and
+**Run, and ours parts** (reader E's E8, `off.py`; parked 5733a): **the picked object passes the screen test as the rest do**, asked at its captain's own x and y and
 the terrain's height there; no follower's point is asked. With the answer "off the screen" nobody is taken. Ours always takes the picked one, and asks
 the object's own height.
 
