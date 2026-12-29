@@ -23,15 +23,24 @@ pub const ZOOM_MAX_PDIST: f32 = 28_000.0;
 pub const ZOOM_WHEEL_FACTOR: f32 = 1.12;
 /// Pixel delta corresponding to one wheel line on smooth trackpads.
 pub const ZOOM_PIXEL_DIVISOR: f32 = 60.0;
-/// Pan speed in world units per second, as a fraction of `parallel_distance`.
-pub const PAN_SPEED_FACTOR: f32 = 0.70;
+/// `Camera::fixed_zooms`, halved to `parallel_distance` (the parallel
+/// camera's, `docs/RENDERER.md`): a view's distance at `zoom_level` 0 to 6.
+pub const ZOOM_LEVELS: [f32; 7] = [
+    86_911.69, 69_529.35, 27_811.74, 20_858.805, 13_905.87, 10_429.402, 6_952.935,
+];
+/// `Camera::scroll_speeds` (`+0x2c4`), by `zoom_level`.
+const SCROLL_SPEEDS: [f32; 7] = [48.0, 32.0, 24.0, 16.0, 12.0, 9.0, 8.0];
+/// The world units of a whole step at a speed of 1: the word `0x427ff972`
+/// at `0xb6968c`, a ten-thousandth under 64.
+const SCROLL_UNIT: f32 = 63.993_6;
+/// The present's length whose step is whole, in milliseconds; a longer one
+/// steps no further, so a stall never teleports the camera.
+pub const SCROLL_WHOLE_MS: f32 = 134.0;
 /// Screen-edge scroll margin in physical pixels: the camera's edge width
 /// at `+0x2e4` in four runs' packets (`docs/CLIENT_FIDELITY.md` §3). The
 /// original holds the pointer inside a full screen; this window does not,
 /// so the band is hard to reach (F37).
 pub const EDGE_MARGIN_PX: i32 = 2;
-/// Upper bound on per-frame `dt` so window stalls never teleport the camera.
-pub const MAX_DT_S: f32 = 0.1;
 
 /// Maximum per-tick displacement (eight tiles of 192 = 1,536 world units) interpolated
 /// between `last` and current positions; larger jumps (teleports, garrison
@@ -104,6 +113,27 @@ impl KeyScroll {
     }
 }
 
+/// The `zoom_level` of a view. The original's camera is always at one: a
+/// zoom moves a whole level in one present (`Camera::zoom_in_times
+/// @00843840`). Ours' wheel stops between two, and **the nearer by distance
+/// is the view's level**, as it is for a stored screen's.
+pub fn zoom_level(distance: f32) -> usize {
+    let apart = |level: &usize| (ZOOM_LEVELS[*level] - distance).abs();
+    (0..ZOOM_LEVELS.len())
+        .min_by(|a, b| apart(a).total_cmp(&apart(b)))
+        .expect("seven levels")
+}
+
+/// What the profile's Map Scroll Speed multiplies a step by: the slider's
+/// 0 to 12, and 1 for any other value.
+fn scroll_factor(speed: i32) -> f32 {
+    const FACTORS: [f32; 13] = [
+        0.33, 0.5, 0.75, 0.9, 1.0, 1.1, 1.25, 1.5, 1.75, 2.0, 3.0, 4.0, 5.0,
+    ];
+    let at = usize::try_from(speed).ok();
+    at.and_then(|i| FACTORS.get(i)).copied().unwrap_or(1.0)
+}
+
 /// Interactive camera state: held-key velocity, edge-scroll, middle-mouse pan,
 /// and clamped zoom.
 #[derive(Clone, Debug)]
@@ -115,6 +145,12 @@ pub struct CameraFeel {
     pub keypad: HeldArrows,
     /// What holds a held key's pan off (item 5384).
     pub gate: KeyScroll,
+    /// The profile's Map Scroll Speed, 0 to 12; the present sets it.
+    pub scroll_speed: i32,
+    /// The left button is held on the main view and nothing is armed
+    /// (`Console::dragging & 1`, `Options::selecting_spot` 0), under which
+    /// a step is a quarter; the present sets it.
+    pub boxing: bool,
     pub middle_drag: Option<(i32, i32)>,
     pub focused: bool,
     pub cursor_inside: bool,
@@ -130,6 +166,8 @@ impl Default for CameraFeel {
             arrows: HeldArrows::default(),
             keypad: HeldArrows::default(),
             gate: KeyScroll::default(),
+            scroll_speed: 6,
+            boxing: false,
             middle_drag: None,
             focused: true,
             cursor_inside: false,
@@ -241,18 +279,21 @@ impl CameraFeel {
         allow_edge: bool,
         extent: Option<(i32, i32)>,
     ) {
-        let dt_s = match self.last_ms {
-            Some(prev) => ((now_ms.saturating_sub(prev)) as f32 / 1000.0).min(MAX_DT_S),
-            None => 0.0,
-        };
+        let ms = self.last_ms.map_or(0, |prev| now_ms.saturating_sub(prev));
         self.last_ms = Some(now_ms);
-        if dt_s <= 0.0 {
+        if ms == 0 {
             return;
         }
         // Each direction is a separate step with its own bounds check.
         // The edges follow the keys, even along the same axis. See
         // docs/CLIENT_FIDELITY.md for the scope of the comparison.
-        let speed = camera.parallel_distance * PAN_SPEED_FACTOR * dt_s;
+        // The step is `Camera::check_scroll@008440f0`'s, run
+        // (docs/CLIENT_INPUT.md §77.11).
+        let speed = SCROLL_SPEEDS[zoom_level(camera.parallel_distance)]
+            * SCROLL_UNIT
+            * (ms as f32 / SCROLL_WHOLE_MS).min(1.0)
+            * scroll_factor(self.scroll_speed)
+            * if self.boxing { 0.25 } else { 1.0 };
         let mut step = |x: f32, y: f32| Self::pan(camera, x * speed, y * speed, extent);
         let arrows = self.gate.keys(self.arrows, self.keypad);
         if arrows.left {
@@ -2548,10 +2589,10 @@ mod tests {
         assert_eq!(cam.parallel_distance, 40_000.0, "no further out");
     }
 
-    /// **P12, a held arrow pans at one rate**: the distance is
-    /// `parallel_distance × PAN_SPEED_FACTOR` a second, the same in one
-    /// present of 100 ms as in two of 50 ms or four of 25 ms, a full step
-    /// per axis on a diagonal, and a stall past [`MAX_DT_S`] no further.
+    /// **P12, a held arrow pans at one rate**: the distance is the same in
+    /// one present of 100 ms as in two of 50 ms or four of 25 ms, a full
+    /// step per axis on a diagonal, and a stall past [`SCROLL_WHOLE_MS`]
+    /// goes the whole step's and no further.
     #[test]
     fn a_held_arrow_pans_at_one_rate_whatever_the_presents() {
         let moved = |steps: &[u64], right: bool, down: bool| {
@@ -2565,7 +2606,8 @@ mod tests {
             let (dx, dy) = (cam.loc_x - 10_000.0, cam.loc_y - 10_000.0);
             (dx * dx + dy * dy).sqrt()
         };
-        let want = 10_429.4 * PAN_SPEED_FACTOR * 0.1;
+        let whole = 9.0 * SCROLL_UNIT * 1.25;
+        let want = whole * 100.0 / SCROLL_WHOLE_MS;
         let close = |a: f32, b: f32| (a - b).abs() < 0.5;
         let one = moved(&[0, 100], true, false);
         assert!(close(one, want), "{one} against {want}");
@@ -2578,7 +2620,125 @@ mod tests {
             ),
             "a diagonal"
         );
-        assert!(close(moved(&[0, 1_000], true, false), want), "a stall");
+        assert!(close(moved(&[0, 1_000], true, false), whole), "a stall");
+    }
+
+    /// `Camera::check_scroll@008440f0` run whole on run1923b's packet at
+    /// `zoom_level` 5 (`tools/recomp/scroll_gate.py --rate`): the change of
+    /// `loc_x` with right held, for a profile's `scroll_speed` and a clock's
+    /// step of 4, 8, 16, 33, 67, 134 and 268 ms. 13 and -1 are no slider's.
+    #[rustfmt::skip]
+    const ORIGINAL_SCROLL_STEP: [(i32, [f32; 7]); 15] = [
+        (0, [4.012, 8.023, 16.047, 33.097, 67.197, 134.394, 134.394]),
+        (1, [6.078, 12.157, 24.313, 50.147, 101.813, 203.626, 203.626]),
+        (2, [9.118, 18.235, 36.470, 75.220, 152.720, 305.440, 305.440]),
+        (3, [10.941, 21.882, 43.764, 90.264, 183.264, 366.528, 366.528]),
+        (4, [12.157, 24.313, 48.627, 100.294, 203.626, 407.253, 407.253]),
+        (5, [13.373, 26.745, 53.490, 110.323, 223.989, 447.978, 447.978]),
+        (6, [15.196, 30.392, 60.784, 125.367, 254.533, 509.066, 509.066]),
+        (7, [18.235, 36.470, 72.941, 150.440, 305.440, 610.879, 610.879]),
+        (8, [21.274, 42.549, 85.098, 175.514, 356.346, 712.692, 712.692]),
+        (9, [24.313, 48.627, 97.254, 200.587, 407.253, 814.505, 814.505]),
+        (10, [36.470, 72.941, 145.882, 300.881, 610.879, 1221.758, 1221.758]),
+        (11, [48.627, 97.254, 194.509, 401.174, 814.505, 1629.011, 1629.011]),
+        (12, [60.784, 121.568, 243.136, 501.468, 1018.132, 2036.264, 2036.264]),
+        (13, [12.157, 24.313, 48.627, 100.294, 203.626, 407.253, 407.253]),
+        (-1, [12.157, 24.313, 48.627, 100.294, 203.626, 407.253, 407.253]),
+    ];
+
+    /// The same at 16 ms and a `scroll_speed` of 6, for `zoom_level` 0 to 6,
+    /// with the level's `Camera::fixed_zooms`.
+    const ORIGINAL_SCROLL_LEVEL: [(f32, f32); 7] = [
+        (173_823.38, 324.181),
+        (139_058.7, 216.121),
+        (55_623.48, 162.091),
+        (41_717.61, 108.061),
+        (27_811.74, 81.045),
+        (20_858.805, 60.784),
+        (13_905.87, 54.030),
+    ];
+
+    /// One present of `ms` over a view, and how far it moved.
+    fn scrolled(distance: f32, speed: i32, ms: u64, by: &str) -> (f32, f32) {
+        let mut cam = test_camera();
+        cam.parallel_distance = distance;
+        let mut feel = CameraFeel {
+            scroll_speed: speed,
+            cursor_inside: true,
+            ..Default::default()
+        };
+        feel.arrows.right = by == "right";
+        feel.arrows.down = by == "down";
+        let at = if by == "left edge" { 0 } else { 960 };
+        for t in [1_000, 1_000 + ms] {
+            feel.advance(&mut cam, t, (at, 540), (1920, 1080), true, None);
+        }
+        (cam.loc_x - 10_000.0, cam.loc_y - 10_000.0)
+    }
+
+    /// **F11: a step is the original's** (item 5752, `docs/CLIENT_INPUT.md`
+    /// §77.11), over the slider's 13 values, two that are no slider's, seven
+    /// clock steps, an arrow each way and an edge.
+    #[test]
+    fn a_held_arrow_pans_as_check_scroll() {
+        let close =
+            |a: (f32, f32), b: (f32, f32)| (a.0 - b.0).abs() <= 0.003 && (a.1 - b.1).abs() <= 0.003;
+        let level_5 = test_camera().parallel_distance;
+        let mut parted = Vec::new();
+        for (speed, steps) in ORIGINAL_SCROLL_STEP {
+            for (ms, d) in [4, 8, 16, 33, 67, 134, 268].into_iter().zip(steps) {
+                for (by, want) in [("right", (d, -d)), ("down", (d, d)), ("left edge", (-d, d))] {
+                    let ours = scrolled(level_5, speed, ms, by);
+                    if !close(ours, want) {
+                        parted.push((speed, format!("{ms} ms {by}: {want:?}, ours {ours:?}")));
+                    }
+                }
+            }
+        }
+        let mut speeds: Vec<i32> = parted.iter().map(|p| p.0).collect();
+        speeds.dedup();
+        let slider = speeds.iter().filter(|s| (0..=12).contains(*s)).count();
+        assert!(
+            parted.is_empty(),
+            "{slider} of the slider's 13 values part, {} of 315 steps, the first: {:#?}",
+            parted.len(),
+            &parted[..3]
+        );
+    }
+
+    /// **The rate by the zoom level**, on the views the levels are.
+    #[test]
+    fn a_scroll_step_is_its_zoom_level_s() {
+        let parted: Vec<_> = (0..7)
+            .filter_map(|level| {
+                let (zoom, want) = ORIGINAL_SCROLL_LEVEL[level];
+                let ours = scrolled(zoom / 2.0, 6, 16, "right").0;
+                ((ours - want).abs() > 0.003).then_some((level, want, ours))
+            })
+            .collect();
+        assert!(
+            parted.is_empty(),
+            "{} of 7 levels part: {parted:?}",
+            parted.len()
+        );
+    }
+
+    /// **A view between two levels has the nearer's**, by distance, and one
+    /// past the last the last's; each level's own view is its own.
+    #[test]
+    fn a_view_between_two_levels_has_the_nearer_s() {
+        for (level, (zoom, _)) in ORIGINAL_SCROLL_LEVEL.into_iter().enumerate() {
+            assert_eq!(zoom_level(zoom / 2.0), level);
+        }
+        // Halfway from level 5 to level 4 is 12,167.6.
+        assert_eq!((zoom_level(12_167.0), zoom_level(12_168.0)), (5, 4));
+        assert_eq!(
+            (zoom_level(ZOOM_MIN_PDIST), zoom_level(ZOOM_MAX_PDIST)),
+            (6, 2)
+        );
+        // A notch of the wheel out from level 5 pans at its rate still.
+        let at = |d| scrolled(d, 6, 16, "right").0;
+        assert_eq!(at(10_429.402 * ZOOM_WHEEL_FACTOR), at(10_429.402));
     }
 
     /// **P13, the pointer at each edge scrolls that way**, at full rate on

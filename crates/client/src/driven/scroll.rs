@@ -366,3 +366,67 @@ fn a_stroke_the_menu_ate_holds_no_edge_off() {
     d.tick(200);
     assert_ne!(d.app.camera, at, "the edge did not scroll");
 }
+
+/// **F11: the pan under a held left button is a quarter** (item 5752,
+/// `docs/CLIENT_INPUT.md` §77.11): `Camera::check_scroll@008440f0` run over
+/// `Console::dragging` 0 to 7 and `Options::selecting_spot`: bit 1 of the
+/// one with the other 0, whether a key pans or an edge. `loc_x`'s change at
+/// 16 ms, the profile's speed 6 and level 5.
+#[test]
+fn a_held_left_button_pans_at_a_quarter() {
+    const WHOLE: f32 = 60.784;
+    const QUARTER: f32 = 15.196;
+    let Some(mut d) = Driver::game() else {
+        return;
+    };
+    let mut parted = Vec::new();
+    let (pick, right) = (Some(crate::input::OPTION_MOVE_TO), MouseButton::Right);
+    for (row, button, armed, want) in [
+        ("no button", None, None, WHOLE),
+        ("the left", Some(MouseButton::Left), None, QUARTER),
+        (
+            "the left under a pick",
+            Some(MouseButton::Left),
+            pick,
+            WHOLE,
+        ),
+        ("the right", Some(right), None, WHOLE),
+    ] {
+        for edge in [false, true] {
+            d.move_to(960, 500);
+            d.app.input.selection = vec![own_unit(&d)];
+            if let Some(b) = button {
+                d.press(b);
+            }
+            let bits =
+                u8::from(button == Some(MouseButton::Left)) | u8::from(button == Some(right)) << 1;
+            assert_eq!(d.app.dragging, bits, "{row}");
+            if edge {
+                d.move_to(0, 500);
+            } else {
+                d.down(named(NamedKey::ArrowLeft));
+            }
+            d.app.input.picking = armed;
+            (d.app.camera.loc_x, d.app.camera.loc_y) = (6_000.0, 6_000.0);
+            let now = d.app.bare.as_ref().unwrap().ms;
+            d.tick(now + 1);
+            (d.app.camera.loc_x, d.app.camera.loc_y) = (6_000.0, 6_000.0);
+            d.tick(now + 17);
+            let ours = 6_000.0 - d.app.camera.loc_x;
+            if (ours - want).abs() > 0.003 {
+                parted.push(format!("{row}, edge {edge}: {want}, ours {ours}"));
+            }
+            d.up(named(NamedKey::ArrowLeft));
+            d.app.input.picking = None;
+            if let Some(b) = button {
+                d.release(b);
+            }
+            assert_eq!(d.app.dragging, 0, "{row}: let go");
+        }
+    }
+    assert!(
+        parted.is_empty(),
+        "{} of 8 rows part: {parted:#?}",
+        parted.len()
+    );
+}
