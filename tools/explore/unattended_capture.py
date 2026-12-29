@@ -1986,6 +1986,7 @@ def capture_all(args):
             except OSError: pass
         raise
     file_sums(args.output)
+    file_packets(args.output)
     (args.output/'receipt.json').write_text(json.dumps(reports,indent=2)+'\n')
 
 
@@ -2007,6 +2008,18 @@ def file_sums(output, out=None):
             print(f'{log}: no sums file: {e}', file=out or sys.stdout, flush=True)
         else:
             print(f'{made}: {made.stat().st_size} bytes', file=out or sys.stdout, flush=True)
+
+
+def file_packets(output):
+    """A take's packets, read-only from its filing (the pass of 2026-12-29;
+    `archive_compress.protect`): a rig wrote its table over one that had no copy."""
+    import sys
+    tools = str(Path(__file__).resolve().parents[1])
+    if tools not in sys.path:
+        sys.path.append(tools)
+    import archive_compress
+    for path in archive_compress.protect([output]):
+        print(f'{path}: read-only', flush=True)
 
 
 def interrupted(signum, frame):

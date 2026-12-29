@@ -1,8 +1,11 @@
 """disk_inventory.py: a file's class, a walk that counts a twin once, and
 the budget's rows (DECISIONS 173 §3)."""
+import contextlib
+import io
 import os
 import tempfile
 import unittest
+from unittest import mock
 
 import disk_inventory as inv
 
@@ -56,6 +59,40 @@ class TheWalk(unittest.TestCase):
             self.assertEqual(w.rows[("first", "all")][:2], [1, 100_000])
             self.assertNotIn(("second", "all"), w.rows)
             self.assertEqual(w.twins[0], 1)
+
+
+class ThePackets(unittest.TestCase):
+    """A rig wrote its table over `run1629`'s packet, 918 MB with no copy (2026-12-29)."""
+
+    def archive(self, home, mode):
+        d = os.path.join(home, "ron-golden", "run1", "map-7")
+        os.makedirs(d)
+        for name in ("frame-snapshot.bin", "gamelog.txt"):
+            with open(os.path.join(d, name), "wb") as f:
+                f.write(b"x" * 10)
+        os.chmod(os.path.join(d, "frame-snapshot.bin"), mode)
+
+    def check(self, mode):
+        with tempfile.TemporaryDirectory() as home:
+            self.archive(home, mode)
+            out = io.StringIO()
+            env = {"RON_GOLDEN_DIR": os.path.join(home, "ron-golden"), "TMPDIR": home}
+            with mock.patch.object(inv, "HOME", home), mock.patch.object(inv, "worktrees", lambda _: []), \
+                    mock.patch.object(inv, "FREE_FLOOR", 0), mock.patch.dict(os.environ, env), \
+                    mock.patch("sys.argv", ["disk_inventory.py", "--check"]), contextlib.redirect_stdout(out):
+                return inv.main(), out.getvalue()
+
+    def test_a_packet_still_writable_fails_the_check_and_is_named(self):
+        code, said = self.check(0o644)
+        self.assertEqual(code, 1, said)
+        self.assertIn("packets still writable: 1 of 1", said)
+        self.assertIn("run1/map-7/frame-snapshot.bin", said)
+        self.assertNotIn("gamelog.txt is", said)
+
+    def test_a_read_only_packet_is_within(self):
+        code, said = self.check(0o444)
+        self.assertEqual(code, 0, said)
+        self.assertIn("packets still writable: 0 of 1", said)
 
 
 class TheBudget(unittest.TestCase):

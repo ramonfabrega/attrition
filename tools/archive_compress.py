@@ -33,6 +33,14 @@ second for every 20 MB not compressed yet ([`bound`]); then the child is
 terminated, one `timed out:` line names the tree, what the scan finds under it
 is mended as by `--repair`, and the next tree goes on.
 
+**A packet is read-only once it is filed** (the pass of 2026-12-29). A rig
+handed a packet's path where it takes its output wrote 28 KB over run1629's,
+918 MB with no copy. Every `frame-snapshot*.bin` under the trees loses its
+write bits here ([`protect`]), after the compressor, and at a capture's filing
+(`unattended_capture.file_packets`). Neither the compressor nor `--repair`
+needs them, and both leave the mode as it stands (measured, and a test). It
+stops an `open` for writing, not a rename or a removal.
+
 Exit 0 when the scan finds nothing (or mended everything), 1 when a file
 stands damaged, 2 when the run is refused, 3 when a tree timed out and no
 file stands damaged.
@@ -51,6 +59,8 @@ ROOT = Path(__file__).resolve().parent
 TREES = (Path.home() / 'ron-data', Path.home() / 'ron-golden')
 AFSCTOOL = ('afsctool', '/opt/homebrew/bin/afsctool', '/usr/local/bin/afsctool')
 UF_COMPRESSED = 0x20
+WRITABLE = 0o222
+PACKETS = 'frame-snapshot*.bin'
 DECMPFS = 'com.apple.decmpfs'
 # Off the runs on disk (2026-12-28). Both archives and their scan, 750,000
 # files and 35 GB no compressor shrinks, took 136 to 173 s in seven passes;
@@ -87,6 +97,18 @@ def scan(trees):
                 if damaged(st):
                     found.setdefault((st.st_dev, st.st_ino), []).append(p)
     return found
+
+
+def protect(trees):
+    """Take the write bits off every packet under `trees`; the paths changed."""
+    done = []
+    for tree in trees:
+        for p in sorted(Path(tree).rglob(PACKETS)):
+            st = p.lstat()
+            if stat.S_ISREG(st.st_mode) and st.st_mode & WRITABLE:
+                p.chmod(stat.S_IMODE(st.st_mode) & ~WRITABLE)
+                done.append(p)
+    return done
 
 
 def header(path):
@@ -219,6 +241,7 @@ def main(argv=None):
         if late is None:
             late = []
             print('afsctool is not on this PATH: nothing compressed')
+        print(f'packets: {len(protect(trees))} made read-only')
     found = scan(trees)
     left = 0
     for names in found.values():

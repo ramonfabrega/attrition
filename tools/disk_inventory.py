@@ -9,7 +9,7 @@ table: the class, its files, its apparent size, what it costs the volume
 (allocated blocks, `st_blocks * 512`, so APFS compression is counted) and the
 budget it is steered against (`BUDGET`, `docs/DECISIONS.md` entry 173 §3).
 `--check` exits 1 when a row, the project or the volume's free space is
-outside the budget; a pass reads it (`tools/pass_acts.sh`), and nothing fails
+outside the budget, or a packet of the archives is still writable; a pass reads it (`tools/pass_acts.sh`), and nothing fails
 a gate on it.
 
 On 2026-12-03 four lanes and a booking gate took the volume to 12 GB free and
@@ -155,6 +155,7 @@ class Walk:
         self.errors = 0
         self.prune = set()  # directories another walk owns (a worktree inside the root checkout)
         self.class_weeks = {}  # (group, class) -> {iso week: allocated}
+        self.writable = []  # the archives' packets anything may still write over
 
     def add(self, group, cls, rel, st, path):
         if st.st_nlink > 1:
@@ -164,6 +165,8 @@ class Walk:
                 self.twins[1] += st.st_blocks * 512
                 return
             self.seen.add(key)
+        if cls == "packets" and st.st_mode & 0o222:
+            self.writable.append(path)
         alloc = st.st_blocks * 512
         row = self.rows.setdefault((group, cls), [0, 0, 0])
         row[0] += 1
@@ -345,6 +348,14 @@ def main():
     print("%-46s %10.1f %10d%s" % ("free space (a floor)", free / GIB, FREE_FLOOR, "  UNDER" if is_under else ""))
     if is_under:
         over.append("free space: %.0f GiB under a floor of %d" % (free / GIB, FREE_FLOOR))
+
+    # A rig wrote its table over run1629's packet, which had no copy (2026-12-29):
+    # `archive_compress.py` takes the write bits off each, and this counts them.
+    if not args.quick:
+        packets = sum(row[0] for (g, c), row in w.rows.items() if c == "packets" and g.startswith("archive: "))
+        print("packets still writable: %d of %d" % (len(w.writable), packets))
+        for path in w.writable:
+            over.append("%s is a filed packet and still writable: `chmod a-w` it, or run archive_compress.py on its run" % path)
 
     for group in ("archive: ron-golden", "archive: ron-data"):
         weeks = w.weeks.get(group)
