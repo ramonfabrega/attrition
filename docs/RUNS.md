@@ -56526,3 +56526,67 @@ The window of the state row 2079 parts on with item 5725's rules built, four sta
 - In place, `~/ron-golden/run3054/map-17/`: `gamelog_p.txt`, 5,076 bytes, SHA-256 `ee6f409e1995189a0505349f01b04ae0ece4750ccc32b41d76eaab529a0dc3f8`; `rontrace.ranges`, 770,024,828 bytes in 1 piece(s); `rontrace.log`, 199,291,584 bytes.
 
 **What it holds**: the second leaf of row 2079, on 22,160, `units` and `guys` first. Not printed at its filing: item 5725 reads it.
+
+## run3055 — parity held out, forty-sixth, row 2080 (a Recall at a number taken again, an Airbase's site on it, Old World) on the Huge map with eight seats: the human giving every order, to 24,000, fast (2026-12-29, the driver, commander ba36dec4)
+
+Item 5726's file for the row, as declared (`docs/RECGAME.md` §289). The file: `~/ron-golden/recordings/item5726-row2080-24000.rcx`, 67,476 bytes, SHA-256 `24f88814a30c7da450adfd7b4a455e78fbfe9395feaf0f5faa2104ec600ade19`. The take: two chains side by side on the pool, `zsh tools/battery_takes.sh`, one of the odd runs and one of the even, `--end-frame 24000`, the defines `RON_CHECKSUMS`, `RON_IGNORE_BROKEN_REPLAY`, `RON_FAST_PLAYBACK`, `RON_FAST_PLAYBACK_NO_SCENE`, at the runner's fast pace.
+- **The run**: lane 1, launched 01:22:32 −05:00, exited 01:27:58 (326 s launch to exit, 73.6 frames a second), exit 0, `success` true, relaunched: none, page faults 0. 24,001 frames, last frame 24,000, `ended_early` false. Map 6. The seats' tribes: 4, 22, 20, 21, 12, 10, 14, 7 (`who` 0 the human).
+- In place, `~/ron-golden/run3055/map-6/`: `gamelog_p.txt`, 5,072 bytes, SHA-256 `dfb5353cd10ee363f16e7ceabdab8396502f59d515b256afdfa680ca52dd9600`; `rontrace.log`, 162,732,448 bytes.
+
+**What it holds**: to be scored by `held_forty_sixth::`.
+
+## run3056 — parity held out, forty-sixth, row 2081 (a Recall at a number taken again, a Farm's site on it, Warring States) on the Huge map with eight seats: the human giving every order, to 24,000, fast (2026-12-29, the driver, commander ba36dec4)
+
+Item 5726's file for the row, as declared (`docs/RECGAME.md` §289). The file: `~/ron-golden/recordings/item5726-row2081-24000.rcx`, 68,944 bytes, SHA-256 `62e418579b0c62f57030f490fe25b11a36036900af68c78eabd7b314557976c8`. The take: two chains side by side on the pool, `zsh tools/battery_takes.sh`, one of the odd runs and one of the even, `--end-frame 24000`, the defines `RON_CHECKSUMS`, `RON_IGNORE_BROKEN_REPLAY`, `RON_FAST_PLAYBACK`, `RON_FAST_PLAYBACK_NO_SCENE`, at the runner's fast pace.
+- **The run**: lane 1, launched 01:49:57 −05:00, exited 01:55:31 (335 s launch to exit, 71.7 frames a second), exit 0, `success` true, relaunched: none, page faults 0. 24,001 frames, last frame 24,000, `ended_early` false. Map 15. The seats' tribes: 4, 22, 20, 21, 12, 10, 14, 7 (`who` 0 the human).
+- In place, `~/ron-golden/run3056/map-15/`: `gamelog_p.txt`, 5,073 bytes, SHA-256 `34ba85ce8b8e9501a71a981c910ab23cf9f2ee3069e4f8793a70de6b3be21225`; `rontrace.log`, 235,197,376 bytes.
+
+**What it holds**: to be scored by `held_forty_sixth::`.
+
+## run3057 — parity held out, forty-sixth, row 2082 (a move's disembark byte, soldiers and loaded hulls, Sea Power) on the Huge map with eight seats: the human giving every order, to 24,000, fast (2026-12-29, the driver, commander ba36dec4)
+
+Item 5726's file for the row, as declared (`docs/RECGAME.md` §289). The file: `~/ron-golden/recordings/item5726-row2082-24000.rcx`, 67,542 bytes, SHA-256 `b7e5915f35cb156a6be119804efbd02775597ba08cace0494f1aaaeef8457491`. The take: two chains side by side on the pool, `zsh tools/battery_takes.sh`, one of the odd runs and one of the even, `--end-frame 24000`, the defines `RON_CHECKSUMS`, `RON_IGNORE_BROKEN_REPLAY`, `RON_FAST_PLAYBACK`, `RON_FAST_PLAYBACK_NO_SCENE`, at the runner's fast pace.
+- **The run**: lane 1, launched 01:40:37 −05:00, exited 01:47:57 (440 s launch to exit, 54.6 frames a second), exit 0, `success` true, relaunched: none, page faults 0. 24,001 frames, last frame 24,000, `ended_early` false. Map 20. The seats' tribes: 4, 22, 20, 21, 12, 10, 14, 7 (`who` 0 the human).
+- In place, `~/ron-golden/run3057/map-20/`: `gamelog_p.txt`, 5,077 bytes, SHA-256 `7e5707e6d89194d8d9215224e977218fdcc14ee8ef4f5092b191f38d51d28350`; `rontrace.log`, 255,599,008 bytes.
+
+**What it holds**: to be scored by `held_forty_sixth::`.
+
+## run3058 — parity held out, forty-sixth, row 2083 (a move's disembark byte, soldiers ashore, Amazon Rainforest) on the Huge map with eight seats: the human giving every order, to 24,000, fast (2026-12-29, the driver, commander ba36dec4)
+
+Item 5726's file for the row, as declared (`docs/RECGAME.md` §289). The file: `~/ron-golden/recordings/item5726-row2083-24000.rcx`, 68,802 bytes, SHA-256 `b336b4aa35258d287bbc376869b06bb93872c9f21c1ecceeec8ec13500fae664`. The take: two chains side by side on the pool, `zsh tools/battery_takes.sh`, one of the odd runs and one of the even, `--end-frame 24000`, the defines `RON_CHECKSUMS`, `RON_IGNORE_BROKEN_REPLAY`, `RON_FAST_PLAYBACK`, `RON_FAST_PLAYBACK_NO_SCENE`, at the runner's fast pace.
+- **The run**: lane 1, launched 02:35:27 −05:00, exited 02:47:01 (693 s launch to exit, 34.6 frames a second), exit 0, `success` true, relaunched: none, page faults 0. 24,001 frames, last frame 24,000, `ended_early` false. Map 8. The seats' tribes: 4, 22, 20, 21, 12, 10, 14, 7 (`who` 0 the human).
+- In place, `~/ron-golden/run3058/map-8/`: `gamelog_p.txt`, 5,074 bytes, SHA-256 `876b7a5ed1906696646cfafa75087f7fde2515de1e20a3ef01a0e2c641e5fa6b`; `rontrace.log`, 269,953,024 bytes.
+
+**What it holds**: to be scored by `held_forty_sixth::`.
+
+## run3059 — parity held out, forty-sixth, row 2084 (a come_out at a soldier ashore, East Meets West) on the Huge map with eight seats: the human giving every order, to 24,000, fast (2026-12-29, the driver, commander ba36dec4)
+
+Item 5726's file for the row, as declared (`docs/RECGAME.md` §289). The file: `~/ron-golden/recordings/item5726-row2084-24000.rcx`, 68,807 bytes, SHA-256 `28ea93352f17c77b858e57e6a9bac3c2ac04928c43a6a03681217a2220a680aa`. The take: two chains side by side on the pool, `zsh tools/battery_takes.sh`, one of the odd runs and one of the even, `--end-frame 24000`, the defines `RON_CHECKSUMS`, `RON_IGNORE_BROKEN_REPLAY`, `RON_FAST_PLAYBACK`, `RON_FAST_PLAYBACK_NO_SCENE`, at the runner's fast pace.
+- **The run**: lane 1, launched 03:09:51 −05:00, exited 03:15:14 (323 s launch to exit, 74.3 frames a second), exit 0, `success` true, relaunched: none, page faults 0. 24,001 frames, last frame 24,000, `ended_early` false. Map 19. The seats' tribes: 4, 22, 20, 21, 12, 10, 14, 7 (`who` 0 the human).
+- In place, `~/ron-golden/run3059/map-19/`: `gamelog_p.txt`, 5,073 bytes, SHA-256 `494a107ab796d8e48c2274744d84b9b1cf317a85d8a65915e8279e582639255c`; `rontrace.log`, 243,632,512 bytes.
+
+**What it holds**: to be scored by `held_forty_sixth::`.
+
+## run3060 — parity held out, forty-sixth, row 2085 (a come_out at a Citizen ashore, Nile Delta) on the Huge map with eight seats: the human giving every order, to 24,000, fast (2026-12-29, the driver, commander ba36dec4)
+
+Item 5726's file for the row, as declared (`docs/RECGAME.md` §289). The file: `~/ron-golden/recordings/item5726-row2085-24000.rcx`, 68,063 bytes, SHA-256 `bf6ab0e08649703cea8439853debdd642ee20a57a4b122f4918ba19b4c33d862`. The take: two chains side by side on the pool, `zsh tools/battery_takes.sh`, one of the odd runs and one of the even, `--end-frame 24000`, the defines `RON_CHECKSUMS`, `RON_IGNORE_BROKEN_REPLAY`, `RON_FAST_PLAYBACK`, `RON_FAST_PLAYBACK_NO_SCENE`, at the runner's fast pace.
+- **The run**: lane 2, launched 03:23:06 −05:00, exited 03:35:25 (739 s launch to exit, 32.5 frames a second), exit 0, `success` true, relaunched: [{"reason": "page_fault", "after_seconds": 4.006847042008303, "log": "wine-fault-1.log", "fault": "wine: Unhandled page fault on read access to 00004ECD at address 7BF21139 (thread 0138), starting debugger...", "exit_code": 41, "wineserver_k": 0}, {"reason": "stall", "after_seconds": 600.5637888750061, "log": "wine-stalled.log", "wineserver_k": 0, "display": {"read_at": "2026-12-29T03:23:01-0500", "display": "on", "last_display_event": "2026-12-22 12:05:28 -0500 Notification Display is turned on", "prevent_display_sleep": 1, "display_sleep_holders": ["pid 42562(Caffeine): [0x000a13cd000580e6] 00:00:04 PreventUserIdleDisplaySleep named: \"Caffeine prevents sleep\"", "pid 64067(caffeinate): [0x000a126100058038] 00:06:08 PreventUserIdleDisplaySleep named: \"caffeinate command-line tool\""]}, "stall_probe": {"pids": [39346], "sample": [{"file": "stall-1-sample-39346.txt", "pid": 39346, "exit_code": 0, "timed_out": false}], "lsof": {"file": "stall-1-lsof.txt", "pids": [39346], "exit_code": 0, "timed_out": false}, "recorded_games": {"path": "/Users/rf-studio/Documents/My Games/Rise of Nations/Recorded Games", "file": "stall-1-recorded-games.txt", "exit_code": 0, "timed_out": false}}}], page faults 1. 24,001 frames, last frame 24,000, `ended_early` false. Map 21. The seats' tribes: 4, 22, 20, 21, 12, 10, 14, 7 (`who` 0 the human).
+- In place, `~/ron-golden/run3060/map-21/`: `gamelog_p.txt`, 5,076 bytes, SHA-256 `d5f0af32a2d89a8ed82873f552f7bd9fb6bd8bcb7548557475cb609c555ff395`; `rontrace.log`, 282,526,912 bytes.
+
+**What it holds**: to be scored by `held_forty_sixth::`.
+
+## run3061 — parity held out, forty-sixth, row 2086 (the Spanish map bit, one type lost, Southwest Mesa) on the Huge map with eight seats: the human giving every order, to 24,000, fast (2026-12-29, the driver, commander ba36dec4)
+
+Item 5726's file for the row, as declared (`docs/RECGAME.md` §289). The file: `~/ron-golden/recordings/item5726-row2086-24000.rcx`, 67,517 bytes, SHA-256 `bd54659f8818c41c27274ddbd695c439facca747e19b25d1a50fefc0c9ba28e1`. The take: two chains side by side on the pool, `zsh tools/battery_takes.sh`, one of the odd runs and one of the even, `--end-frame 24000`, the defines `RON_CHECKSUMS`, `RON_IGNORE_BROKEN_REPLAY`, `RON_FAST_PLAYBACK`, `RON_FAST_PLAYBACK_NO_SCENE`, at the runner's fast pace.
+- **The run**: lane 2, launched 01:26:16 −05:00, exited 01:34:17 (481 s launch to exit, 49.9 frames a second), exit 0, `success` true, relaunched: [{"reason": "exit_before_frame_zero", "after_seconds": 2.653139500063844, "log": "wine-died.log", "exit_code": 5, "wineserver_k": 0}], page faults 0. 24,001 frames, last frame 24,000, `ended_early` false. Map 10. The seats' tribes: 4, 9, 20, 21, 12, 10, 14, 7 (`who` 0 the human).
+- In place, `~/ron-golden/run3061/map-10/`: `gamelog_p.txt`, 5,061 bytes, SHA-256 `7638b1e1076f183a3101138475f6824729df11f03083a1aac745625e4eaefaca`; `rontrace.log`, 194,466,016 bytes.
+
+**What it holds**: to be scored by `held_forty_sixth::`.
+
+## run3062 — parity held out, forty-sixth, row 2087 (the Spanish map bit, six types lost, Nile Delta) on the Huge map with eight seats: the human giving every order, to 24,000, fast (2026-12-29, the driver, commander ba36dec4)
+
+Item 5726's file for the row, as declared (`docs/RECGAME.md` §289). The file: `~/ron-golden/recordings/item5726-row2087-24000.rcx`, 68,000 bytes, SHA-256 `b373760c337aa860931b6d92a6556452c4719df1bcc8c46b1dd7c6a425cfddc0`. The take: two chains side by side on the pool, `zsh tools/battery_takes.sh`, one of the odd runs and one of the even, `--end-frame 24000`, the defines `RON_CHECKSUMS`, `RON_IGNORE_BROKEN_REPLAY`, `RON_FAST_PLAYBACK`, `RON_FAST_PLAYBACK_NO_SCENE`, at the runner's fast pace.
+- **The run**: lane 1, launched 03:16:57 −05:00, exited 03:28:25 (688 s launch to exit, 34.9 frames a second), exit 0, `success` true, relaunched: none, page faults 0. 24,001 frames, last frame 24,000, `ended_early` false. Map 21. The seats' tribes: 4, 9, 20, 21, 12, 10, 14, 7 (`who` 0 the human).
+- In place, `~/ron-golden/run3062/map-21/`: `gamelog_p.txt`, 5,061 bytes, SHA-256 `5b8db80836b558308f5fcb0db4e6e18b428f0a0bd556a04efe0d0a8272b39716`; `rontrace.log`, 327,344,416 bytes.
+
+**What it holds**: to be scored by `held_forty_sixth::`.

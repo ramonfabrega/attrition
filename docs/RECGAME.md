@@ -22345,16 +22345,44 @@ byte for byte. The first column is the file with the old blob put back, so with 
 - **`a_held_file_s_unit_levels_are_its_lobby_s`** reads every battery's file: the markers, the run state, the semaphore, each class of the rules section and
   the blob, against the install's build of the file's lobby. Of 360 files in 15
   lobbies it was red on eight, the forty-fifth's first, each on the 274 words and the blob and on no other byte; it is red on none.
-- **What that test does not hold** (reader D's D1 to D3, the same pass). *The game rules*: the lobby it builds in leaves `GAME_RULES` out, and under 8 (Barbarians at the
-  Gates) the original takes the smaller of the two starts (`TypeData::get_preq@00668700`; run, `pass-1243/reader-d/batg.py`, 244 words at starts of 3 and 1): ours' writer, and so the
-  test, is wrong on such a page, which no battery has. *The levels themselves*: the writer, the price and the expected side are one function, `military_level_in`; the original's own word is
-  the reader's table, 371 files in 18 lobbies, no level and no age off but the first eight files' (run, `ages.py`; kept outside the tree). *The rest of the header*:
-  `info_version`, `flags`, the tail and the counters are compared on the forty-fifth's eight alone, and with no file on disk the test is green on none.
+- ~~What that test does not hold: the game rules, the levels themselves, the rest of the header~~ (reader D's D1 to D3, the same pass). Held since item 5728:
+  §285.5.
 - `a_dealt_draft_carries_its_lobby_s_rules` holds the mend and the refusal, on the sweep page dealt a start of 5.
 - **Not established**: `RecordGame::read_rules` was read and not run, and neither was the order of its call, read above. The takes back it: the
   original charged what only the file's levels give.
 - The windows were taken on rows 2072, 2074, 2075 and 2077. On the other four the cause is given by the files' words and ours' queues.
 - **Ours does not play a file on the file's rules**, as the original does. It is a difference on a file no lobby wrote, and on no other.
+
+### 285.5 The levels are the original's, a Barbarians' file takes the smaller start, and the header is held whole (item 5728, 2026-12-29)
+
+**The original's table** (run: `tools/recomp/unit_levels.py`, eleven seconds). `Types::finalize_grafting@00669840` whole on run1962's packet, the lobby's `GAME_RULES`,
+two starts and end poked in `GameInfo` (`+0x2a`, `+0x34`, `+0x35`, `+0x36`), both words of each unit type poked to a mark first: `military_level` (`+0x2dc`) and `age` (`+0x278`)
+of the 352 types `0x32` to `0x191`, in 288 lobbies. No mark was left on them; the twelve types from `0x192` on kept theirs, so the function does not write those. The
+288 are rules 0, 1, 9 and 11 at every start and every end not under it, and rules 8 at every pair of starts, to 7 and to the first start's own end. The table is
+`~/ron-data/lab-experiments/2026-12-29-item-5728/unit-levels.tsv` (SHA-256 `87ba0c628c89052f…`), outside git.
+
+- **Under `GAME_RULES` 8 the levels take the smaller of the two starts** (`TypeData::get_preq@00668700`): at 3 and 1 they are a start of 1's, 244 of them off the
+  standard rules', Riflemen 4 for 3, and no age moves. Rules 0, 9 and 11 give the standard's in every lobby asked. `rules_section::setup_from` left the rules out, so a file ours
+  wrote on such a page carried the first start's levels. It carries option 6 now.
+- **No file moved.** The two battery files of rules 8 start at 0, where the smaller start is the first.
+
+**What holds it.** `a_lobby_s_unit_levels_and_ages_are_the_original_s`: `military_level_in` and `age_in`, 288 lobbies of 288.
+`a_file_of_barbarians_takes_the_smaller_start`: the bytes ours writes. And `a_held_file_s_unit_levels_are_its_lobby_s`, which `tools/battery_takes.sh` runs ahead of a launch, asks each file three
+things now:
+
+| asked of a file | against | files |
+|---|---|---|
+| the lobby's own sections (§285.4) | the install's build | 371 |
+| its unit levels and ages, off its bytes | the original's table, which shares no function with the writer | 371, in 18 lobbies |
+| its whole header, byte for byte (`Battery::header_parts`) | the header its declaration writes, the declared block's digest checked | 368, the forty-six batteries |
+
+The 371 are the batteries' 368 and three minted beside them. The third row holds what no test of all the batteries did: `version`, `info_version`, which `Game::get_patch_version@00595260` answers off,
+the checksum triple, the flags, each seat's counters, the tail, `start_frame`, `graphic_tick`, and the constants' four re-walked bytes, which our reader drops.
+**No file parts on any of the three.** Seen red: one level of the table moved by one, 142 files; the forty-fifth's first eight files, 274 levels each; twelve copies of row 2072's
+file with one field moved each, twelve, by name.
+
+**Not established**: the levels under "No Unique Units" (`flags & 8`), which no file has and the table does not ask; a building's age, which the function writes too; and any packet but
+run1962's, whose own lobby the pokes replace.
 
 ## 286. A patrol has no cap on its points, and a halt under `ignore` 1 passes a Spy by: rows 2072 to 2075 of the forty-fifth (item 5723)
 
@@ -22637,8 +22665,8 @@ Ours keeps the bit in two fields: `Movement::turned`, a shove's, and the facing 
 ## 289. The forty-sixth: a Recall at a number taken again, a move's `disembark` byte, a `come_out` ashore, the Spanish map bit
 
 *Item 5726, 2026-12-28: a declaration, its mint and its predictions. The battery is `diff::held_forty_sixth`; the rule is the fortieth's
-(`diff::held_orders`, §239) with one of four terms beside it (`diff::held_gates`). The original has played none of the eight: every end, frame and gate below is
-ours'. Each rule was run in the original before it was declared (DECISIONS 220 §2, §3; `gates/pass-1243-runner-{2,3}.md`), and none is built in ours.*
+(`diff::held_orders`, §239) with one of four terms beside it (`diff::held_gates`). ~~The original has played none of the eight~~ (taken, §289.7): every end, frame
+and gate below is ours'. Each rule was run in the original before it was declared (DECISIONS 220 §2, §3; `gates/pass-1243-runner-{2,3}.md`), and none is built in ours.*
 
 ### 289.1 The gates' own mends
 
@@ -22718,11 +22746,37 @@ byte for byte the one its page writes, and its rules section and random-game blo
 
 ### 289.6 What is not established
 
-- What the original does on any of the eight.
+- ~~What the original does on any of the eight.~~ Taken: §289.7.
 - **The gates are ours' reading of the original's predicates.** One wrong in a clause would open here and stay shut there.
 - Behind its first opening a row goes on in a state the original does not have, since each rule's effect stays: the later openings are ours' alone.
 - **The store of the Spanish bit at a city founded is read and not run** (`Build::activate`), so when `leaders` agrees again on rows 2086 and 2087 is not foretold.
 - The Refinery's posed test lacks the city that takes the orphan in. The reserves were not walked: a `0x49` past frame 0, a copied follow, the Despot's plunder.
+
+### 289.7 The takes, as found
+
+*2026-12-29, the driver: run3055 to run3062, `docs/RUNS.md`, each scored on every state by `held_forty_sixth::`. None of the four rules is built in the tree
+that scored them.*
+
+**None of the eight is whole; 29 lines of 96 are, and every row parts first on the state declared for it.** The original closes none of the eight before
+24,000, and neither does ours.
+
+| row | the take | declared | first parting | on | the lines that part |
+|---|---|---|---|---|---|
+| 2080 | run3055 | `units` on 5,880 | **5,880** | `units`, `ammo`, `guys`, `leaders`, `world` | 11: all but `walls` |
+| 2081 | run3056 | `units` on 6,040 | **6,040** | `units`, `builds`, `ammo`, `guys`, `leaders`, `world` | 11: all but `walls` |
+| 2082 | run3057 | `units` on 3,065 | **3,065** | `units` | 10: all but `walls`, `items` |
+| 2083 | run3058 | `units` on 2,465 | **2,465** | `units` | 1: `units` |
+| 2084 | run3059 | `units`, `guys` on 2,465 | **2,465** | `units`, `guys`, `world` | 11: all but `walls` |
+| 2085 | run3060 | `units`, `guys` on 2,465 | **2,465** | `units`, `guys`, `world` | 11: all but `walls` |
+| 2086 | run3061 | `leaders` on 6,803 | **6,803** | `leaders` | 1: `leaders` |
+| 2087 | run3062 | `leaders` on 6,203 | **6,203** | `leaders` | 11: all but `walls` |
+
+- **Row 2083 parts in `units` alone, and row 2086 in `leaders` alone**, to the last state: the byte on soldiers ashore and the bit of a leader who has seen
+  the map move nothing else in those two games.
+- Row 2082's other lines part from 12,486, behind its first loaded hull (11,153, §289.4), and row 2087's `units` on 18,982. That either is its row's
+  declared second leaf is not established.
+- `world` parts with `units` on rows 2080, 2081, 2084 and 2085, where §289.4 named `units`, or `units` and `guys`: a unit that stands elsewhere is on
+  another tile.
 
 ## 290. Reserved for the next item on the parity track
 
