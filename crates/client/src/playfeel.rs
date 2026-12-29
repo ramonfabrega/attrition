@@ -42,6 +42,10 @@ pub const MAX_INTERP_STEP: i32 = 1_536;
 /// §66.2): the oracle prefix's `DoubleClickSpeed`, Windows' default. A
 /// press pairs when it comes strictly sooner than this after the last.
 pub const DOUBLE_CLICK_MS: u32 = 500;
+/// `Console::half_double_click_time`, `GetDoubleClickTime() >> 1`
+/// (`Console::Console@007cbf60`): a release sooner than this after a
+/// double's press is dropped (§66.4).
+pub const HALF_DOUBLE_CLICK_MS: u64 = (DOUBLE_CLICK_MS >> 1) as u64;
 /// The host's double-click rectangle, `SM_CXDOUBLECLK` × `SM_CYDOUBLECLK`
 /// (§66.2): the prefix's `DoubleClickWidth` and `DoubleClickHeight`. A
 /// press pairs when each axis moved strictly less than half of it.
@@ -735,8 +739,6 @@ pub struct DoubleClick {
     last: Option<HostPress>,
     /// The `MK_*` bits of the buttons held.
     held: u32,
-    /// Whether the last left press was a double, until its release takes it.
-    left: bool,
 }
 
 impl DoubleClick {
@@ -763,17 +765,7 @@ impl DoubleClick {
         };
         let double = self.last.is_some_and(|l| host_pairs(&l, &press));
         self.last = (!double).then_some(press);
-        if button == HostButton::Left {
-            self.left = double;
-        }
         double
-    }
-
-    /// Whether the left press now being released was a double: the
-    /// original acts on it at the press (`Console::on_left_double_click`),
-    /// ours at the release that makes it a click (§66.4).
-    pub fn take_left(&mut self) -> bool {
-        std::mem::take(&mut self.left)
     }
 
     /// A release of `button`: it leaves the held state, and nothing else.

@@ -4288,7 +4288,7 @@ pub struct Input {
     #[cfg(test)]
     pub picked: Option<ObjId>,
     /// The host's double (`docs/CLIENT_INPUT.md` §66): the event in hand is
-    /// the second press of one. The window writes it before each event.
+    /// the second press of one. The window holds it for that event alone.
     pub double: bool,
     /// **The select group's `who` byte** (item 5446, `docs/CLIENT_INPUT.md`
     /// §91.2, §93): `SelectGroup +0x4a`, which `Group::add` sets to the

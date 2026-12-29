@@ -175,13 +175,14 @@ impl App {
             MouseButton::Forward => playfeel::HostButton::Extra(2),
             MouseButton::Other(n) => playfeel::HostButton::Extra(n.saturating_add(3)),
         };
-        if down {
+        let double = if down {
             let (shift, ctrl) = (self.input.mods.shift, self.input.mods.ctrl);
             let time = self.now_ms() as u32;
-            self.double_click.down(host, time, self.cursor, shift, ctrl);
+            self.double_click.down(host, time, self.cursor, shift, ctrl)
         } else {
             self.double_click.up(host);
-        }
+            false
+        };
         if self.page.is_some() {
             if down {
                 match button {
@@ -249,7 +250,14 @@ impl App {
                 }
             }
             (_, MouseWindow::Score(_), _) => {}
-            (MouseButton::Left, _, true) => self.console_down(false),
+            // `Window::on_l_button_down@00a54e20`: the press's own handler,
+            // whatever it did, then the double's.
+            (MouseButton::Left, _, true) => {
+                self.console_down(false);
+                if double {
+                    self.console_double();
+                }
+            }
             (MouseButton::Left, _, false) => self.console_left_up(),
             (MouseButton::Right, MouseWindow::Minimap, true) => self.map_right_down((x, y)),
             (MouseButton::Right, MouseWindow::Minimap, false) => self.map_right_up((x, y)),
@@ -361,10 +369,28 @@ impl App {
         }
     }
 
+    /// **`Console::on_left_double_click@007cd1d0`**, `left_click(1, 0)`
+    /// (item 5733, `docs/CLIENT_INPUT.md` §66.4): the double selects at its
+    /// second press, whatever the press before it did (it cycled a
+    /// formation, or opened a ping's line), and the time is kept for the
+    /// release.
+    fn console_double(&mut self) {
+        self.suppress_click = Some(self.now_ms());
+        let (x, y) = self.cursor;
+        self.input.double = true;
+        self.input(input::Event::Press { x, y });
+        self.input.double = false;
+    }
+
     /// **`Console::down@007cd8f0`**, the main view's press: it takes the
     /// capture first (:34-37), ahead of the empty selection's return.
     fn console_down(&mut self, right: bool) {
         self.take_capture(MouseWindow::Console);
+        // Either button's press clears a double's hold on the release
+        // (:63; run, item 5733), but the armed ping's, which has returned.
+        if right || !self.ping_opens() {
+            self.suppress_click = None;
+        }
         if right {
             // Over a counted select group the console's press ORs 2
             // (§95.1 row 5); over an empty one it leaves `dragging` (item
@@ -437,6 +463,19 @@ impl App {
     /// (:90-102); the selection on the release, a click or a box.
     fn console_left_up(&mut self) {
         self.drop_capture(MouseWindow::Console);
+        // A double's release sooner than half its time (:126 to :136; run,
+        // item 5733, §66.4), ahead of the ping's, the pick's and the box:
+        // the stroke ends, the feedback line clears and nothing more. After
+        // the return on 2, which leaves the hold as it is.
+        if self.dragging != 2
+            && let Some(at) = self.suppress_click.take()
+            && self.now_ms().saturating_sub(at) < playfeel::HALF_DOUBLE_CLICK_MS
+        {
+            self.input.feedback.clear();
+            self.dragging = 0;
+            self.left_down = None;
+            return;
+        }
         let (x, y) = self.cursor;
         if self.ping_view_up((x, y)) {
             self.dragging = 0;
