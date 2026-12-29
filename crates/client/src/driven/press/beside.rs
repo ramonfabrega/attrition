@@ -1910,6 +1910,232 @@ fn a_market_sells_for_a_leader_who_holds_coinage() {
     assert_eq!(laid, [8, 8, 0, 0, 8, 8]);
 }
 
+/// **A Market with no sales says why** (item 5755, `docs/CLIENT_INPUT.md`
+/// §145.6): the window's sales laid and its writing, for slot 0's Market.
+/// Every row is a run of `IFaceMain::update_visibility@00809980`, the
+/// window's own setup and `IFaceMarket::on_redraw@00812d20` on run1164's
+/// Market 2018 (`pass-1244/runner-6/mktext.py` and `sales.py`,
+/// `gates/item-5755/line5755.py`).
+#[test]
+fn a_market_says_why_it_does_not_sell() {
+    use frame::market::Says;
+    const NEED: &str = "Need Commerce Level 2 To Buy/Sell Resources";
+    let Some(mut s) = medieval() else {
+        return;
+    };
+    let body = a_market(&mut s);
+    let techs = &s.d.app.world.names.roster.techs;
+    let coinage = techs.iter().find(|t| t.0 == 0x22f).expect("Coinage").1;
+    let sim = s.d.app.world.runner.sim_mut_for_a_test();
+    let city = sim.buildings[body].city.expect("in a city");
+    let race = sim.cities.cities[city].race;
+    // `get_nuke_embargo`: the stamp, the base's 900 frames, less the frame.
+    let stamp = |frames: i64, now: i64| match frames {
+        0 => 0,
+        n => now - 900 + n,
+    };
+    let line = |l: &str| Says::Line(l.into());
+    let (owner, other) = (0, 1);
+    // The seat, the state; for (Coinage held, the embargo's frames), the
+    // sales laid and what the window writes.
+    type Row<'a> = (&'a str, u8, [(bool, i64, usize, Says); 3]);
+    let row = |n: usize, labels: Says, need: Says, embargo: Says| {
+        [
+            (true, 0, n, labels),
+            (false, 0, 0, need),
+            (true, 900, 0, embargo),
+        ]
+    };
+    let whole = || row(8, Says::Labels, line(NEED), line("Nuclear Embargo: 01:00"));
+    let theirs = || row(8, Says::Nothing, line(NEED), line("Nuclear Embargo: 01:00"));
+    let under = || row(0, Says::Labels, line(NEED), line("Nuclear Embargo: 01:00"));
+    let captured = || {
+        row(
+            8,
+            Says::Labels,
+            Says::Nothing,
+            line("Nuclear Embargo: 01:00"),
+        )
+    };
+    let silent = |n| row(n, Says::Nothing, Says::Nothing, Says::Nothing);
+    let rows: [Row; 9] = [
+        ("own", owner, whole()),
+        ("infiltrated", other, theirs()),
+        ("another's", other, silent(0)),
+        ("a pick", owner, under()),
+        ("the rally pick", owner, under()),
+        ("captured", owner, captured()),
+        ("no city", owner, silent(8)),
+        ("a site", owner, silent(0)),
+        // Last, for no pact is undone here.
+        (
+            "an ally's",
+            other,
+            row(0, Says::Nothing, line(NEED), line("Nuclear Embargo: 01:00")),
+        ),
+    ];
+    let (mut cells, mut wrong) = (0, Vec::new());
+    let mut ask = |s: &mut Stage, what: &str, had: bool, frames: i64, n: usize, says: Says| {
+        let sim = s.d.app.world.runner.sim_mut_for_a_test();
+        sim.tech[0].tech[coinage] = had;
+        sim.combat.nukes.stamp = vec![stamp(frames, sim.frame), 0];
+        assert_eq!(i64::from(sim.nuke_embargo(0)), frames);
+        let (world, input) = (&s.d.app.world, &s.d.app.input);
+        let slots = frame::laid_slots(world, input);
+        let shown = frame::market_window(world, input, &slots, SIZE);
+        let ours = (sales_laid(s), shown.sales.len(), shown.says);
+        cells += 1;
+        if ours != (n, n, says.clone()) {
+            wrong.push(format!(
+                "{what}, Coinage {had}, {frames}: {ours:?}, theirs {n} {says:?}"
+            ));
+        }
+    };
+    for (what, seat, asked) in rows {
+        let sim = s.d.app.world.runner.sim_mut_for_a_test();
+        let b = &mut sim.buildings[body];
+        b.infiltrated = 2 * u8::from(what == "infiltrated");
+        b.city = (what != "no city").then_some(city);
+        b.active = what != "a site";
+        sim.cities.cities[city].race = if what == "captured" { Some(1) } else { race };
+        if what == "an ally's" {
+            sim.make_allies(0, 1);
+        }
+        s.d.app.input.player = seat;
+        s.d.app.input.picking = match what {
+            "a pick" => Some(input::OPTION_ATTACK_GROUND),
+            "the rally pick" => Some(input::OPTION_GATHER),
+            _ => None,
+        };
+        for (had, frames, n, says) in asked {
+            ask(&mut s, what, had, frames, n, says);
+        }
+    }
+    // The timer, and no Coinage under an embargo.
+    let sim = s.d.app.world.runner.sim_mut_for_a_test();
+    sim.buildings[body].active = true;
+    s.d.app.input.player = owner;
+    for (had, frames, says) in [
+        (true, 3_218, "Nuclear Embargo: 03:34"),
+        (true, 14, "Nuclear Embargo: 00:00"),
+        (false, 900, NEED),
+    ] {
+        ask(&mut s, "own", had, frames, 0, line(says));
+    }
+    let _ = std::fs::remove_dir_all(&s.saves);
+    println!("A_MARKET_SAYS: {} of {cells} part", wrong.len());
+    assert!(wrong.is_empty(), "{} of {cells}: {wrong:#?}", wrong.len());
+}
+
+/// The left window as the frame draws it, with `market` beside its cells.
+fn market_drawn(s: &Stage, market: &frame::market::Window) -> crate::selection::Texels {
+    let (world, input) = (&s.d.app.world, &s.d.app.input);
+    let f = frame::console_frame(world, 0).expect("the console's frame");
+    f.left_shown(false, None, &frame::laid_slots(world, input), &[], market)
+}
+
+/// **The line stands centred in the options' window** (item 5755): its rows
+/// and columns, against `Buffer::wrap_cent`'s rectangle in the runs, 0 to 313
+/// by 70 to 161 where `wrap_height` is one line's 21.
+#[test]
+fn a_market_s_line_is_centred_in_its_window() {
+    let Some(mut s) = medieval() else {
+        return;
+    };
+    a_market(&mut s);
+    let f = frame::console_frame(&s.d.app.world, 0).expect("the console's frame");
+    let (l, t, r, b) = f.options;
+    assert_eq!((r - l, b - t), (313, 161), "`IFaceOptions`' own");
+    let bare = market_drawn(&s, &Default::default());
+    let mut seen = Vec::new();
+    for line in [&frame::market::embargo_line(900)[..], frame::market::NEED] {
+        let says = frame::market::Says::Line(line.into());
+        let shown = frame::market::Window {
+            sales: Vec::new(),
+            says,
+        };
+        let win = market_drawn(&s, &shown);
+        let parts = |&i: &usize| win.rgba[4 * i..4 * i + 4] != bare.rgba[4 * i..4 * i + 4];
+        let at = Vec::from_iter((0..win.w * win.h).filter(parts));
+        let xs = at.iter().map(|i| (i % win.w) as i32 - l);
+        let ys = at.iter().map(|i| (i / win.w) as i32 - t);
+        let span = |v: Vec<i32>| (*v.iter().min().unwrap(), *v.iter().max().unwrap());
+        seen.push((span(xs.collect()), span(ys.collect())));
+    }
+    let _ = std::fs::remove_dir_all(&s.saves);
+    println!("A_MARKET_S_LINES: {seen:?}");
+    for (n, ((x0, x1), (y0, y1))) in (1..).zip(seen) {
+        // Even about the middle, but for the shadow and a side bearing.
+        assert!((x0 + x1 - 313).abs() <= 4, "columns {x0} to {x1}");
+        let top = (161 - 21 * n) / 2;
+        assert!(top <= y0 && y1 <= top + 21 * n, "rows {y0} to {y1}");
+        assert!(y0 < top + 21 && y1 >= top + 21 * (n - 1), "{n} lines");
+    }
+}
+
+/// **A sale the mouse holds is greyed, its price red** (item 5755):
+/// `IFaceMarket::on_button_redraw@008131e0` asks `Button::state & 1`, 8 of 8
+/// (`pass-1244/runner-6/sales.py`). The left press sets it, the pointer off
+/// the button clears it and back on it sets it again
+/// (`Button::on_mouse_move@00525610`), and its release ends it.
+#[test]
+fn a_sale_held_by_the_mouse_is_greyed() {
+    let Some(mut s) = medieval() else {
+        return;
+    };
+    a_market(&mut s);
+    s.d.app.world.runner.sim_mut_for_a_test().tech[0].power = Some(4);
+    let shown = |s: &Stage| {
+        let (world, input) = (&s.d.app.world, &s.d.app.input);
+        frame::market_window(world, input, &frame::laid_slots(world, input), SIZE)
+    };
+    let held = |s: &Stage| Vec::from_iter(shown(s).sales.iter().filter(|b| b.held).map(|b| b.grid));
+    let cells = frame::laid_cells(&s.d.app.world, &s.d.app.input, SIZE);
+    let sales = Vec::from_iter(cells.iter().filter(|c| frame::market::is_sale(&c.slot)));
+    let lit = market_drawn(&s, &shown(&s));
+    let (mut greyed, off) = (0, (900, 500));
+    for c in &sales {
+        let at = (c.rect.x + c.rect.w / 2, c.rect.y + c.rect.h / 2);
+        s.d.move_to(at.0, at.1);
+        assert_eq!(held(&s), []);
+        s.d.press(MouseButton::Left);
+        assert_eq!(held(&s), [c.slot.grid]);
+        let win = shown(&s);
+        // As the same sale greyed, and not as it was.
+        let mut dark = win.clone();
+        dark.sales
+            .iter_mut()
+            .for_each(|b| (b.disabled, b.held) = (b.held, false));
+        let drawn = market_drawn(&s, &win).rgba;
+        assert_eq!(drawn, market_drawn(&s, &dark).rgba);
+        greyed += usize::from(drawn != lit.rgba);
+        s.d.move_to(off.0, off.1);
+        assert_eq!(held(&s), []);
+        s.d.move_to(at.0, at.1);
+        assert_eq!(held(&s), [c.slot.grid]);
+        s.d.move_to(off.0, off.1);
+        s.d.release(MouseButton::Left);
+        s.d.move_to(at.0, at.1);
+        assert_eq!(held(&s), []);
+        // The right button holds none.
+        s.d.press(MouseButton::Right);
+        assert_eq!(held(&s), []);
+        s.d.move_to(off.0, off.1);
+        s.d.release(MouseButton::Right);
+    }
+    // Another's prices are its leader's, here the Nubians'.
+    let body = s.d.app.input.selection[0].o;
+    let sim = s.d.app.world.runner.sim_mut_for_a_test();
+    let body = sim.building_by_o(0, body).expect("the Market");
+    sim.buildings[body].infiltrated = 2;
+    let prices = [0, 1].map(|who| sim.calc_market_prices(who, 0).1);
+    assert_ne!(prices[0], prices[1]);
+    s.d.app.input.player = 1;
+    assert_eq!(shown(&s).sales[0].price, prices[0]);
+    let _ = std::fs::remove_dir_all(&s.saves);
+    assert_eq!((sales.len(), greyed), (8, 8));
+}
+
 /// **An enemy's Market that holds one's own unit lays four buttons** (item
 /// 5731, `docs/CLIENT_INPUT.md` §158.4): neither marked nor decided it
 /// stands in the ordinary window, its two trains, the way out and the rally

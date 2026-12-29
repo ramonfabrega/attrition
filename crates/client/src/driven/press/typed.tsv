@@ -1,0 +1,112 @@
+# Item 5753: the first line of a typed button's card, run on run1164's packet from slot 1's seat (`Options::describe@00724460` whole
+# on the bar's own record, pass-1244/runner-5/tech.py and train.py): the option, the type, and the line. A technology has four, by the
+# age the game starts at and the one it ends at, poked: 0 and 7, 3 and 7, 5 and 7, 0 and 4. `=` is the first again. The slot holds the
+# technologies whose line says Already Researched and is researching those that say so.
+48	0x220	{#ICON28 Classical Age} {*4(Already Researched)}	=	=	=
+48	0x221	{#ICON29 Medieval Age} {*4(Already Researched)}	=	=	=
+48	0x222	{#ICON30 Gunpowder Age} {*4(Already Researched)}	=	=	=
+48	0x223	{#ICON31 Enlightenment Age} {*4(Already Researched)}	=	=	=
+48	0x224	{#ICON32 Industrial Age} {*4(Already Researched)}	=	=	=
+48	0x225	{#ICON33 Modern Age} {*4(Already Researched)}	=	=	=
+48	0x226	Click to research {#ICON34 Information Age} [(Requires: 10 more library research)]	Click to research {#ICON34 Information Age} [(Requires: 2 more library research)]	Click to research {#ICON34 Information Age}	Click to research {#ICON34 Information Age} [(Game Settings do not allow advancement to this Age)]
+48	0x227	{#ICON27 Science Level 1 (Written Word)} {*4(Already Researched)}	{#ICON27 Science Level 1 (Biology)} {*4(Already Researched)}	{#ICON27 Science Level 1 (Thermodynamics)} {*4(Already Researched)}	=
+48	0x228	{#ICON27 Science Level 2 (Mathematics)} {*4(Already Researched)}	{#ICON27 Science Level 2 (Empiricism)} {*4(Already Researched)}	{#ICON27 Science Level 2 (Electromagnetism)} {*4(Already Researched)}	=
+48	0x229	{#ICON27 Science Level 3 (Chemistry)} {*4(Already Researched)}	{#ICON27 Science Level 3 (Scientific Method)} {*4(Already Researched)}	{#ICON27 Science Level 3 (Pharmacology)} {*4(Already Researched)}	=
+48	0x22a	{#ICON27 Science Level 4 (Laws of Nature)} {*4(Already Researched)}	=	{#ICON27 Science Level 4 (Immunization)} {*4(Already Researched)}	=
+48	0x22b	Click to research {#ICON27 Science Level 5 (Electricity)}	=	Click to research {#ICON27 Science Level 5 (Aeronautics)}	=
+48	0x22c	Click to research {#ICON27 Science Level 6 (Electronics)} [(Requires: all prior research of same color)]	=	=	Click to research {#ICON27 Science Level 6 (Botany)} [(Requires: all prior research of same color)]
+48	0x22d	Click to research {#ICON27 Science Level 7 (Computerization)} [(Requires: all prior research of same color)]	=	=	Click to research {#ICON27 Science Level 7 (Evolution)} [(Requires: all prior research of same color)]
+48	0x22e	{#ICON26 Commerce Level 1 (Barter)} {*4(Already Researched)}	{#ICON26 Commerce Level 1 (Compass)} {*4(Already Researched)}	{#ICON26 Commerce Level 1 (Wealth Standard)} {*4(Already Researched)}	=
+48	0x22f	{#ICON26 Commerce Level 2 (Coinage)} {*4(Already Researched)}	{#ICON26 Commerce Level 2 (Latitude)} {*4(Already Researched)}	{#ICON26 Commerce Level 2 (Telegraph and Telephone)} {*4(Already Researched)}	=
+48	0x230	{#ICON26 Commerce Level 3 (Trade)} {*4(Already Researched)}	{#ICON26 Commerce Level 3 (Geography)} {*4(Already Researched)}	{#ICON26 Commerce Level 3 (Stock Exchange)} {*4(Already Researched)}	=
+48	0x231	{#ICON26 Commerce Level 4 (Mercantilism)} {*4(Already Researched)}	=	{#ICON26 Commerce Level 4 (Anti-Trust Legislation)} {*4(Already Researched)}	=
+48	0x232	{#ICON26 Commerce Level 5 (Finance)} {*4(Researching)}	=	{#ICON26 Commerce Level 5 (Radio)} {*4(Researching)}	=
+48	0x233	Click to research {#ICON26 Commerce Level 6 (Assembly Line)} [(Requires: all prior research of same color)]	=	=	Click to research {#ICON26 Commerce Level 6 (Accounting)} [(Requires: all prior research of same color)]
+48	0x234	Click to research {#ICON26 Commerce Level 7 (Globalization)} [(Requires: all prior research of same color)]	=	=	Click to research {#ICON26 Commerce Level 7 (Protective Tariffs)} [(Requires: all prior research of same color)]
+48	0x235	{#ICON25 Civic Level 1 (City State)} {*4(Already Researched)}	{#ICON25 Civic Level 1 (Politics)} {*4(Already Researched)}	{#ICON25 Civic Level 1 (Constitutional Monarchy)} {*4(Already Researched)}	=
+48	0x236	{#ICON25 Civic Level 2 (Empire)} {*4(Already Researched)}	{#ICON25 Civic Level 2 (Colonialism)} {*4(Already Researched)}	{#ICON25 Civic Level 2 (Pacts and Alliances)} {*4(Already Researched)}	=
+48	0x237	{#ICON25 Civic Level 3 (Feudalism)} {*4(Already Researched)}	{#ICON25 Civic Level 3 (Constabulary)} {*4(Already Researched)}	{#ICON25 Civic Level 3 (Rule of Law)} {*4(Already Researched)}	=
+48	0x238	{#ICON25 Civic Level 4 (Divine Right)} {*4(Already Researched)}	=	{#ICON25 Civic Level 4 (Realpolitik)} {*4(Already Researched)}	=
+48	0x239	{#ICON25 Civic Level 5 (Constitution)} {*4(Researching)}	=	{#ICON25 Civic Level 5 (League of Nations)} {*4(Researching)}	=
+48	0x23a	Click to research {#ICON25 Civic Level 6 (Great Power)} [(Requires: all prior research of same color)]	=	=	Click to research {#ICON25 Civic Level 6 (Voting Rights)} [(Requires: all prior research of same color)]
+48	0x23b	Click to research {#ICON25 Civic Level 7 (International Law)} [(Requires: all prior research of same color)]	=	=	Click to research {#ICON25 Civic Level 7 (Party Politics)} [(Requires: all prior research of same color)]
+48	0x23c	{#ICON24 Military Level 1 (The Art of War)} {*4(Already Researched)}	{#ICON24 Military Level 1 (Firepower)} {*4(Already Researched)}	{#ICON24 Military Level 1 (General Staff)} {*4(Already Researched)}	=
+48	0x23d	{#ICON24 Military Level 2 (Mercenaries)} {*4(Already Researched)}	{#ICON24 Military Level 2 (Gunsmiths)} {*4(Already Researched)}	{#ICON24 Military Level 2 (Combined Arms Tactics)} {*4(Already Researched)}	=
+48	0x23e	{#ICON24 Military Level 3 (Standing Army)} {*4(Already Researched)}	{#ICON24 Military Level 3 (Ballistics)} {*4(Already Researched)}	{#ICON24 Military Level 3 (Deception)} {*4(Already Researched)}	=
+48	0x23f	{#ICON24 Military Level 4 (Conscription)} {*4(Already Researched)}	=	{#ICON24 Military Level 4 (Trench Warfare)} {*4(Already Researched)}	=
+48	0x240	{#ICON24 Military Level 5 (Levee en Masse)} {*4(Researching)}	=	{#ICON24 Military Level 5 (Infiltration Tactics)} {*4(Researching)}	=
+48	0x241	Click to research {#ICON24 Military Level 6 (Nation-in-Arms)} [(Requires: all prior research of same color)]	=	=	Click to research {#ICON24 Military Level 6 (Signal Corps)} [(Requires: all prior research of same color)]
+48	0x242	Click to research {#ICON24 Military Level 7 (Selective Service)} [(Requires: all prior research of same color)]	=	=	Click to research {#ICON24 Military Level 7 (Total War)} [(Requires: all prior research of same color)]
+48	0x243	Click to research {Missile Shield} [(Requires: 7 Military #ICON24 at the Library, #ICON34 Information Age)] 	=	=	=
+48	0x244	Click to research {World Government} [(Requires: 7 Civic #ICON25 at the Library, #ICON34 Information Age)] 	=	=	=
+48	0x245	Click to research {Global Prosperity} [(Requires: 7 Commerce #ICON26 at the Library, #ICON34 Information Age)] 	=	=	=
+48	0x246	Click to research {Artificial Intelligence} [(Requires: 7 Science #ICON27 at the Library, #ICON34 Information Age)] 	=	=	=
+48	0x247	Click to research {Tactics}	=	=	=
+48	0x248	Click to research {Operations} [(Requires: Tactics)] 	=	=	=
+48	0x249	Click to research {Strategy} [(Requires: 6 Military #ICON24 at the Library, Operations)] 	=	=	=
+48	0x24a	{Religion} {*4(Already Researched)}	=	=	=
+48	0x24b	{Monotheism} {*4(Already Researched)}	=	=	=
+48	0x24c	Click to research {Existentialism} [(Requires: 6 Civic #ICON25 at the Library)] 	=	=	=
+48	0x24d	{Taxation} {*4(Already Researched)}	=	=	=
+48	0x24e	{Vassalage} {*4(Already Researched)}	=	=	=
+48	0x24f	Click to research {Social Contract} [(Requires: 5 Civic #ICON25 at the Library)] 	=	=	=
+48	0x250	Click to research {Income Tax} [(Requires: 6 Civic #ICON25 at the Library, Social Contract)] 	=	=	=
+48	0x251	{Fortification} {*4(Researching)}	=	=	=
+48	0x252	Click to research {Bombardment} [(Requires: Fortification)] 	=	=	=
+48	0x253	Click to research {Strategic Reserves} [(Requires: 6 Military #ICON24 at the Library, Bombardment)] 	=	=	=
+48	0x254	{Allegiance} {*4(Already Researched)}	=	=	=
+48	0x255	{Oath of Fealty} {*4(Already Researched)}	=	=	=
+48	0x256	{Patriotism} {*4(Researching)}	=	=	=
+48	0x257	Click to research {Nationalism} [(Requires: 6 Civic #ICON25 at the Library, Patriotism)] 	=	=	=
+48	0x258	Click to research {Construction}	=	=	=
+48	0x259	Click to research {Architecture} [(Requires: Construction)] 	=	=	=
+48	0x25a	Click to research {Engineering} [(Requires: 5 Science #ICON27 at the Library, Architecture)] 	=	=	=
+48	0x25b	{Herbal Lore} {*4(Already Researched)}	=	=	=
+48	0x25c	{Medicine} {*4(Researching)}	=	=	=
+48	0x25d	Click to research {Pharmaceuticals} [(Requires: 5 Science #ICON27 at the Library, Medicine)] 	=	=	=
+48	0x25e	Click to research {Forage}	=	=	=
+48	0x25f	Click to research {Supply} [(Requires: Forage)] 	=	=	=
+48	0x260	Click to research {Logistics} [(Requires: 6 Science #ICON27 at the Library, Supply)] 	=	=	=
+48	0x261	Click to research {Carpentry}	=	=	=
+48	0x262	Click to research {Logging Industry} [(Requires: Carpentry)] 	=	=	=
+48	0x263	Click to research {Papermill} [(Requires: 6 Science #ICON27 at the Library, Logging Industry)] 	=	=	=
+48	0x264	{Agriculture} {*4(Already Researched)}	=	=	=
+48	0x265	Click to research {Crop Rotation}	=	=	=
+48	0x266	Click to research {Food Industry} [(Requires: 6 Science #ICON27 at the Library, Crop Rotation)] 	=	=	=
+48	0x267	{Literacy} {*4(Already Researched)}	=	=	=
+48	0x268	Click to research {Printing Press}	=	=	=
+48	0x269	Click to research {Scientific Method} [(Requires: 5 Science #ICON27 at the Library, Printing Press)] 	=	=	=
+48	0x26a	Click to research {Institutional Research} [(Requires: 6 Science #ICON27 at the Library, Scientific Method)] 	=	=	=
+48	0x26b	Click to research {Supercomputers} [(Requires: 7 Science #ICON27 at the Library, Institutional Research)] 	=	=	=
+48	0x26c	Click to research {Metal Alloys}	=	=	=
+48	0x26d	Click to research {Cold Casting} [(Requires: 5 Science #ICON27 at the Library, Metal Alloys)] 	=	=	=
+48	0x26e	Click to research {Steel} [(Requires: 6 Science #ICON27 at the Library, Cold Casting)] 	=	=	=
+48	0x26f	Click to research {Despotism}	=	=	=
+48	0x270	{Republic} {*4(Already Researched)}	=	=	=
+48	0x271	Click to research {Monarchy}	=	=	=
+48	0x272	{Democracy} {*4(Already Researched)}	=	=	=
+48	0x273	Click to research {Socialism}	=	=	=
+48	0x274	{Capitalism} {*4(Already Researched)}	=	=	=
+# The other options, at the packet's own ages (6 and 6).
+47	0x8b	Click to create {Bazooka}
+47	0x79	Click to create {Marine Infantry}
+47	0x7d	Click to create {Heavy Machine Gun}
+47	0x109	Click to create {Catapult}
+47	0x32	Click to create {Citizen}
+47	0x126	Click to create {Fighter}
+47	0x130	Click to create {Bomber}
+47	0x136	Click to create {Helicopter}
+47	0x32	Click to create {Citizen}
+47	0x36	Click to create {General}
+50	0x8b	Click to research {Bazooka}
+50	0x79	Click to research {Marine Infantry}
+50	0xda	Click to research {Armored Scout Car}
+0	0x1ab	Click to build {Barracks}
+0	0x1a0	Click to build {Major City}
+0	0x19e	Click to build {City}
+0	0x1a4	Click to build {University}
+0	0x1b3	Click to build {Library}
+0	0x208	Click to build {Missile Silo}
+0	0x214	Click to build {Temple of Tikal}
+48	0x226	Click to research {#ICON34 Information Age} [(Game Settings do not allow advancement to this Age)]
+48	0x243	Click to research {Missile Shield} [(Requires: 7 Military #ICON24 at the Library, #ICON34 Information Age)] 

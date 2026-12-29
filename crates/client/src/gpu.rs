@@ -358,6 +358,8 @@ pub struct Frame<'a> {
     /// The screen pass (item 4410): the cities' plates, after the tone map
     /// and before the overlay, each layer blended at its alpha.
     pub screen: &'a [ScreenLayer],
+    /// The layers over the overlay (item 5765): the tips' window.
+    pub top: &'a [ScreenLayer],
     /// The figures drawn textured (item 4099).
     pub textured: &'a [crate::world::TexturedMesh],
     /// The trees' textured faces, one mesh a texture (item 4173).
@@ -2404,8 +2406,9 @@ impl Gpu {
             (b, under_pos.len() as u32)
         });
         let underlay = if band.is_some() { None } else { underlay };
-        let screen_pos: Vec<[f32; 3]> = frame.screen.iter().flat_map(|l| l.pos.clone()).collect();
-        let screen_col: Vec<[f32; 3]> = frame.screen.iter().flat_map(|l| l.col.clone()).collect();
+        let layers = || frame.screen.iter().chain(frame.top);
+        let screen_pos: Vec<[f32; 3]> = layers().flat_map(|l| l.pos.clone()).collect();
+        let screen_col: Vec<[f32; 3]> = layers().flat_map(|l| l.col.clone()).collect();
         let screen = self.vertices((&screen_pos, &screen_col));
         let mut enc = self.device.create_command_encoder(&Default::default());
         let empty = (Vec::new(), Vec::new());
@@ -2809,12 +2812,15 @@ impl Gpu {
             // Item 4410: the plates over the tone-mapped scene, as
             // `BuildOut::draw_overlays` lays them through the interface's
             // renderer, under the debug overlay and the HUD.
-            if let Some(b) = &screen {
+            let blended = |pass: &mut wgpu::RenderPass<'_>, layers: &[ScreenLayer], from: usize| {
+                let Some(b) = screen.as_ref().filter(|_| !layers.is_empty()) else {
+                    return;
+                };
                 pass.set_bind_group(0, &self.bind, &[]);
                 pass.set_pipeline(&self.screen);
                 pass.set_vertex_buffer(0, b.slice(..));
-                let mut at = 0u32;
-                for l in frame.screen {
+                let mut at = from as u32;
+                for l in layers {
                     let n = l.pos.len() as u32;
                     let a = f64::from(l.alpha) / 255.0;
                     pass.set_blend_constant(wgpu::Color {
@@ -2826,13 +2832,17 @@ impl Gpu {
                     pass.draw(at..at + n, 0..1);
                     at += n;
                 }
-            }
+            };
+            blended(&mut pass, frame.screen, 0);
             if let Some(b) = &overlay {
                 pass.set_bind_group(0, &self.bind, &[]);
                 pass.set_pipeline(&self.overlay);
                 pass.set_vertex_buffer(0, b.slice(..));
                 pass.draw(0..frame.overlay.0.len() as u32, 0..1);
             }
+            // Item 5765: a window of the original's art, over them all.
+            let under = frame.screen.iter().map(|l| l.pos.len()).sum();
+            blended(&mut pass, frame.top, under);
         }
         self.queue.submit([enc.finish()]);
     }

@@ -67,6 +67,9 @@ impl App {
                 self.internal_capture = None;
             } else if clicks {
                 self.take_capture(win);
+                if button == MouseButton::Left {
+                    self.input.pressed = Some(rect);
+                }
             }
             return;
         }

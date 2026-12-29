@@ -1,0 +1,40 @@
+# Item 5753: a panel's own button's card, run on run1164's packet (`MouseOver::describe@007d09b0` whole, the hover poked as the
+# panels write it; pass-1244/runner-5/hover_b.py, hover_c.py): the option; the selection's types; the pose (170: the type inside, `group`
+# for one of a type's, `burnt` for an aircraft with its fuel spent; 64: each member's bit, every one with something queued; 166: the entry's
+# type; 167: `-`); the help's level; the first line; the help's key.
+170	0x1ab	0x34	2	{Scholar} {(Garrisoned Inside)}: Click to eject this unit.	EJECTS/EJECT
+170	0x1ab	0x130 burnt	2	{Bomber} (Fueling)	AIRFUELING
+170	0x1ab	0x126	2	{Fighter} (Ready)	AIRREADY
+170	0x1ab	0x8b group	2	{Bazooka} {(Garrisoned Inside)}: Click to eject one unit in this group.	EJECTS/EJECT
+170	0x1ab	0x130 group	2	{Bomber}	EJECTS/EJECT
+170	0x3a	0x8b	2	{Bazooka}: Click to eject this unit.	EJECTS/EJECT
+170	0x1ab	0x8b	1	{Bazooka} {(Garrisoned Inside)}	-
+170	0x1ab	0x8b group	1	{Bazooka} {(Garrisoned Inside)}	-
+170	0x1ab	0x8b	3	{Bazooka} {(Garrisoned Inside)}: Click to eject this unit.	EJECTS/EJECT
+64	0x1a0	0	2	{Infinite Queue: }{OFF} - Click to turn on Infinite Queue.	INFINITEQUEUE
+64	0x1a0	1	2	{Infinite Queue: }{ON} - Click to turn off Infinite Queue.	INFINITEQUEUE
+64	0x1a0 0x1b3	00	2	{Infinite Queue: }{OFF} - Click to turn on Infinite Queue.	INFINITEQUEUE
+64	0x1a0 0x1b3	11	2	{Infinite Queue: }{ON} - Click to turn off Infinite Queue.	INFINITEQUEUE
+64	0x1a0 0x1b3	10	2	{Infinite Queue: }{ON} - Click to turn off Infinite Queue.	INFINITEQUEUE
+64	0x1a0 0x1b3	01	2	{Infinite Queue: }{OFF} - Click to turn on Infinite Queue.	INFINITEQUEUE
+64	0x1a0	0	1	{Infinite Queue: }{OFF} - Click to turn on Infinite Queue.	-
+166	0x1a0	0x32	2	{Click to remove this object from the queue.} -- Citizen	UNITS/CITIZENS
+167	0x8b 0x32	-	2	{Bazooka}: Click to select only this unit. CTRL + click to unselect it. 	UNITS/BAZOOKA
+167	0x1ab	-	2	{Barracks}: Click to cancel construction of this building. 	BUILDINGS/BARRACKS
+64	0x1ad	0	2	{Infinite Queue: }{OFF} - Click to turn on Infinite Queue.	INFINITEQUEUE
+64	0x1ad	1	2	{Infinite Queue: }{ON} - Click to turn off Infinite Queue.	INFINITEQUEUE
+64	0x1ad 0x1ab	00	2	{Infinite Queue: }{OFF} - Click to turn on Infinite Queue.	INFINITEQUEUE
+64	0x1ad 0x1ab	01	2	{Infinite Queue: } - Click to turn on Infinite Queue.	INFINITEQUEUE
+64	0x1ad 0x1ab	10	2	{Infinite Queue: } - Click to turn on Infinite Queue.	INFINITEQUEUE
+64	0x1ad 0x1ab	11	2	{Infinite Queue: }{ON} - Click to turn off Infinite Queue.	INFINITEQUEUE
+64	0x1ad 0x1ab 0x1ab	000	2	{Infinite Queue: }{OFF} - Click to turn on Infinite Queue.	INFINITEQUEUE
+64	0x1ad 0x1ab 0x1ab	001	2	{Infinite Queue: } - Click to turn on Infinite Queue.	INFINITEQUEUE
+64	0x1ad 0x1ab 0x1ab	010	2	{Infinite Queue: } - Click to turn on Infinite Queue.	INFINITEQUEUE
+64	0x1ad 0x1ab 0x1ab	011	2	{Infinite Queue: } - Click to turn on Infinite Queue.	INFINITEQUEUE
+64	0x1ad 0x1ab 0x1ab	100	2	{Infinite Queue: } - Click to turn on Infinite Queue.	INFINITEQUEUE
+64	0x1ad 0x1ab 0x1ab	101	2	{Infinite Queue: } - Click to turn on Infinite Queue.	INFINITEQUEUE
+64	0x1ad 0x1ab 0x1ab	110	2	{Infinite Queue: } - Click to turn on Infinite Queue.	INFINITEQUEUE
+64	0x1ad 0x1ab 0x1ab	111	2	{Infinite Queue: }{ON} - Click to turn off Infinite Queue.	INFINITEQUEUE
+166	0x1a0	0x32	2	{Click to remove this object from the queue.} -- Citizen	UNITS/CITIZENS
+166	0x208	0x13b	2	{Click to remove this object from the queue.} -- Nuclear Missile	UNITS/NUCLEARMISSILE
+166	0x1bf	0x126	2	{Click to remove this object from the queue.} -- Fighter	UNITS/FIGHTER

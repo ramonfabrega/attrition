@@ -183,6 +183,9 @@ impl App {
             self.double_click.up(host);
             false
         };
+        if !down && button == MouseButton::Left {
+            self.input.pressed = None;
+        }
         if self.page.is_some() {
             if down {
                 match button {

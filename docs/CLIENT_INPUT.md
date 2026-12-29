@@ -16174,8 +16174,23 @@ the decided bit; the whole bar is the control of the same run. The simulation is
 | a Library | its window, with no button of the 32 (`IFaceLibrary::options_disabled@00806b50`), where another is the leader's first; the only one, the ordinary window (item 5731, §158.4) |
 | any of these but the exempt, with a pick armed | nothing: `CANCEL` and `CLEAR_GATHER` are not of the seven |
 
-The Market's was run with the nuclear embargo answered 0, the whole Market's sales the control: this packet is under one, and the sales' loop then
-**hides the cells it would have used**, the rally point's with them. Ours has no embargo (§6.28 of `docs/RENDERER.md`).
+The Market's was run with the nuclear embargo answered 0; under one the sales' loop **hides the cells it would have used**, the rally
+point's with them (built, item 5755):
+
+**What a Market's window writes** (`IFaceMarket::on_redraw@00812d20`, run on the same Market: `pass-1244/runner-6/mktext.py`,
+`gates/item-5755/line5755.py`). L: `Sell:` and `Buy:`; N: "Need Commerce Level 2 To Buy/Sell Resources"; E: "Nuclear Embargo: "
+and minutes and seconds of 15 frames (3,218 is 03:34, 900 01:00, 14 00:00).
+
+| the Market | Coinage | none, an embargo or not | Coinage, an embargo |
+|---|---|---|---|
+| one's own; under a pick | 8 sales, L; `CANCEL`, L | N | no sale, E |
+| another's, infiltrated or decided; an ally's | 8 dark, nothing; no sale, nothing | N | no sale, E |
+| in a captured city; in no city | 8, L; 8, nothing | nothing | no sale, E; no sale, nothing |
+| a site; another's unmarked | nothing | nothing | nothing |
+
+Right, embargo and prices are the Market's leader's. N and E stand in the labels' face and ink, centred and wrapped in the window, 313 by 161. **A sale the mouse holds** (`Button::state & 1`) is grey with a red price, 8 of 8: the left press sets it,
+off the button it goes, over it it is back. Ours: `market::says`, `market::write`, `Input::pressed`; `a_market_says_why_it_does_not_sell`, 30 cells, red
+on 19 as found; `a_sale_held_by_the_mouse_is_greyed`. *Not run*: N's break in two lines (`selected::wrap`'s).
 
 **Two such cities selected together pass the filter**: `OPTION_ASSIMILATE` (193) at the first free cell, clear, and its press nothing; the train greyed,
 `disable` 2 (`BuildData::can_make` is 0 there, by the building; ours asked the leader's `type_avail`); the rally point. With one of the two captured the
@@ -16185,17 +16200,14 @@ a neutralized building's, which none is.
 **Ours** (`frame::slots`): `ways_out_alone`, the filter's question; `filtered`, its seven options on row 3, ahead of `place` and of the Market's sales, and
 behind `under_a_pick`. For a type that needs a city it is the simulation's `Sim::building_unassimilated`, which reads as `BuildData::is_unassimilated@0062d470`;
 the filter asks a city's by its type (`is(VILLAGE)`) and not by its bit, and adds the building of no city. Held by `a_captured_city_s_bar_is_the_ways_out`,
-37 bars: ours' adds against the buttons the original laid, typed from the runs. **Red as found, 24 of the 37**; the 13 alike were an exempt type's and bars already empty.
+37 bars, typed from the runs, **red as found on 24**.
 
-*Not established*: a Market with a good not on offer, whose cell the sales do not take (by the loop, what the filter left there stands); ~~the Library's window in
+*Not established*: a captured building's own line, "Captured! Assimilating", and "Needs Nearby City" (5755a); a Market with a good not on offer, whose cell the sales do not take (by the loop, what the filter left there stands); ~~the Library's window in
 no city~~ (the first Library's, §158.4).
 
 **A decided game.** `SelectGroup::make_options@00716320` :29 refuses another leader's selection only while `semaphore[0] & 0x40` is clear. With the
 bit, slot 0's Village from slot 1's seat lays five buttons and its Citizen twelve; without it none. The presses are dead there on both sides
 (§122's decided gate); the pictures and the hovers are not. Built, item 5720: §158.4's table.
-
-**Why no test saw the first**: `OPTION_GRID` holds the original's adds, laid by ours' own `place`, and the filter is a step of the laying; and no row
-of the 1,389, nor of `HUD_BUILDING_CELLS`, has a race that is not its owner's.
 
 ## 146. A held ping ends on its release, and a right press on the minimap takes it away (item 5640, ledger A-22)
 
@@ -16738,7 +16750,18 @@ ours.** A Market's sale read `TYPE 0` by the same fallback, its type a good's, a
 `0x27e`, `0x282`, `0x285`, `0x287` to `0x289` and `0x295` to `0x298` have a name and no help. With a building selected `0x28a`'s is `SPELLS/TRANSPORTDOCK` and `0x29a` takes
 `0x29b`'s. The title is the type's name but for `0x299`'s, `Upgrade to` the newest building of the Air Defense's line. Ours: `Help::type_key`, `cards::Cards::craft`; held by the same test, 0 → 45 and, under a building, 0 → 4 of 4.
 
-- **Not established**: the title's place in the original's window; the words the original puts on the radar jam's card while it jams, and on a craft's the leader has not (`describe`, read).
+**A typed button's line** (item 5753), the same function on the bar's record, run on run1164's packet (`pass-1244/runner-5/tech.py`, `train.py`; `item-5753/grey.py` with `disable` poked). It is what the press does and the type,
+"Click to build", "create" or "research", the first alone at the help's level 1; `0x19e` is "City". Behind it, for **a technology**: "(Already Researched)" and "(Researching)", with no "Click to"; else, where `type_avail` is 0 or the button is
+greyed, an age's "(Requires: 10 more library research)" (`techs_per_age` less the Library's held), "and all previous ages" where one lacks, or "(Game Settings do not allow ...)" past the ending age; one of the Library's 28, "all prior research
+of same color"; any other, each prerequisite not had, or with `disable & 4` "upgrade to" its building. **A greyed unit's** and an unavailable building's are the prerequisites with "at the Library", said where the building changes and
+after a list's second; a greyed Large or Major City's is its kinds of building, a Small City's the Civic line; `disable & 0x20` is "(Silo is full)" (read). One of the Library's 28 is "Science Level 5 (Electricity)", **named by the ages**
+(`TechTypeData::say_name@0066d440`): its own name from age 0 to 7, else `alternatenames.xml`'s, by the technology's age no lower than the start and no higher than the end. Ours: `Cards::typed`; held by `a_typed_button_s_card_is_the_original_s`,
+**0 of 107 types and 0 of 362 lines as found, now all**, and `a_greyed_button_says_what_it_wants`, 515 of 515 greyed and 44 of 44 at levels 1 and 3.
+
+**A nation's own unit has the plain one's help** (item 5753): a unit's `help_name` is the `GRAPH` of the first unit of its `NAME`, 364 of 364 off the packet (`item-5753/helpname.py`); 61 units had no help in ours.
+
+- **Not established**: the title's place in the original's window; the words the original puts on the radar jam's card while it jams, and on a craft's the leader has not (`describe`, read), where ours keeps its own "(LOCKED)"; a typed
+  button's clauses read and not built (the Senate's, a unit upgrade's "(Upgrades all ...)", "(SHIFT + click to create 5)" at level 3, the rows of text under a line; 5753a).
 
 ### 154.6 An option's card opens with the original's line, and gives its help (item 5742)
 
@@ -16758,9 +16781,23 @@ action."; the name alone for 35, 36, 43, 45, 46, 52, 65, 66, 67 and 193, and for
 
 **The word is not the light's bit** (§158.6): of two explorers with one on the button is lit and the card has no word; of two transports with ~~the first~~ the group's leader's on it is lit and reads "OFF".
 
-**The line above is not yet the line drawn** (reader H's H8 and H3 of the pass of 2026-12-29, morning, run, `pass-1244/reader-h/hover.py`; the ledger's A-28; F24): what `describe` leaves is `Scene::info_first`, and
-`Scene::prepare_mouseover_text@008b9520` :120 to :146 adds to it a craft's cost and the option's hot key, "Halt: Click to halt the current action. (Hotkey: H)", "Bribe (Cost: 1000 Craft) (Hotkey: B)", and at level 1 "Halt (H)". At
-level 0, which the Options window's Message Detail reaches, it empties all three lines, 7 cards of 7; so it does while the camera's `last_scroll` stands (read, the fork's R4). Ours has neither tail and draws a card at 0.
+**The line drawn is that and its tail** (items 5742 and 5753; run, `pass-1244/reader-h/hover.py`): what `describe` leaves is `Scene::info_first`, and `Scene::prepare_mouseover_text@008b9520` :120 to :146 adds to it a craft's cost, where a member
+is of a type it is cast from (`get_spellcaster@0070ca10`, read), and the button's key, "Halt: Click to halt the current action. (Hotkey: H)", "Bribe (Cost: 1000 Craft) (Hotkey: B)", and at level 1 "Halt (H)". **At level 0 there is no
+line, nor while `Camera::last_scroll` stands**, which `check_scroll@008440f0` writes each check: 1 where a key or an edge scrolled it, else 0 (read). The key is the first entry's of the default keys whose selection and object are the
+button's (`KeyMap::get_hotkey_string@007d4fd0`, read). Ours: `Cards::tail`, `keymap::Keys` (off the install's own tables), `CameraFeel::scrolled`; held by `a_card_s_line_is_the_one_drawn`, **6 of 28 cards by four levels as found, now 28**, and
+`a_check_that_scrolls_is_the_card_s_own_word`.
+
+**The panels' own buttons** (item 5753; `MouseOver::describe@007d09b0` whole, `pass-1244/runner-5/hover_b.py`, `hover_c.py`):
+
+| button | the line | the help |
+|---|---|---|
+| 170 | "Bazooka (Garrisoned Inside): Click to eject this unit."; a type's, "one unit in this group"; inside a unit, no "(Garrisoned Inside)" | `EJECTS/EJECT` |
+| 170, an aircraft | "Fighter (Ready)", "(Fueling)" with fuel spent; a type's, the name | `AIRREADY`, `AIRFUELING` |
+| 64 | "Infinite Queue: OFF - Click to turn on Infinite Queue."; no word where mixed or nothing is queued, over the training buildings with something queued (`get_infinite_queue`) | `INFINITEQUEUE` |
+| 166 | "Click to remove this object from the queue. -- Citizen" | the type's |
+| 167 | a site's, "Barracks: Click to cancel construction of this building."; a member's, "Click to select only this unit. CTRL + click to unselect it." | the type's |
+
+Ours: `Cards::panel`; held by `every_panel_button_has_its_card`, 0 of 36 as found, now 36. Ours lays no button for a group's member (167), so that card is held by its record and no cell.
 
 **The help** is by a key an option (`ORDERS/MOVETO`, `AIR/AIRREPEAT`, `SPELLS/TRANSPORT`), read as §154.5's. The rally pick's is `GATHERPOINTAIR` where every selected building is an Airbase. The three pages have no key; `REPAIR`,
 `BACKTOWORK`, `DISBAND`, `RAZE` and `ASSIMILATE` name no entry.
@@ -16768,10 +16805,10 @@ level 0, which the Options window's Message Detail reaches, it empties all three
 **Ours**: `cards::Cards`, each word off the install by its slot. Held by `an_option_s_card_is_the_original_s` (`driven/press/cards.tsv`): **28 of 28 options a bar lays open with the run's `info_first`, 0 as found; 23 of the 23 with an entry give
 it, 0 as found; 123 of 123 posed rows**.
 
-**Ours, not the original's**: one ink and no icon (`{ }`, `[ ]` and `#ICON` are not drawn), the cut at 56 letters, and the Science named at the lowest level too, where the original draws its icon alone.
+**Ours, not the original's**: one ink and no icon (`{ }`, `[ ]` and `#ICON` are not drawn), the cut at 56 letters, a prerequisite named at the lowest level too, where the original draws its icon alone, and a key's Windows name a US keyboard's.
 
-**Not established**: the original's window, its place and its colours; the Science's other name in a game that starts past the first age (`say_name`, run: "Statistics"; ours has "Written Word"); the infinite queue's line (64, run once) and the
-panels' other buttons.
+**Not established**: the original's window, its place and its colours; ~~the Science's other name in a game that starts past the first age~~ §154.5; the cast's progress button (191, "Food: Cancel Action", run once), where ours has no
+card, and the Market's sale ("Click to {Buy ...}", read), which ours names its own way (5753b).
 
 ## 155. A Citizen's right press on a forest, a mountain or oil (item 5668)
 
@@ -17374,7 +17411,7 @@ selection of one of the three options, not a cell of a bar. The other six are th
 `every_option_has_its_card`, 28 options. The five's words are the original's (`Options::describe@00724460`, run).
 
 **Not established**: whether a click's selection has the original's order; a member dead or aboard in the half; the colour by a photograph. ~~Not ours: the card's "Repeat Orders: ON" and its help,
-`AIR/AIRREPEAT` (5741a)~~ §154.6; a garrisoned unit's button has no card (5741b).
+`AIR/AIRREPEAT` (5741a)~~ §154.6; ~~a garrisoned unit's button has no card (5741b)~~ §154.6.
 
 ## 159. A camp's room is its gatherers at work, and alt alone shows the main cursor (item 5677)
 
@@ -17639,21 +17676,19 @@ menu raised from the console, and each question's yes: one `resign` and the end 
   - **The keys and the buttons**, 26 rows of 26: Enter, Escape and Close write the box to `show_tips`, step `tip_index` (76 to 0) and shut
     it; Previous and Next turn it, round both ends; ~~Space,~~ F10 and Left do nothing. The box alone writes nothing. **Space presses where the focus stands**, the box as it opens; Tab
     and shift Tab walk box, Previous, Next, Close (`pass-1244/runner-6/tipkeys.py`).
-    `driven::modal::the_tips_window_s_keys_and_buttons_are_the_original_s`, the buttons and the box by the mouse.
+    `driven::modal::the_tips_window_s_keys_and_buttons_are_the_original_s`. **Built** (item 5765): `tab_walks_the_tips_window`, 109 rows, 23 parted and none now.
   - **The text**, 77 tips of 77: `Data/help.xml`'s `TIPS`, the entry `T<index>`, its marks not drawn, a `[ ]` run green and a `{ }` run as the
     rest; tip 73 is a line and three bulleted ones. `driven::modal::the_77_tips_are_shown_as_the_original_loads_them`: each entry's letters
     are the run's count, and the words shown are the file's in order.
   - **The face** is `georgia.ttf` at 18, 21 a line: its advances are the packets' on the ~~33~~ 32 letters they hold.
   - **A reading**: a new profile has `show_tips` 1 and `tip_index` 0, and the window opens with its box as the profile's.
-  - **Its look**: the places, sizes and words are the layout's, a reading (no still of the original's was compared). Ours: the title and the
-    buttons in the client's own face, every colour but the text's, and the check, the borders and the buttons drawn plain (5736a).
-  - **Ours, not the original's**: the two words live as long as the client, no `Player.dat` being written (`TipWin::show` and `index`), so a box
-    cleared holds until the client closes; 18 point under 1280 wide too, where the original has 14; a tip taller than its box is turned
-    by the wheel, a line a notch.
-  - **No mouse moves the focus, and a scroll bar adds no stop** (item 5751; run). `driven::modal::tab_walks_the_tips_window`: **23 of 109 rows part**.
-  - **One reading each** (item 5751): the bar is up where the text passes 230 on a box 396 wide (`StringBox::add_fixup@005232f0`), tips 13 and 61, as ours; the focused box is
-    drawn at twice (200, 200, 200) (`setup_render_states@0051e170`); the title is `georgiab.ttf` 22 (`FontFamily::get@00522810`).
-  - **The border's left side is `edges[3]`, its right `edges[1]`**, one reading (`IFaceRenderManager::draw_border`).
+  - **Its look** (item 5765; run, `pass-1244/runner-6/tipdraw.py`): ground, title, border, buttons and check are the original's pieces at its places, **5 of 5**, each pixel to two levels
+    (`the_tips_window_s_controls_stand_in_their_art`). The ground is 224 of 255 opaque. No still of the original's was compared. **One reading each**: the title's face (`georgiab.ttf` 22), the words' shadow, the bar of tips 13 and 61.
+  - **Ours, not the original's**: the two words live as long as the client, no `Player.dat` being written; 18 point under 1280 wide too, for 14;
+    the wheel turns a tall tip a line a notch.
+  - **No mouse moves the focus, and a scroll bar adds no stop** (item 5751; run). The focused box is drawn at twice (200, 200, 200).
+  - **The border's left side is `edges[3]`, the file's `edge3`** (read: `draw_border`; `IFaceBorder::get@0051ff80`); every nation's page has the two alike.
+  - **Not established**: whether a held button stays down with the pointer off it (ours does), and what a tip's `#ICON<n>` draws (5765a; ours: letters).
 - Save Game writes the next file and Load Game takes the newest (§46), with no screen.
 - The panel's width (the rig answered the original's), its face, its colours, the focus's border, and each question drawn as one line
   with its two keys named.

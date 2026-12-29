@@ -1576,6 +1576,25 @@ impl TechTree {
         setup.starting_age == 8
     }
 
+    /// **What `t` still wants in its slot `i`** (`Options::describe
+    /// @00724460`, item 5753): the prerequisite as `special_preq` leaves it,
+    /// where it is a type and not had.
+    pub fn preq_wanting(
+        &self,
+        setup: &Setup,
+        p: &PlayerTech,
+        t: TypeId,
+        i: usize,
+    ) -> Option<TypeId> {
+        let Preq::Of(q) = self.get_preq(setup, Some(p), t, i) else {
+            return None;
+        };
+        let Ok(Preq::Of(q)) = self.special_preq(setup, p, t, q) else {
+            return None;
+        };
+        (!self.has_tech(setup, p, q)).then_some(q)
+    }
+
     /// `LeaderData::special_preq`: `Some(true)` when the prerequisite is
     /// waived outright; otherwise the (possibly rewritten) prerequisite.
     fn special_preq(
