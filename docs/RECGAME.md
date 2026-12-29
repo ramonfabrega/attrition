@@ -22607,12 +22607,95 @@ Ours keeps the bit in two fields: `Movement::turned`, a shove's, and the facing 
 - `leader_flags & 0x200000` ends a city's "taken" a fourth way in `City::capture`; no writer of it was found.
 - Row 2079's arm table is ours' walk's, on a game equal to the original's on twelve sums: the original's by consequence, no take having logged an arm.
 
-## 289. Reserved for the next item on the parity track
+## 289. The forty-sixth: a Recall at a number taken again, a move's `disembark` byte, a `come_out` ashore, the Spanish map bit
 
-A stub the pass lands so two rows' sections never touch adjacent lines
-(DECISIONS 184 §5): the booking assigns it by number in the queue's own
-words and edits nothing here; the item's worker renames the heading and
-writes the section in the stub's place.
+*Item 5726, 2026-12-28: a declaration, its mint and its predictions. The battery is `diff::held_forty_sixth`; the rule is the fortieth's
+(`diff::held_orders`, §239) with one of four terms beside it (`diff::held_gates`). The original has played none of the eight: every end, frame and gate below is
+ours'. Each rule was run in the original before it was declared (DECISIONS 220 §2, §3; `gates/pass-1243-runner-{2,3}.md`), and none is built in ours.*
+
+### 289.1 The gates' own mends
+
+Three watchers of §284.1 asked less than their rule. No booked frame of a closed battery moved but row 2077's `_OTHERS`.
+
+- **The passing computer's asks the state and no file's name**: at war with slot 0 it is one rule, at peace the other. Rows 2066 and 2067 open the at-war rule too,
+  behind the war their own gate declares; it is built (item 5687), and both rows are whole.
+- **The typed line's opens where a line takes Mathematics from a seat that sees by an ally**, whichever level it names: row 2077's opens on 12,202.
+- **The Refinery's asks the rule's two clauses**: a finished Refinery stands in no city, and its owner's oil income is not 0. A posed city holds both; no file has opened it.
+- The forty-fifth's long patrols are four counts a row, of soldiers, planes, both and nobody, for the check that a patrol names one kind alone.
+
+### 289.2 The terms, and the gate of each
+
+| rows | the term | what is sent beside the fortieth's orders | the gate |
+|---|---|---|---|
+| 2080, 2081 | a Recall at a number taken again | with one Airbase standing: its `disband`; from 30 calls left, its planes up by `launch_patrol`; past the 30 frames a dead number is held, sites until one takes it; then `recall` at the number | the `recall` names a live building of slot 0's whose number is that of a plane's home, the plane out on the map and its own home dead (`Group::action_recall@006fa7e0`, `GroupData::member@0070f8f0`) |
+| 2082, 2083 | a move's `disembark` byte | from round 4, one a round: a `move_to` of up to three captains, last byte 1; and one of a hull at sea with a rider, to the nearest enemy city | such a `move_to` names a unit of slot 0's on the map (`Group::action_move_near@00704990`: the order's flag 0x20) |
+| 2084, 2085 | a `come_out` ashore | from round 4, one a round: a `come_out` with the unit's own `uid`, at a soldier's captain (2084) or a Citizen (2085) | it lands on a live unit of that `uid`, on the map, in no building and no hull (`CommandPackage::process_come_out@009465d0`) |
+| 2086, 2087 | the Spanish map bit | the line `CHEAT science 3 1` on 202 of the first round from 6,202 its gate stands on | the line's seat is Spanish and in play, loses a type, and holds no Electronics ahead of the line or behind it (`Leader::fix_tech_flags@006d2480`) |
+
+- **One Airbase stands**, since with a second the original keeps the number's and ours asks the nearest: a second face of the one rule.
+- **Never a plane, a hull or a rider is told to `come_out`**: their arms were not run.
+- **`science 3` leaves Written Word and Mathematics**, so neither the transport's bit nor the ally's byte moves with the map's.
+
+### 289.3 The lobbies
+
+Lobby `k` is row `HOME_ROW0 + k`, run `run3055 + k`. All eight are the sweep's base page on the Huge map (90 by 90) with eight seats, `VICTORY` 0, `REVEAL_MAP` 1, `ELIMINATION` 1
+and seed 12345. **Rows 2086 and 2087 seat a Spanish computer at 1** (nation 9): the first battery to move a seat's nation off the sweep page.
+
+| row | `TEAM_STYLE` | `MAP_STYLE` | `DIFFICULTY` | resources | start age | teams, by seat | slot 0 toward 1 to 7 | `sea_map` |
+|---|---|---|---|---|---|---|---|---|
+| 2080 | 0 | 6 Old World | 0 | 6 | 6 | 0 1 1 0 2 2 3 3 | ppapppp | 0 |
+| 2081 | 8 | 15 Warring States | 1 | 7 | 6 | 0 1 1 2 0 3 3 2 | pppappp | 2 |
+| 2082 | 0 | 20 Sea Power | 0 | 6 | 6 | 0 1 2 3 0 1 2 3 | pppappp | 3 |
+| 2083 | 0 | 8 Amazon Rainforest | 1 | 7 | 6 | 0 1 1 2 0 3 3 2 | pppappp | 0 |
+| 2084 | 8 | 19 East Meets West | 0 | 7 | 5 | 0 1 2 2 1 0 3 3 | ppppapp | 3 |
+| 2085 | 11 | 21 Nile Delta | 0 | 7 | 5 | 0 1 1 2 0 3 3 2 | pppappp | 3 |
+| 2086 | 8 | 10 Southwest Mesa | 0 | 6 | 5 | 0 1 1 2 0 3 3 2 | pppappp | 0 |
+| 2087 | 0 | 21 Nile Delta | 1 | 7 | 5 | 0 1 2 3 0 1 2 3 | pppappp | 3 |
+
+Eight deals of each term were walked: Recall opened on seven, the other three on all eight, a loaded hull on three of the byte's. No reserve was needed.
+
+### 289.4 What each is expected to part on, at ours' first chance
+
+| row | the gate opens in ours | the first parting expected |
+|---|---|---|
+| 2080 | 5,879, an Airbase's site on the number, eight in all | `units` on 5,880: the original's plane goes home, ours keeps its patrol |
+| 2081 | 6,039, a Farm's site, and 9,633 | `units` on 6,040, the same |
+| 2082 | 3,064, two soldiers; a loaded hull from 11,153, 17 in all | `units` on 3,065: the order's flags 0x25 for 0x5 |
+| 2083 | 2,464, two soldiers | `units` on 2,465, the same |
+| 2084 | 2,464, a soldier's captain with one order | `units` and `guys` on 2,465: the original moves the squad |
+| 2085 | 2,464, an idle Citizen | `units` and `guys` on 2,465, the same |
+| 2086 | 6,802: Science 4 to 3, one type lost | `leaders` on 6,803: `leader_flags` 0x1000 |
+| 2087 | 6,202: Science 4 to 3, six types lost | `leaders` on 6,203, the same |
+
+- **Row 2082 has a second leaf**: a person's loaded hull with the byte, which no packet holds. The soldiers' flag parts first, so the hull's landing is read behind the first rule's build.
+- **Rows 2086 and 2087 have one too**: a computer that has lost a level, which no scored game holds; rows 2076 and 2077 took slot 0's own.
+- **A Recall's planes die where no Airbase stands**: `units`, `deaths`, `guys` and `leaders` are expected one state behind the first parting on rows 2080 and 2081.
+- **No row has a second leaf by a gap** (`--features seam-count`, on 24,000 frames): the eight enter `bird_stands`, `land_slot_zero`, `supply_wagon_gate`,
+  `americans_barracks`, `attacker_shot_redoubt`, `final_loc_attack` and `sideways_at_building`, the seven the forty-fourth's whole games enter, and no other.
+
+### 289.5 The predictions
+
+| row | packages beyond the building human's | ours' end |
+|---|---|---|
+| 2080 | 746 | not over at 24,000, nobody defeated |
+| 2081 | 818 | the same |
+| 2082 | 726 | the same |
+| 2083 | 803 | the same |
+| 2084 | 855 | the same |
+| 2085 | 864 | the same |
+| 2086 | 716 | the same |
+| 2087 | 831 | the same |
+
+Each kind's arm is `FORTY_SIXTH_ARMS`, and the gates are `FORTY_SIXTH_GATES`, read off each file played back. The files are `item5726-row<RRRR>-24000.rcx`; each header is
+byte for byte the one its page writes, and its rules section and random-game blob are its own lobby's (§285), asked at the mint and of the file.
+
+### 289.6 What is not established
+
+- What the original does on any of the eight.
+- **The gates are ours' reading of the original's predicates.** One wrong in a clause would open here and stay shut there.
+- Behind its first opening a row goes on in a state the original does not have, since each rule's effect stays: the later openings are ours' alone.
+- **The store of the Spanish bit at a city founded is read and not run** (`Build::activate`), so when `leaders` agrees again on rows 2086 and 2087 is not foretold.
+- The Refinery's posed test lacks the city that takes the orphan in. The reserves were not walked: a `0x49` past frame 0, a copied follow, the Despot's plunder.
 
 ## 290. Reserved for the next item on the parity track
 

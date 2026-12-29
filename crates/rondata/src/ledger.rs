@@ -251,8 +251,12 @@ const NOT_A_DIFFER: &[(&str, &str)] = &[
         "parity held out's forty-fifth (item 5709): the fortieth's human (`diff::held_orders`) with one of five terms beside it (`diff::held_gates`), on eight lobbies of the Huge map: one where a soldiers' patrol is given a ninth point and one where a plane's is, two where an `attack` spares a Spy, one with Military and one with Science typed to its floor, one where a Library ends its own Disband and one where a Farm of a city just taken is pressed, each declared as a sweep page with only the named settings and the teams moved, minted, and scored by `held_out`'s pinned test",
     ),
     (
+        "diff/held_forty_sixth.rs",
+        "parity held out's forty-sixth (item 5726): the fortieth's human (`diff::held_orders`) with one of four terms beside it (`diff::held_gates`), on eight lobbies of the Huge map, two a term: a Recall at a razed Airbase's number once a building stands on it, a `move_to` whose `disembark` byte is 1, a `come_out` at a unit already ashore, and a Spanish computer's level typed down, each declared as a sweep page with only the named settings, the teams and that seat's nation moved, minted, and scored by `held_out`'s pinned test",
+    ),
+    (
         "diff/held_gates.rs",
-        "the terms of the forty-third, the forty-fourth and the forty-fifth (items 5671, 5691 and 5709): the orders each adds to `diff::held_orders`' rule and the state each asks of our walk, every term's watched on every file; its files are scored by the three batteries' pins",
+        "the terms of the forty-third to the forty-sixth (items 5671, 5691, 5709 and 5726): the orders each adds to `diff::held_orders`' rule and the state each asks of our walk, every term's watched on every file; its files are scored by the four batteries' pins",
     ),
     (
         "diff/held_forty_first.rs",

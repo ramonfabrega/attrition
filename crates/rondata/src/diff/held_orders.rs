@@ -2619,7 +2619,7 @@ mod tests {
     const SIX_FRAMES: i32 = FRAMES;
 
     /// `rec` in the lobby of `deal`, `<seed> <teams> NAME=VALUE...`: its seed,
-    /// its active slots' teams and its settings moved, **and what a header says of
+    /// its active slots' teams, a seat's nation (`NATION1=9`) and its settings moved, **and what a header says of
     /// them again, moved with them** (item 5722): the rules section, built in the
     /// lobby they make, and the blob's seats and map style. The forty-fifth's first
     /// eight files were drafted without the last, and carried an Ancient game's
@@ -2638,6 +2638,14 @@ mod tests {
         }
         for set in words {
             let (key, v) = set.split_once('=').expect("NAME=VALUE");
+            // `NATION<seat>`: the blob below takes it from the slot.
+            if let Some(seat) = key.strip_prefix("NATION") {
+                let seat: u8 = seat.parse().expect("a seat");
+                let mut seated = rec.slots.iter_mut().filter(|s| s.active());
+                let slot = seated.find(|s| s.who == seat).expect("the seat");
+                slot.tribe = v.parse().expect("a nation");
+                continue;
+            }
             let at = crate::diff::held_thirty_sixth::tests::setting(key);
             rec.options[at] = v.parse().expect("a value");
         }
@@ -2725,6 +2733,15 @@ mod tests {
             }
             "shelved" => (Term::Shelved, None),
             "taken" => (Term::Taken { off, on }, None),
+            "rehomed" => (Term::Rehomed, None),
+            "landed" => (Term::Landed, None),
+            "out" => (Term::Out { citizen: false }, None),
+            "out-citizen" => (Term::Out { citizen: true }, None),
+            "mapped" => {
+                let at = int("RON_GATE_AT", 6_202);
+                let line = "CHEAT science 3 1";
+                (Term::Mapped { at, line }, None)
+            }
             other => panic!("no term {other}"),
         };
         let inst = crate::testenv::install().expect("an install");
