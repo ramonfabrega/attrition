@@ -16392,7 +16392,18 @@ A stored bit also outlives a Nomad's last city, where `has_tribe_bonus` no longe
 
 ### 192.2 Coverage
 
-SCOREROWS
+**The two rows' first partings, 6,803 and 6,203 → whole and 18,982** (`held_forty_sixth::`, run3061 and run3062):
+
+| row | the value on the word's state | `leaders`, as found | now |
+|---|---|---|---|
+| 2086 | leader 1's `leader_flags`, byte 1, on 6,803: ours 0x10, theirs 0x00 (run3069) | 6,803 | whole, all twelve lines on 24,001 states |
+| 2087 | the same byte on 6,203: ours 0x17, theirs 0x07 (run3070) | 6,203, and 11,228 states agreeing | 18,983, one state behind the row's next parting |
+
+- **Diff-backed**: the fall at one type lost and at six, by both rows; **the store at a city founded**, which no run had reached: row 2087's `leaders` as found parted on
+  6,203, agreed again, and parted on 18,983 with the other lines, so its 11,228 agreeing states put the bit's return on 13,958. Ours raises it there with that leader's next city, or the
+  line would still part. Row 2086's leader founds none, and there the bit stays down to the end.
+- **Row 2087 parts again on 18,982**, in `units`, `guys` and `world`, `builds` on 18,986: with the bit built, ours' sums there are the ones as found, so it is another
+  rule's. §192.4.
 
 - **Run in the original** (`pass-1242/runner-4/spanish.py`, `pass-1243/runner-3/found.py`; five packets' own Spaniards): the fall at one type lost, `was_seen` behind
   it, a Farm finished leaving it down.
@@ -16410,6 +16421,8 @@ Fouché stands leaves the bit up in the original after he dies too, until a tech
 ### 192.4 What is not established
 
 - `0x800`'s one state above (parked 5745a).
+- **Row 2087 from 18,982**: `units` ours 2488618728, theirs 1242511281; `guys` 2064873431 and 256473099; `world` 4236602342 and 2773838822. No ranges are read there yet
+  (parked 5745b). §289.4 named a computer that has lost a level.
 
 ## 193. Row 129 of the thirty-third from 3,744: `come_out`'s enemy-unit arm (item 5381)
 
@@ -22785,7 +22798,7 @@ byte for byte the one its page writes, and its rules section and random-game blo
 - ~~What the original does on any of the eight.~~ Taken: §289.7.
 - **The gates are ours' reading of the original's predicates.** One wrong in a clause would open here and stay shut there.
 - Behind its first opening a row goes on in a state the original does not have, since each rule's effect stays: the later openings are ours' alone.
-- **The store of the Spanish bit at a city founded is read and not run** (`Build::activate`), so when `leaders` agrees again on rows 2086 and 2087 is not foretold.
+- ~~**The store of the Spanish bit at a city founded is read and not run** (`Build::activate`), so when `leaders` agrees again on rows 2086 and 2087 is not foretold.~~ Row 2087 holds it: the bit is back on 13,958 (§192.2).
 - The Refinery's posed test lacks the city that takes the orphan in. The reserves were not walked: a `0x49` past frame 0, a copied follow, the Despot's plunder.
 
 ### 289.7 The takes, as found
