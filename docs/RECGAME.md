@@ -20713,12 +20713,44 @@ stranger at peace and an ally, each with `agendas & 8` clear and set. The peace 
 
 **Not established**: ~~the attack asked on `t`'s own ally and~~ the alliance asked, under style 7, by any run; ~~they are~~ ~~it is the listing's alone~~: run, §261 [K11 to K13].
 
-## 256. Reserved for the next item on the parity track
+## 256. The forty-seventh, drafted: a stance by a `0x49` past frame 0, a follow copied at an insert, the Despot's plunder, a `come_out` at a plane in flight
 
-A stub the pass lands so two rows' sections never touch adjacent lines
-(DECISIONS 184 §5): the booking assigns it by number in the queue's own
-words and edits nothing here; the item's worker renames the heading and
-writes the section in the stub's place.
+*Item 5746, 2026-12-29: the four terms and their gates (`diff::held_gates`), walked in ours alone on eight deals each. **Nothing is declared yet**: no lobby is chosen, no file
+minted, no run reserved. Each rule was run in the original (DECISIONS 221 §3; `gates/pass-1244-runner-{1,2}.md`, `gates/pass-1242-runner-3.md`); none is built in ours, which was read.*
+
+### 256.1 The terms, and the gate of each
+
+| rows, once declared | the term | what is sent beside the fortieth's orders | the gate |
+|---|---|---|---|
+| 2088, 2089 | `Stanced` | from round 4, once an Airbase stands: a `leader_options` with `buildings` 5 and frame 0's own mask; each round a `stance` 0 to the captains it reached and a Helicopter, two at most; an idle one sent 5 tiles short of the nearest enemy city | a person's combat unit, which no combat building trains, stands on the map with no order and the byte 5, and its own search would take an enemy were it at 0 |
+| 2090, 2091 | `Followed`, a `follow` or a `guard` | a Citizen's eight `move_to`s and, behind them, the order at the lowest Citizen; that one's `disband`; two Citizens trained; and a `move_to` at the head once the number is another's | an order at `queued` 0 lands on a unit whose `follow` or `guard` names a dead unit, its number held by a live one on the map: for a follow no plane, for a guard one's own or an ally's (`Group::finish_insert@0070e620`) |
+| 2092, 2093 | `Plundered` | the computers off from 3,630 to 20,430 and the purse; a Senate, Despotism; more soldiers, and the army at the nearest Russian city that pays; the Despot 16 tiles short of it | a Russian's city, no capital, assimilated, a base over 0, no capture within 4,501 frames, passes to a leader who on the state before had a Despot within 12 x 0xc0 + (`x_size` + `y_size`) x 0x60 of it (`Cities::capture_city@00733380`) |
+| 2094, 2095 | `Grounded` | from round 4, one a round: a `come_out` with its `uid` at a plane of slot 0's more than 500 over its ground | a `come_out` of that `uid` lands on a live plane on the map, in no hangar, more than 100 over its tile; no helicopter, no missile |
+
+- **The stance's gate asks the file's byte**, `UnitData +0xb1`, and never the copy ours fights by. The search is ours', on a copy of the state with that one unit at 0, so a landing that builds the rule leaves the gate open.
+- **A `come_out` at a plane was the forty-sixth's rule by the watcher of §289.2**, which told it apart by the type alone. It is `Rule::Grounded` now, and opens only with the figure up.
+- **The 32 files of the forty-third to the forty-sixth open none of the four**: their pinned `_OTHERS` stand unmoved.
+
+### 256.2 The walks
+
+Ours alone, 24,000 frames, the sweep page `item5383-v080-start254.rcx` with its settings, teams and seats' nations moved. A runner's figure was an estimate; the walk's is a count.
+
+| term | estimated | opened | first opening |
+|---|---|---|---|
+| `Stanced` | 7 | **7** | 4,768 to 5,386, each a Helicopter (0x136) |
+| `Followed` | 5 | **8**: 4 of 4 a follow's, 4 of 4 a guard's | 1,397 to 2,581 |
+| `Plundered` | 3 | **5** | 8,394, 11,339, 13,956, 21,122, 23,014 |
+| `Grounded` | 7 | **8** | 5,738 to 7,558 |
+
+- **The two Russians are the two leaders not slot 0's ally whose capitals stand nearest its own**, read off the start and fixed before any walk of the term with a Russian in it.
+- **The stance's shut deal is a game over in ours on 3,747**, ahead of the first Helicopter.
+
+### 256.3 What is not established
+
+- **Every row of the plunder has two leaves ahead of its own, if ours is wrong on either**: a person's Senate and government, and his patriot. Both open on every draft: the Despot is out on about 910 to 1,060, dies, and is back at the Senate
+  449 to 450 frames on, again and again. No scored row holds a person's.
+- What the original does on any draft; what slot 0's trainees under HOLD FIRE do, which §256.1's `stance` keeps small and does not end.
+- The gates are ours' reading of the original's predicates, and no mutation has been scored on them: no file pins them until the mint. The gaps the drafts enter were not walked (`--features seam-count`).
 
 ## 257. A finished Statue of Liberty takes its unit upgrades at once: rows 2045 and 2046 of the forty-first (item 5633)
 

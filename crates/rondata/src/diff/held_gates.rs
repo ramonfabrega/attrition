@@ -204,6 +204,8 @@ const HIGH: i32 = 500;
 const LEVY_MORE: i32 = 5;
 const MARCH_EVERY: i32 = 90;
 const ATTACK_TO: i8 = 2;
+/// What a finished member handed over adds to the plunder's base.
+const MEMBER_BASE: i32 = 25;
 /// `Cities::capture_city`'s frames between two plunders of a city.
 const PLUNDER_AGAIN: i64 = 0x1195;
 /// The frames of an assimilation left that a Farm's Disband is pressed with:
@@ -1659,7 +1661,9 @@ fn russian_towns(s: &sim::Sim) -> Vec<Town> {
     };
     let member = |&b: &usize| {
         let ty = s.buildings[b].ty.map(|t| &s.tables.build_types[t]);
-        s.buildings[b].alive && ty.is_some_and(|t| !t.has(sim::cities::build::flags::NO_CITY))
+        s.buildings[b].alive
+            && s.buildings[b].active
+            && ty.is_some_and(|t| !t.has(sim::cities::build::flags::NO_CITY))
     };
     let towns = s.cities.cities.iter().enumerate();
     let towns = towns.filter(|(_, c)| c.alive && russian(c.owner));
@@ -1673,7 +1677,7 @@ fn russian_towns(s: &sim::Sim) -> Vec<Town> {
             owner: c.owner,
             pos: c.pos,
             pays: !c.capital && !c.unassimilated && !of_late,
-            base: s.tables.tuning.city_plunder_per_level * level + members,
+            base: s.tables.tuning.city_plunder_per_level * level + MEMBER_BASE * members,
             foot: ty.map_or(0, |t| (t.x_size + t.y_size) * 0x60),
         }
     });
