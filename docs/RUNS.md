@@ -49558,7 +49558,7 @@ The take: item 5126's line with `~/ron-golden/run2353` and `--stall-seconds 600`
 
 **What it holds**: `diff::held_twentieth::tests::the_twentieth_held_out_games_score_as_pinned_rows_130_and_150`, `TWENTIETH_SCORES[6]`: walls alone whole on 5,788 states; leaders first parts on 524 (leaders ours 210529183, theirs 2380164003), builds 561, units 759, guys 760, world 761, cities 786, groups 849, goods 898, ammo 1085, deaths 1308, items 1372, to the original's close on 5,787; ours is over on 5,188.
 
-**The odd take** (item 5191): its sets part on frame 4578's (units 196748257) from run2359's and from run2377's, a third take on this run's own line, which agree with each other (1963139553) and close the game on 5,847, not 5,787. Row 130 is scored against run2377 since (`TWENTIETH.runs`); why this take parted is not established (5191a).
+**The odd take** (item 5191): its sets part on frame 4578's (units 196748257) from run2359's and from run2377's, a third take on this run's own line, which agree with each other (1963139553) and close the game on 5,847, not 5,787. Row 130 is scored against run2377 since (`TWENTIETH.runs`); why this take parted is not established (5191a). One of the three odd takes: `docs/ORACLE.md`, "The odd takes".
 
 ## run2354 — parity held out, twentieth, row 150 on the Huge map with eight seats: the human building, training and researching, to 24,000 (2026-12-10, item 5145, `att-5145`)
 
@@ -54517,6 +54517,7 @@ on `~/ron-golden/recordings/item5377-row029-24000.rcx` with `--end-frame 14325 -
   5fffc0 --hook 7107d0 --hook 5e2cb0` shows `4/43`'s `think_attack` handing group 259 `5/112`, whose member walk asks
   `4/42`: `Unit::target_opportunity` kills its order on the building (`+0x556`) and adds the attack on `5/112`.
 - Filed with `filerun.py run2821 heldout33-row029-packet-14317` (linked).
+- **An odd take** (found 2026-12-29): `units` parts from run2583's and run2591's on 13,967 to 13,988 and agrees again, the packet's frame past it: `docs/ORACLE.md`, "The odd takes".
 
 ## run2820 — F04 on the oracle host, the forms run2817 left, a packet at logger frame 2 (item 5430) (2026-12-20, item 5430, Opus 5.5)
 
@@ -56591,7 +56592,7 @@ Item 5726's file for the row, as declared (`docs/RECGAME.md` §289). The file: `
 
 **What it holds**: to be scored by `held_forty_sixth::`.
 
-**The odd take** (item 5745): its sets part on frame 18,981's (`units` 1242511281) from run3071's and from run3072's, a third take on this run's own line, which agree with each other (2488618728) on all 19,233 frames they share. Row 2087 is scored against run3072 since (`FORTY_SIXTH.runs`); why this take parted is not established.
+**The odd take** (item 5745): its sets part on frame 18,981's (`units` 1242511281) from run3071's and from run3072's, a third take on this run's own line, which agree with each other (2488618728) on all 19,233 frames they share. Row 2087 is scored against run3072 since (`FORTY_SIXTH.runs`); why this take parted is not established. One of the three odd takes, its first difference named to the field: `docs/ORACLE.md`, "The odd takes".
 
 ## run3063 — row 2080 of the forty-sixth, every line's ranges round the first parting, 5,880, a Recall at a number taken again (2026-12-29, the driver, commander ba36dec4)
 
