@@ -65,7 +65,7 @@ const QUEUE_LAST: i8 = 1;
 
 /// The queue position a command carries, of the kinds item 5649 gives at
 /// another than [`QUEUE_NEW`].
-fn queue_of(c: &Command) -> Option<i32> {
+pub(super) fn queue_of(c: &Command) -> Option<i32> {
     match *c {
         Command::MoveTo { queued, .. }
         | Command::Patrol { queued, .. }
@@ -2742,6 +2742,11 @@ mod tests {
                 let line = "CHEAT science 3 1";
                 (Term::Mapped { at, line }, None)
             }
+            "stanced" => (Term::Stanced, None),
+            "followed" => (Term::Followed { guard: false }, None),
+            "guarded" => (Term::Followed { guard: true }, None),
+            "plundered" => (Term::Plundered { off, on }, None),
+            "grounded" => (Term::Grounded, None),
             other => panic!("no term {other}"),
         };
         let inst = crate::testenv::install().expect("an install");
@@ -2768,6 +2773,23 @@ mod tests {
             "DRAFT {draft}: {term:?}, sea {}, (war, ally) {sides:?}",
             s.world.sea_map()
         );
+        // Each enemy's capital by its distance from slot 0's: a deal of two
+        // Russians seats the two nearest.
+        let capital = |p: u8| {
+            let mut all = s.cities.cities.iter();
+            all.find(|c| c.alive && c.capital && c.owner == p)
+                .map(|c| c.pos)
+        };
+        let near = (1..8u8)
+            .filter(|&p| s.is_enemy(0, p) || !s.is_ally(0, p))
+            .filter_map(|p| {
+                let (a, b) = (capital(0)?, capital(p)?);
+                let off = sim::world::vector_dist((a.x - b.x).abs(), (a.y - b.y).abs());
+                Some((off, p, rec.slots[usize::from(p)].tribe))
+            });
+        let mut near: Vec<_> = near.collect();
+        near.sort_unstable();
+        println!("CAPITALS (off, seat, nation) {near:?}");
         let mut gate = Gate::of(term);
         let beside = Some(Beside::Opens(term));
         #[cfg(feature = "seam-count")]
