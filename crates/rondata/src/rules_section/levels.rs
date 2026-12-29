@@ -120,11 +120,38 @@ fn a_lobby_s_unit_levels_and_ages_are_the_original_s() {
         return;
     };
     let loaded = crate::load::load(&inst).unwrap();
-    let asked = || table.iter().filter(|(l, _)| l[0] != 8);
-    let off: Vec<String> = asked()
+    let off: Vec<String> = table
+        .iter()
         .filter_map(|(l, want)| Some(format!("{l:?}: {}", parts(want, &held(&loaded, *l))?)))
         .collect();
-    println!("LEVELS {} lobbies, {} part", asked().count(), off.len());
+    println!("LEVELS {} lobbies, {} part", table.len(), off.len());
     assert!(off.is_empty(), "{}", off.join("\n"));
-    assert_eq!(asked().count(), 144, "the lobbies of rules 0, 1, 9 and 11");
+    assert_eq!(table.len(), 288, "the lobbies the tool runs");
+}
+
+/// **A file of Barbarians at the Gates takes the smaller of its two starts**
+/// (`TypeData::get_preq@00668700`'s `GAME_RULES` 8 arm): at starts of 3 and 1
+/// the original's levels are a start of 1's, 244 of them off the standard
+/// rules', Riflemen 4 for 3; and the bytes ours writes such a file hold them.
+#[test]
+fn a_file_of_barbarians_takes_the_smaller_start() {
+    const RIFLEMEN: usize = 0x64;
+    let (Some(table), Some(inst)) = (original(), crate::testenv::install()) else {
+        return;
+    };
+    let (barbarians, standard) = (&table[&[8, 3, 1, 7]], &table[&[1, 3, 1, 7]]);
+    let apart = barbarians.iter().zip(standard);
+    assert_eq!(apart.filter(|(a, b)| a.0 != b.0).count(), 244);
+    assert_eq!(barbarians, &table[&[1, 1, 1, 7]], "a start of 1's");
+    let rifles = RIFLEMEN - WRITTEN.start;
+    assert_eq!((barbarians[rifles].0, standard[rifles].0), (4, 3));
+    let loaded = crate::load::load(&inst).unwrap();
+    let setup = setup_from(&options_of([8, 3, 1, 7]), 0);
+    let lent = lent_from_install(&inst, &loaded, &setup).expect("the lent sections");
+    let file = crate::recgame::RecGame {
+        rules: Some(lent.rules),
+        ..Default::default()
+    };
+    let got = words(&super::lent(&file, "rules.types.units"));
+    assert_eq!(parts(barbarians, &got), None, "the file ours writes");
 }

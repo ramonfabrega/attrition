@@ -1418,7 +1418,13 @@ pub fn lookup_display_name(
 
 /// The lobby a recording was played in, as the tech tree reads it: its
 /// `STARTING_TECHNOLOGY`, `STARTING_TECHNOLOGY2` and `ENDING_TECHNOLOGY`
-/// (options 16, 17, 18), and "No Unique Units" (`info.flags & 8`).
+/// (options 16, 17, 18), its `GAME_RULES` (option 6), and "No Unique Units"
+/// (`info.flags & 8`).
+///
+/// The game rules are there for one arm: under 8, Barbarians at the Gates,
+/// `TypeData::get_preq@00668700` starts from the smaller of the two starts, so
+/// the unit levels a file carries do too (item 5728, `docs/RECGAME.md`
+/// §285.5).
 pub fn setup_of(rec: &crate::recgame::RecGame) -> sim::tech::Setup {
     setup_from(&rec.options, rec.flags)
 }
@@ -1429,6 +1435,7 @@ pub fn setup_from(options: &[u8; 30], flags: u32) -> sim::tech::Setup {
         starting_age: i32::from(options[16]),
         starting_age2: i32::from(options[17]),
         ending: i32::from(options[18]),
+        rules: sim::tech::Rules::from_game_rules(i32::from(options[6])),
         no_unique_units: flags & 8 != 0,
         ..sim::tech::Setup::STANDARD
     }
