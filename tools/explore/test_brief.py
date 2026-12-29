@@ -413,6 +413,21 @@ class ABriefIsComposed(unittest.TestCase):
             self.compose(1133, queue=queue, tests=[])
         self.assertNotIn(spent, self.compose(1133))
 
+    def test_a_title_s_rows_bring_the_leaf_s_two_tests(self):
+        # Item 5745 (2026-12-29), `... until the next city: rows 2086 and 2087`: its gate named neither
+        # test, since its title opens with the rule and not with its row, and was red on the second.
+        head = "**Great Sahara's word: frame 8, ours 6 draws against 7**"
+        queue = QUEUE.replace(head, '**A level lost takes the Spanish map bit until the next city: rows 2086 and 2087**')
+        gate = re.search(r'--tests ([^`]*)`', self.compose(1133, queue=queue, tests=['ai::'])).group(1).split()
+        for test in (brief.SPENT_TEST, brief.BEFORE_TEST):
+            self.assertIn(test, {n.rsplit('::', 1)[-1] for n in brief.test_fns()})
+            self.assertTrue(any(t in test for t in gate), f'{test} is in no filter of {gate}')
+        # A kind whose own filters hold no `first_parting` names the second itself, and once.
+        text = self.compose(1133, kind='input', queue=queue, tests=['input::'])
+        self.assertRegex(text, rf'--tests input:: [^`]*{brief.SPENT_TEST} {brief.BEFORE_TEST}[ `]')
+        self.assertNotIn(brief.BEFORE_TEST, self.compose(1133, kind='input', queue=queue, tests=['first_parting']))
+        self.assertNotIn(brief.BEFORE_TEST, self.compose(1133, kind='input', tests=['input::']))
+
     def test_coverage_is_always_among_a_word_s_filters(self):
         # Parked 1623: 1611's lane gate ran `sahara_coverage:: floors::
         # coverage_pair::` and its widening had put run718's window in the
@@ -1164,6 +1179,16 @@ class ARowsBriefSaysTheLaneSpendsItsBattery(unittest.TestCase):
             said = self.spend(item)
             self.assertIn(f'```\n{self.ENTRY}\n```', said)
             for part in ('`SPENT`', brief.SPENT_TEST, 'yourself', 'same bytes', 'never', 'the booking'):
+                self.assertIn(part, said)
+
+    def test_the_lane_is_told_of_the_handlers_first_witness(self):
+        # Items 5744 and 5745 (2026-12-29): each met `handlers::BEFORE` at its gate, one stopped, one red.
+        # `folded()`'s takes stand ahead of the open batteries' in `scored_takes`, so the line on `SPENT`
+        # moves the first take a kind is entered on, `process_come_out`'s from run1879 to run3059.
+        for item in (1133, 1127):
+            said = self.spend(item)
+            for part in ('`BEFORE`', 'crates/rondata/src/diff/handlers.rs', f'`{brief.BEFORE_TEST}`', 'first take',
+                         'counts', 'order-handlers.tsv'):
                 self.assertIn(part, said)
 
     def test_a_spent_battery_a_whole_row_and_no_row_ask_nothing(self):

@@ -421,7 +421,11 @@ ROW_TESTS = ('a_battery_', 'diplomacy_take::')
 # that says so. It reads source and costs nothing; the rest of `ROW_TESTS`
 # and the open batteries stay the driver's to name for such an item.
 ROW_HEAD = re.compile(r'^\d+\. \*\*Row \d+\b')
+# The two tests a row's leaf turns red (the pass of 2026-12-29): the list's own, and `handlers::BEFORE`'s,
+# whose first take moves when the battery folds. An item whose title names its rows after its rule (`…:
+# rows 2086 and 2087`, item 5745) is a row's as much as one that opens with them.
 SPENT_TEST = 'a_battery_with_a_row_s_leaf_test_is_spent'
+BEFORE_TEST = 'the_kinds_entered_before_a_first_parting_are_the_pinned_ones'
 # An item that stands on a leaf: a row's, or one whose count is a parting
 # moved (`first parting, 7,901 → the next`). Its brief carries the seams
 # print: item 5559's went out `--no-seams`, and its leaf stood on a seam the
@@ -826,7 +830,14 @@ def spent_lines(item, items, batteries, unspent):
                 f"list's last line: `{SPENT_TEST}` is red without it, and red on the line with no leaf beside it. Write "
                 'exactly this and no word in the comment above the list:', '', '```', *entries, '```', '',
                 'Any other lane on this battery adds the same bytes, and two identical additions merge clean: never '
-                'leave it to that lane or to the booking.']
+                'leave it to that lane or to the booking.', '',
+                # Items 5744 and 5745 (2026-12-29) met it at the gate, one stopped and one red.
+                f'**`BEFORE` in `crates/rondata/src/diff/handlers.rs` moves in the same commit**: the line puts the '
+                "battery's takes ahead of the open batteries' in `scored_takes`, so a kind of order's first take can "
+                f'change while its two counts stand. `{BEFORE_TEST}` prints the rows as they are now: re-pin the first '
+                'take where it differs, before your gate. A row scored on a take that is new wants that take\'s line in '
+                '`~/ron-golden/order-handlers.tsv` too, by `tools/trace/handlers.py` over it alone, appended: other '
+                'trees read that file.']
     return out
 
 
@@ -867,8 +878,8 @@ def compose(item, kind, *, queue, frame, base, model, runs, sections: list, read
     tests = [t for t in (tests or ()) if t]
     rows = row_filters(items[item], queue)
     tests = filters(kind, tests + [t for t in rows if t not in tests], row=bool(rows))
-    if tests and ROW_HEAD.match(items[item]) and not any(t in SPENT_TEST for t in tests):
-        tests.append(SPENT_TEST)
+    if tests and (ROW_HEAD.match(items[item]) or titled_rows(items[item])):
+        tests += [own for own in (SPENT_TEST, BEFORE_TEST) if not any(t in own for t in tests)]
     body = globals()['sections'](frame)
     missing = [n for n in KINDS[kind] if n not in body]
     if missing:
