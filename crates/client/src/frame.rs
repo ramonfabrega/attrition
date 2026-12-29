@@ -2313,7 +2313,7 @@ pub fn feedback_layers(
     let laid = || {
         let (face, scroll) = f.feedback.as_ref()?;
         let said = input.feedback.standing(world.graphic_tick);
-        let line = said.or_else(|| input.feedback.asked(input.picking))?;
+        let line = said.or_else(|| input.instruction())?;
         let laid = feedback::lay(face, line, size.0)?;
         let t = feedback::compose(scroll, &f.civ, face, &laid, said.is_some()).ok()?;
         Some(texel_layers(size, &t, (laid.span.0, laid.span.1)))

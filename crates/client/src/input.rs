@@ -4410,6 +4410,17 @@ pub const OPTION_RETURN: i32 = 45;
 /// `OPTION_ATTACK_GROUND` (item 5417, `docs/CLIENT_INPUT.md` §80.8): B's
 /// option, entries 159 (a unit selection) and 330 (the Missile Silo's).
 pub const OPTION_ATTACK_GROUND: i32 = 34;
+/// **What an option arms** (`Options::selecting_spot` with `opt`): a
+/// building's site by type, a craft by its own, the garrison's pick, or any
+/// other pick by its option.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Arm {
+    Site(i32),
+    Craft(i32),
+    Garrison,
+    Pick(i32),
+}
+
 /// The Missile Silo's `TypeIndex` (`0x208`), entry 330's kind and the type
 /// `picked_spot`'s silo arm counts.
 pub const MISSILE_SILO: i32 = 0x208;
@@ -5973,7 +5984,7 @@ impl Input {
             (true, Some(_)) => view.toggled(&self.selection, id, b),
             (false, _) => joined(&self.selection, id, b),
         };
-        self.take(group, b);
+        self.regroup(group, b);
     }
 
     /// **`Console::find_first_target@007c5870` and `find_second_target
@@ -6423,10 +6434,10 @@ impl Input {
     /// arm (item 5417, §80.8): `Options::exec`'s common block, then, where
     /// `Group::can_activate(0, −1)` holds (the slot's own selection, with
     /// members), the pick: `selecting_spot` 1 under option 34.
-    fn arm_attack_ground(&mut self) {
+    fn arm_attack_ground(&mut self, sim: Option<&sim::Sim>) {
         self.exec_no_option();
         if !self.selection.is_empty() && self.selection.iter().all(|id| id.who == self.player) {
-            self.picking = Some(OPTION_ATTACK_GROUND);
+            self.arm(Arm::Pick(OPTION_ATTACK_GROUND), sim);
         }
     }
 
@@ -6455,7 +6466,7 @@ impl Input {
         let own =
             !self.selection.is_empty() && self.selection.iter().all(|id| id.who == self.player);
         if own && !self.building && self.counts_peasants(view) {
-            self.picking = Some(OPTION_REPAIR);
+            self.arm(Arm::Pick(OPTION_REPAIR), view.sim);
         }
     }
 
@@ -6463,10 +6474,10 @@ impl Input {
     /// 5421, §80.9): `Options::exec`'s common block, then, where
     /// `Group::can_activate(0, −1)` holds (the slot's own selection, with
     /// members), the pick: `selecting_spot` 1 under option 36.
-    fn arm_airstrike(&mut self) {
+    fn arm_airstrike(&mut self, sim: Option<&sim::Sim>) {
         self.exec_no_option();
         if !self.selection.is_empty() && self.selection.iter().all(|id| id.who == self.player) {
-            self.picking = Some(OPTION_AIRSTRIKE);
+            self.arm(Arm::Pick(OPTION_AIRSTRIKE), sim);
         }
     }
 
@@ -6489,8 +6500,7 @@ impl Input {
         };
         let arms = option != OPTION_TRANSFER || self.selection.iter().any(flies);
         if arms && !self.selection.is_empty() && !self.foreign() {
-            self.picking = Some(option);
-            self.feedback.instruct(option);
+            self.arm(Arm::Pick(option), view.sim);
         }
     }
 
@@ -7508,6 +7518,11 @@ impl Input {
             self.placing_gather_points = false;
             return Some(None);
         }
+        // Its head empties both lines, whatever the pick does (:154 to :168;
+        // run, item 5754, §155.5).
+        if armed {
+            self.feedback.empty();
+        }
         if armed && view.sim.is_some_and(|s| s.leaders.victory_checked) {
             return Some(None);
         }
@@ -8086,13 +8101,72 @@ impl Input {
     /// all go. The mode is not set, so a build page stays, and the
     /// selection stays. No order is minted.
     ///
-    /// The feedback line goes with them (`:196`; item 5685, §155.4).
+    /// The feedback line goes with them (`:196`; item 5685, §155.4), and the
+    /// instruction line (`:481`; item 5754, §155.5).
     pub fn exec_no_option(&mut self) {
-        self.feedback.clear();
+        self.feedback.empty();
         self.placing = None;
         self.casting = None;
         self.garrisoning = false;
         self.picking = None;
+    }
+
+    /// **An option armed** (item 5754, `docs/CLIENT_INPUT.md` §155.5): the
+    /// common block, the one arm it sets, and what the person is asked to
+    /// click (`MessageWin::add_instructions@007e9850`).
+    pub fn arm(&mut self, arm: Arm, sim: Option<&sim::Sim>) {
+        self.exec_no_option();
+        let capped = sim.and_then(|sim| self.capped(arm, sim));
+        if capped.is_some() {
+            let sounds = &mut self.feedback.sounds;
+            sounds.push(crate::frame::feedback::ECON_CAP);
+        }
+        let flies = sim.is_some_and(|sim| self.flies_attack(sim));
+        let line = self.feedback.words.asks(arm, flies, capped);
+        self.feedback.instruct(line);
+        match arm {
+            Arm::Site(ty) => self.placing = Some(ty),
+            Arm::Craft(t) => self.casting = Some(t),
+            Arm::Garrison => self.garrisoning = true,
+            Arm::Pick(option) => self.picking = Some(option),
+        }
+    }
+
+    /// The good, by name, of a gatherers' building armed at that good's
+    /// Commerce Cap: `BuildTypeData::get_good@0063bd50`'s six types, and the
+    /// ledger's state word at anything but under (run, `e3.py`).
+    fn capped<'a>(&self, arm: Arm, sim: &'a sim::Sim) -> Option<&'a str> {
+        let good = match arm {
+            Arm::Site(0x1a1) => 0,
+            Arm::Site(0x1a2) => 1,
+            Arm::Site(0x1a3) => 4,
+            Arm::Site(0x1a4) => 3,
+            Arm::Site(0x1a5 | 0x1a6) => 5,
+            _ => return None,
+        };
+        let ledger = sim.economy.ledgers.get(usize::from(self.player))?;
+        let over = ledger.over_cap[good] != sim::economy::OverCap::Under;
+        let name = sim.tables.tech_tree.types.get(good).filter(|_| over)?;
+        Some(&name.name)
+    }
+
+    /// **Whether the Attack option is the airstrike's**
+    /// (`Options::do_move_to@0071d260` :79 to :107; run): a group of the air's
+    /// alone that is not of Helicopters alone. Its line is the airstrike's and
+    /// so is its pointer ([`crate::cursor`]).
+    pub(crate) fn flies_attack(&self, sim: &sim::Sim) -> bool {
+        let all = |is: &dyn Fn(usize) -> bool| {
+            !self.building
+                && !self.selection.is_empty()
+                && (self.selection.iter()).all(|id| sim.unit_by_o(id.who, id.o).is_some_and(is))
+        };
+        all(&|u| sim.unit_is_air(u)) && !all(&|u| sim.unit_cycle_is(u, HELICOPTER))
+    }
+
+    /// The instruction line, which has no clock, while an option is armed.
+    pub fn instruction(&self) -> Option<&str> {
+        let asks = self.feedback.asks.as_str();
+        (self.armed() && !asks.is_empty()).then_some(asks)
     }
 
     /// **`Options::exec@007188c0` with `OPTION_CANCEL`**, Escape's and the
@@ -8315,7 +8389,13 @@ impl Input {
             }
             return None;
         }
-        if self.empties(ev) {
+        // An option past `Options::exec@007188c0`'s first switch drops what is
+        // armed and its line, whatever its arm then does (:479 to :481; a
+        // halt's run, item 5754, §155.5). The first switch's return ahead of
+        // it, and a key is asked by the option it finds.
+        if !matches!(ev, Event::Key(_)) && self.stopped(ev) {
+            self.exec_no_option();
+        } else if self.empties(ev) {
             self.feedback.clear();
         }
         let key = matches!(ev, Event::Key(_)) && self.line.is_none();
@@ -8407,9 +8487,18 @@ impl Input {
     }
 
     /// The select group replaced whole, as a hot key's recall does it.
-    /// `SelectGroup::clear@00717270` of the seat's group empties the
-    /// feedback line too (run, §155.4).
+    /// `SelectGroup::clear@00717270` of the seat's group runs
+    /// `Options::reset`: what is armed goes, and both lines (run, §155.4,
+    /// §155.5).
     pub fn take(&mut self, group: Vec<ObjId>, building: bool) {
+        self.exec_no_option();
+        self.regroup(group, building);
+    }
+
+    /// The select group as an add leaves it, with no `SelectGroup::clear`
+    /// before it: what is armed stands with its line (a hot key's add under a
+    /// pick, run, §116's table).
+    fn regroup(&mut self, group: Vec<ObjId>, building: bool) {
         self.feedback.clear();
         self.building = building && !group.is_empty();
         self.group_who = group.last().map_or(0, |id| id.who);
@@ -8444,7 +8533,7 @@ impl Input {
                 view.add(&mut group, id, slot.buildings);
             }
         }
-        self.take(
+        self.regroup(
             group.into_iter().map(|(id, _)| id).collect(),
             slot.buildings,
         );
@@ -8861,7 +8950,7 @@ impl Input {
                         && s.leaders.defeated.get(usize::from(self.player)) == Some(&true)
                 });
                 if !out {
-                    self.picking = Some(OPTION_PING);
+                    self.arm(Arm::Pick(OPTION_PING), view.sim);
                 }
                 None
             }
@@ -8959,11 +9048,8 @@ impl Input {
                     if !self.building || !view.takes_gather_point(&self.selection) {
                         return None;
                     }
-                    self.placing = None;
-                    self.casting = None;
-                    self.garrisoning = false;
                     self.placing_gather_points = false;
-                    self.picking = Some(option);
+                    self.arm(Arm::Pick(option), view.sim);
                     return None;
                 }
                 if self.building {
@@ -8972,7 +9058,7 @@ impl Input {
                     if option == OPTION_ATTACK_GROUND
                         && holds_type(view.scene, &self.selection, MISSILE_SILO)
                     {
-                        self.arm_attack_ground();
+                        self.arm_attack_ground(view.sim);
                     }
                     return None;
                 }
@@ -8982,7 +9068,7 @@ impl Input {
                     OPTION_REPAIR => self.counts_peasants(view),
                     // Item 5702: a plane's cell and a loaded Carrier's.
                     OPTION_AIRSTRIKE => {
-                        self.arm_airstrike();
+                        self.arm_airstrike(view.sim);
                         return None;
                     }
                     OPTION_TRANSFER | OPTION_DISEMBARK => {
@@ -8992,10 +9078,7 @@ impl Input {
                     _ => false,
                 };
                 if arms {
-                    self.placing = None;
-                    self.casting = None;
-                    self.garrisoning = false;
-                    self.picking = Some(option);
+                    self.arm(Arm::Pick(option), view.sim);
                 }
                 None
             }
@@ -9042,10 +9125,7 @@ impl Input {
                 if self.building || self.selection.is_empty() {
                     return None;
                 }
-                self.placing = None;
-                self.casting = None;
-                self.picking = None;
-                self.garrisoning = true;
+                self.arm(Arm::Garrison, view.sim);
                 None
             }
             Event::Advance { back } => self.advance(frame, back, view),
@@ -9062,10 +9142,7 @@ impl Input {
                 let row = if units.contains(&t) { BUILDAIR } else { t };
                 let craft = selection_craft(view.scene, &self.selection, row)?;
                 if craft.targeted {
-                    self.placing = None;
-                    self.garrisoning = false;
-                    self.picking = None;
-                    self.casting = Some(t);
+                    self.arm(Arm::Craft(t), view.sim);
                     return None;
                 }
                 Some((
@@ -9138,7 +9215,7 @@ impl Input {
                 // box the clear's 0 (§93.1); each writes `item_ox` and
                 // `good_ox` −1. A shift box that added nothing did neither.
                 if boxed.touched {
-                    self.feedback.clear();
+                    self.feedback.empty();
                     self.group_who = self.selection.last().map_or(0, |id| id.who);
                     self.good = None;
                     self.item = None;
@@ -9717,9 +9794,7 @@ impl Input {
             }
             Event::Place(ty) => {
                 if !self.selection.is_empty() && !self.building && self.may_place(ty, view.sim) {
-                    self.garrisoning = false;
-                    self.picking = None;
-                    self.placing = Some(ty);
+                    self.arm(Arm::Site(ty), view.sim);
                 }
                 None
             }
@@ -9785,7 +9860,7 @@ impl Input {
                     // The Missile Silo's B (entry 330, item 5417, §80.8),
                     // after the typed entries on B before it.
                     if self.attack_ground_reach(k, view, typed.map(|r| r.0)) {
-                        self.arm_attack_ground();
+                        self.arm_attack_ground(view.sim);
                         return None;
                     }
                     let (.., option, param) = typed?;
@@ -9817,9 +9892,7 @@ impl Input {
                         let panel: Vec<Button> = Vec::new();
                         let ty = key_type(view.sim, play as usize, option, param, &panel);
                         if self.may_place(ty, view.sim) {
-                            self.garrisoning = false;
-                            self.picking = None;
-                            self.placing = Some(ty);
+                            self.arm(Arm::Site(ty), view.sim);
                         }
                         return None;
                     }
@@ -9833,14 +9906,14 @@ impl Input {
                     // attacks the ground; ahead of the spell rows and the
                     // economic page's opener.
                     if self.attack_ground_reach(k, view, None) {
-                        self.arm_attack_ground();
+                        self.arm_attack_ground(view.sim);
                         return None;
                     }
                     // `OPTION_AIRSTRIKE` (item 5421, §80.9): entry 160,
                     // plain A on a group of planes alone, once 155 has
                     // failed.
                     if self.airstrike_reach(k, view) {
-                        self.arm_airstrike();
+                        self.arm_airstrike(view.sim);
                         return None;
                     }
                     // `OPTION_FORWARD` (item 5411, §80.6): entry 156, kind
@@ -23200,7 +23273,7 @@ pub(crate) mod tests {
                 building,
                 ..Input::new(who)
             };
-            input.arm_attack_ground();
+            input.arm_attack_ground(None);
             input.mods = Mods {
                 shift: keys.contains("shift"),
                 ctrl: false,
@@ -24088,7 +24161,7 @@ pub(crate) mod tests {
                 selection: members.iter().map(|&o| ObjId { who, o }).collect(),
                 ..Input::new(who)
             };
-            input.arm_airstrike();
+            input.arm_airstrike(None);
             input.mods = Mods {
                 shift: keys.contains("shift"),
                 ctrl: false,
@@ -25146,7 +25219,7 @@ pub(crate) mod tests {
                 reveal: true,
                 ..keyed_input(&scene, who)?
             };
-            input.arm_airstrike();
+            input.arm_airstrike(None);
             input.mods = Mods {
                 shift: keys.contains("shift"),
                 ..Mods::default()

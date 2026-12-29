@@ -167,6 +167,7 @@ fn armed(input: &Input, view: &View, px: i32, py: i32) -> Option<i32> {
         i::OPTION_PATROL => PATROL_PICK,
         i::OPTION_MOVE_TO => MOVE_PICK,
         i::OPTION_ATTACK_TO if input.selection.iter().all(carrier) => FLIGHT,
+        i::OPTION_ATTACK_TO if view.sim.is_some_and(|s| input.flies_attack(s)) => FLIGHT,
         i::OPTION_ATTACK_TO => ATTACK_PICK,
         i::OPTION_ATTACK_GROUND => GROUND_PICK,
         i::OPTION_AIRSTRIKE => FLIGHT,

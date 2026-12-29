@@ -5741,7 +5741,7 @@ and the ground; `c1.tsv`, the garrison's 65; `pass-1243/reader-f/armed.txt`, 18 
 | armed | the number |
 |---|---|
 | a site; Repair; Patrol; Move; Attack; Attack ground | 16; 9; 8; 40; 35; 5 |
-| Airstrike, and **Attack on Aircraft Carriers alone** (one with a Citizen 35) **or on aircraft alone, a Helicopter among them** (Helicopters alone 35; `do_move_to@0071d260` :79 to :107, reader G's G7, run) | 10; ours 35 for the last |
+| Airstrike, and **Attack on Aircraft Carriers alone** (one with a Citizen 35) **or on aircraft alone, a Helicopter among them** (Helicopters alone 35; `do_move_to@0071d260` :79 to :107, reader G's G7, run) | 10 (~~ours 35 for the last~~ built, item 5754) |
 | the gather point; the ping, **with nothing selected too** | 1; 6 |
 | TRANSFER; DISEMBARK (§32.16) | 11; 29 |
 | Bribe; Counterintelligence; the Informer; Sabotage; the Sniper | 31; 33; 59; 12; 4 |
@@ -16927,7 +16927,33 @@ silence on the other 12); the texts said, 0 of 12 → 12. The text's corner, its
 Broken on purpose, each red: one tick less, a well with room that speaks, a word at war past a plane's reach, a box one pixel taller, and
 a right click that empties nothing.
 
-### 155.5 What is not established of the line
+### 155.5 What an armed option says to click (item 5754), and what is not established of the line
+
+`Options::exec@0072c4b0` arms an option in one block: `selecting_spot` 1, the pointer (§42.1), then `MessageWin::add_instructions@007e9850`
+with one of `translated_strings.xml`'s texts. **Run**, the text read back off the message window: `~/Library/Caches/attrition/pass-1241/runner-13/`
+(`e1.tsv`, `e2.txt`, `e3.py`) and, for the crafts, their caster answered, `pass-1244/runner-5/armed_lines.tsv`; run1164, seat 1.
+
+| armed | slot |
+|---|---|
+| a building's site; a gatherers' (`0x1a1` to `0x1a6`) whose good's state in the ledger is not under its cap | 3016; 3015, the good's name in it |
+| Repair; Patrol; Move; Attack; Attack ground | 2987; 2983; 2979; 2980; 2991 |
+| Airstrike, and Attack on aircraft alone that are not Helicopters alone (`do_move_to@0071d260`, §42.1) | 2988 |
+| garrison; the gather point; the ping | 2976; 2985; 2992 |
+| Bribe; Pilfer; the Informer; Sabotage; Paradrop | 2969; 2972; 2971; 2973; 2974 |
+| Counterintelligence, Assimilate, the Sniper, Blow Tread | 2975 |
+| TRANSFER; DISEMBARK (§32.16) | 2989; 2990 |
+
+**What empties it** (run, `e2.txt`): `picked_spot@00721c40`'s head, so any pick's click, on either view and where the pick stands (shift or ctrl
+held, a garrison on nothing); a right click; an option (a halt's run), another armed putting its own; a cleared group of the seat's; a feedback line said over it.
+`clear_feedback@007e97e0` leaves it, and so do the options `exec`'s first switch returns from (the pause, the zoom, a message's scroll; read, :200 to :481). A double under a pick returns ahead of `picked_spot`, and the line stands (read). At the cap `S_ECON_CAP` sounds (read, `exec@007188c0` :1742).
+
+**Ours**: `Input::arm`, the one door every arming goes through, `Words::asks`, `Feedback::empty`. The halt and the cleared group left ours' pick armed as found, and drop it now. **The value diff**: the texts said, 0 of 15 → 15, by 34
+armings, each the install's own sentence at the run's slot (`an_armed_option_says_what_to_click`), and what empties it by 17 acts
+(`an_armed_option_s_line_goes_at_a_click_an_option_and_a_cleared_group`).
+**Not established**: Guard, Follow, Flee and Air patrol (2978, 2977, 2982, 2984; run) are no options of ours, and Patrol's button is behind
+`prefs & 2`: its line is armed by the test alone, as the crafts' with no caster. The refusal of a craft with none (2968; Paradrop's 2965) and a refused site's own line are not said.
+
+**What is not established of the line**
 
 - ~~**A building's own attack at peace** (`:3308`, read) is silent in ours (5685a).~~ Run (`pass-1241/runner-13/d1.tsv`, 32 of 32 cells:
   a Tower, a Fort, a city, a Barracks with a Tower and an unfinished Tower, on a unit and a city, at peace or allied one way either way,
@@ -16935,7 +16961,7 @@ a right click that empties nothing.
   (`driven::press::building_attack`; the six more are the other three selections under the reveal). The red flash is item 5729's, §155.4.
 - **The mini library open puts the original's line 55 px lower** (y 100, run). Ours opens no such window.
 - **The instruction line** (`add_instructions@007e9850`): the same box, no shadow, no clock; it and a feedback line empty each other.
-  Ours for TRANSFER's and DISEMBARK's picks (item 5718, §32.16) and no other. Not ours is the copy a modal diplomacy screen's help box takes (run1923b).
+  ~~Ours for TRANSFER's and DISEMBARK's picks (item 5718, §32.16) and no other.~~ Every armed option's (item 5754, above). Not ours is the copy a modal diplomacy screen's help box takes (run1923b).
 - **What empties ours that was not run**: a pick made on the minimap; a key, by whether it ordered, armed or turned something. A key
   whose option did none of these empties the original's and leaves ours.
 - **The glyphs' pixels** are the hinter's of the plate's face (§6.14 of `docs/RENDERER.md`); no photograph shows the line. The size at a
