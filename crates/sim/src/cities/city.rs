@@ -2458,6 +2458,9 @@ impl Sim {
             // the Indian bonus. Row 2021's `3/2000` on 1683, 81 cells' `val`
             // (item 5539, run2873).
             self.sync_has_city(who);
+            // `:509`, on the new count, founded or taken: a Spaniard's map
+            // comes back with the next city (item 5745).
+            self.raise_spanish_map(who);
             self.sync_pop_cities(who);
             self.sync_territory();
         } else {

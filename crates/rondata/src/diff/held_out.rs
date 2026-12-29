@@ -22031,6 +22031,25 @@ pub(crate) mod tests {
         window_agrees(forty_fifth, 7, "run3054/map-17", 22158, 22409);
     }
 
+    /// **Row 2086's Spaniard loses the map with one technology** (item 5745,
+    /// `docs/RECGAME.md` §192): on 6,803 leader 1's `leader_flags` has lost
+    /// 0x1000, where ours kept it. Every line of run3069's ranges, 6,801 to
+    /// 7,052.
+    #[test]
+    fn row_2086_s_spaniard_loses_the_map_on_run3069_s_ranges() {
+        let forty_sixth = &super::super::held_forty_sixth::FORTY_SIXTH;
+        window_agrees(forty_sixth, 6, "run3069/map-10", 6801, 7052);
+    }
+
+    /// **Row 2087's Spaniard loses it with six** (item 5745,
+    /// `docs/RECGAME.md` §192): on 6,203, the same bit. Every line of
+    /// run3070's ranges, 6,201 to 6,452.
+    #[test]
+    fn row_2087_s_spaniard_loses_the_map_on_run3070_s_ranges() {
+        let forty_sixth = &super::super::held_forty_sixth::FORTY_SIXTH;
+        window_agrees(forty_sixth, 7, "run3070/map-21", 6201, 6452);
+    }
+
     /// Game `k` of battery `b` against the ranges take under `run`, every line
     /// on every state of `lo..=hi`, each with a set.
     fn window_agrees(b: &Battery, k: usize, run: &str, lo: i32, hi: i32) {
@@ -26491,6 +26510,7 @@ pub(crate) const SPENT: &[&Battery] = &[
     &super::held_forty_third::FORTY_THIRD,
     &super::held_forty_fourth::FORTY_FOURTH,
     &super::held_forty_fifth::FORTY_FIFTH,
+    &super::held_forty_sixth::FORTY_SIXTH,
 ];
 
 /// **The batteries whole as found** (the pass of 2026-12-06, DECISIONS 176

@@ -9932,6 +9932,51 @@ fn a_nomad_has_no_power_between_its_cities() {
     assert!(sim.cities.nation[0].british);
 }
 
+/// **The next city gives a Spaniard the map again** (item 5745,
+/// `docs/RECGAME.md` §192): `Build::activate@00623e20:509` raises
+/// `leader_flags & 0x1000` on the count the new city is in, so a Nomad's
+/// first raises it. `fix_tech_flags@006d2480` takes it at a technology lost;
+/// a Farm finished leaves it down (run on five packets), the next city
+/// raises it (row 2087, run3062), and another nation's raises nothing. A
+/// stored bit: the last city closed leaves it.
+#[test]
+fn the_next_city_gives_a_spaniard_the_map_again() {
+    let mut sim = world_sim();
+    let t = install_types(&mut sim);
+    let mut tree = tech::TechTree::new();
+    for n in 0..3 {
+        let line = tech::Line::Science;
+        let kind = tech::Kind::Epoch { line, level: n };
+        tree.add(tech::TypeDef::new("science", kind));
+    }
+    sim.set_tech_tree(tree);
+    sim.ai.lobby.starting_town = 0;
+    sim.sync_setup_from_lobby();
+    sim.set_tribe(0, crate::cities::nations::power::SPANISH as i64);
+    sim.set_tribe(1, crate::cities::nations::power::FRENCH as i64);
+    let map = |s: &Sim| [0, 1].map(|w| s.sees_every_cell_bit(w));
+    assert_eq!(map(&sim), [false, false], "a Nomad, no city");
+    let (_, first) = city_at(&mut sim, &t, 0, 32, 32);
+    assert_eq!(map(&sim), [true, false], "its first city");
+    let mut nomad = sim.clone();
+    nomad.close_building(first, false);
+    assert!(!nomad.tech[0].has_city);
+    assert_eq!(map(&nomad), [true, false], "its last city closed");
+    for w in [0, 1] {
+        sim.set_leader_epoch(w, 3, 2);
+        sim.set_leader_epoch(w, 3, 1);
+    }
+    assert_eq!(map(&sim), [false, false], "a level lost");
+    let farm = sim.add_building(0, tile_pos(36, 36), 1);
+    sim.buildings[farm].ty = Some(t.farm);
+    sim.activate(farm, false, true);
+    assert_eq!(map(&sim), [false, false], "a Farm finished");
+    city_at(&mut sim, &t, 1, 90, 90);
+    assert_eq!(map(&sim), [false, false], "another leader's city");
+    city_at(&mut sim, &t, 0, 90, 32);
+    assert_eq!(map(&sim), [true, false], "the next city");
+}
+
 /// **A city's site closed unfinished computes its owner's cap** (item 5727,
 /// `docs/RECGAME.md` §287): `Build::close@00628980:209` calls `calc_pop_cap`
 /// for the whole city lineage, built or not. A Nomad's 0 becomes the level's

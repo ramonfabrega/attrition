@@ -16368,12 +16368,48 @@ is (0, 0).
 **Not established**: how many of the eight part as found, against the thirty-second's 3 of 8; whether row 129 is
 over in the original before its one march.
 
-## 192. Reserved for the next item on the parity track
+## 192. A Spaniard's map is a stored bit: a technology lost takes it, the next city gives it back (item 5745)
 
-A stub the pass lands so two rows' sections never touch adjacent lines
-(DECISIONS 184 §5): the booking assigns it by number in the queue's own
-words and edits nothing here; the item's worker renames the heading and
-writes the section in the stub's place.
+`leader_flags & 0x1000` answers `was_seen` for every cell. **Four writers, and no other** in the export (`| 0x1000`, `& 0xffffefff` on a leader):
+
+| writer | when | what |
+|---|---|---|
+| `Leader::init@006e3930:584`, `gain_tech@006dcb60:453` | Electronics held at the start, or gained | raised |
+| `Setup::build_empire@005abb80:34` | a leader's cities and units stand | raised under `has_tribe_bonus(9)` |
+| `Build::activate@00623e20:509` | any city comes to stand, founded or taken, the count raised first (`:503`) | raised under `has_tribe_bonus(9)` |
+| `Leader::fix_tech_flags@006d2480:33` | any technology lost (`lose_tech@006d2850`) | **written from Electronics alone**, the nation not asked |
+
+So a Spaniard without Electronics who loses one type loses the map, and sees by the fog until the next city.
+
+### 192.1 In ours
+
+`LeadersState::spanish_map` is the nation's half, stored. `Sim::raise_spanish_map` is the statement `build_empire` and `Build::activate` share; it is called at the
+city arm of `Sim::activate`, behind the count, and where a start names its nations (`set_tribe`). `Sim::fix_tech_flags` clears it. Electronics' half stays read
+live: every technology lost ends in `fix_tech_flags`, so held and the bit are one. `Sim::sees_every_cell_bit` answers the two, for `was_seen`, the fog's plane and
+the `leaders` line alike.
+
+A stored bit also outlives a Nomad's last city, where `has_tribe_bonus` no longer answers: read, held by a test, met by no take.
+
+### 192.2 Coverage
+
+SCOREROWS
+
+- **Run in the original** (`pass-1242/runner-4/spanish.py`, `pass-1243/runner-3/found.py`; five packets' own Spaniards): the fall at one type lost, `was_seen` behind
+  it, a Farm finished leaving it down.
+- **Tests**: `a_spaniard_who_loses_a_level_loses_the_map` (Electronics held, nothing lost and another leader's loss its controls) and
+  `the_next_city_gives_a_spaniard_the_map_again` (a Farm, another leader's city, another nation's city, a Nomad's first and last).
+
+### 192.3 `0x800` beside it: right live, but for a Fouché
+
+The booking had the original wait for the next technology after a Space Program. **It does not**: `Build::activate:1965` raises `0x800` as the wonder finishes, and
+`Build::close@00628980:386`-`:392` clears it as an active one closes, unless `REVEAL_ENEMY_BONUS` is held or a Fouché stands (`+0x59e4`; §113's gate, built there for the
+resync alone). Ours reads the wonder live, which is the same answer. One state differs, a `SEAM` on `Sim::sees_every_cell`: a Space Program closed while its leader's
+Fouché stands leaves the bit up in the original after he dies too, until a technology is lost. It would take a stored bit of its own with four writers;
+`spanish_map` does not carry it, and no capture holds a Space Program closing beside a Fouché. Read, not run.
+
+### 192.4 What is not established
+
+- `0x800`'s one state above (parked 5745a).
 
 ## 193. Row 129 of the thirty-third from 3,744: `come_out`'s enemy-unit arm (item 5381)
 
@@ -22095,8 +22131,8 @@ where a rider stays inside or, under a patrol or a strike, the plane stays behin
 **Diff-backed**: the twelve sums of both rows on every state, and every line of run3019 and run3020 on 12,203 to 12,212 and of run3024 on 18,157 to 18,410.
 **Run**: the ally byte with Mathematics lost, kept and never held, at `REVEAL_MAP` 0, 1 and 3 (`a_typed_level_cheat_is_obeyed`).
 
-- **The Spanish `0x1000`** falls at a loss without Electronics and stands until the next city; ours answers it live from the nation. No row has a Spanish leader that
-  loses a technology: the ledger's A-25 row stays open.
+- **The Spanish `0x1000`** falls at a loss without Electronics and stands until the next city; ~~ours answers it live from the nation. No row has a Spanish leader that
+  loses a technology: the ledger's A-25 row stays open~~ built, item 5745 (§192).
 - `max_age` at an age lost~~, and the kept flag of §282.2's control, are~~ is read, not run; the kept flag is run (§282.2).
 - A who by a player's name or colour is not read, and a networked game takes no cheat (`semaphore[0] & 4`): neither is asked in ours.
 - **Two readings of the typed line where ours differs** (reader B's B5; the two typed cheats on disk meet neither): the line is obeyed only where an addressed leader is seated, and ours

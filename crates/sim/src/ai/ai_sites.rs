@@ -229,22 +229,25 @@ impl Sim {
     ///   same tech, so holding it is the bit.
     ///   **And the Spanish**: `Setup::build_empire@005abb80` raises it for a
     ///   leader with `has_tribe_bonus(9)` once its cities and units stand,
-    ///   and `Build::activate@00623e20` again on every city it founds;
-    ///   only `fix_tech_flags` clears it. `has_tribe_bonus` is false until the leader has a city
+    ///   and `Build::activate@00623e20` again on every city that comes to
+    ///   stand; only `fix_tech_flags` clears it, at any technology lost, so
+    ///   it is stored ([`crate::leaders::LeadersState::spanish_map`], item
+    ///   5745, `docs/RECGAME.md` §192). `has_tribe_bonus` is false until the leader has a city
     ///   or a starting town, which is the order both writers keep. run958's
     ///   who=1 dumps `leader_flags` 4099 (`0x1003`) on every frame (item
     ///   3318, `docs/AI.md` §264).
     /// - **`0x800`** is `REVEAL_ENEMY_BONUS`'s `preq0` (`disable` in the
-    ///   shipped file) or the **Space Program** (`has_wonder(0x21e)`, which
-    ///   `gain_tech` tests on every gain and `fix_tech_flags` on a loss).
-    ///   Read live: a Space Program lost before the next tech gain keeps the
-    ///   original's bit and not this one — no capture holds one.
+    ///   shipped file) or the **Space Program**: `Build::activate@
+    ///   00623e20:1965` raises it as one finishes, `gain_tech` and
+    ///   `fix_tech_flags` ask `has_wonder(0x21e)`, and `Build::close@
+    ///   00628980:392` clears it as one closes, so it is read live.
     /// - **`num_units[0x141]`**, a **Fouché** standing ([`FOUCHE`]; the
     ///   count is read live, as the original keeps it). No capture holds one.
     ///
-    /// SEAM: a Spanish leader without Electronics that loses a technology to
-    /// a typed cheat loses `0x1000` until its next city, and keeps it here
-    /// (item 5707, `docs/RECGAME.md` §282).
+    /// SEAM: `Build::close@00628980:386` leaves `0x800` standing where the
+    /// Space Program closes with a Fouché of its leader's on the map, and it
+    /// outlives him; read live, it falls with the later of the two. No
+    /// capture holds either (item 5745, `docs/RECGAME.md` §192).
     ///
     /// The coverage pair's All Technologies start owns Electronics on frame
     /// 0, so its AI scores every cell of a site's 5×5 as seen — the water
@@ -255,16 +258,15 @@ impl Sim {
     }
 
     /// `leader_flags & 0x1000` as [`Sim::sees_every_cell`] reads it:
-    /// `EXPLORE_MAP_BONUS` held, or the Spanish tribe bonus.
+    /// `EXPLORE_MAP_BONUS` held, or the map a Spaniard still has.
     pub(crate) fn sees_every_cell_bit(&self, who: Player) -> bool {
         self.holds_bonus(who, self.tables.tech_tree.roles.explore_map_preq)
-            || self.tech.get(who as usize).is_some_and(|p| {
-                self.tables.tech_tree.has_tribe_bonus(
-                    &self.tables.setup,
-                    p,
-                    crate::cities::nations::power::SPANISH,
-                )
-            })
+            || self
+                .leaders
+                .spanish_map
+                .get(who as usize)
+                .copied()
+                .unwrap_or(false)
     }
 
     /// The two always-true leader arms `WorldData::was_seen@006b53f0` shares

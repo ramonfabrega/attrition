@@ -53,6 +53,16 @@ pub struct LeadersState {
     /// Forced March's expiry, once no hero's `unit_masks & 0x2000` stands
     /// (item 4400).
     pub ambush: Vec<bool>,
+    /// `leader_flags & 0x1000` per player, **the nation's half**: the map a
+    /// Spaniard holds without Electronics (item 5745, `docs/RECGAME.md`
+    /// §192). `Setup::build_empire@005abb80:34` and `Build::activate@
+    /// 00623e20:509`, at every city that comes to stand, raise it for a
+    /// leader with `has_tribe_bonus(9)`; `Leader::fix_tech_flags@006d2480`,
+    /// at any technology lost, writes the bit from Electronics alone and so
+    /// takes it. Electronics' own half is read live
+    /// ([`crate::Sim::sees_every_cell_bit`]): every loss of a technology
+    /// ends in `fix_tech_flags`, so held and the bit are one.
+    pub spanish_map: Vec<bool>,
     /// Whether each player has been defeated — `leader_flags & 2` clear.
     pub defeated: Vec<bool>,
     /// `leader_flags & 0x10` per player: **the seat's nation was rolled** —
