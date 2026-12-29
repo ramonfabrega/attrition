@@ -281,6 +281,15 @@ pub(super) fn stood_with(p: &Packet, orders: &[rondata::recgame::Order]) -> Opti
     for o in orders {
         d.app.world.runner.issue(o);
     }
+    // The frames short of the last go by the game alone (item 5771):
+    // `World::run_to` also eases every figure's tilt a frame from
+    // `EASE_FROM` on, which is what the models are drawn by. Nothing asked
+    // here draws one, and run2365's 1,757 eased frames were 9 parts in 10
+    // of its stage. The last goes by `run_to`, for its places and its pings.
+    let eased = std::env::var_os("OLD_EASE").is_some();
+    while !eased && d.app.world.runner.frame() + 1 < p.frame {
+        d.app.world.runner.step();
+    }
     d.app.world.run_to(p.frame);
     assert_eq!(d.app.world.runner.frame(), p.frame);
     let t = d.app.world.runner.terrain();
@@ -399,6 +408,79 @@ fn the_map_s_window_at_every_pixel() {
             }
         }
         assert_eq!((asked, part), (323 * 164, BTreeMap::new()), "run{}", p.run);
+    }
+}
+
+/// The box's first and last column and row, the last in.
+const MAP_BOX: [i32; 4] = [324, 908, 646, 1071];
+
+/// [`MAP_BOX`]'s rows `rows` on `p`: every pixel of them asked once.
+fn the_map_s_window_at(p: &'static Packet, rows: std::ops::Range<i32>) {
+    let home = std::env::var_os("HOME").unwrap_or_default();
+    let name = format!("ron-data/mouse-capture/map-{}.tsv", p.run);
+    let Ok(text) = std::fs::read_to_string(std::path::Path::new(&home).join(&name)) else {
+        return println!("skipping: no {name}");
+    };
+    let Some(d) = stood(p) else {
+        return;
+    };
+    let (mut asked, mut part) = (0, BTreeMap::<(String, String), usize>::new());
+    for l in text.lines().skip(1) {
+        let f: Vec<&str> = l.split('\t').collect();
+        let n = |i: usize| f[i].parse::<i32>().expect("a number");
+        let own = n(1).max(rows.start)..(n(3) + 1).min(rows.end);
+        for (x, y) in own.flat_map(|y| (n(0)..=n(2)).map(move |x| (x, y))) {
+            let w = d.app.hit_test((x, y));
+            asked += 1;
+            if !ours_for(f[5]).is_some_and(|same| same(w)) {
+                *part.entry((f[5].to_string(), ours_label(w))).or_default() += 1;
+            }
+        }
+    }
+    let [left, _, right, _] = MAP_BOX;
+    let whole = (right - left + 1) * (rows.end - rows.start);
+    assert_eq!(
+        (asked, part),
+        (whole, BTreeMap::new()),
+        "run{} rows {rows:?}",
+        p.run
+    );
+}
+
+/// The map's window in parts, a test each (item 5771), off one table: a part
+/// taken out of it leaves its rows to nobody, and
+/// [`the_map_s_parts_are_the_whole_box`] is red.
+macro_rules! map_parts {
+    ($($name:ident: $p:ident, $rows:expr;)*) => {
+        static MAP_PARTS: &[(&Packet, std::ops::Range<i32>)] = &[$((&$p, $rows)),*];
+        $(#[test]
+        fn $name() {
+            the_map_s_window_at(&$p, $rows);
+        })*
+    };
+}
+
+// **The map's window at every pixel** (item 5576, §130), and two round it:
+// the 4 px grid steps over the quad's edges, where the maps' sizes part.
+// `mouse_capture.py --grid 1 --box 324,908,647,1072` on the two packets.
+map_parts! {
+    the_map_s_window_on_run1164_rows_908_to_989: RUN1164, 908..990;
+    the_map_s_window_on_run1164_rows_990_to_1071: RUN1164, 990..1072;
+    the_map_s_window_on_run2268_rows_908_to_948: RUN2268, 908..949;
+    the_map_s_window_on_run2268_rows_949_to_989: RUN2268, 949..990;
+    the_map_s_window_on_run2268_rows_990_to_1030: RUN2268, 990..1031;
+    the_map_s_window_on_run2268_rows_1031_to_1071: RUN2268, 1031..1072;
+}
+
+/// The parts ask 323 × 164 pixels a packet, no row twice and none left out.
+#[test]
+fn the_map_s_parts_are_the_whole_box() {
+    let [left, top, right, bottom] = MAP_BOX;
+    assert_eq!((right - left + 1, bottom - top + 1), (323, 164));
+    for run in ["1164", "2268"] {
+        let of = MAP_PARTS.iter().filter(|(p, _)| p.run == run);
+        let rows: Vec<i32> = of.flat_map(|(_, rows)| rows.clone()).collect();
+        assert_eq!(rows, (top..=bottom).collect::<Vec<_>>(), "run{run}");
     }
 }
 
