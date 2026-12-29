@@ -1349,6 +1349,33 @@ class AnItemNotRunIsNotSeated(unittest.TestCase):
                       'The first act is the lister: each such test, its variable.', 'The first acts run on.'):
             self.assertNotIn('212 §3', self.compose(words))
 
+    # Item 5739's words (2026-12-29), wrapped as the queue wraps them, the original run 308 of 308; then
+    # the ways a paragraph says the same of our side.
+    OURS = ('308 of 308. Planes\n    inside go through. Ours, read, not run: `input.rs:9049` never asks\n    `can_activate`.',
+            'Run (`x.py`). The pick stands; ours, read, not run, clears it.', "Run, 8 of 8. Ours' side read, not\n    run.",
+            'Run, 8 of 8 (ours read and not run).', "Our side, not run: `a.rs:3`.")
+
+    def test_a_sentence_about_ours_alone_refuses_nothing(self):
+        for words in self.OURS:
+            self.assertNotIn('212 §3', self.compose(words), words)
+
+    def test_ours_beside_the_original_or_in_another_sentence_is_refused_still(self):
+        # The first three are items 5574's, 5630's and 5616's, whose unrun side was the original's.
+        for words in ("the group's `form` -1 ahead of its member loop, which ours (`actions.rs:2203`) never does: read, not run.",
+                      "On run2957's list ours builds that and the loop as read 7 6 5 1: read, not run.",
+                      '`is_active` asks it; ours (`ai/army.rs:2043`) wants `active`. Both read, not run.',
+                      "Ours and the original's, read, not run.", 'Ours, read, not run, and the original the same.',
+                      "Ours, read, not run: `a.rs:3`. The original's gate, read, not run.",
+                      'The rule beside ours, read, not run.', 'Ours, read, not run. The first act names the gate.'):
+            with self.assertRaises(ValueError, msg=words) as e:
+                self.compose(words)
+            self.assertIn('DECISIONS 212 §3', str(e.exception))
+
+    def test_the_refusal_quotes_the_words_that_are_not_ours(self):
+        with self.assertRaises(ValueError) as e:
+            self.compose("Ours, read, not run: `a.rs:3` answers yes on every hull it is asked about. The gate's third arm, not run.")
+        self.assertIn('third arm, not run', str(e.exception))
+
     def test_other_words_and_another_item_s_refuse_nothing(self):
         plain = self.compose('It does not running anything; the runner ran it, and none runs twice.')
         self.assertNotIn('212 §3', plain)

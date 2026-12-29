@@ -35,7 +35,7 @@ sum; past `READING_CEILING` it refuses unless `--reading-over "<why>"` is given,
 
 **It seats no item that says it was not run** (the pass of 2026-12-25; DECISIONS 212 §3): a row the
 original was never run on is run before its item is seated, by whoever mints it. Where the item's
-paragraph says `not run` or `none run`, or "the first act is which", "runs" or "names" (item 5567,
+paragraph says `not run` or `none run` of anything but ours alone, or "the first act is which", "runs" or "names" (item 5567,
 seated unrun on 2026-12-25 on those words), a refusal, unless `--unrun "<why>"` is given, which it prints.
 
 Why (the nineteenth pass, 2026-09-29): a brief was the previous brief,
@@ -746,13 +746,27 @@ def reading_lines(rows, left, over='', ceiling=READING_CEILING):
 # And a first act that is the run itself: "the first act is which gate" (item 5567, seated unrun on
 # 2026-12-25), "runs the search", "names the pass". "The first act is the lister" is an instrument's.
 UNRUN = re.compile(r'\b(?:not|none)\s+run\b|\bthe\s+first\s+act\s+(?:is\s+which|runs|names)\b', re.I)
+# Whose run (the pass of 2026-12-29): item 5739 was refused over "Ours, read, not run", the original run
+# 308 of 308 in the line before. The words are ours' where their clause opens with ours, says no more ahead
+# of them than "read", and names neither the original nor theirs before it ends. "which ours never does:
+# read, not run" (5574) is of the original's arm, and refuses.
+OURS_UNRUN = re.compile(r"(?:^|[.;:(\u2014]\s*)(?:ours'?|our)(?:\s+side)?(?:\s+is)?,?"
+                        r'(?:\s+(?:both\s+)?read(?:\s+once)?,?(?:\s+(?:and|but))?)?\s+$', re.I)
+THEIRS = re.compile(r'\b(?:the\s+original|theirs)\b', re.I)
+
+
+def of_ours(text, m):
+    """Whether `UNRUN`'s match `m` is a `not run` said of ours alone."""
+    rest = re.match(r'[^.;:]*', text[m.end():]).group(0)
+    return bool(m.group(0).lower().endswith('run') and OURS_UNRUN.search(text[:m.start()]) and not THEIRS.search(rest))
 
 
 def unrun_lines(item, text, why=''):
     """The brief's line for an item seated though its paragraph says it was
     not run, or gives its lane the run as a first act; with no reason
-    given, a refusal that quotes the words."""
-    m = UNRUN.search(text)
+    given, a refusal that quotes the words. The rule is of the original's
+    run, so a sentence about ours alone (`of_ours`) is none."""
+    m = next((m for m in UNRUN.finditer(text) if not of_ours(text, m)), None)
     if not m:
         return []
     if not why.strip():
