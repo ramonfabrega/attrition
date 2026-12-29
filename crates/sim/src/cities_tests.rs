@@ -9954,6 +9954,8 @@ fn the_next_city_gives_a_spaniard_the_map_again() {
     sim.sync_setup_from_lobby();
     sim.set_tribe(0, crate::cities::nations::power::SPANISH as i64);
     sim.set_tribe(1, crate::cities::nations::power::FRENCH as i64);
+    // Two cities: past the limit a bare tree allows.
+    sim.tech[0].epoch[tech::Line::Civic as usize] = 3;
     let map = |s: &Sim| [0, 1].map(|w| s.sees_every_cell_bit(w));
     assert_eq!(map(&sim), [false, false], "a Nomad, no city");
     let (_, first) = city_at(&mut sim, &t, 0, 32, 32);
@@ -9971,9 +9973,9 @@ fn the_next_city_gives_a_spaniard_the_map_again() {
     sim.buildings[farm].ty = Some(t.farm);
     sim.activate(farm, false, true);
     assert_eq!(map(&sim), [false, false], "a Farm finished");
-    city_at(&mut sim, &t, 1, 90, 90);
+    city_at(&mut sim, &t, 1, 56, 56);
     assert_eq!(map(&sim), [false, false], "another leader's city");
-    city_at(&mut sim, &t, 0, 90, 32);
+    city_at(&mut sim, &t, 0, 8, 8);
     assert_eq!(map(&sim), [true, false], "the next city");
 }
 
