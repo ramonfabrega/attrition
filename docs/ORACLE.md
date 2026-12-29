@@ -245,7 +245,7 @@ binary, are:
 
 Three forced seeds and a forced simulation rate mean **a run can be made
 reproducible from a config file**, which is the property that makes any of this
-usable as an oracle. Our own sim can then be seeded identically.
+usable as an oracle (three takes in all have parted from their file's others: "The odd takes", at the end). Our own sim can then be seeded identically.
 
 ### The output names the line that produced it
 
@@ -3446,3 +3446,51 @@ apart so lane 3 clears Wine startup cleanly). Four fast takes (requires minting
 a 4th Wine prefix above `RON_LANES_MAX=3`). A fast take past 24,001 frames. A
 recording whose human is a person's (the sample): every file compared is a
 minted battery's.
+
+## The odd takes (2026-12-29, the pass; DECISIONS 221)
+
+**A take is the original's word but for a rare one.** Three takes part from the other takes of their own file, on a
+frame where ours is right: 3 among the 190 files played more than once (577 takes with sums; run,
+`tools/takes_agree.py --census`). An odd take makes a false parting and never a false whole. The evidence is
+`~/Library/Caches/attrition/gates/pass-1244-runner-4.md` (runner 4 of the pass of 2026-12-29, morning; no game was run),
+and each sentence below says *run* (taken off the takes on disk), *read* or *inferred* as that report does.
+
+| the odd take | the sound ones | first parts on | in | equal before it (run) |
+|---|---|---|---|---|
+| run3062, row 2087 | run3071, run3072 | frame 18,981 | `units`, `guys`, `world`, then ten lines to the end | every `FRAME` seed, 7,793,537 draws of `game_random` with their callers, every sum |
+| run2353, row 130 | run2359, run2377 | frame 4,578 | `units` alone for ten frames; the first draw that differs is on 4,589 | 8,834,623 draws and every proxied call, both through 4,588 |
+| run2821, row 29 | run2583, run2591 | frame 13,967 | `units` alone for 22 frames, then every line agrees again to its last frame, 14,324 | the seeds, on every frame shared |
+
+- **run3062, named to the field** (run, the odd sums solved against run3071's bytes, exact): nation 4's unit 54, a
+  Transport Freighter on a GUARD of 4/20. `x` 13740 in the odd take and 13709 in the sound; its order's `guard_x`,
+  `guard_y` 13752, 59832 and 18648, 69240; `idle` 1 and 0. The first draw that parts is one more of
+  `Unit::do_guard`'s inside 18,981: the ship stood where the others sailed.
+- **run2353 and run2821, not named**: no ranges stand at either parting. One record is changed in place and held (run): the
+  byte sum moves by +512 in the one and −612 in the other and stays. In run2821 the change falls between two checksum
+  sets of one frame, with no tick between them and one render pass (run); that the pass wrote it is a hypothesis.
+- **What differs before each** (run): heap addresses, a thread's id, the seeds of the render's and the interface's
+  generators, the pace. Each odd take was the slower of its pair, which three takes cannot make a cause. The host's load at
+  the time is in no file.
+
+**The hypotheses, and the three tests that would settle them.** They name no score, so no lane takes them until a row asks.
+
+1. **run3062: the original reads past its tile array.** `Unit::do_guard@005e5c70` (`5e60bb` to `5e60da`), its spot refused, reads
+   the spot's tile with no bound (read, the listing); 4/54's lies one row off the map's south edge, 194 bytes past the
+   array's allocation (read), and `& 0x30 == 0x20` there sends the ship to the searches, which fail. That the word read so
+   in run3062 is inferred from the branch taken. *Test*: a packet of row 2087 at logger frame 18980
+   (`RON_STATE_FRAME=18980 --end-frame 18985`), then `tools/recomp/step4.py` entering `5e5c70` on 4/54 twice, the word at the
+   tiles + 259,394 poked 0x20 and 0. Ours answers 0 for every tile off the map and gives the sound takes' answer: nothing to build.
+2. **run2353: a stray write in place.** *Test*: a sound take of row 130's file with `RON_RANGES`, `RNG_MASK=0x1`,
+   `RNG_FROM=4574`, `--end-frame 4595`, and the odd sums solved against its bytes as run3062's were. A path's node or a
+   move's goal is the first place to look (inferred: the unit's path is spent on 4,589 in the odd take alone).
+3. **run2821: the same, perhaps by another cause.** *Test*: row 29's file, `RNG_FROM=13964`, `--end-frame 13995`. Whether either
+   solves to one field is not known before it is tried.
+
+**The rule** (DECISIONS 221):
+
+- **A leaf is minted where two takes of the original agree through its first parting.** The second is the window take the
+  leaf's print needs anyway: `takes_agree.py --of` it before the leaf is written. All three odd partings show in a
+  window at once.
+- **A whole row on one take stands**: ours agreed with it to the end. Of the 368 held-out rows 195 stand on one take alone, 100
+  have a second to part of their length and 73 to all of it (run, on that day's disk).
+- The price of the second take (run): 319 to 739 s for 24,000 frames, median 440; run3071's window 333.

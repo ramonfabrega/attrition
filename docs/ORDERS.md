@@ -8018,14 +8018,19 @@ alone restores the unit order but leaves the old formation in place.
 again first: the Informer, `DOUBLE_AGENT`, refuses an object its player
 has already infiltrated, and an Entrench is refused with no General of the
 group on the seat's or an ally's ground, `docs/RECGAME.md` §274):
-1. a craft carrying `m` (0x1000) — the Spy's three — goes to the one
+1. a craft carrying `m` (0x1000) — ~~the Spy's three~~ nine castable crafts:
+   the Spy's three, the General's Create Decoys, Ambush, Forced March and
+   Entrench, and the Commando's Sabotage and Sniper (`craftrules.xml`; reader
+   E's E2 of the pass of 2026-12-29, morning) — goes to the one
    member with the most `mana_left` among those that are not casting it and
    are `is_castable` (the head's lineage test: `FROM`/`FROM2`).
    **`UnitData::is_casting@0060a530` asks no order**: it is `unit_masks &
    0x2000` for the Ambush, `& 0x8000` for the Forced March and 0 for every
    other craft (item 5740), so a Spy at an Informer is picked for a second
    one, and is re-aimed, while a General in ambush is passed over. With
-   nobody to pick, every member is asked;
+   nobody to pick, every member is asked, and so is every one where the
+   leader's "use craft as group" bit is set (`+0x1c & 1`, `:111`; run, E1): ours
+   does not read it, a reserve of a battery (the ledger's A-28);
 2. per member: `mana_left` plus the `MANA` of the cast that is the unit's
    **action**, capped at the pool, must reach the craft's `MANA`;
    `can_pay_cost`; `SpellTypeData::is_valid_target@006763c0`; not busy. The
@@ -8123,13 +8128,19 @@ the tests are `a_second_informer_re_aims_the_first_spy` and
 | cell | the burns | before | theirs, and ours now | ours before |
 |---|---|---|---|---|
 | 3: a second Informer, at b | 0, 200 | [cast a], [march] | [cast b], [march] | [cast a], [cast b] |
-| 8: the same, the first has paid | 500, 800 | [cast a], [march] | [cast b], [march] | refused |
+| 8: the same, ~~the first has paid~~ `mana_burn` alone poked, the order's `paid` clear | 500, 800 | [cast a], [march] | [cast b], [march] | refused |
 | 4: an `attack`, `ignore` 1, at the head | 0, 200 | [cast a], [march] | [a new cast a], [march] | [cast a], [cast a] |
 | 6: an Informer at b, a leg ahead of the first | 900 | [leg, cast a] | [cast b] | refused |
 
 Both sides refuse cell 6's Spy with no craft held, and both lay it with the
-cast at the head. `is_casting` itself is swept, 300 rows, and the walk
-2,000.
+cast at the head. **The mana is counted by `action_spell` and given back by
+the kill** (`kill_current_order@005e2cb0`), of a paid order alone: with `paid`
+set too, cell 8's burn goes 500 to 0 in the original (E5, run), and no test
+asserts it of ours. `is_casting` itself is swept, 300 rows, and the walk
+2,000. **The sweep of `is_casting` writes the two options itself** from the
+row's flag word, so it holds the function, which craft asks which bit, and
+cannot fail on the claim that the two `Option`s are the two bits: that is a
+reading of their writers (`cast_ambush@00671610`, `cast_march@00671500`, E3).
 
 **What is not established.**
 - **An Ambush pressed with one General in ambush** goes to the other: the
@@ -8771,14 +8782,15 @@ All are at `cover=1`. `CM` is `[Misc Logging] COMMANDMANAGER=1`; `U3` is `[End F
 game, a playback and a network game. Built as `rondata::prefs::LeaderOption::issue` and `client`'s `optionswin.rs`; the bytes are held by
 `driven::modal::the_options_window_s_ok_sends_the_leader_s_options`.*
 
-- **One `0x49` whatever was changed**, after `TurnControl::issue_speed_set`'s `0x34`. Fifteen of the Game tab's controls are in it.
+- **One `0x49` whatever was changed**, where the Game tab was laid since the window opened, after `TurnControl::issue_speed_set`'s `0x34`, **which goes only where the slider
+  is not the clock's own speed** (`OptionsWinGame::do_save@0082c520` :192; run, reader H's H1 and H5 of the pass of 2026-12-29, morning). Ours sends both each time. Fifteen of the Game tab's controls are in it.
 - `peasants` is the `id` of the box set among Auto Citizen's four, `buildings` among the stances' six.
 - **`peasants_wait` is the slider's own 0 to 5**, never folded: `0x19028` is `auto_peasants_timing`, and `0x19064`, the box that gives
   only 0 or 2 (§42.1), is not in the layout. The frame-0 order folds the profile's to 0 or 2 (§26.1 of `docs/CLIENT_INPUT.md`).
 - The mask: bit 0 `craft_as_group`, 1 `auto_transport`, 3 `auto_deploy`, 5 `auto_all_clear`; bit 4, `auto_cast`, has no control. Its
   `flags` word is 0 with bit 5 set and 2 without.
 - **The simulation's record changes on the order's frame and not before**, ours held by the same test (`peasants` 0 → 3).
-- A `0x49` past frame 0 is in no scored game; a reserve of the forty-sixth battery's.
+- A `0x49` past frame 0 is in no scored game; ~~a reserve of the forty-sixth battery's~~ a term of the forty-seventh's (DECISIONS 221).
 
 **What this has *not* established.** ~~Which controls the in-game Options window lays out (§42.1).~~ §42.5. Whether a `0x49` past frame 0 does
 all the original's does (`peasants_wait` past 2, the push over the units): no scored game holds one. Whether

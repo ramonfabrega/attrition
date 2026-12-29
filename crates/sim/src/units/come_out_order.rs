@@ -32,11 +32,13 @@ impl Sim {
     /// already out steps to a free spot beside it, its squad with it (item
     /// 5744, `docs/RECGAME.md` §115).
     ///
-    /// SEAM: the merchant arm. A unit of type index `0x34` or `0x35`
-    /// inside a plain building of its own owner's that `is(0x1a4)` sets
-    /// the leader's `0x2000000` bit and hands its trade route (`+0x74`,
-    /// `+0x9c` of its order record) down its chain before it leaves. This
-    /// crate does not carry it; such a unit leaves without it.
+    /// SEAM: the Scholar's arm (`:24` to `:75`; it is no merchant's). A
+    /// unit of type index `0x34` or `0x35` inside a University (`is(0x1a4)`)
+    /// of its own owner's sets the leader's `0x2000000` bit and hands its
+    /// first figure's clock and animation (`cur_time` and `cur_anim`,
+    /// `+0x74` and `+0x9c` of `guys[0]`) down the Scholars behind it in the
+    /// chain before it leaves: run, `docs/RECGAME.md` §115. This crate does
+    /// not carry it; such a unit leaves without it.
     pub fn action_come_out(&mut self, u: usize) {
         self.units[u].path.clear();
         self.close_orders(u);

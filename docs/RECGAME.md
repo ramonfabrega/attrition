@@ -12151,8 +12151,8 @@ unit is inside. `Unit::come_out@00617c10` on a unit whose `get_inside` is under 
 
 - a member that is no captain calls its captain's `come_out(0)` (`:174`);
 - `617d27` rings **the unit's own point** from its `block_radius` out `UNIT_DISEMBARK_DISTANCE`, due south first, the spot the centre of the unit cell the candidate
-  falls in; then the same ring with collision off; then where it stands. It never refuses. From a cell's centre a soldier's step is 48 due south; from
-  (49553, 27329) it is (+7, +55), from (12000, 45216) (+24, +72), both by way of the point 48 south;
+  falls in; then the same ring with collision off; then where it stands. It never refuses. **"48 off" is from a cell's centre alone**: there a soldier's step is 48 due south, and from
+  anywhere else the *candidate* is what is snapped, so row 2084's unit moves (+7, +55) from (49553, 27329) and row 2085's (+24, +72) from (12000, 45216), both by way of the point 48 south;
 - `set_new_location(·, ·, 1, 1)`, then `come_out(o_down, 1)` while the next figure's slot is open: each rings **its own** point, not its captain's. A
   closed slot ends the walk (`61876e`), whoever stands behind it. One still inside is seated round its captain;
 - behind the recursion, a computer's unit that is no plane and no `0x32..=0x35` drops its path and its orders; a person's members keep theirs;
@@ -12163,7 +12163,11 @@ unit is inside. `Unit::come_out@00617c10` on a unit whose `get_inside` is under 
 
 **Who else asks `come_out`.** The arm opens for a caller only on a unit still inside whose captain stands outside: `Leader::eject_my_shit_from_his_ass`
 (`Sim::eject_from_ally`), where ours killed the member (the ledger's A-25, built here), `Unit::process`'s check of a computer's city, and `Group::action_eject_all`'s other
-arm. The rest name a chain's head or a unit they put in themselves. `Sim::eject_citizens_now` ends where the unit it asked is still listed; the original would ask for ever.
+arm. ~~The rest name a chain's head or a unit they put in themselves.~~ **That was no reason** (reader B's B2 of the pass of 2026-12-29, morning): a chain's head can be a member as well as a captain, and
+`Object::eject_contents`, `Object::kill_contents` and `Build::process_ejection` are no safer than the three. **The reason is that the state does not arise**: with a third figure behind the refused one an
+exit that stops and one that does not leave the same bytes wherever the ground does the refusing, no figure is ever refused, his captain's own tile taking him (runner 3, `pass-1244/runner-3/stop2.py`,
+`callers.py`, run), and of 557 squads inside a host on 220 packets none is split across its door. So the ledger's strike of the squad's stop is right, and the cell built here is staged and never met; its twin on
+a hull's host (`ai/transport.rs:1621`) still answers false, as unmet. `Sim::eject_citizens_now` ends where the unit it asked is still listed; the original would ask for ever.
 
 **Tests**: `a_move_to_s_last_byte_marks_every_order` (rondata), `a_come_out_ashore_moves_the_squad` and a cell of `a_broken_alliance_empties_the_hosts` (sim), and a leaf a
 row on the four windows, `row_2082_s_…` to `row_2085_s_…`.
@@ -12172,9 +12176,14 @@ row on the four windows, `row_2082_s_…` to `row_2085_s_…`.
 hand to its captain and the computer's wipe are the original's own runs (`pass-1243/runner-2/{out,twice}.py`), held by a test on ours and by no row.
 
 **What is not established.**
-- A plane in the air, a hull and a rider asked by a `come_out`: read, not run. Ours answers a rider with nothing, and does not put a plane's figure on the ground (`618709`).
-- A dead figure between two live ones: read at `61876e`; the runs held squads whose dead stood last.
-- The byte's second reader, `Unit::move_step@005faf30:333` and `:387`, a helicopter with somebody inside: read, not carried.
+- ~~A plane in the air, a hull and a rider asked by a `come_out`: read, not run.~~ **Run, and three parts are not in ours** (parked 5744a; `pass-1244/reader-b/ashore.py`, `pass-1244/runner-2/comeout.py`, the package alone
+  poked; the ledger's A-28; a term of the forty-seventh, DECISIONS 221): a plane's figure drops to the ground (run1420's 1/94, `z` 1770 to 194), a helicopter's `z` and `last_z` are ground + 500, and a
+  rider with land inside the ring comes ashore. A rider far from land stays aboard and a loaded hull steps with its riders in it, as ours.
+- **A Scholar told to come out of his University** (`action_come_out:24` to `:75`; reader B's B1, run on run1826's own; the ledger's A-28, a reserve): the arm raises the leader's `0x2000000` and hands guy 0's `cur_time`
+  and `cur_anim` down the Scholars behind him. Ours has not the arm, and called it a merchant's trade route until that pass.
+- ~~A dead figure between two live ones: read at `61876e`; the runs held squads whose dead stood last.~~ They always do: a death goes to the tail of the chain and a regrown figure takes the first dead slot (read, reader B).
+- ~~The byte's second reader, `Unit::move_step@005faf30:333` and `:387`, a helicopter with somebody inside: read, not carried.~~ **Struck** (parked 5744b): `carry` is 0 on all three helicopter types in 221 packets, so
+  nobody is ever inside one. On a stage the arm is as read: with the byte the passengers stand out where the flagged order ends (`pass-1244/runner-1/heli.py`).
 - `move_near`'s own byte: read, not run. No window was found to send one, and ours maps no `move_near`; the files on disk were not searched.
 
 ## 116. Parity held out, twenty-fourth: row 53 from 21605, a human's unit takes no think tail with the cheat off (item 5237)
@@ -16444,9 +16453,9 @@ A stored bit also outlives a Nomad's last city, where `has_tribe_bonus` no longe
 | 2087 | the same byte on 6,203: ours 0x17, theirs 0x07 (run3070) | 6,203, and 11,228 states agreeing | the same |
 
 - **Diff-backed**: the fall at one type lost and at six, by both rows; **the store at a city founded**, which no run had reached: row 2087's `leaders` as found parted on
-  6,203, agreed again, and parted on 18,983 with the other lines, so its 11,228 agreeing states put the bit's return on 13,958. Ours raises it there with that leader's next city, or the
+  6,203, agreed again, and parted on 18,983 with the other lines, so its 11,228 agreeing states put the bit's return on 13,958 (run3062's count, over states every take of the file shares; run3072's `leaders`, whole on all 24,001, carries the return by itself). Ours raises it there with that leader's next city, or the
   line would still part. Row 2086's leader founds none, and there the bit stays down to the end.
-- **Row 2087's second parting was the original against itself** (DECISIONS 183 §2, the second odd take on file). run3062 as found parted on 18,982 in `units`, `guys` and `world`, and
+- **Row 2087's second parting was the original against itself** (DECISIONS 183 §2, ~~the second~~ one of the three odd takes on file). run3062 as found parted on 18,982 in `units`, `guys` and `world`, and
   ours' sums there are the same with the bit built or not. run3071, the window on 18,978 to 19,232, agrees with ours; run3072, a third take whole to 24,000 on run3062's own line, agrees
   with run3071 on all 19,233 frames they share and with run3070 on all 6,454; both part from run3062 on frame 18,981 (`units` 2488618728 against 1242511281). The row is scored against
   run3072; run3062 keeps its section and scores nothing. **What a computer that has lost a level does agrees whole**: the leaf §289.4 named is none.
@@ -16455,18 +16464,28 @@ A stored bit also outlives a Nomad's last city, where `has_tribe_bonus` no longe
 - **Tests**: `a_spaniard_who_loses_a_level_loses_the_map` (Electronics held, nothing lost and another leader's loss its controls) and
   `the_next_city_gives_a_spaniard_the_map_again` (a Farm, another leader's city, another nation's city, a Nomad's first and last).
 
-### 192.3 `0x800` beside it: right live, but for a Fouché
+### 192.3 `0x800` beside it: a stored bit too, and ours reads it live
 
 The booking had the original wait for the next technology after a Space Program. **It does not**: `Build::activate:1965` raises `0x800` as the wonder finishes, and
 `Build::close@00628980:386`-`:392` clears it as an active one closes, unless `REVEAL_ENEMY_BONUS` is held or a Fouché stands (`+0x59e4`; §113's gate, built there for the
-resync alone). Ours reads the wonder live, which is the same answer. One state differs, a `SEAM` on `Sim::sees_every_cell`: a Space Program closed while its leader's
-Fouché stands leaves the bit up in the original after he dies too, until a technology is lost. It would take a stored bit of its own with four writers;
-`spanish_map` does not carry it, and no capture holds a Space Program closing beside a Fouché. Read, not run.
+resync alone). Ours reads the wonder live, which is the same answer in every state a take on disk holds. ~~One state differs~~ **Two states differ, and both are open, an item's** (readers' C1 and C9 of the pass of
+2026-12-29, morning, and the fork's R1; the ledger's A-28; DECISIONS 221):
+
+- **Beside a standing Fouché.** The original spares the bit at the close, so it stands from that frame and after he dies too, until a technology is lost: `Leader::fix_tech_flags@006d2480:46` writes it
+  again from the reveal technology or `has_wonder` and asks no Fouché. The close is run on a poked stage (`pass-1244/runner-2/fouche.py`: 0x800 up with his count at 1, down with it at 0). Ours has two
+  readers that disagree: `Sim::sees_every_unit` falls with the later of the two, and the `leaders` line (`checksum/leaders.rs:1825`) falls as the wonder closes. ~~So the state names no score~~: it
+  names that line, from the close. No shipped rule trains a Fouché.
+- **A Space Program left in no city.** `Build::activate` raises the bit on the type alone and `City::close@00737550` takes the wonder out of its city and touches no `leader_flags`, so the bit stands;
+  ours counts a wonder only in a city (`holdings.rs:809`), and sight and the line fall together. Read, not run. It wants no Fouché: a person's Disband of that city is the road.
+
+A stored bit answers both. Its writers are seven and not four: `Leader::init@006e3930:590`, `gain_tech@006dcb60:274` and `:465`, `fix_tech_flags:47`, `Build::activate:1965`, `Build::close:392`, and
+`Build::swap_team@00628210:91`, the captor's. No capture holds either state; `spanish_map` carries neither.
 
 ### 192.4 What is not established
 
-- `0x800`'s one state above (parked 5745a).
-- Why run3062 parts from the two takes of its own file: one bad take, no cause read.
+- `0x800`'s two states above (parked 5745a, an item's since the readers).
+- Why run3062 parts from the two takes of its own file: the first difference is named to its unit and its field, and a cause is a hypothesis with a test (`docs/ORACLE.md`, "The odd takes").
+- The nation's bit raised for a **captor**: one statement ahead of any test of the capture on both sides; the test founds, and row 2087 founds (reader C's C2).
 
 ## 193. Row 129 of the thirty-third from 3,744: `come_out`'s enemy-unit arm (item 5381)
 
@@ -21964,7 +21983,8 @@ Lobby `k` is row `GATE_ROW0 + k`, run `run3008 + k`. All eight are the sweep's b
 | 2070 | 14,842: 6 falls to 0, three Stables and two Siege Factories a tier behind | `builds` and `leaders` on 14,842: the original makes each again as an Auto Plant or a Factory |
 | 2071 | 13,679: 2 falls to 0, three and three | the same on 13,679 |
 
-- **Rows 2066 and 2067 ask one thing**: what `Armies::diplo_change` draws on the frame war is declared. Every cell that declared had it stubbed (§278).
+- **Rows 2066 and 2067 ask ~~one thing~~ two**: what `Armies::diplo_change` draws on the frame war is declared, where every cell that declared had it stubbed (§278); and, from 23,296 on, the
+  forty-third's rule at war behind it, which §289.1's watcher sees on both. Both are whole over it, so both back it.
 - **Rows 2068 and 2069 part on the whole level lost, not on the ally byte alone.** The byte is what the pair of `REVEAL_MAP` 0 and 1 is for: at 1 the next census puts it
   back within 200 frames, at 0 it stays. Past 12,202 the files' orders were walked with Mathematics still held, a state the original does not have.
 - Rows 2068 to 2071 open their gate once, so each says one thing of its term.
@@ -22276,7 +22296,8 @@ own term opens in `open`, another's in `beside`, pinned as `_GATES` and `_OTHERS
   asks what ours then does.
 - **Three watchers ask less than their rule** (reader D's D5 to D7, the pass of 2026-12-28, evening; read, and D5 off row 2077's own walk). The typed line's knows
   `CHEAT science 1 0` by its text, so row 2077's `science 0 0`, which takes Mathematics too, enters that rule unwatched and `_OTHERS` pins it empty: item 5709's journal,
-  "one alone opens another's: row 2079's", is superseded. The passing computer's, at war, opens on a file of its own term and on no other. The Refinery's opens on
+  "one alone opens another's: row 2079's", is superseded. ~~The passing computer's, at war, opens on a file of its own term and on no other.~~ The passing computer's, at war, asked the file's name: asked by the state it opens on rows 2066 and 2067
+  too, five times behind their own war (§289.1, which mends all three). The Refinery's opens on
   a Disband at a city's own building alone, where `City::close@00737550` has a second caller, `Cities::capture_city@00733380`, and asks neither of the rule's clauses, that no other city takes
   the Refinery in and that the oil income is not 0; nothing has opened it. No number moves by the three.
 
@@ -22636,7 +22657,11 @@ stops there. `pop_issues` counts that frame's visits of a train held at the cap 
   With the item's rules taken back out of the same tree all five part on 0 and on nine to eleven of the twelve lines by their ends, so what they parted on was the cap. They hold neither the computer's three fifths nor the site's close:
   each taken out alone leaves the five whole. s174 (125) agrees to 156 and parts `leaders` on 157, ours' byte sum 110 over, on a cause not read (item 5727's journal, 5727a).
 
-- **A reading, no take holds it**: a city's site closed unfinished (`Build::close:209`), held by `a_city_site_closed_unfinished_computes_the_cap` alone, red at its first run. The computer's three fifths is read at its line and
+- **A city's site closed unfinished (`Build::close:209`): run since, and it holds** (runner 3 of the pass of 2026-12-29, morning, `pass-1244/runner-3/site.py`, `region.py`; every cap poked to 7): the packets' own city,
+  wonder, fort, temple and farm sites, ended by a cancel and some by an enemy's blows. A city's site computes its owner's cap alone, started or not, whoever ends it (7 -> 125, 137, 110 and 200); a wonder's, a fort's, a
+  temple's and a farm's leave it at 7. No population count moves; `num_queued` drops by one, and `defense` by one for a type with arrows. No take holds it; ours is held by
+  `a_city_site_closed_unfinished_computes_the_cap`.
+- **A reading, no take holds it**: the computer's three fifths is read at its line and
   held by `the_lobby_s_limit_bounds_the_computer_s_civilians` alone.
 - **Which of it a row holds.** **Row 2076 holds one of them against a stale cap, the rare mask's change** (reader B's B3, the pass of 2026-12-28, evening; read off run3048's own ranges and ours'
   code): slot 5's `rare` loses a bit on 12,323 and slot 2's on 12,430, each a call of `calc_pop_cap` for its own leader, and leader 0's cap reads 75 to the last frame. A recompute
@@ -22850,7 +22875,8 @@ byte for byte the one its page writes, and its rules section and random-game blo
 *2026-12-29, the driver: run3055 to run3062, `docs/RUNS.md`, each scored on every state by `held_forty_sixth::`. None of the four rules is built in the tree
 that scored them.*
 
-~~**None of the eight is whole**~~ (as found; all eight are since: rows 2080 and 2081 by §290, 2082 to 2085 by §115, 2086 and 2087 by §192). **29 lines of 96 were, and every row parts first on the state declared for it.** The original closes none of the eight before
+~~**None of the eight is whole**~~ (as found; all eight are since: rows 2080 and 2081 by §290, 2082 to 2085 by §115, 2086 and 2087 by §192). **29 lines of 96 were, and every row parts first on the state declared for it.** The 29, and row 2087's 11 below, are counted on run3062, an odd take: ten of its eleven, all but `leaders`, part past
+18,980 against the original's own other takes and are no fault of ours (§192.2). On run3072 row 2087 parts on `leaders` alone, as row 2086 does, and 39 of the 96 were whole. The pinned `found` is run3062's and stays. The original closes none of the eight before
 24,000, and neither does ours.
 
 | row | the take | declared | first parting | on | the lines that part |
@@ -22903,6 +22929,9 @@ Behind it `Unit::check_fuel@005e9be0` asks the holder whether it is finished (vs
 
 `UnitData::home_base@00609dc0` through the same stages: the number, −1 razed, −1 under a site, the number again when the next Airbase is finished.
 
+**A dead plane's number is held 50 or 51 frames, not 30** (`home2-2906.out`, cells B and D; reader A's A10): `Object::die` holds a number for the longest round the unit fired, and its crash is one. Ours counts it
+(`crash_round`).
+
 **The readers of a home, ours.** The order keeps the slot it was given and `Sim::home_holder` answers who holds its number now, as `near_holding` does for a sighting (§82). A checksum writes the pair, the same before and after.
 
 | reader | the original's | ours | backed by |
@@ -22913,7 +22942,11 @@ Behind it `Unit::check_fuel@005e9be0` asks the holder whether it is finished (vs
 | the landing, the low flight home | `land_plane@005e9950` | `SimLand::air_home`, the low flight's point | read |
 | the group's patrol, ground attack, return and flight | `action_air_patrol@007029d0`, `action_return@006fad40`, `action_flight@006fb260` | `current_air`'s home, handed on | read: the pair is copied |
 | a silo's missile | `has_nuke@00643d40` | `has_nuke` | read |
-| a Carrier's patrol: its points, its close | `do_air_patrol@005ea620`, `Unit::close@0060ee50` | `SimPatrol`, `patrol_last`, `close_carrier`, `add_air_patrol_order` | read |
+| a Carrier's patrol: its points, its close | `do_air_patrol@005ea620`, `Unit::close@0060ee50` | `SimPatrol`, `patrol_last`, `close_carrier`, `add_air_patrol_order` | ~~read~~ run, below |
+| the holder slowed: a Carrier's half-step bit, set by a plane coming home inside 0xc00 | `do_air_physics@005e86d0:131` | **none** | read (A4) |
+| the plane's speed, not halved inside 0x600 while under three times the Carrier's last | `pitch_aircraft@005e8de0:160` | **none**: halved | read (A5) |
+| a transfer to a full base, or to what is no hangar: a patrol over it instead | `do_launch@0064f3b0:120` | **none**, a seam | read (A6) |
+| the empty tank's arms of a strike and a transfer | `action_flight@006fb260:260`, `:305` | **none** | read (A7) |
 
 **`home_base` asks a finished building.** Ours asked a live hangar, which no state could tell apart while a home was a slot, since a base is finished before a plane leaves it. With the number, the next Airbase's *site* would have answered.
 
@@ -22923,8 +22956,15 @@ Behind it `Unit::check_fuel@005e9be0` asks the holder whether it is finished (vs
 
 **Not established**
 
-- **A number a *unit* holds**: a Carrier sunk with its planes out and the next unit born on its number. The table's last row is read and was run by nobody.
-- An order of type `0x19` at the head hands the question to the one behind it: still a seam, no plane here holds one.
+- ~~**A number a *unit* holds**: a Carrier sunk with its planes out and the next unit born on its number. The table's last row is read and was run by nobody.~~ **Run, and it holds in 18 cells** (parked 5743a;
+  runner 3 of the pass of 2026-12-29, morning, `pass-1244/runner-3/car.py`, run1472, the Carrier posed by its type). Its close adds its place to the points of a plane whose front order is the patrol,
+  and leaves them relative behind a strafe; under a new Carrier a `recall` or the plane's own return lands in it, and the patrol flies to the point and the new one's place both, (39624, 36488);
+  under a Citizen the plane dies on the next frame. Ours, read, agrees in all 18. **A test is owed**: close, birth, then that goal; `a_carrier_born_on_a_sunk_one_s_number_holds_its_planes` marks
+  the old Carrier dead by hand and never closes it, so its points are still relative, which no game has.
+- **What the readers found that ours lacks** (the ledger's A-28; an item's): the four rows without ours in the table; the plane's type at a building, `can_carry` (A3: a missile is homed at no Airbase); and
+  the gather list of a *site* a Recall names, which the original clears and ours keeps (A2).
+- An order of type `0x19` at the head hands the question to the one behind it: still a seam, no plane here holds one. That is `action_recall`'s half; `home_base` does so for its kind 1 alone, and for a landing
+  answers the order's own building with no test of it (reader A's A12).
 - The next Airbase finished while a plane of the old one still flies: run with the flags poked, held by a unit test; whether a scored row enters it was not asked.
 
 ## 291. Reserved for the next item on the parity track
