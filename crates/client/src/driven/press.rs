@@ -1554,6 +1554,7 @@ mod alt_siege;
 mod beside;
 mod building_attack;
 mod building_cursor;
+mod group_inside;
 mod map_pick;
 mod marks;
 mod refused;
