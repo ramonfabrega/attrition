@@ -115,6 +115,16 @@ RATIFIED` of, and is asked nothing (item 5733's was refused, 2026-12-29). A
 booking refuses, under the same flag; `--check` names them for every lane
 merged since the last booking and refuses nothing.
 
+**And the lanes at their gate** (the pass of 2026-12-29). Booking 5716 moved
+`crates/sim/src/cities_tests.rs` under lane 5738's running gate, which that
+lane had changed too, and the lane gated again, 48 minutes. For each worktree
+`att-<N>` whose `release_gate.py --lane --item <N>` is running, a landing that
+changes a file its branch changes refuses, with the files; a document alone
+never does, nor a row list the gate itself lands on. `--under-a-gate "<why>"`
+books it. **`book.py <item> --before-merge` asks the same of a branch not
+merged yet**, exit 2 with the files, and books nothing: the merge is what
+moves the base, so that is when to ask ([`under_a_gate`]).
+
 **And a fold's list** (the pass of 2026-12-22, third). Folding a battery onto the headline
 owes a pin in `diff/handlers.rs` that nothing asked for (gate-5539 red). A
 battery that joined `SPENT` or `WHOLE_AS_FOUND` since the last booking
@@ -1848,6 +1858,89 @@ def built_refusals(leaving, tree):
     return out
 
 
+# ---- a lane at its gate (the pass of 2026-12-29) ----
+
+LANE_GATE = re.compile(r'^\S*[Pp]ython[\d.]*(?:\s+-\S+)*\s+\S*release_gate\.py\b(?=.*\s--lane\b).*?\s--item\s+(\d+)\b')
+
+
+def process_table():
+    import lanewait
+    return lanewait.process_table()
+
+
+def gated_lanes(tree, but=()):
+    """`[(item, its worktree, pid, minutes, its --tests)]` of the lanes whose
+    `release_gate.py --lane --item N` runs now, a worktree `att-N` of this
+    repository each; `but` are the items being booked."""
+    listed = git(tree.root, 'worktree', 'list', '--porcelain').stdout
+    trees = {int(m[2]): Path(m[1]) for m in re.finditer(r'^worktree (.*/att-(\d+))$', listed, re.M)}
+    out = {}
+    for pid, (_, minutes, command) in sorted(process_table().items()) if set(trees) - set(but) else ():
+        m = LANE_GATE.match(command)
+        if m and int(m[1]) in trees and int(m[1]) not in but and int(m[1]) not in out:
+            words = re.search(r'\s--tests((?:\s+(?!--)\S+)+)', command)
+            out[int(m[1])] = (int(m[1]), trees[int(m[1])], pid, minutes, words[1].split() if words else [])
+    return list(out.values())
+
+
+def filters_read(cwd, rev, rel, tests):
+    """Whether a live test of the Rust file `rel` at `rev` is one `tests` name."""
+    import brief
+    parts = Path(rel).parts
+    if not (rel.endswith('.rs') and parts[0] == 'crates' and len(parts) > 3 and parts[2] in ('src', 'tests')):
+        return False
+    text = git(cwd, 'show', f'{rev}:{rel}').stdout
+    names = brief.file_tests(text, brief.module_of(Path(rel), Path(*parts[:2])))
+    return any(t in name for name, ignored in names.items() if not ignored for t in tests)
+
+
+def under_a_gate(tree, landing, but):
+    """`(refusals, notes)` of `landing`, `[(item, the commit before, its
+    commit)]`, over the lanes at their gate now.
+
+    A refusal is a lane whose gate will end `gate again`: a path its branch
+    and the landing both change, less a document and what the gate itself
+    lands on (`release_gate.row_list_overlap`, `split_paperwork`). A file the
+    landing alone changes and the gate's `--tests` name a test of is a note:
+    of the 44 merges under a gate before 2026-12-29 seven were of the first
+    kind and ten more of the second, and each of the ten landed on its verdict."""
+    import release_gate
+    refused, notes = [], []
+    for item, where, pid, minutes, tests in gated_lanes(tree, but):
+        def run(argv, **kw):
+            return subprocess.run(argv, **{**kw, 'cwd': where})
+        age = f'{int(minutes)} min' if minutes is not None else 'age unread'
+        for n, before, sha in landing:
+            if git(where, 'merge-base', '--is-ancestor', sha, 'HEAD').returncode == 0:
+                continue  # the lane's own tree holds it
+            fork = git(where, 'merge-base', sha, 'HEAD').stdout.strip()
+            moved = set(git(tree.root, 'diff', '--name-only', before, sha).stdout.split('\n')) - {''}
+            moved = sorted(p for p in moved if not (p.startswith('docs/') and p.endswith('.md')))
+            ours = set(git(where, 'diff', '--name-only', fork, 'HEAD').stdout.split('\n'))
+            both = [p for p in moved if p in ours]
+            both, _ = release_gate.split_paperwork(both, release_gate.row_list_overlap(sha, both, run=run))
+            if both:
+                refused.append(f"item {item}'s lane is at its gate (pid {pid}, {age}) and `att-{n}`'s landing changes "
+                               f'{len(both)} file(s) that branch changes too: {", ".join(both)}. That gate then ends '
+                               '`gate again`, a whole gate lost. Land it at the gate\'s exit (asked before the merge by '
+                               f'`book.py {n} --before-merge`; a merge made and not pushed is undone till then), or say '
+                               'why with --under-a-gate "<why>"')
+            read = [p for p in moved if p not in ours and filters_read(tree.root, sha, p, tests)]
+            if read:
+                notes.append(f"item {item}'s gate reads {', '.join(read)} by its --tests, and `att-{n}`'s landing moves "
+                             'it; that lane did not touch it and lands on its verdict, the booking gate the check')
+    return refused, notes
+
+
+def landing_of(tree, item):
+    """`(item, where it forks, its tip)` of a lane's branch not merged yet."""
+    for ref in (f'refs/heads/worktree-att-{item}', f'refs/remotes/origin/worktree-att-{item}'):
+        tip = git(tree.root, 'rev-parse', '--verify', '--quiet', ref).stdout.strip()
+        if tip:
+            return item, git(tree.root, 'merge-base', 'HEAD', tip).stdout.strip(), tip
+    raise Refused(f'no branch `worktree-att-{item}` here or on origin: nothing to ask the lanes at their gates about')
+
+
 # ---- a fold's list (the same pass) ----
 
 HELD_OUT_RS = 'crates/rondata/src/diff/held_out.rs'
@@ -2367,6 +2460,10 @@ def main(argv=None):
                     help='another file of the booking, committed with the queue')
     ap.add_argument('--strikes-differ', metavar='WHY',
                     help='book though the ledger is not down by the rows the item says it strikes, and why')
+    ap.add_argument('--under-a-gate', metavar='WHY',
+                    help='book though the landing changes a file a lane at its gate changes too, and why')
+    ap.add_argument('--before-merge', action='store_true',
+                    help="book nothing: ask whether the items' branches, merged now, move a file under a lane's gate")
     ap.add_argument('--dry-run', action='store_true')
     ap.add_argument('--check', action='store_true',
                     help='book nothing: hold the queue as it stands to the bounds and the pins')
@@ -2378,6 +2475,13 @@ def main(argv=None):
         ap.error('--rev reads a commit, which is never booked into: it goes with --check')
     tree = Tree(args.tree, args.rev)
     try:
+        if args.before_merge:
+            refused, notes = under_a_gate(tree, [landing_of(tree, n) for n in args.old], args.old)
+            for said in notes + [f'refuses: {said}' for said in refused]:
+                print(f'book.py: {said}', file=sys.stderr)
+            if not refused:
+                print(f'no lane at its gate changes a file of {" or ".join(f"att-{n}" for n in args.old)}')
+            return 2 if refused else 0
         if args.queue is None and args.rev:
             text = tree.read('docs/QUEUE.md')
         else:
@@ -2404,6 +2508,13 @@ def main(argv=None):
                 tree.notes += [f'{said}: booked, --strikes-differ {args.strikes_differ.strip()!r}' for said in strikes]
             else:
                 problems += strikes
+            landing = [(n, f'{sha}^1', sha) for sha, n in merged_lanes(tree) if n in args.old]
+            under, notes = under_a_gate(tree, landing, args.old)
+            tree.notes += notes
+            if under and (args.under_a_gate or '').strip():
+                tree.notes += [f'{said}: booked, --under-a-gate {args.under_a_gate.strip()!r}' for said in under]
+            else:
+                problems += under
             was, now = items(text), items(out)
             problems += own_section_refusals(out, tree, {n for n in now if now[n] != was.get(n)})
         elif not args.rev:
