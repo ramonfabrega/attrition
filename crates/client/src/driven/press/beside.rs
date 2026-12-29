@@ -964,6 +964,14 @@ impl Stage {
         self.d.app.input.selection = selection;
     }
 
+    /// Slot 0's other Libraries are none of `get_first_library`'s.
+    fn no_library_but(&mut self, bodies: &[usize]) {
+        let sim = self.d.app.world.runner.sim_mut_for_a_test();
+        for (i, b) in sim.buildings.iter_mut().enumerate() {
+            b.is_library &= b.owner != 0 || bodies.contains(&i);
+        }
+    }
+
     /// `n` finished buildings of `ty`, selected together.
     fn plant_group(&mut self, ty: i32, n: usize) -> Vec<usize> {
         let bodies = Vec::from_iter((0..n).map(|_| {
@@ -1614,6 +1622,8 @@ fn another_s_selection_lays_its_bar_where_the_original_does() {
     let own = [CITIZEN, HEAVY].map(|t| sim.init_unit(1, (t - UNIT0) as usize, at));
     let units = [CITIZEN, SOLDIER].map(|t| s.placed[&t].o);
     let bodies = s.plant_group(BARRACKS, 2);
+    // The run's Library is its leader's first, 2005 (item 5731).
+    s.no_library_but(&bodies);
     let stand = [0, 1].map(|b| s.d.app.world.runner.sim().buildings[bodies[b]].index);
     let laid = |s: &mut Stage, seat: u8| {
         s.d.app.input.player = seat;
@@ -1890,7 +1900,7 @@ fn an_enemy_s_market_that_holds_ours_lays_four() {
     };
     let body = a_market(&mut s);
     let sim = s.d.app.world.runner.sim_mut_for_a_test();
-    // The run's leader is the Nubian.
+    // The Nubians', whose sales ours laid before this item too.
     sim.tech[0].power = Some(4);
     let at = sim.buildings[body].pos;
     let citizen = sim.init_unit(1, (CITIZEN - UNIT0) as usize, at);
@@ -1957,6 +1967,7 @@ fn the_library_s_window_asks_the_first_library() {
         return;
     };
     let bodies = s.plant_group(LIBRARY, 2);
+    s.no_library_but(&bodies);
     // The Medieval leader whose finished Library holds a Citizen.
     let mut lines = text.lines().map(|l| Vec::from_iter(l.split('\t')));
     let row = lines.find(|f| f[0].starts_with("2 ") && f[0].ends_with(" 1b3:1:1"));
@@ -1968,10 +1979,6 @@ fn the_library_s_window_asks_the_first_library() {
     sim.tech[0].epochs = 16;
     let stand = [0, 1].map(|b| sim.buildings[bodies[b]].index);
     assert!(stand[0] < stand[1]);
-    // The two are the leader's only Libraries.
-    for (i, b) in sim.buildings.iter_mut().enumerate() {
-        b.is_library &= b.owner != 0 || bodies.contains(&i);
-    }
     let own = sim.buildings[s.capital].city;
     let mut cities = sim.cities.cities.iter();
     let captured = cities.position(|c| c.alive && c.race != Some(0));
