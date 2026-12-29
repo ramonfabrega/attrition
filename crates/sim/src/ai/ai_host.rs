@@ -1266,6 +1266,7 @@ impl ScriptHost<'_> {
             true,
             -1,
             -1,
+            false,
         );
         OK
     }

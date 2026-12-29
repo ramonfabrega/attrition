@@ -309,8 +309,15 @@ pub(crate) const FORTY_SIXTH_ARMS: [Arms; 8] = [
     ],
     // row 2082
     &[
-        ("patrol", &[("a patrol given", 34)]),
-        ("form", &[("formed, the patrol kept", 32), ("formed", 2)]),
+        ("patrol", &[("a patrol given", 22), ("the air arm", 12)]),
+        (
+            "form",
+            &[
+                ("formed, the patrol kept", 20),
+                ("formed", 5),
+                ("not formed", 9),
+            ],
+        ),
         (
             "halt",
             &[("every order dropped", 33), ("no order to drop", 1)],
@@ -336,18 +343,17 @@ pub(crate) const FORTY_SIXTH_ARMS: [Arms; 8] = [
         ("propose_attack", &[("asked", 4)]),
         (
             "reject",
-            &[
-                ("withdrawn, code 0", 6),
-                ("refused, code 2", 6),
-                ("refused, code 2, no proposal", 3),
-            ],
+            &[("withdrawn, code 0", 6), ("refused, code 2", 9)],
         ),
         ("declare", &[("war", 2), ("refused", 7)]),
         ("chat_set", &[("a status changed", 38)]),
         ("ping", &[("nobody sent", 1), ("an ally's army sent", 16)]),
         ("eject_all", &[("the garrison sent out", 6)]),
         ("scramble", &[("a plane sent", 4)]),
-        ("stop_spell", &[("a cast stopped", 38)]),
+        (
+            "stop_spell",
+            &[("a cast stopped", 23), ("no cast stopped", 15)],
+        ),
     ],
     // row 2083
     &[
@@ -391,12 +397,15 @@ pub(crate) const FORTY_SIXTH_ARMS: [Arms; 8] = [
     // row 2084
     &[
         ("patrol", &[("a patrol given", 35)]),
-        ("form", &[("formed, the patrol kept", 31), ("formed", 4)]),
-        ("halt", &[("every order dropped", 35)]),
-        ("attack_ground", &[("the ground arm", 35)]),
+        ("form", &[("formed, the patrol kept", 35)]),
+        ("halt", &[("every order dropped", 33), ("an order kept", 2)]),
+        (
+            "attack_ground",
+            &[("the ground arm", 30), ("nobody ordered", 5)],
+        ),
         ("alarm", &[("the bell", 5), ("the all-clear", 2)]),
         ("recall", &[("the rally cleared", 7)]),
-        ("trade", &[("a route given", 5)]),
+        ("trade", &[("a route given", 4), ("nobody ordered", 1)]),
         (
             "launch_patrol",
             &[("no plane ready", 29), ("a plane sent", 3)],
@@ -417,11 +426,17 @@ pub(crate) const FORTY_SIXTH_ARMS: [Arms; 8] = [
         ("chat_set", &[("a status changed", 38)]),
         ("ping", &[("an ally's army sent", 36)]),
         ("eject_all", &[("the garrison sent out", 6)]),
-        ("scramble", &[("a plane sent", 4)]),
-        ("stop_spell", &[("a cast stopped", 38)]),
+        ("scramble", &[("a plane sent", 3), ("no plane ready", 1)]),
+        (
+            "stop_spell",
+            &[("a cast stopped", 21), ("no cast stopped", 17)],
+        ),
         (
             "siege_attack",
-            &[("the siege attacks, the rest guards", 19)],
+            &[
+                ("the siege attacks, the rest guards", 17),
+                ("the whole group attacks", 2),
+            ],
         ),
     ],
     // row 2085
@@ -451,10 +466,13 @@ pub(crate) const FORTY_SIXTH_ARMS: [Arms; 8] = [
         ),
         ("declare", &[("war", 9)]),
         ("chat_set", &[("a status changed", 38)]),
-        ("ping", &[("nobody sent", 1), ("an ally's army sent", 35)]),
+        ("ping", &[("nobody sent", 2), ("an ally's army sent", 34)]),
         ("eject_all", &[("the garrison sent out", 6)]),
         ("scramble", &[("a plane sent", 3)]),
-        ("stop_spell", &[("a cast stopped", 38)]),
+        (
+            "stop_spell",
+            &[("a cast stopped", 23), ("no cast stopped", 15)],
+        ),
         (
             "siege_attack",
             &[("the siege attacks, the rest guards", 27)],
@@ -542,16 +560,18 @@ pub(crate) const FORTY_SIXTH_ARMS: [Arms; 8] = [
 /// [`Gate`](super::held_gates::Gate) on the file played back: each `recall` at a
 /// taken number with a plane of the dead holder's out; each `move_to` whose
 /// `disembark` is 1; each `come_out` at a unit already out; and the typed line's.
-/// As declared. No gate reads whether ours has the rule, so a landing that builds
-/// one leaves it open.
+/// As declared, but for rows 2082, 2084 and 2085, whose walks item 5744 made the
+/// original's: a file's later packages were chosen on ours' walk of the mint, and
+/// name units dead or aboard on the true one. No gate reads whether ours has the
+/// rule, so a landing that builds one leaves it open.
 #[cfg(test)]
 const FORTY_SIXTH_GATES: [&[i32]; 8] = [
     &[5879, 8345, 10687, 11945, 13293, 15093, 16679, 18479], // row 2080
     &[6039, 9633],                                           // row 2081
     &[
         3064, 3664, 4264, 4864, 5464, 6064, 6664, 7264, 7864, 8464, 9064, 9664, 10264, 10864,
-        11153, 11464, 12064, 12664, 13264, 13864, 14464, 15064, 15664, 16264, 16864, 17464, 18064,
-        18664, 19264, 19864, 20464, 21064, 21495, 21664, 22264, 22864,
+        11153, 11464, 12064, 12664, 13264, 13864, 14464, 15064, 15664, 16264, 16864, 18664, 19264,
+        19864, 20464, 21064, 21495, 21664,
     ], // row 2082
     &[
         2464, 3064, 3664, 4264, 4864, 5464, 6064, 6664, 7264, 7864, 8464, 9064, 9664, 10264, 10864,
@@ -560,13 +580,11 @@ const FORTY_SIXTH_GATES: [&[i32]; 8] = [
     ], // row 2083
     &[
         2464, 3064, 3664, 4264, 4864, 5464, 6064, 6664, 7264, 7864, 8464, 9064, 9664, 10264, 10864,
-        11464, 12064, 12664, 13264, 13864, 14464, 15064, 15664, 16264, 16864, 17464, 18064, 18664,
-        19264, 19864, 20464, 21064, 21664, 22264, 22864,
+        11464, 12064,
     ], // row 2084
     &[
         2464, 3064, 3664, 4264, 4864, 5464, 6064, 6664, 7264, 7864, 8464, 9064, 9664, 10264, 10864,
-        11464, 12064, 12664, 13264, 13864, 14464, 15064, 15664, 16264, 16864, 17464, 18064, 18664,
-        19264, 19864, 20464, 21064, 21664, 22264, 22864,
+        11464, 12064, 12664, 13264, 13864, 14464,
     ], // row 2085
     &[6802],                                                 // row 2086
     &[6202],                                                 // row 2087
@@ -609,13 +627,13 @@ const FORTY_SIXTH_SKIPS: [&[(&str, usize)]; 8] = [
     // row 2081
     &[],
     // row 2082
-    &[],
+    &[("stop_spell", 2)],
     // row 2083
     &[],
     // row 2084
     &[],
     // row 2085
-    &[],
+    &[("stop_spell", 13)],
     // row 2086
     &[],
     // row 2087
@@ -2018,7 +2036,12 @@ pub(crate) const FORTY_SIXTH_SCORES: [Option<super::held_out::FirstScore>; 8] = 
             ],
             over: None,
         },
-        moved: None,
+        moved: Some(super::held_out::Score {
+            states: 24001,
+            agreed: [24001; 12],
+            first: &[],
+            over: None,
+        }),
     }),
     // run3058: row 2083
     Some(super::held_out::FirstScore {
@@ -2031,7 +2054,12 @@ pub(crate) const FORTY_SIXTH_SCORES: [Option<super::held_out::FirstScore>; 8] = 
             first: &[("units", (2465, Some(477227698), 2864704338))],
             over: None,
         },
-        moved: None,
+        moved: Some(super::held_out::Score {
+            states: 24001,
+            agreed: [24001; 12],
+            first: &[],
+            over: None,
+        }),
     }),
     // run3059: row 2084
     Some(super::held_out::FirstScore {
@@ -2056,7 +2084,12 @@ pub(crate) const FORTY_SIXTH_SCORES: [Option<super::held_out::FirstScore>; 8] = 
             ],
             over: None,
         },
-        moved: None,
+        moved: Some(super::held_out::Score {
+            states: 24001,
+            agreed: [24001; 12],
+            first: &[],
+            over: None,
+        }),
     }),
     // run3060: row 2085
     Some(super::held_out::FirstScore {
@@ -2081,7 +2114,12 @@ pub(crate) const FORTY_SIXTH_SCORES: [Option<super::held_out::FirstScore>; 8] = 
             ],
             over: None,
         },
-        moved: None,
+        moved: Some(super::held_out::Score {
+            states: 24001,
+            agreed: [24001; 12],
+            first: &[],
+            over: None,
+        }),
     }),
     // run3061: row 2086
     Some(super::held_out::FirstScore {
@@ -2764,6 +2802,10 @@ pub(crate) mod tests {
     /// building; a `move_to` with `disembark` 1 names units of slot 0's on the map
     /// alone; a `come_out` carries the `uid` of a live unit ashore, no plane and no
     /// rider; the line is typed once, at the Spanish computer's seat.
+    ///
+    /// Those two of a unit are held to the state the row first parted on: the
+    /// packages past it were chosen on ours' walk of the mint, which was not the
+    /// original's, and the row whole on its take says what the original made of them.
     #[test]
     fn the_forty_sixth_s_files_hold_only_what_the_original_takes() {
         let Some(inst) = crate::testenv::install() else {
@@ -2781,6 +2823,9 @@ pub(crate) mod tests {
             let last = Some(FORTY_SIXTH_PREDICTED[k].0).filter(|&e| e >= 0);
             let last = last.unwrap_or(FORTY_SIXTH_FRAMES);
             let mut n = [0; 4];
+            let found = FORTY_SIXTH_SCORES[k].as_ref();
+            let parted = found.and_then(|s| s.found.first.iter().map(|l| l.1.0).min());
+            let minted = |f: i32| parted.is_none_or(|p| i64::from(f) <= i64::from(p));
             play(&loaded, &rec, last, |f, s| {
                 for (_, _, cmds) in orders.iter().filter(|o| o.0 == f) {
                     let unit = |o: i16| {
@@ -2811,6 +2856,9 @@ pub(crate) mod tests {
                             Command::MoveTo { disembark: 1, .. },
                         ] => {
                             n[1] += 1;
+                            if !minted(f) {
+                                continue;
+                            }
                             let out = |&o: &i16| unit(o).is_some_and(|k| s.units[k].on_map);
                             assert!(!objects.is_empty(), "row {row}, {f}: nobody");
                             assert!(objects.iter().all(out), "row {row}, {f}: {objects:?}");
@@ -2819,6 +2867,9 @@ pub(crate) mod tests {
                             let (who, o, uid) = (*who, *o, *uid);
                             n[2] += 1;
                             assert_eq!(who, 0, "row {row}, {f}: another's");
+                            if !minted(f) {
+                                continue;
+                            }
                             let k = unit(o as i16).expect("a live unit");
                             let u = &s.units[k];
                             assert_eq!(u.uid as i16, uid, "row {row}, {f}: the uid");

@@ -154,7 +154,7 @@ impl Sim {
         let spot = SimComeOut::own_point(self, u).run();
         let from = self.units[u].pos;
         let at = spot.unwrap_or(from);
-        self.set_new_location(u, at, true);
+        self.set_new_location_turning(u, at, true);
         self.moved_to(u, from, false);
         at
     }

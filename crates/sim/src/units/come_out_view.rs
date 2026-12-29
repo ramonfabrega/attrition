@@ -16,10 +16,9 @@
 //! - **no host** (`get_inside < 0`, `617d27`): the unit is swept round its own
 //!   point from its type's `block_radius` out `UNIT_DISEMBARK_DISTANCE`, under
 //!   `FILTER_NOT_ME`, then again with the collision flag; both failing, it
-//!   stays where it is. The crate's [`Sim::come_out`] returns early for a unit
-//!   that is inside nothing; this arm's one caller is
-//!   [`Sim::come_out_own_point`], a starting citizen's step off its building
-//!   (item 4063, `crate::units::starting`).
+//!   stays where it is. Its caller is [`Sim::come_out_own_point`]: a starting
+//!   citizen's step off its building (item 4063, `crate::units::starting`),
+//!   and [`Sim::come_out`] on a unit already out (item 5744).
 //! - **the barge** (`617e5d`..`617f97`): a host that `is(0x1a6)` for a land
 //!   unit spawns a transport barge. A refusal (`init_unit < 0`) is
 //!   `return 1`; a boat born is [`Exit::Barge`], and the rest of the arm —
