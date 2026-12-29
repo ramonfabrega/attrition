@@ -17584,7 +17584,7 @@ menu raised from the console, and each question's yes: one `resign` and the end 
 - **The Options window** (item 5735; run, `pass-1243/runner-5/opts1.py` to `opts3.py`, run1923b's packet and run1629's). F11 whole, one
   key of 380, or the menu's Options opens it at the next loop, and no frame runs until it shuts, in a solo game or a playback. F11 drops
   an armed pick. Under the menu, ctrl Q's question and the chat line F11 is that window's, **and under a diplomacy screen too**:
-  ~~over the overview it is taken~~, which `opts1.py` ran before the screen was modal (its row says `modal -`); with either screen modal it
+  ~~over the overview it is taken~~: with either screen modal it
   ends in `IFaceDiploBase::on_key_click` and the console never sees it (`item-5735/f11_modal.py`, both packets).
   - **Laid**: `Data/optionswin.xml` read at run time, the Game tab's 26 controls and the Control tab's 5, 31 of the 32 a person could
     set. A control in a comment is not laid (`auto_cast`, the three network boxes), nor is `disable_cross_network_play`, which `do_load` hides.
@@ -17628,7 +17628,7 @@ menu raised from the console, and each question's yes: one `resign` and the end 
   - **Ours, not the original's**: the two words live as long as the client, no `Player.dat` being written; 18 point under 1280 wide too, for 14;
     the wheel turns a tall tip a line a notch.
   - **No mouse moves the focus, and a scroll bar adds no stop** (item 5751; run). The focused box is drawn at twice (200, 200, 200).
-  - **The border's left side is `edge3`** (read: `IFaceBorder::get@0051ff80` indexes by the name's digit); every nation's page has the two alike.
+  - **The border's left side is `edges[3]`, the file's `edge3`** (read: `draw_border`; `IFaceBorder::get@0051ff80`); every nation's page has the two alike.
   - **Not established**: whether a held button stays down with the pointer off it (ours does), and what a tip's `#ICON<n>` draws (5765a; ours: letters).
 - Save Game writes the next file and Load Game takes the newest (§46), with no screen.
 - The panel's width (the rig answered the original's), its face, its colours, the focus's border, and each question drawn as one line
@@ -17642,15 +17642,15 @@ menu raised from the console, and each question's yes: one `resign` and the end 
   **A second button takes the hold, it does not drop it** (reader F's F2, the pass of 2026-12-28, evening; run, `pass-1243/reader-f/twobtn.py`, seven items of seven): a right or middle press writes the same
   `internal_capture` (`Window::on_r_button_down@00a54b40`) and the left release asks only whether the window under it holds (`Window::on_l_button_up@00a54d40`). So left down, right down, left up on
   the item acts, and so does a right press with a left release over it; right down here, then a left click two rows on, does nothing. ~~Ours drops the hold (the ledger's A-27).~~
-  **Built, and run eight chains further** (item 5734, 2026-12-28; `item-5734/more.py`, run1923b's packet, 56 rows, none stopped, `Sleep` answered as `mouse_capture.py` answers it). The rule is one:
+  **Built, and run eight chains further** (item 5734, 2026-12-28; `item-5734/more.py`, run1923b's packet, 56 rows). The rule is one:
   a press holds what is under it unless a hold stands, whichever the button; any button's release ends the hold; the left one's, over the item that holds, is the click. So the middle button is as the
   right one, 21 rows; a press off the menu or on its title holds the menu itself, and a left click on an item under it does nothing, 14; and a right or middle release ends a left press's hold, 21, the
-  seventh chain among them (left, right, right up, left up), which stopped reader F's rig in `Button::on_up`: nothing acts, in the original and in ours. `window::modal::clicked` is the rule for both windows.
-  `driven::modal::a_second_button_takes_the_hold`: **46 of the 46 booked rows parted** (six chains of the seven items, four of the end window's) **and 35 of the 56, none now**.
+  seventh chain among them (left, right, right up, left up): nothing acts, in the original and in ours. `window::modal::clicked` is the rule for both windows.
+  `driven::modal::a_second_button_takes_the_hold`: **46 of the 46 booked rows parted** **and 35 of the 56, none now**.
   Built as `App::menu_mouse` beside the end window's `end_mouse`, both on one `clicked`. The rig answers the menu's width and the buttons'
   right edge is poked, so a row's middle alone is claimed.
   `driven::modal::a_menu_s_item_acts_as_the_button_lets_go` holds the 188 rows by the step. **As found 49 of the 88 parted, 20 by what was
-  left at the end**: a slide off Resign Game and then Space resigned, and off Quit Game left the game.
+  left at the end**.
 - **The two questions have no button in ours**: a question is a line that names its two keys, and every press and release under it is
   taken and does nothing. The original's buttons under the mouse are not run (their places are the text widths the rig answers).
 

@@ -222,6 +222,7 @@ impl Sim {
                 wonders_built: 0,
                 unbuilt_wonders: vec![Vec::new(); players],
                 sites_taken: std::collections::BTreeMap::new(),
+                disbands_lost: std::collections::BTreeMap::new(),
                 enhancers: Vec::new(),
                 names: std::collections::BTreeMap::new(),
                 wonder_index: crate::units::slots::UnitIndex::default(),
