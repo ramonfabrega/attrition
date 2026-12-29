@@ -352,7 +352,7 @@ impl Sim {
     /// `has_preq(TRANSPORT_BONUS)`: the bonus row's one prerequisite — the
     /// tree names it in `roles.transport_preq`; a tree that does not know it
     /// grants it, the way every type outside the tree is ungated.
-    fn transport_preq_held(&self, who: Player) -> bool {
+    pub fn transport_preq_held(&self, who: Player) -> bool {
         match self.tables.tech_tree.roles.transport_preq {
             Some(t) => {
                 self.tables
@@ -365,7 +365,7 @@ impl Sim {
 
     /// `num_buildings[DOCK] + get_buildings(DOCK.to, …)`: the leader's
     /// active docks, counting the whole upgrade chain.
-    fn dock_count(&self, who: Player) -> i32 {
+    pub fn dock_count(&self, who: Player) -> i32 {
         self.buildings
             .iter()
             .filter(|b| {

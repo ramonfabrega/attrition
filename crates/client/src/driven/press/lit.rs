@@ -13,7 +13,7 @@ const ORANGE: [u32; 3] = [255, 160, 0];
 impl Stage {
     /// Slot 0's `types` stood, each with the bit `option` shows as `bits`
     /// has it, and selected in that order.
-    fn turned(&mut self, option: i32, types: &[i32], bits: &[bool]) {
+    pub(super) fn turned(&mut self, option: i32, types: &[i32], bits: &[bool]) {
         let base = self.plain;
         let sim = self.d.app.world.runner.sim_mut_for_a_test();
         let at = sim.buildings[base].pos;
@@ -151,73 +151,11 @@ fn every_option_has_its_card() {
         return;
     };
     let mut cards = std::collections::BTreeMap::new();
-    let mut hover = |s: &Stage| {
-        let (world, input) = (&s.d.app.world, &s.d.app.input);
-        let scene = world.runner.scene(Some(0));
-        let laid = frame::laid_slots(world, input);
-        let own = |c: &&hud::Cell| c.slot.ty < 0 && laid.contains(&c.slot);
-        for cell in s.cells().iter().filter(own) {
-            let tip = crate::playfeel::tooltip_for_hover(
-                Some(cell.rect.centre()),
-                std::slice::from_ref(cell),
-                &world.names,
-                &scene,
-                world.runner.sim(),
-                input.player,
-                rondata::help::DEFAULT_VERBOSITY,
-            );
-            cards.insert(cell.slot.option, tip.map(|t| t.title));
+    s.every_bar(&mut |s: &Stage| {
+        for (option, tip) in s.option_cards() {
+            cards.insert(option, tip.map(|t| t.title));
         }
-    };
-    for (ty, inside) in [
-        (AIRBASE, Some(0x130)),
-        (SILO, Some(0x139)),
-        (BARRACKS, Some(SOLDIER)),
-        (0x1b0, None),
-        (0x1b4, None),
-        (0x1b7, None),
-    ] {
-        s.plant(ty);
-        let b = s.plain;
-        if let Some(t) = inside {
-            let sim = s.d.app.world.runner.sim_mut_for_a_test();
-            let at = sim.buildings[b].pos;
-            let u = sim.init_unit(0, (t - UNIT0) as usize, at);
-            sim.units[u].on_map = false;
-            sim.units[u].inside = Some(b);
-            sim.buildings[b].garrison = vec![u];
-        }
-        hover(&s);
-        s.d.app.input.picking = Some(input::OPTION_GATHER);
-        hover(&s);
-        s.d.app.input.picking = None;
-    }
-    // A city, with a Citizen inside and with none.
-    s.select(Sel::City);
-    hover(&s);
-    let capital = s.capital;
-    let sim = s.d.app.world.runner.sim_mut_for_a_test();
-    let at = sim.buildings[capital].pos;
-    let u = sim.init_unit(0, (CITIZEN - UNIT0) as usize, at);
-    sim.units[u].on_map = false;
-    sim.units[u].inside = Some(capital);
-    sim.buildings[capital].garrison = vec![u];
-    hover(&s);
-    for (ty, inside, passenger) in [
-        (CITIZEN, false, None),
-        (SOLDIER, false, None),
-        (CARRIER, false, Some(0x135)),
-        (0x142, false, Some(CITIZEN)),
-        (0x14a, false, None),
-        (0x130, false, None),
-        (0x130, true, None),
-    ] {
-        s.pose(ty, inside, passenger);
-        hover(&s);
-    }
-    s.pose(CITIZEN, false, None);
-    s.d.app.input.page = Some(input::OPTION_BUILD);
-    hover(&s);
+    });
     let _ = std::fs::remove_dir_all(&s.saves);
     println!("OPTION_CARDS {}: {cards:?}", cards.len());
     for o in [
@@ -232,4 +170,88 @@ fn every_option_has_its_card() {
     assert!(cards[&frame::slots::OPTION_REPEAT].is_some(), "the control");
     let none = Vec::from_iter(cards.iter().filter(|c| c.1.is_none()).map(|c| *c.0));
     assert_eq!(none, [], "the options with no card");
+}
+
+impl Stage {
+    /// What a card says of the stage's selection, as the window has it.
+    pub(super) fn of(&self) -> crate::cards::Of<'_> {
+        let (world, input) = (&self.d.app.world, &self.d.app.input);
+        crate::cards::Of {
+            names: &world.names,
+            sim: world.runner.sim(),
+            player: input.player,
+            verbosity: rondata::help::DEFAULT_VERBOSITY,
+            sel: &input.selection,
+        }
+    }
+
+    /// The card of `cell` under the stage's selection.
+    pub(super) fn card(&self, cell: &hud::Cell) -> Option<crate::playfeel::Tooltip> {
+        let scene = self.d.app.world.runner.scene(Some(0));
+        let cells = std::slice::from_ref(cell);
+        crate::playfeel::tooltip(Some(cell.rect.centre()), cells, &scene, &self.of())
+    }
+
+    /// Each typeless cell of the bar, and its card.
+    pub(super) fn option_cards(&self) -> Vec<(i32, Option<crate::playfeel::Tooltip>)> {
+        let laid = frame::laid_slots(&self.d.app.world, &self.d.app.input);
+        let cells = self.cells();
+        let own = cells.iter().filter(|c| c.slot.ty < 0);
+        let own = own.filter(|c| laid.contains(&c.slot));
+        own.map(|c| (c.slot.option, self.card(c))).collect()
+    }
+
+    /// `see` at each pose of the units, the buildings, somebody inside and
+    /// none, and the rally pick: between them every option a bar lays.
+    pub(super) fn every_bar(&mut self, see: &mut dyn FnMut(&Stage)) {
+        for (ty, inside) in [
+            (AIRBASE, Some(0x130)),
+            (SILO, Some(0x139)),
+            (BARRACKS, Some(SOLDIER)),
+            (0x1b0, None),
+            (0x1b4, None),
+            (0x1b7, None),
+        ] {
+            self.plant(ty);
+            let b = self.plain;
+            if let Some(t) = inside {
+                let sim = self.d.app.world.runner.sim_mut_for_a_test();
+                let at = sim.buildings[b].pos;
+                let u = sim.init_unit(0, (t - UNIT0) as usize, at);
+                sim.units[u].on_map = false;
+                sim.units[u].inside = Some(b);
+                sim.buildings[b].garrison = vec![u];
+            }
+            see(self);
+            self.d.app.input.picking = Some(input::OPTION_GATHER);
+            see(self);
+            self.d.app.input.picking = None;
+        }
+        // A city, with a Citizen inside and with none.
+        self.select(Sel::City);
+        see(self);
+        let capital = self.capital;
+        let sim = self.d.app.world.runner.sim_mut_for_a_test();
+        let at = sim.buildings[capital].pos;
+        let u = sim.init_unit(0, (CITIZEN - UNIT0) as usize, at);
+        sim.units[u].on_map = false;
+        sim.units[u].inside = Some(capital);
+        sim.buildings[capital].garrison = vec![u];
+        see(self);
+        for (ty, inside, passenger) in [
+            (CITIZEN, false, None),
+            (SOLDIER, false, None),
+            (CARRIER, false, Some(0x135)),
+            (0x142, false, Some(CITIZEN)),
+            (0x14a, false, None),
+            (0x130, false, None),
+            (0x130, true, None),
+        ] {
+            self.pose(ty, inside, passenger);
+            see(self);
+        }
+        self.pose(CITIZEN, false, None);
+        self.d.app.input.page = Some(input::OPTION_BUILD);
+        see(self);
+    }
 }

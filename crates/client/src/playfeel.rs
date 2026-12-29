@@ -8,7 +8,7 @@
 //! stays unchanged.
 
 use crate::frame::slots::{OPTION_BUY, OPTION_DISBAND, OPTION_SELL};
-use crate::hud::{self, Cell, GOODS, Names};
+use crate::hud::{self, Cell, GOODS};
 use crate::input::Stroke;
 use crate::overlay::{self, Painter};
 use render::draw::Placed;
@@ -42,6 +42,10 @@ pub const MAX_INTERP_STEP: i32 = 1_536;
 /// §66.2): the oracle prefix's `DoubleClickSpeed`, Windows' default. A
 /// press pairs when it comes strictly sooner than this after the last.
 pub const DOUBLE_CLICK_MS: u32 = 500;
+/// `Console::half_double_click_time`, `GetDoubleClickTime() >> 1`
+/// (`Console::Console@007cbf60`): a release sooner than this after a
+/// double's press is dropped (§66.4).
+pub const HALF_DOUBLE_CLICK_MS: u64 = (DOUBLE_CLICK_MS >> 1) as u64;
 /// The host's double-click rectangle, `SM_CXDOUBLECLK` × `SM_CYDOUBLECLK`
 /// (§66.2): the prefix's `DoubleClickWidth` and `DoubleClickHeight`. A
 /// press pairs when each axis moved strictly less than half of it.
@@ -414,6 +418,8 @@ pub fn wrap(line: &str, cols: usize) -> Vec<String> {
     rows
 }
 
+/// An option's title where the install's words are not at hand; a card's
+/// line is [`crate::cards::Cards::option`]'s.
 pub(crate) fn option_title(option: i32) -> Option<&'static str> {
     if let Some(label) = hud::page_label(option) {
         return Some(label);
@@ -462,24 +468,66 @@ pub fn format_cost(cost: [i32; 6]) -> Option<String> {
     (!parts.is_empty()).then(|| parts.join("  "))
 }
 
-/// Build a hover tooltip when `hover` sits over a HUD bar [`Cell`].
+/// [`tooltip`] with nothing selected.
+#[cfg(test)]
 pub fn tooltip_for_hover(
     hover: Option<(i32, i32)>,
     cells: &[Cell],
-    names: &Names,
+    names: &hud::Names,
     scene: &Scene,
     sim: &sim::Sim,
     player: sim::Player,
     verbosity: i32,
 ) -> Option<Tooltip> {
+    let of = crate::cards::Of {
+        names,
+        sim,
+        player,
+        verbosity,
+        sel: &[],
+    };
+    tooltip(hover, cells, scene, &of)
+}
+
+/// Build a hover tooltip when `hover` sits over a HUD bar [`Cell`], for the
+/// selection `of` has. A craft's and an option's title and help are the
+/// original's ([`crate::cards`], item 5742).
+pub fn tooltip(
+    hover: Option<(i32, i32)>,
+    cells: &[Cell],
+    scene: &Scene,
+    of: &crate::cards::Of,
+) -> Option<Tooltip> {
+    let crate::cards::Of {
+        names,
+        sim,
+        player,
+        verbosity,
+        ..
+    } = *of;
     let (hx, hy) = hover?;
     let cell = cells.iter().find(|c| c.rect.contains(hx, hy))?;
+    let mut help = names.help_at(cell.slot.ty, verbosity);
     let mut title = if let Some(verb) = sale_verb(cell.slot.option) {
         // Item 5681: a sale's type is its good's.
         let good = usize::try_from(cell.slot.ty).ok()?;
         format!("{verb} {}", GOODS.get(good)?)
     } else if cell.slot.ty >= 0 {
-        names.of_type_index(cell.slot.ty)
+        match names.cards.craft(cell.slot.ty, of) {
+            Some((line, lines)) => {
+                help = lines;
+                line
+            }
+            None => names.of_type_index(cell.slot.ty),
+        }
+    } else if let Some((title, help)) = names.cards.option(&cell.slot, of) {
+        return Some(Tooltip {
+            title,
+            cost_line: None,
+            affordable: true,
+            anchor: cell.rect,
+            help,
+        });
     } else {
         option_title(cell.slot.option)?.to_string()
     };
@@ -503,11 +551,6 @@ pub fn tooltip_for_hover(
                 .all(|(i, &c)| c <= 0 || leader.bucket[i] >= c);
         }
     }
-    let help = if cell.slot.ty >= 0 {
-        names.help_at(cell.slot.ty, verbosity)
-    } else {
-        Vec::new()
-    };
     Some(Tooltip {
         title,
         cost_line,
@@ -517,27 +560,36 @@ pub fn tooltip_for_hover(
     })
 }
 
+/// The rows of a card's text: its title's, then its help's, each cut at
+/// [`HELP_COLUMNS`]. A greyed TRANSPORT's title is over a hundred letters
+/// (item 5742).
+fn card_rows(tip: &Tooltip) -> (Vec<String>, Vec<String>) {
+    let help = tip.help.iter();
+    let help = help.flat_map(|l| wrap(&crate::cards::plain(l), HELP_COLUMNS));
+    (wrap(&tip.title, HELP_COLUMNS), help.collect())
+}
+
 /// Paint a crisp tooltip box above `tip.anchor`, clamped inside `screen`.
 pub fn paint_tooltip(p: &mut Painter, tip: &Tooltip, screen: (i32, i32)) {
     let scale = hud::SCALE;
     let cw = overlay::advance(scale);
     let lh = overlay::line_height(scale);
-    let help: Vec<String> = tip
-        .help
-        .iter()
-        .flat_map(|l| wrap(l, HELP_COLUMNS))
-        .collect();
-    let max_chars = tip
-        .title
-        .chars()
-        .count()
-        .max(tip.cost_line.as_ref().map_or(0, |s| s.chars().count()))
-        .max(help.iter().map(|l| l.chars().count()).max().unwrap_or(0)) as i32;
-    let head = if tip.cost_line.is_some() { 2 } else { 1 };
-    let rows = head + help.len() as i32;
+    let (title, help) = card_rows(tip);
+    let ink = overlay::INK;
+    let mut rows: Vec<(&str, [f32; 3])> = title.iter().map(|l| (l.as_str(), ink)).collect();
+    if let Some(cost) = &tip.cost_line {
+        let col = if tip.affordable {
+            [0.80, 0.94, 0.72]
+        } else {
+            [0.98, 0.42, 0.38]
+        };
+        rows.push((cost, col));
+    }
+    rows.extend(help.iter().map(|l| (l.as_str(), ink)));
+    let chars = rows.iter().map(|r| r.0.chars().count()).max().unwrap_or(0);
     let pad = 3 * scale;
-    let w = max_chars * cw + 2 * pad;
-    let h = rows * lh + 2 * pad;
+    let w = chars as i32 * cw + 2 * pad;
+    let h = rows.len() as i32 * lh + 2 * pad;
     let x = tip
         .anchor
         .x
@@ -546,18 +598,8 @@ pub fn paint_tooltip(p: &mut Painter, tip: &Tooltip, screen: (i32, i32)) {
     p.rect(x, y, w, h, overlay::PANEL);
     p.rect(x, y, w, scale, overlay::INK);
     p.rect(x, y + h - scale, w, scale, overlay::INK);
-    p.text(x + pad, y + pad, &tip.title, scale, overlay::INK);
-    if let Some(cost) = &tip.cost_line {
-        let col = if tip.affordable {
-            [0.80, 0.94, 0.72]
-        } else {
-            [0.98, 0.42, 0.38]
-        };
-        p.text(x + pad, y + pad + lh, cost, scale, col);
-    }
-    for (i, line) in help.iter().enumerate() {
-        let row = head + i as i32;
-        p.text(x + pad, y + pad + row * lh, line, scale, overlay::INK);
+    for (i, (line, col)) in rows.into_iter().enumerate() {
+        p.text(x + pad, y + pad + i as i32 * lh, line, scale, col);
     }
 }
 
@@ -735,8 +777,6 @@ pub struct DoubleClick {
     last: Option<HostPress>,
     /// The `MK_*` bits of the buttons held.
     held: u32,
-    /// Whether the last left press was a double, until its release takes it.
-    left: bool,
 }
 
 impl DoubleClick {
@@ -763,17 +803,7 @@ impl DoubleClick {
         };
         let double = self.last.is_some_and(|l| host_pairs(&l, &press));
         self.last = (!double).then_some(press);
-        if button == HostButton::Left {
-            self.left = double;
-        }
         double
-    }
-
-    /// Whether the left press now being released was a double: the
-    /// original acts on it at the press (`Console::on_left_double_click`),
-    /// ours at the release that makes it a click (§66.4).
-    pub fn take_left(&mut self) -> bool {
-        std::mem::take(&mut self.left)
     }
 
     /// A release of `button`: it leaves the held state, and nothing else.
@@ -2309,6 +2339,25 @@ mod tests {
         assert_eq!((at_one[0].x, at_one[0].y, at_one[0].z), (1200, 2400, 120));
         assert_eq!(at_one[0].facing, 101);
     }
+    /// A card's rows are cut at [`HELP_COLUMNS`], its title's too, and the
+    /// words keep their order.
+    #[test]
+    fn a_card_s_title_is_cut_as_its_help_is() {
+        let words = "A Longer Title: ON - Click (Needs One and Two) ".repeat(4);
+        let tip = Tooltip {
+            title: words.clone(),
+            cost_line: None,
+            affordable: true,
+            anchor: hud::Rect::default(),
+            help: vec![format!("{{{words}}}")],
+        };
+        let (title, help) = card_rows(&tip);
+        assert!(title.len() > 1);
+        assert_eq!(title, help);
+        assert!(title.iter().all(|l| l.chars().count() <= HELP_COLUMNS));
+        assert_eq!(title.join(" "), words.trim());
+    }
+
     /// **A hover over every type the panels offer prices it and never
     /// panics** (the pass of 2026-12-16, the reader's first finding): the
     /// tooltip took a tree id to `Sim::price_of`, which indexes the unit

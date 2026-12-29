@@ -18,7 +18,10 @@
 //! - any other technology: slot [`SLOT_TECHCAT`] alone, which names no
 //!   entry: the branch beside it (slot 5658 plus `type − 0x220`) is behind
 //!   a second `is_tech_type` call on the same object, so it is never taken
-//!   (`0x8be617` in the listing).
+//!   (`0x8be617` in the listing);
+//! - a craft (`0x275..=0x2ab`): slot [`SLOT_CRAFTS`], `help_name` its `GRAPH`
+//!   (run, item 5742; under a building the transport's is slot
+//!   [`SLOT_TRANSPORT_DOCK`] whole).
 //!
 //! `Type::set_help_name@00663b90` has no reference anywhere in the
 //! executable: each kind's `init` writes `+0x9c` inline.
@@ -43,6 +46,10 @@ pub const SLOT_UNITS: usize = 1117;
 pub const SLOT_AGES: usize = 5656;
 /// The technologies' category prefix (`+0x1b9f4`), taken alone.
 pub const SLOT_TECHCAT: usize = 5657;
+/// The crafts' prefix.
+pub const SLOT_CRAFTS: usize = 5659;
+/// The transport's whole key where a building is selected.
+pub const SLOT_TRANSPORT_DOCK: usize = 5660;
 /// The second entry's suffix at verbosity 2 or more (`+0x1b954`).
 pub const SLOT_MV: usize = 5649;
 /// The second entry's suffix under verbosity 2 (`+0x1b968`).
@@ -66,6 +73,24 @@ pub fn internal_strings(install: &Path) -> Option<Vec<String>> {
 /// `translated_strings.xml` by slot (`loc_str_array`), read the same way.
 pub fn translated_strings(install: &Path) -> Option<Vec<String>> {
     strings(&install.join("Data/translated_strings.xml"))
+}
+
+/// `options.xml` by option: each one's `NAME` and `DESC`, as the file has
+/// them.
+pub fn options(install: &Path) -> Option<Vec<(String, String)>> {
+    let path = install.join("Data/options.xml");
+    let text = crate::read(&path).ok()?;
+    let doc = crate::parse(&path, &text).ok()?;
+    let of = |n: roxmltree::Node, tag: &str| {
+        let child = n.children().find(|c| c.has_tag_name(tag));
+        child.and_then(|c| c.text()).unwrap_or("").to_string()
+    };
+    Some(
+        doc.descendants()
+            .filter(|n| n.has_tag_name("OPTION"))
+            .map(|n| (of(n, "NAME"), of(n, "DESC")))
+            .collect(),
+    )
 }
 
 fn strings(path: &Path) -> Option<Vec<String>> {
@@ -158,6 +183,8 @@ impl Help {
         use crate::load::{BASE_BUILDTYPES, BASE_TECHTYPES, BASE_UNITTYPES};
         if AGES.contains(&ty) {
             Some(format!("{}{}", self.slot(SLOT_AGES), ty - 0x21f))
+        } else if ty >= sim::ids::spell::FIRST {
+            Some(format!("{}{graph}", self.slot(SLOT_CRAFTS)))
         } else if ty >= BASE_TECHTYPES {
             Some(self.slot(SLOT_TECHCAT).to_string())
         } else if ty >= BASE_BUILDTYPES {

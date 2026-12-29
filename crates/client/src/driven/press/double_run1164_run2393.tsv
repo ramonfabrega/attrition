@@ -1,0 +1,59 @@
+# A double's press and its release (item 5733): the packet, what is under the press, shift (s), whether the Move pick is armed, the
+# release (drag, pixel: one off, still), the press (double, or the single one of the control), the ms from the press to the
+# release, the group after the press, the group after the release, the orders sent, whether the pick stands. The groups:
+# held (before the press), type, box, both, squad (a single click's), none. Console::on_left_down@00439a30,
+# on_left_double_click@007cd1d0, on_mouse_move@007cef20 and on_left_up@007cde90 whole on run1164 and run2393:
+# pass-1243/runner-5/dbldrag.py, cut by item-5733/table.py. run2393's box took nobody, which the control says too: box, and
+# under shift, the type standing: both.
+run1164	unit	-	0	drag	double	100	type	type	-	0
+run1164	unit	-	0	drag	double	249	type	type	-	0
+run1164	unit	-	0	drag	double	250	type	box	-	0
+run1164	unit	-	0	drag	double	251	type	box	-	0
+run1164	unit	-	0	drag	double	400	type	box	-	0
+run1164	unit	-	0	drag	single	100	held	box	-	0
+run1164	nothing	-	0	drag	double	100	held	held	-	0
+run1164	nothing	-	0	drag	double	300	held	box	-	0
+run1164	nothing	-	0	drag	single	100	held	box	-	0
+run1164	unit	s	0	drag	double	100	type	type	-	0
+run1164	unit	s	0	drag	double	300	type	both	-	0
+run1164	nothing	-	1	drag	double	100	held	held	-	1
+run1164	nothing	-	1	drag	double	249	held	held	-	1
+run1164	nothing	-	1	drag	double	250	held	held	group,move_to	0
+run1164	nothing	-	1	drag	double	300	held	held	group,move_to	0
+run1164	nothing	-	1	drag	single	100	held	held	group,move_to	0
+run1164	unit	-	0	still	double	100	type	type	-	0
+run1164	unit	-	0	still	double	300	type	squad	-	0
+run1164	unit	-	0	still	single	100	held	squad	-	0
+run1164	nothing	-	1	still	double	100	held	held	-	1
+run1164	nothing	-	1	still	double	300	held	held	group,move_to	0
+run1164	nothing	-	1	pixel	double	100	held	held	-	1
+run1164	nothing	-	1	pixel	double	300	held	held	group,move_to	0
+run1164	nothing	-	0	still	double	100	held	held	-	0
+run1164	nothing	-	0	still	double	300	held	none	-	0
+run1164	nothing	-	0	still	single	100	held	none	-	0
+run2393	unit	-	0	drag	double	100	type	type	-	0
+run2393	unit	-	0	drag	double	249	type	type	-	0
+run2393	unit	-	0	drag	double	250	type	box	-	0
+run2393	unit	-	0	drag	double	251	type	box	-	0
+run2393	unit	-	0	drag	double	400	type	box	-	0
+run2393	unit	-	0	drag	single	100	held	box	-	0
+run2393	nothing	-	0	drag	double	100	held	held	-	0
+run2393	nothing	-	0	drag	double	300	held	box	-	0
+run2393	nothing	-	0	drag	single	100	held	box	-	0
+run2393	unit	s	0	drag	double	100	type	type	-	0
+run2393	unit	s	0	drag	double	300	type	both	-	0
+run2393	nothing	-	1	drag	double	100	held	held	-	1
+run2393	nothing	-	1	drag	double	249	held	held	-	1
+run2393	nothing	-	1	drag	double	250	held	held	group,move_to	0
+run2393	nothing	-	1	drag	double	300	held	held	group,move_to	0
+run2393	nothing	-	1	drag	single	100	held	held	group,move_to	0
+run2393	unit	-	0	still	double	100	type	type	-	0
+run2393	unit	-	0	still	double	300	type	squad	-	0
+run2393	unit	-	0	still	single	100	held	squad	-	0
+run2393	nothing	-	1	still	double	100	held	held	-	1
+run2393	nothing	-	1	still	double	300	held	held	group,move_to	0
+run2393	nothing	-	1	pixel	double	100	held	held	-	1
+run2393	nothing	-	1	pixel	double	300	held	held	group,move_to	0
+run2393	nothing	-	0	still	double	100	held	held	-	0
+run2393	nothing	-	0	still	double	300	held	none	-	0
+run2393	nothing	-	0	still	single	100	held	none	-	0

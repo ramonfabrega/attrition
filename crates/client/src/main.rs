@@ -60,6 +60,7 @@
 mod app;
 mod audio;
 mod borders;
+mod cards;
 mod cursor;
 // The console window's own keys (item 5470, `docs/CLIENT_INPUT.md` §104).
 mod console;
@@ -662,6 +663,10 @@ struct App {
     /// Transient ground order confirmation pulses.
     /// Double-click tracker for select-all-visible-same-type.
     double_click: playfeel::DoubleClick,
+    /// `Console::suppress_click` and `suppress_click_start_tick` (item
+    /// 5733, `docs/CLIENT_INPUT.md` §66.4): when the double now held was
+    /// pressed on the main view. The next press clears it.
+    suppress_click: Option<u64>,
     /// Live window audio engine (`None` under `--no-audio` or headless/tests).
     audio: Option<audio::AudioEngine>,
     /// The window is to close: Escape on the page.
