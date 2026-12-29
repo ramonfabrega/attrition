@@ -26,8 +26,16 @@ that way, both under `~/ron-data`. So a run that would compress refuses,
 exit 2, while its own stdout or stderr is a file under one of its trees,
 and nothing else of a pass writes under them until it exits.
 
+**A compressor is stopped at a bound** (the pass of 2026-12-28, evening): one
+had printed `100%` on a 36 MB tree and waited on its own dead workers for 30
+minutes at 0 % CPU, a pass's acts behind it. A tree has five minutes and a
+second for every 20 MB not compressed yet ([`bound`]); then the child is
+terminated, one `timed out:` line names the tree, what the scan finds under it
+is mended as by `--repair`, and the next tree goes on.
+
 Exit 0 when the scan finds nothing (or mended everything), 1 when a file
-stands damaged, 2 when the run is refused.
+stands damaged, 2 when the run is refused, 3 when a tree timed out and no
+file stands damaged.
 """
 import argparse
 import fcntl
@@ -44,6 +52,14 @@ TREES = (Path.home() / 'ron-data', Path.home() / 'ron-golden')
 AFSCTOOL = ('afsctool', '/opt/homebrew/bin/afsctool', '/usr/local/bin/afsctool')
 UF_COMPRESSED = 0x20
 DECMPFS = 'com.apple.decmpfs'
+# Off the runs on disk (2026-12-28). Both archives and their scan, 750,000
+# files and 35 GB no compressor shrinks, took 136 to 173 s in seven passes;
+# of 465 runs over one take's tree the longest is 12 s, and that one, 0.14 GB
+# beside gates, is the slowest a byte: 12 MB a second. So five minutes is
+# more than any run needed, and the second term is for a tree filed raw.
+FLOOR_S = 300
+RAW_BYTES_A_SECOND = 20_000_000
+STOP_S = 30  # from the terminate to the kill
 
 
 class Refused(Exception):
@@ -123,15 +139,55 @@ def output_under(trees, fds=(1, 2)):
     return None
 
 
-def compress(trees, run=subprocess.run, quiet=False):
-    """One compressor run a tree, in turn. `False` with no `afsctool` here."""
+def bound(tree):
+    """The seconds a compressor run over `tree` may take: `FLOOR_S`, and the
+    bytes no compressor has taken yet at `RAW_BYTES_A_SECOND`."""
+    raw = 0
+    for d, _, files in os.walk(tree):
+        for f in files:
+            try:
+                st = os.lstat(os.path.join(d, f))
+            except OSError:
+                continue
+            if stat.S_ISREG(st.st_mode) and not st.st_flags & UF_COMPRESSED:
+                raw += st.st_size
+    return FLOOR_S + raw // RAW_BYTES_A_SECOND
+
+
+def bounded(argv, seconds, **sink):
+    """Run `argv` for at most `seconds`; whether it was stopped there."""
+    with subprocess.Popen(argv, **sink) as child:
+        try:
+            child.wait(timeout=seconds)
+            return False
+        except subprocess.TimeoutExpired:
+            child.terminate()
+            try:
+                child.wait(timeout=STOP_S)
+            except subprocess.TimeoutExpired:
+                child.kill()
+            return True
+        except BaseException:
+            child.kill()
+            raise
+
+
+def compress(trees, run=bounded, quiet=False):
+    """One compressor run a tree, in turn: the trees stopped at their bound,
+    or None with no `afsctool` here."""
     exe = next((e for e in AFSCTOOL if shutil.which(e)), None)
     if exe is None:
-        return False
+        return None
     sink = {'stdout': subprocess.DEVNULL, 'stderr': subprocess.DEVNULL} if quiet else {}
+    late = []
     for tree in trees:
-        run([exe, '-c', '-f', '-T', 'LZFSE', '-J8', str(tree)], check=False, **sink)
-    return True
+        seconds = bound(tree)
+        if run([exe, '-c', '-f', '-T', 'LZFSE', '-J8', str(tree)], seconds=seconds, **sink):
+            late.append(tree)
+            # On a line of its own: the compressor's last print ends none.
+            print(f'\ntimed out: {exe} on {tree} stood at its bound of {seconds} s and was stopped; what it left is '
+                  'scanned and mended below, and the tree may hold files not compressed yet', flush=True)
+    return late
 
 
 def main(argv=None):
@@ -141,6 +197,7 @@ def main(argv=None):
     ap.add_argument('trees', nargs='*', type=Path, help='default: ~/ron-data ~/ron-golden')
     args = ap.parse_args(argv)
     trees = args.trees or [t for t in TREES if t.is_dir()]
+    late = []
     if not (args.check or args.repair):
         inside = output_under(trees)
         if inside is not None:
@@ -158,12 +215,14 @@ def main(argv=None):
             # door and holds the rest to a count.
             subprocess.run([sys.executable, str(ROOT / 'trace/split.py'), '--archive'], check=False)
             subprocess.run([sys.executable, str(ROOT / 'trace/split.py'), '--dumps'], check=False)
-        if not compress(trees):
+        late = compress(trees)
+        if late is None:
+            late = []
             print('afsctool is not on this PATH: nothing compressed')
     found = scan(trees)
     left = 0
     for names in found.values():
-        if args.repair:
+        if args.repair or any(Path(n).is_relative_to(tree) for n in names for tree in late):
             try:
                 print(f'mended, {repair(names[0])} bytes: {" = ".join(names)}')
                 continue
@@ -173,7 +232,7 @@ def main(argv=None):
             print(f'reads empty and holds its data: {" = ".join(names)}')
         left += 1
     print(f'scan: {len(found)} damaged, {left} standing' + ('; --repair mends them' if left and not args.repair else ''))
-    return 1 if left else 0
+    return 1 if left else 3 if late else 0
 
 
 if __name__ == '__main__':
