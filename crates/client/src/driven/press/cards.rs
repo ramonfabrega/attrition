@@ -122,6 +122,29 @@ fn an_option_s_card_is_the_original_s() {
             wrong.push(format!("{}\n    ours {:?}", r.line, got.map(|g| g.0)));
         }
     }
+    // At the help's lowest level a line is the name, and nothing under it;
+    // a state's words stand (the same run, its level poked to 1).
+    for (option, types, first) in [
+        (input::OPTION_HALT, 0x8b, "Halt"),
+        (input::OPTION_GARRISON, 0x8b, "Garrison/Heal"),
+        (frame::slots::OPTION_DISBAND, 0x8b, "Disband"),
+        (frame::slots::OPTION_DISBAND, 0x1ab, "Raze"),
+        (frame::slots::OPTION_REPEAT, 0x1bf, "Repeat Orders: OFF"),
+        (
+            input::OPTION_AUTO_EXPLORE,
+            0x8b,
+            "Auto Explore: OFF - Click to turn on Auto Explore.",
+        ),
+    ] {
+        s.turned(option, &[types], &[false]);
+        let of = crate::cards::Of {
+            verbosity: 1,
+            ..s.of()
+        };
+        let names = &s.d.app.world.names;
+        let low = names.cards.option(&Slot::typeless(option, (0, 0)), &of);
+        assert_eq!(low, Some((first.to_string(), Vec::new())), "{option}");
+    }
     let _ = std::fs::remove_dir_all(&s.saves);
     println!("OPTION_CARD_ROWS {agree} of {}", rows.len());
     assert!(wrong.is_empty(), "{}:\n{}", wrong.len(), wrong.join("\n"));
@@ -129,7 +152,7 @@ fn an_option_s_card_is_the_original_s() {
 }
 
 /// The options a bar lays, and those of them whose key has an entry.
-const OPTION_CARDS: (usize, usize) = (28, 0);
+const OPTION_CARDS: (usize, usize) = (28, 23);
 
 impl Stage {
     /// The row's members stood and selected in its order, each with its bit,

@@ -173,18 +173,23 @@ fn every_option_has_its_card() {
 }
 
 impl Stage {
-    /// The card of `cell` under the stage's selection, as the window has it.
-    pub(super) fn card(&self, cell: &hud::Cell) -> Option<crate::playfeel::Tooltip> {
+    /// What a card says of the stage's selection, as the window has it.
+    pub(super) fn of(&self) -> crate::cards::Of<'_> {
         let (world, input) = (&self.d.app.world, &self.d.app.input);
-        crate::playfeel::tooltip_for_hover(
-            Some(cell.rect.centre()),
-            std::slice::from_ref(cell),
-            &world.names,
-            &world.runner.scene(Some(0)),
-            world.runner.sim(),
-            input.player,
-            rondata::help::DEFAULT_VERBOSITY,
-        )
+        crate::cards::Of {
+            names: &world.names,
+            sim: world.runner.sim(),
+            player: input.player,
+            verbosity: rondata::help::DEFAULT_VERBOSITY,
+            sel: &input.selection,
+        }
+    }
+
+    /// The card of `cell` under the stage's selection.
+    pub(super) fn card(&self, cell: &hud::Cell) -> Option<crate::playfeel::Tooltip> {
+        let scene = self.d.app.world.runner.scene(Some(0));
+        let cells = std::slice::from_ref(cell);
+        crate::playfeel::tooltip(Some(cell.rect.centre()), cells, &scene, &self.of())
     }
 
     /// Each typeless cell of the bar, and its card.

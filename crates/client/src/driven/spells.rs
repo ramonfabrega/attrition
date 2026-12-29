@@ -267,6 +267,11 @@ fn every_craft_s_card_has_its_name() {
         assert_eq!(label, n.to_uppercase());
     }
     assert_eq!(names.len(), 55);
+    // The run's slot was in the Modern Age: the radar's upgrade names the
+    // Radar, and past the last age the SAM.
+    let last = d.app.world.names.tree_id_of_type_index(0x226);
+    let sim = d.app.world.runner.sim_mut_for_a_test();
+    sim.tech[0].tech[last.expect("the last age")] = false;
     // Item 5742: every craft's card, its first line and its help, under a
     // unit and under a building (`craft_cards.tsv`, the original's run). The
     // control is the General's own train, whose help stood.
@@ -329,17 +334,16 @@ fn every_craft_s_card_has_its_name() {
 fn craft_card(
     d: &Driver,
     scene: &sim::observe::Scene,
-    _sel: &[ObjId],
+    sel: &[ObjId],
     cell: &hud::Cell,
 ) -> crate::playfeel::Tooltip {
-    crate::playfeel::tooltip_for_hover(
-        Some(cell.rect.centre()),
-        std::slice::from_ref(cell),
-        &d.app.world.names,
-        scene,
-        d.app.world.runner.sim(),
-        0,
-        rondata::help::DEFAULT_VERBOSITY,
-    )
-    .expect("a card")
+    let of = crate::cards::Of {
+        names: &d.app.world.names,
+        sim: d.app.world.runner.sim(),
+        player: 0,
+        verbosity: rondata::help::DEFAULT_VERBOSITY,
+        sel,
+    };
+    let at = Some(cell.rect.centre());
+    crate::playfeel::tooltip(at, std::slice::from_ref(cell), scene, &of).expect("a card")
 }

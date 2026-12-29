@@ -60,6 +60,7 @@
 mod app;
 mod audio;
 mod borders;
+mod cards;
 mod cursor;
 // The console window's own keys (item 5470, `docs/CLIENT_INPUT.md` §104).
 mod console;
