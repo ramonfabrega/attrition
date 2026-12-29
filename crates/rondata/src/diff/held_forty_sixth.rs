@@ -621,15 +621,16 @@ const FORTY_SIXTH_GATES: [&[i32]; 8] = [
 /// [`Gate`](super::held_gates::Gate)'s `beside`, every watcher shown every file.
 #[cfg(test)]
 const FORTY_SIXTH_OTHERS: [&[(i32, super::held_gates::Rule)]; 8] = {
+    use super::held_gates::Rule::Homed;
     [
-        &[], // row 2080
-        &[], // row 2081
-        &[], // row 2082
-        &[], // row 2083
-        &[], // row 2084
-        &[], // row 2085
-        &[], // row 2086
-        &[], // row 2087
+        &[(5879, Homed), (8345, Homed), (18479, Homed)], // row 2080
+        &[(6039, Homed), (6039, Homed)],                 // row 2081
+        &[],                                             // row 2082
+        &[],                                             // row 2083
+        &[],                                             // row 2084
+        &[],                                             // row 2085
+        &[],                                             // row 2086
+        &[],                                             // row 2087
     ]
 };
 
