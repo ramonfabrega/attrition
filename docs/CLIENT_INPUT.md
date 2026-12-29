@@ -15954,7 +15954,7 @@ four: `drawn`; `**not drawn**`; `**not drawn**, takes the mouse`; `**not drawn**
 | 8 | the mini library's toggle, shut | drawn | 5686, §118.5; its act, `toggle@00813860`, is not built |
 | 9 | the score list, page 0 | drawn |  |
 | 10 | the score list, pages 5 to 7 | drawn | 5601, 5604 |
-| 11 | the options' cells | drawn | 5696, §158.5; under a pick 5698, §163; a captured city's 5710, §145.6; another's bar and a decided game's 5720, §158.4, with the selections no run holds |
+| 11 | the options' cells | drawn | 5696, §158.5; under a pick 5698, §163; a captured city's 5710, §145.6; another's bar and a decided game's 5720, §158.4, with the selections that part and those no run holds |
 | 12 | cells 30 and 31 of any building that holds somebody (§131.1) | drawn | 5650; ~~an ally's building lays 31 in the original and nothing in ours (the ledger's A-23)~~ an ally's, 5655 |
 | 13 | the pause button | drawn |  |
 | 14 | the map | drawn |  |
@@ -15986,7 +15986,9 @@ four: `drawn`; `**not drawn**`; `**not drawn**, takes the mouse`; `**not drawn**
   window takes the press where a cell stands, and the trains and technologies are §32's rows of text (5676a, 5676b).~~ Ours lays them all since item 5696 (§158.5): ~~**what is left of the area is
   the bar under a pick**, item 5698's.~~ The bar under a pick stands since item 5698 (§163); ~~**what is left is another slot's building**, 5696a.~~ ~~**What is left is three things** (the pass of 2026-12-28, DECISIONS 218): 5696a's, and §145.6's two.~~ ~~**Two**: the captured city's is built (§145.6).~~ **None since item 5720** (§158.4), which found three more
   causes than were named and built them: another's unit infiltrated or with the console's own aboard, an ally's Library, another's bar under a pick. The state is
-  of the selections run; those with no run are named there.
+  of the selections run. **The not-run list was run by the pass of 2026-12-28, evening** (reader E): another's plane, Helicopter, missile, decoy
+  soldier and two captured cities lay what ours lays, and a decoy Citizen alone of them parts. Three selections part on their cells, that one,
+  another's Libraries where he has two, and an enemy's Market that holds one's own (§158.4); the area is drawn under each, so the count stands.
 - **Area 32** (the pass of 2026-12-25; the reader's D5): `IFaceMain::update_visibility@00809980` :180 to :190 hides `iface_options`
   and shows this second window in its place, with the garrison's, for one selected building of the types `0x1ab` to `0x1b2`:
   Barracks, Stable, Auto Plant, Siege Factory, Factory, Dock, Anchorage, Shipyard; :222 to :227 shows it for an Airbase
@@ -16965,8 +16967,19 @@ alliance is none. **Ours, red as found**: the infiltrated's bars 485 of 826 part
 sending; 24 of 45 selections, and 32 Libraries of 32. All 0 since, 118 sends of 2,111 presses, an ally's way out each. Held by `an_infiltrated_building_lays_its_owner_s_cells_dark` and
 `another_s_selection_lays_its_bar_where_the_original_does`.
 
-*Not established*: a decoy, a plane and a missile of another's, no run; two Libraries of an ally's; two captured cities of another's; the sales' ink where the bar is dark (ours
-red, as a greyed one's); a tip over a dark button. **A playback's bit, 0x10**, shows the garrison's and the trainers' window with no button in it, and a Library's whole (run): not
+**Another's that item 5720 left unrun** (the pass of 2026-12-28, evening; reader E, `pass-1243/reader-e/e2.py`, `e2.txt`, run1164's packet; the type or the decoy's bit
+`+0x68 & 1` poked; ours read). With the bit and decided alike, and nothing with neither:
+
+| another's | the original, dark | ours |
+|---|---|---|
+| a Bomber or a Fighter inside its base | 36 (0, 0), 35 (2, 0), `CANCEL` (0, 3) | the same |
+| a Helicopter | 9, 10, 33, 25, 26 | the same |
+| a missile, of the three types | nothing | the same |
+| a decoy soldier | its six | the same |
+| **a decoy Citizen** | six: no page, `REPAIR`, alarm or craft | **parts**: the pages, `REPAIR` and the alarm too; the slot's own decoy Citizen's as well. Whether a decoy is ever a Citizen is not established |
+| two captured cities, decided | `TRAIN` greyed, 193 (1, 0), the rally point | the same |
+
+*Not established*: a bar with `prefs & 2` set; the sales' ink where the bar is dark (ours red, as a greyed one's); a tip over a dark button. **A playback's bit, 0x10**, shows the garrison's and the trainers' window with no button in it, and a Library's whole (run): not
 built, ours shows the ordinary window empty.
 - No picture was compared with the original's: no photograph of this window was looked for in the captures. The headings' face and ink
   are one reading.
