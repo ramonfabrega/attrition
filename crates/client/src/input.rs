@@ -5993,7 +5993,7 @@ impl Input {
             (true, Some(_)) => view.toggled(&self.selection, id, b),
             (false, _) => joined(&self.selection, id, b),
         };
-        self.take(group, b);
+        self.regroup(group, b);
     }
 
     /// **`Console::find_first_target@007c5870` and `find_second_target
@@ -7495,6 +7495,11 @@ impl Input {
             self.placing_gather_points = false;
             return Some(None);
         }
+        // Its head empties both lines, whatever the pick does (:154 to :168;
+        // run, item 5754, §155.5).
+        if armed {
+            self.feedback.empty();
+        }
         if armed && view.sim.is_some_and(|s| s.leaders.victory_checked) {
             return Some(None);
         }
@@ -8073,9 +8078,10 @@ impl Input {
     /// all go. The mode is not set, so a build page stays, and the
     /// selection stays. No order is minted.
     ///
-    /// The feedback line goes with them (`:196`; item 5685, §155.4).
+    /// The feedback line goes with them (`:196`; item 5685, §155.4), and the
+    /// instruction line (`:481`; item 5754, §155.5).
     pub fn exec_no_option(&mut self) {
-        self.feedback.clear();
+        self.feedback.empty();
         self.placing = None;
         self.casting = None;
         self.garrisoning = false;
@@ -8083,26 +8089,61 @@ impl Input {
     }
 
     /// **An option armed** (item 5754, `docs/CLIENT_INPUT.md` §155.5): the
-    /// common block, then the one arm it sets.
+    /// common block, the one arm it sets, and what the person is asked to
+    /// click (`MessageWin::add_instructions@007e9850`).
     pub fn arm(&mut self, arm: Arm, sim: Option<&sim::Sim>) {
-        let _ = sim;
         self.exec_no_option();
+        let capped = sim.and_then(|sim| self.capped(arm, sim));
+        if capped.is_some() {
+            let sounds = &mut self.feedback.sounds;
+            sounds.push(crate::frame::feedback::ECON_CAP);
+        }
+        let flies = sim.is_some_and(|sim| self.flies_attack(sim));
+        let line = self.feedback.words.asks(arm, flies, capped);
+        self.feedback.instruct(line);
         match arm {
             Arm::Site(ty) => self.placing = Some(ty),
             Arm::Craft(t) => self.casting = Some(t),
             Arm::Garrison => self.garrisoning = true,
-            Arm::Pick(option) => {
-                self.picking = Some(option);
-                if matches!(option, OPTION_TRANSFER | OPTION_DISEMBARK) {
-                    self.feedback.instruct(option);
-                }
-            }
+            Arm::Pick(option) => self.picking = Some(option),
         }
     }
 
-    /// The instruction line while the option that wrote it is armed.
+    /// The good, by name, of a gatherers' building armed at that good's
+    /// Commerce Cap: `BuildTypeData::get_good@0063bd50`'s six types, and the
+    /// ledger's state word at anything but under (run, `e3.py`).
+    fn capped<'a>(&self, arm: Arm, sim: &'a sim::Sim) -> Option<&'a str> {
+        let good = match arm {
+            Arm::Site(0x1a1) => 0,
+            Arm::Site(0x1a2) => 1,
+            Arm::Site(0x1a3) => 4,
+            Arm::Site(0x1a4) => 3,
+            Arm::Site(0x1a5 | 0x1a6) => 5,
+            _ => return None,
+        };
+        let ledger = sim.economy.ledgers.get(usize::from(self.player))?;
+        let over = ledger.over_cap[good] != sim::economy::OverCap::Under;
+        let name = sim.tables.tech_tree.types.get(good).filter(|_| over)?;
+        Some(&name.name)
+    }
+
+    /// **Whether the Attack option is the airstrike's**
+    /// (`Options::do_move_to@0071d260` :79 to :107; run): a group of the air's
+    /// alone that is not of Helicopters alone. Its line is the airstrike's and
+    /// so is its pointer ([`crate::cursor`]).
+    pub(crate) fn flies_attack(&self, sim: &sim::Sim) -> bool {
+        let all = |is: &dyn Fn(usize) -> bool| {
+            !self.building
+                && !self.selection.is_empty()
+                && (self.selection.iter()).all(|id| sim.unit_by_o(id.who, id.o).is_some_and(is))
+        };
+        all(&|u| sim.unit_is_air(u)) && !all(&|u| sim.unit_cycle_is(u, HELICOPTER))
+    }
+
+    /// The instruction line, which has no clock, while an option is armed.
     pub fn instruction(&self) -> Option<&str> {
-        self.feedback.asked(self.picking)
+        let asks = self.feedback.asks.as_str();
+        (self.armed() && !asks.is_empty()).then_some(asks)
     }
 
     /// **`Options::exec@007188c0` with `OPTION_CANCEL`**, Escape's and the
@@ -8324,7 +8365,13 @@ impl Input {
             }
             return None;
         }
-        if self.empties(ev) {
+        // An option past `Options::exec@007188c0`'s first switch drops what is
+        // armed and its line, whatever its arm then does (:479 to :481; a
+        // halt's run, item 5754, §155.5). The first switch's return ahead of
+        // it, and a key is asked by the option it finds.
+        if !matches!(ev, Event::Key(_)) && self.stopped(ev) {
+            self.exec_no_option();
+        } else if self.empties(ev) {
             self.feedback.clear();
         }
         let key = matches!(ev, Event::Key(_)) && self.line.is_none();
@@ -8416,9 +8463,18 @@ impl Input {
     }
 
     /// The select group replaced whole, as a hot key's recall does it.
-    /// `SelectGroup::clear@00717270` of the seat's group empties the
-    /// feedback line too (run, §155.4).
+    /// `SelectGroup::clear@00717270` of the seat's group runs
+    /// `Options::reset`: what is armed goes, and both lines (run, §155.4,
+    /// §155.5).
     pub fn take(&mut self, group: Vec<ObjId>, building: bool) {
+        self.exec_no_option();
+        self.regroup(group, building);
+    }
+
+    /// The select group as an add leaves it, with no `SelectGroup::clear`
+    /// before it: what is armed stands with its line (a hot key's add under a
+    /// pick, run, §116's table).
+    fn regroup(&mut self, group: Vec<ObjId>, building: bool) {
         self.feedback.clear();
         self.building = building && !group.is_empty();
         self.group_who = group.last().map_or(0, |id| id.who);
@@ -8453,7 +8509,7 @@ impl Input {
                 view.add(&mut group, id, slot.buildings);
             }
         }
-        self.take(
+        self.regroup(
             group.into_iter().map(|(id, _)| id).collect(),
             slot.buildings,
         );
@@ -9135,7 +9191,7 @@ impl Input {
                 // box the clear's 0 (§93.1); each writes `item_ox` and
                 // `good_ox` −1. A shift box that added nothing did neither.
                 if boxed.touched {
-                    self.feedback.clear();
+                    self.feedback.empty();
                     self.group_who = self.selection.last().map_or(0, |id| id.who);
                     self.good = None;
                     self.item = None;

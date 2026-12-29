@@ -125,7 +125,7 @@ impl Picks {
         let n = a.minted.len();
         a.refusals.clear();
         let arms = a.input.picking == Some(option);
-        let line = a.input.feedback.asked(a.input.picking).map(String::from);
+        let line = a.input.instruction().map(String::from);
         assert_eq!(line, arms.then(|| self.lines[&option].clone()), "the line");
         self.s.d.move_to(x, y);
         let pointer = self.s.d.app.pointer_number();

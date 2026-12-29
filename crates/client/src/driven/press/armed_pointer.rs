@@ -164,6 +164,11 @@ fn an_armed_option_keeps_its_pointer() {
         (&[CARRIER][..], attack, 10),
         (&[CARRIER, CITIZEN], attack, 35),
         (&[], Some(input::OPTION_PING), 6),
+        // Aircraft alone, a Helicopter among them in either order (item 5754).
+        (&[PLANE, HELICOPTER], attack, 10),
+        (&[HELICOPTER, PLANE], attack, 10),
+        (&[HELICOPTER, HELICOPTER], attack, 35),
+        (&[HELICOPTER, SOLDIER], attack, 35),
     ] {
         set.pose(ALLY, held);
         set.s.d.app.input.picking = option;

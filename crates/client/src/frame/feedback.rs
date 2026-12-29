@@ -10,10 +10,10 @@
 //! drawn: the line is white, and so ours keeps no colour.
 //!
 //! The instruction line (`MessageWin::add_instructions@007e9850`), which the
-//! same function draws in the same box, is ours for two picks alone, TRANSFER's
-//! and DISEMBARK's (item 5718, §32.16). Not ours: every other pick's, and the
-//! copy a modal diplomacy screen takes.
+//! same function draws in the same box, is every armed option's (items 5718 and
+//! 5754, §155.5). Not ours: the copy a modal diplomacy screen takes.
 use super::left::{self, Crop, Fill, Piece, Span};
+use crate::input::Arm;
 use crate::selection::{PlateFace, Texels};
 use sim::economy::caravan::NoTrade;
 use sim::observe::Underfoot;
@@ -40,6 +40,10 @@ pub const UNIVERSITY_GATHER_ACK: &str = "UNIVERSITY_GATHER_ACK";
 pub const INVALID_TRADE: &str = "INVALID_TRADE";
 pub const TRADE_ACK: &str = "TRADE_ACK";
 
+/// `S_ECON_CAP`, with the line of a gatherers' building armed at its good's
+/// Commerce Cap (`Options::exec@007188c0` :1742; read, item 5754).
+pub const ECON_CAP: &str = "ECON_CAP";
+
 /// `feedback_size`'s face, as [`super::banner::CAPTION_FACE`]: Georgia
 /// Bold at 16, its line 19.
 pub const FACE: (&str, i32, i32, i32) = ("georgiab.ttf", 16, 15, 19);
@@ -54,11 +58,12 @@ pub const OUT: (i32, i32) = (8, 4);
 /// bytes an entry), in [`Words`]' order: no war's four, the full camp's, the
 /// camps' five, the repair's two, the garrison pick's three, TRANSFER's and
 /// DISEMBARK's instructions, the University's to a Citizen, a refused
-/// trade's four, and a building's press past its planes' reach, on a
-/// University and on itself.
-pub const SLOTS: [usize; 25] = [
+/// trade's four, a building's press past its planes' reach, on a
+/// University and on itself, and the other instructions, by slot.
+pub const SLOTS: [usize; 42] = [
     687, 1218, 1217, 1216, 692, 695, 696, 697, 699, 698, 2954, 694, 1645, 1644, 1643, 2989, 2990,
-    693, 683, 684, 685, 686, 689, 690, 691,
+    693, 683, 684, 685, 686, 689, 690, 691, 2969, 2971, 2972, 2973, 2974, 2975, 2976, 2979, 2980,
+    2983, 2985, 2987, 2988, 2991, 2992, 3015, 3016,
 ];
 
 /// The key that opens the diplomacy screen, which the first line names.
@@ -207,14 +212,37 @@ impl Words {
         }
     }
 
-    /// What the person is asked for while `option`'s pick is armed.
-    fn asks(&self, option: i32) -> Option<&str> {
-        let i = match option {
-            crate::input::OPTION_TRANSFER => 15,
-            crate::input::OPTION_DISEMBARK => 16,
-            _ => return None,
+    /// What the person is asked for once `arm` is armed: `None` without the
+    /// install's words, and for an option of no line. `flies` is an attack by
+    /// aircraft alone ([`crate::input::Input::flies_attack`]), and `capped` the
+    /// name of a gatherers' building's good at its Commerce Cap.
+    pub fn asks(&self, arm: Arm, flies: bool, capped: Option<&str>) -> Option<String> {
+        use crate::input as i;
+        let slot = match arm {
+            Arm::Site(_) if capped.is_some() => 3015,
+            Arm::Site(_) => 3016,
+            Arm::Craft(0x275) => 2969,
+            Arm::Craft(0x276) => 2972,
+            Arm::Craft(0x27f) => 2971,
+            Arm::Craft(0x280) => 2973,
+            Arm::Craft(i::PARADROP) => 2974,
+            Arm::Craft(_) => 2975,
+            Arm::Garrison => 2976,
+            Arm::Pick(i::OPTION_REPAIR) => 2987,
+            Arm::Pick(i::OPTION_PATROL) => 2983,
+            Arm::Pick(i::OPTION_MOVE_TO) => 2979,
+            Arm::Pick(i::OPTION_ATTACK_TO) if flies => 2988,
+            Arm::Pick(i::OPTION_ATTACK_TO) => 2980,
+            Arm::Pick(i::OPTION_ATTACK_GROUND) => 2991,
+            Arm::Pick(i::OPTION_AIRSTRIKE) => 2988,
+            Arm::Pick(i::OPTION_TRANSFER) => 2989,
+            Arm::Pick(i::OPTION_DISEMBARK) => 2990,
+            Arm::Pick(i::OPTION_GATHER) => 2985,
+            Arm::Pick(i::OPTION_PING) => 2992,
+            Arm::Pick(_) => return None,
         };
-        self.lines.get(i).map(String::as_str)
+        let line = self.lines.get(SLOTS.iter().position(|&s| s == slot)?)?;
+        Some(line.replace("$RESOURCENAME0", capped.unwrap_or_default()))
     }
 }
 
@@ -227,8 +255,9 @@ pub struct Feedback {
     pub text: String,
     pub clock: i64,
     pub duration: i64,
-    /// `instructions_message`, as the option whose pick asks it.
-    pub asks: Option<i32>,
+    /// `instructions_message`, empty where none stands. It has no clock, and
+    /// is drawn where no feedback line is.
+    pub asks: String,
     /// [`INVALID_ORDER`] once a line said, and a pick's own, until the window
     /// plays it.
     pub sounds: Vec<&'static str>,
@@ -244,24 +273,25 @@ impl Feedback {
         });
         if let Some(text) = self.words.text(said) {
             (self.text, self.clock, self.duration) = (text, tick, DURATION);
-            self.asks = None;
+            self.asks.clear();
         }
     }
 
-    /// `add_instructions` of `option`'s pick as it is armed: it empties the
-    /// feedback line, as that empties it.
-    pub fn instruct(&mut self, option: i32) {
+    /// `add_instructions` as an option is armed: it empties the feedback
+    /// line, as that empties it.
+    pub fn instruct(&mut self, line: Option<String>) {
         self.clear();
-        self.asks = Some(option);
+        self.asks = line.unwrap_or_default();
     }
 
-    /// The instruction line, which has no clock: it stands while `picking`,
-    /// the armed pick, is the one that asked (`Options::reset` empties it).
-    pub fn asked(&self, picking: Option<i32>) -> Option<&str> {
-        self.words.asks(self.asks.filter(|_| self.asks == picking)?)
+    /// Both lines emptied, as `Options::reset@0072c040`, `Options::set_mode`,
+    /// `Options::exec`'s common block and `picked_spot`'s head empty them.
+    pub fn empty(&mut self) {
+        self.clear();
+        self.asks.clear();
     }
 
-    /// `MessageWin::clear_feedback@007e97e0`.
+    /// `MessageWin::clear_feedback@007e97e0`: the instruction line stands.
     pub fn clear(&mut self) {
         self.text.clear();
         (self.clock, self.duration) = (0, 0);

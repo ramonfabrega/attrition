@@ -269,7 +269,7 @@ fn a_click_and_an_option_empty_the_line() {
 /// other (`add_instructions@007e9850`, `add_feedback@007e9ab0`).
 #[test]
 fn a_pick_s_instruction_stands_with_it_and_no_longer() {
-    use crate::input::{OPTION_DISEMBARK as LAND, OPTION_REPAIR, OPTION_TRANSFER as HOUSE};
+    use crate::input::{OPTION_DISEMBARK as LAND, OPTION_TRANSFER as HOUSE};
     let Some(mut d) = crate::driven::Driver::game() else {
         return;
     };
@@ -283,19 +283,15 @@ fn a_pick_s_instruction_stands_with_it_and_no_longer() {
     let one = drawn(&d.app);
     assert!(one > 0, "a line");
     for (option, i) in [(HOUSE, 15), (LAND, 16)] {
-        d.app.input.picking = Some(option);
-        let f = &mut d.app.input.feedback;
-        f.instruct(option);
-        assert_eq!(f.text, "", "the feedback line goes");
-        assert_eq!(f.asked(Some(option)), Some(f.words.lines[i].as_str()));
-        for other in [None, Some(OPTION_REPAIR)] {
-            assert_eq!(f.asked(other), None, "another pick's");
-        }
+        d.app.arm_for_a_test(Arm::Pick(option));
+        let i = &d.app.input.feedback.words.lines[i];
+        assert_eq!(d.app.input.feedback.text, "", "the feedback line goes");
+        assert_eq!(d.app.input.instruction(), Some(i.as_str()));
     }
     assert_eq!(drawn(&d.app), one, "drawn as the feedback line is");
     d.app.input.feedback.say(&camp, 0);
-    assert_eq!(d.app.input.feedback.asked(Some(LAND)), None, "said over");
-    d.app.input.feedback.instruct(LAND);
+    assert_eq!(d.app.input.instruction(), None, "said over");
+    d.app.arm_for_a_test(Arm::Pick(LAND));
     d.app.input.exec_no_option();
     assert_eq!(drawn(&d.app), 0, "the pick gone, the line with it");
 }

@@ -193,3 +193,98 @@ fn an_armed_option_says_what_to_click() {
     assert!(wrong.is_empty(), "{}", wrong.join("\n"));
     assert_eq!((run(&met), run(&texts)), TEXTS);
 }
+
+/// `e2.txt`'s acts: what empties the line, and what the pick does.
+#[derive(Clone, Copy, Debug)]
+enum Act {
+    /// A left click on the bare ground under shift, ctrl or neither.
+    Pick(char),
+    /// The same on the minimap.
+    MapPick,
+    RightClick,
+    Option(Event),
+    /// `SelectGroup::clear` of the seat's group.
+    Taken,
+    Said,
+    /// A pointer's move, and 900 ticks of the window's clock: nothing.
+    Moved,
+    Waited,
+}
+
+/// **The line has no clock, and any pick's click empties it, spent or not**;
+/// so do a right click, an option, a cleared group and a feedback line, and
+/// another option armed puts its own.
+#[test]
+fn an_armed_option_s_line_goes_at_a_click_an_option_and_a_cleared_group() {
+    use Act::*;
+    let Some(mut l) = lines() else {
+        return;
+    };
+    let attack = input::OPTION_ATTACK_TO;
+    let gather = frame::slots::OPTION_GATHER;
+    let of = |o| Ev(Event::Pick(o));
+    let halt = Option(Event::Halt);
+    let moves = Option(Event::Pick(input::OPTION_MOVE_TO));
+    let (mut wrong, mut ms) = (Vec::new(), 1000);
+    // The slot of the line that stands after, and whether the pick does.
+    for (by, ty, act, after, stands) in [
+        (of(attack), SOLDIER, Moved, Some(2980), true),
+        (of(attack), SOLDIER, Waited, Some(2980), true),
+        (of(attack), SOLDIER, Pick(' '), None, false),
+        (of(attack), SOLDIER, Pick('s'), None, true),
+        (of(attack), SOLDIER, MapPick, None, false),
+        (Ev(Event::Garrison), SOLDIER, Pick(' '), None, true),
+        (of(input::OPTION_REPAIR), CITIZEN, Pick(' '), None, false),
+        (of(input::OPTION_REPAIR), CITIZEN, Pick('c'), None, true),
+        (of(gather), BARRACKS, Pick('s'), None, true),
+        (of(attack), SOLDIER, RightClick, None, false),
+        (of(attack), SOLDIER, halt, None, false),
+        (of(attack), SOLDIER, Option(Event::Pause), Some(2980), true),
+        (of(attack), SOLDIER, moves, Some(2979), true),
+        (of(attack), SOLDIER, Option(Event::Escape), None, false),
+        (of(attack), SOLDIER, Taken, None, false),
+        (of(attack), SOLDIER, Said, None, true),
+        // Armed again over a pick that stands, the line is back.
+        (
+            of(attack),
+            SOLDIER,
+            Option(Event::Pick(attack)),
+            Some(2980),
+            true,
+        ),
+    ] {
+        let name = format!("{by:?}, then {act:?}");
+        // Past the double's time: a double under a pick does nothing, and
+        // its line stands (§66.6).
+        ms += 2000;
+        l.s.d.tick(ms);
+        let armed = l.arm(by, ty);
+        assert!(armed.is_some(), "{name}: the line stands");
+        let (x, y) = l.bare;
+        let a = &mut l.s.d.app;
+        match act {
+            Pick(key) => {
+                (a.input.mods.shift, a.input.mods.ctrl) = (key == 's', key == 'c');
+                l.s.d.click(MouseButton::Left, x, y);
+                l.s.d.app.input.mods = Default::default();
+            }
+            MapPick => a.input(Event::MapPick { x: 9000, y: 9000 }),
+            RightClick => l.s.d.click(MouseButton::Right, x, y),
+            Option(ev) => a.input(ev),
+            Taken => a.input.take(vec![l.members[&SOLDIER]], false),
+            Said => {
+                use frame::feedback::Said;
+                a.input.feedback.say(&Said::Inside, a.world.graphic_tick);
+            }
+            Moved => l.s.d.move_to(x, y),
+            Waited => a.world.graphic_tick += 900,
+        }
+        let want = after.map(|s: usize| l.all[s].clone());
+        let got = (l.line(), l.s.d.app.input.armed());
+        if got != (want.clone(), stands) {
+            wrong.push(format!("{name}: {got:?}, not {:?}", (want, stands)));
+        }
+    }
+    let _ = std::fs::remove_dir_all(&l.s.saves);
+    assert!(wrong.is_empty(), "{}", wrong.join("\n"));
+}
