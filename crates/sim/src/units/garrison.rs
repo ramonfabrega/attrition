@@ -755,7 +755,7 @@ impl Sim {
     /// and a CEO's city.
     ///
     /// SEAM: a plane in the air, whose figure the tail puts on the ground at
-    /// the spot (`618709`); no window sends it and no run has.
+    /// the spot (`618709`); read, not run (`docs/RECGAME.md` §115).
     fn come_out_step(&mut self, u: usize) {
         self.come_out_own_point(u);
         let tile = self.units[u].pos.tile();
