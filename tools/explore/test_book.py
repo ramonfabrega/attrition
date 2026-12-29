@@ -1685,6 +1685,39 @@ class TheRowsAnItemSaysItStrikes(unittest.TestCase):
                 self.assertEqual(code, 0, said)
                 self.assertNotIn('says is built', said)
 
+    @unittest.skipUnless(git_has('58aa3b415'), 'the history is not in this clone')
+    def test_item_5733_s_row_that_stays_ratified_is_no_strike(self):
+        # The journal named A-26's row to say it is another's, beside two BUILT by 5714, and the booking
+        # was passed with --strikes-differ (2026-12-29).
+        self.assertEqual(book.built_refusals([5733], book.Tree(rev='58aa3b415')), [])
+
+    def test_a_row_the_journal_says_stays_ratified_is_no_strike(self):
+        for words in ('No row of the ledger is this item\'s: two are BUILT by 5714, and "mark 0", which stays RATIFIED.',
+                      'The ledger: A-1 / mark 0 stays\nRATIFIED; the rest was BUILT by 5714.',
+                      "The ledger's A-1 stays RATIFIED, and A-9's was BUILT by 5714."):
+            with self.subTest(words):
+                self.doCleanups()
+                self.setUp()
+                self.journal(4726, words)
+                self.lands(4726)
+                code, said = self.booked(4726)
+                self.assertEqual(code, 0, said)
+
+    def test_a_row_said_built_beside_one_that_stays_is_refused_still(self):
+        for words in ('Of the ledger: "mark 2" is BUILT here, and "mark 0", which stays RATIFIED.',
+                      'The ledger: "mark 0" stays RATIFIED. "mark 2" is BUILT.',
+                      "No row of the ledger is another's: \"mark 2\" was RATIFIED and is BUILT."):
+            with self.subTest(words):
+                self.doCleanups()
+                self.setUp()
+                self.journal(4726, words)
+                self.lands(4726)
+                code, said = self.booked(4726)
+                self.assertEqual(code, 2, said)
+                self.assertIn('A-1 / mark 2', said)
+                self.assertNotIn('mark 0', said.split('holds open')[1].split('. Item')[0])
+                self.assertIn('`"<its title>" stays RATIFIED`', said)
+
     @unittest.skipUnless(git_has('e0dc0f0c6'), 'the history is not in this clone')
     def test_item_5693_s_row_is_named_until_the_driver_struck_it(self):
         self.assertEqual(book.built_refusals([5693], book.Tree(rev='e0dc0f0c6')), [])

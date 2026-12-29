@@ -110,8 +110,10 @@ pass of 2026-12-28: item 5693's paragraph named no row, its journal said one
 was struck, and the ledger held it open): a paragraph of the journal that
 names the ledger and says `BUILT` or `this strikes` is held to the ledger, by
 the row's title where it quotes one and else by its family's open count
-([`built_refusals`]). A booking refuses, under the same flag; `--check` names
-them for every lane merged since the last booking and refuses nothing.
+([`built_refusals`]). A row it names as another's it says `"<title>" stays
+RATIFIED` of, and is asked nothing (item 5733's was refused, 2026-12-29). A
+booking refuses, under the same flag; `--check` names them for every lane
+merged since the last booking and refuses nothing.
 
 **And a fold's list** (the pass of 2026-12-22, third). Folding a battery onto the headline
 owes a pin in `diff/handlers.rs` that nothing asked for (gate-5539 red). A
@@ -1766,6 +1768,19 @@ def strike_refusals(text, leaving, tree):
 
 SAYS_BUILT = re.compile(r'\bBUILT\b|\bthis strikes\b')
 SAYS_NONE = re.compile(r'\b(?:none|no)\b[^.;:]{0,40}\b(?:struck|built)\b', re.I)
+# How a journal names a row it does not take (item 5733, 2026-12-29: refused over a paragraph that named
+# another lane's two as BUILT and A-26's as staying). Close behind the name, so a row said BUILT ahead of
+# one that stays is read still.
+STAYS = r'''["`'*]*,?\s+(?:(?:which|that)\s+)?stays\s+RATIFIED\b'''
+
+
+def disowned(words, rows):
+    """`words` without each row, by its title or its family alone, that they
+    say `stays RATIFIED`."""
+    for title in sorted({r['title'] for r in rows}, key=len, reverse=True):
+        if title in words:
+            words = re.sub(r'(?:\bA-\d+\b[^\w.;]{1,6}(?:s\s["`]?)?)?' + re.escape(title) + STAYS, '', words)
+    return re.sub(r'\bA-\d+\b' + STAYS, '', words)
 
 
 def merged_lanes(tree, since=None):
@@ -1793,7 +1808,8 @@ def built_refusals(leaving, tree):
     open row whose title it quotes is named; where it quotes none, the
     families it names (`A-24`) whose open count is no lower than on the first
     parent of the lane's first merge, each with its open rows. Another lane's
-    strike in the family hides one; nothing invents one."""
+    strike in the family hides one; nothing invents one. A row named to say
+    it `stays RATIFIED` is not the item's ([`disowned`])."""
     import ledger
     out, merges = [], None
     for item in leaving:
@@ -1806,6 +1822,9 @@ def built_refusals(leaving, tree):
             if not ('ledger' in words.lower() and SAYS_BUILT.search(words)) or SAYS_NONE.search(words):
                 continue
             rows = ledger.rows(tree.read(READINGS[0]))
+            words = disowned(words, rows)
+            if not SAYS_BUILT.search(words):
+                continue
             now = [r for r in rows if ledger.is_open(r)]
             named = [r for r in now if r['title'] in words]
             if not named and not any(r['title'] in words for r in rows):
@@ -1823,7 +1842,9 @@ def built_refusals(leaving, tree):
                 out.append(f'{path}{tree.where()} says is built (`{words[:90]}`) what {READINGS[0]} holds open'
                            f'{", one of" if len(named) > 1 else ""}: {which}. Item {item} is booked with the row struck in '
                            f'the file (its status, from RATIFIED, to BUILT `<sha>` (item {item}; <document and section>); '
-                           '--also carries the file), or say why with --strikes-differ "<why>"')
+                           '--also carries the file). Where the journal names the row to say it is not the item\'s, it says so as '
+                           '`"<its title>" stays RATIFIED`, the two words next to the title, and is asked nothing. Or say why '
+                           'with --strikes-differ "<why>"')
     return out
 
 
