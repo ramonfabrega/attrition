@@ -370,7 +370,15 @@ impl Sim {
         // asks each of `GRANARY2..5` whether the gain is its prerequisite and
         // calls `calc_pop_cap`, and `:1280`–`:1291` asks and calls again. It
         // shows on a cap a level lost left standing (`docs/RECGAME.md` §287).
-        if self.tables.tech_tree.roles.granary_preq.contains(&Some(t)) {
+        // **So does one that comes free inside another gain** (item 5727): the
+        // nested gain is a whole `gain_tech` (`:1789`), run on an Egyptian's
+        // Laws of Nature and Electronics. Every gain, the outer one first, is
+        // among the events.
+        let granary = &self.tables.tech_tree.roles.granary_preq;
+        if events
+            .iter()
+            .any(|e| matches!(e, tech::Gained::Type(x) if granary.contains(&Some(*x))))
+        {
             self.recompute_pop_cap(who);
         }
         // **Global Government** (`:476`–`:499`, item 5600), past the Civic arm.

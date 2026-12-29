@@ -16704,7 +16704,7 @@ read~~ the mechanism is `train_time`'s Tech Cost term, built by item 5403 (§196
 
 `TECH_COST` 1, 5 and 7 are whole, and 3 is the base's. The values part at two states, 135 for 0 and 2 and 202 for 4, 6
 and 8. Every map (0 to 5 and 19), the Random start age, every speed, eight of the nine presets swept, every resource level, both
-reveals, every population limit (a quiet field: no cap meets one before Military 2, and ours reads none; the ledger's A-27), rush rule, cannon time, elimination, the victories but 10, every goal and computer
+reveals, every population limit (a quiet field: no cap meets one before Military 2; the limit is read since item 5727, §287), rush rule, cannon time, elimination, the victories but 10, every goal and computer
 nation 4 came whole.
 
 **Not established.** Why each of the seven parts: no leaf was read, and each is an item in the driver's mint
@@ -22457,6 +22457,12 @@ editor's and `ScenarioFuncSet::set_population_cap` left out):
 | a city founded, levelled, closed or taken | `City::init:185`, `City::check_upgrade:89`, `Build::finished:148`, `Build::activate:531`, `City::close:187` and `Build::close:209` for the owner, a site never activated too, `Cities::capture_city:1187` for the captor |
 | a Colossus finished or closed | `Build::activate:1795`, `Build::close:328` |
 
+**The cap is the smaller of the level's row and the lobby's limit** (item 5727): `calc_pop_cap:75` takes `pop_limits[info.pop_limit]`, 50, 75, 100, 125, 150 or 200, ahead of the Peacocks' tenth and the
+Colossus' fifty. The computer reads the same row for its civilians, three fifths of it (`Leader::create_units@006c40a0:1544`). The other readers of `pop_limits` in the simulation's own functions (`Build::do_queue`, `queue_up`,
+`Unit::process`, `Leader::end_process`, `Leaders::end_process_all`) choose the console's words, whether the cap or the lobby's limit stopped the train, and write no state.
+
+**A Nomad start leaves every cap 0**, whatever technology it opens with: `Leader::init@006e3930:623` writes it past every setup technology.
+
 **The value diff**, state 12,203, run3048 (row 2076) and run3052 (row 2077); the two sides agree on every range of 12,202:
 
 | record, field | the original | ours, before |
@@ -22477,6 +22483,10 @@ stops there. `pop_issues` counts that frame's visits of a train held at the cap 
 - `Sim::apply_gained` recomputes the cap where the Military level rose (`tech/gain.rs`), and `Sim::gain_tech` at a Granary bonus' technology, which ours had nowhere.
 - **`Sim::recompute_pop_cap` is one leader's.** Ours computed all eight at any leader's cause, which could not show while no cap was ever stale; it would have dropped
   slot 0's at the next city a computer founded. `Muster::cap_unset`, which kept a Nomad's 0 from it, is gone with it.
+- **The lobby's limit is one field, `sim::ai::Lobby::pop_limit`** (item 5727), off `rules.xml`'s `poplimits` by the header's `POP_LIMIT` (`rondata::diff::setup::lobby_of`), read by `recompute_pop_cap` and by
+  `create_units`. `Muster::limit`, which held 200 and had no writer, is gone.
+- `Sim::nomad_start` writes 0 at any Military level; `close_building` computes the owner's cap for a city's site closed unfinished; `Sim::gain_tech` asks the Granary bonus of every technology among the
+  events, not of the one handed in (item 5727).
 
 ### 287.3 What backs it, and what is not established
 
@@ -22487,16 +22497,33 @@ stops there. `pop_issues` counts that frame's visits of a train held at the cap 
   third), a Colossus closed and activated, a Military and the fourth Civic epoch. `City::init` stands on the call, the run dying behind it; `Build::activate` founding a city was entered in the capture alone.
 - **Run since, the Granary technologies' call** (`gran.py`, `nest.py`): Agriculture, Crop Rotation and Food Industry each compute the cap, twice, and seven others beside them do not.
   **The rule is wider than ours**: one that comes free inside another gain computes it too. An Egyptian whose Military level was taken (`Leader::set_epoch(0, 0)`, nothing poked) and who gains
-  LAWS_OF_NATURE or ELECTRONICS goes 125 → 25 and 150 → 25, a leader of another nation stays at 125. Ours asks the outer technology alone (`tech/gain.rs`, read) and leaves 125 and 150: below.
+  LAWS_OF_NATURE or ELECTRONICS goes 125 → 25 and 150 → 25, a leader of another nation stays at 125. ~~Ours asks the outer technology alone and leaves 125 and 150.~~ Built, item 5727
+  (`a_free_granary_technology_computes_the_cap`, red at its first run: 100 stood).
+- **Diff-backed, the lobby's limit and the Nomad start** (item 5727): the original's twelve sums on state 0 of six games of the survey (`~/ron-survey/1223`), each opening with every technology. `leaders` alone parted, and all
+  twelve agree since, 0 of 6 → 6 (`rondata::checksum::playback::cap`):
+
+| game | seats | limit | a seat's cap, the original | ours, before |
+|---|---|---|---|---|
+| s168 | 2 | 50 | 50 | 200 |
+| s189 | 2 | 100 | 100 | 200 |
+| s174 | 5 | 125 | 125 | 200 |
+| s196 | 5 | 150 | 150 | 200 |
+| s226 | 2 | 150 | 150 | 200 |
+| s030 | 7, Nomad | 200 | 0 | 200 |
+
+- **Five of the six are whole since, all twelve lines to the last state of the take, and ours ends the four the original ends on its state** (item 5727): s168 on 1,632 states, s189 on 9,001, s226 on 4,510, s030 on 4,112, s196 on 24,001.
+  With the item's rules taken back out of the same tree all five part on 0 and on nine to eleven of the twelve lines by their ends, so what they parted on was the cap. They hold neither the computer's three fifths nor the site's close:
+  each taken out alone leaves the five whole. s174 (125) agrees to 156 and parts `leaders` on 157, ours' byte sum 110 over, on a cause not read (item 5727's journal, 5727a).
+
+- **A reading, no take holds it**: a city's site closed unfinished (`Build::close:209`), held by `a_city_site_closed_unfinished_computes_the_cap` alone, red at its first run. The computer's three fifths is read at its line and
+  held by `the_lobby_s_limit_bounds_the_computer_s_civilians` alone.
 - **Which of it a row holds.** **Row 2076 holds one of them against a stale cap, the rare mask's change** (reader B's B3, the pass of 2026-12-28, evening; read off run3048's own ranges and ours'
   code): slot 5's `rare` loses a bit on 12,323 and slot 2's on 12,430, each a call of `calc_pop_cap` for its own leader, and leader 0's cap reads 75 to the last frame. A recompute
-  of every leader there would drop it on 12,324. The mutation, on `core/frame.rs:231`, is **not run**. ~~No row holds one of them.~~ Item 5724's journal, "it backs neither", is superseded
+  of every leader there would drop it on 12,324. ~~The mutation, on `core/frame.rs:231`, is not run.~~ Run since (item 5727): with every leader's cap computed there, the row's window parts on 12,324, on `leaders` alone there, by leader 0's `pop_cap`, and stays parted. ~~No row holds one of them.~~ Item 5724's journal, "it backs neither", is superseded
   for this cause. The two mutations it ran hold: row 2076 stays whole with every leader's cap computed at any *city's* event, for no seat's cities move in the window, and whole
   without the Granary call; those two are held by `a_lost_level_leaves_the_cap` alone. Row 2077's cap is never stale. The original's cap still reads 75 on 12,453, the window's last state; when it falls was not looked for.
 - The order of a level set's tail (the ledger's A-26 row on it) is not touched: no line of the two rows reaches it.
-- **What ours still parts on** (reader B, the same pass; read at both sites but where a run is named, each a row of the ledger's A-27): the lobby's population limit is not read, every cap is computed against 200; a Nomad start
-  that holds a Military level keeps its cap, where `Leader::init@006e3930:623` writes 0 for every leader (the original's own sums back both); a city's site closed unfinished computes no cap; a nation's free Granary
-  technology computes none (the original run, above). And the three bits `0x800`, `0x1000`, `0x2000` of `leader_flags`, which `fix_tech_flags:33`–`:61` writes from what is held, are read live in ours (A-25): a Spaniard's stands.
+- **What ours still parts on** (reader B, the same pass; read at both sites; ~~the lobby's limit, the Nomad start's cap, a site's close and a free Granary technology~~, built, item 5727): the three bits `0x800`, `0x1000`, `0x2000` of `leader_flags`, which `fix_tech_flags:33`–`:61` writes from what is held, are read live in ours (A-25): a Spaniard's stands.
 
 ## 288. A Library's own Disband leaves its count, one in a taken city is 25/16 as long, and a disbanded Farm's workers stop: rows 2078 and 2079 (item 5725)
 

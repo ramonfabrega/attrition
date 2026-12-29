@@ -1082,10 +1082,6 @@ pub struct Muster {
     /// and it is not the age. An input until there is a tech layer to produce
     /// it.
     pub military_level: usize,
-    /// The lobby's population setting. The shipped choices are 50, 75, 100,
-    /// 125, 150 and 200, and the largest is exactly `POP_CAP[7]`. Nothing
-    /// writes the lobby's row here yet (the readings' ledger, A-27).
-    pub limit: i32,
     /// The wonders, nations and scenario overrides that move the cap.
     pub bonuses: crate::economy::cost::PopBonuses,
 }
@@ -1095,11 +1091,8 @@ pub const DEFAULT_POP_LIMIT: i32 = 200;
 
 impl Muster {
     pub(crate) fn new(t: &Tuning) -> Muster {
-        let mut m = Muster {
-            limit: DEFAULT_POP_LIMIT,
-            ..Muster::default()
-        };
-        m.cap = crate::economy::cost::pop_cap(t, m.military_level, m.limit, &m.bonuses);
+        let mut m = Muster::default();
+        m.cap = crate::economy::cost::pop_cap(t, m.military_level, DEFAULT_POP_LIMIT, &m.bonuses);
         m
     }
 }

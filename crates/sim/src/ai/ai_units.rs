@@ -1066,7 +1066,7 @@ impl Sim {
                     if civilians > 49 && civilians > pop_cap / 2 {
                         val /= 100;
                     }
-                    if self.civilian_ceiling(who) * 3 / 5 <= civilians {
+                    if self.ai.lobby.pop_limit * 3 / 5 <= civilians {
                         continue;
                     }
                 }
@@ -1944,17 +1944,6 @@ impl Sim {
             .cities
             .iter()
             .any(|c| c.alive && c.capital && c.owner == who)
-    }
-
-    /// `pop_limits[info.pop_limit].data[0]` — the lobby's population row, the
-    /// bound three fifths of which caps civilians. It is the *row's* value,
-    /// not the leader's modified cap, and [`crate::Muster::limit`] is the
-    /// same number.
-    fn civilian_ceiling(&self, who: Player) -> i32 {
-        self.roster
-            .muster
-            .get(who as usize)
-            .map_or(crate::DEFAULT_POP_LIMIT, |m| m.limit)
     }
 
     /// `upgrade_units@006c6430:41`–`:66`: the strongest army among those I am

@@ -580,7 +580,8 @@ fn floor(s: &sim::Sim, line: &str) -> Option<(Rule, String)> {
     match epoch {
         sim::tech::Line::Military => {
             let held = s.tech[who].military_level();
-            let less = sim::economy::cost::pop_cap(&s.tables.tuning, to, m.limit, &m.bonuses);
+            let limit = s.ai.lobby.pop_limit;
+            let less = sim::economy::cost::pop_cap(&s.tables.tuning, to, limit, &m.bonuses);
             let line = format!("{who}: Military {held} to {to}, cap {} for {less}", m.cap);
             (held > to && less < m.cap).then_some((Rule::Cap, line))
         }
