@@ -435,7 +435,7 @@ impl Rights {
         let at = at.map_or(self.p.bare, |at| drawn(a, at));
         let at = if c.way == "map" { MINIMAP } else { at };
         let fresh = a.input.prefs.prefs & !input::RIGHT_CLICK_EXECUTE;
-        a.input.prefs.prefs = fresh | u32::from(c.execute) * input::RIGHT_CLICK_EXECUTE;
+        a.input.prefs.prefs = fresh | (u32::from(c.execute) * input::RIGHT_CLICK_EXECUTE);
         set.s.d.move_to(at.0, at.1);
         let a = &mut set.s.d.app;
         // Armed on a unit outside, and the group the cell's at the press.
