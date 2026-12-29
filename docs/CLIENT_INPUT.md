@@ -13392,7 +13392,8 @@ diplomacy screen's buttons still act at the press (5497b).
 
 **Answered, not run**: the button's repeat timer, the tip's text (`HelpBoxWin::on_button_move@0083f1b0`), the host's
 clock. The rectangles are poked from the element's `POSITIONING`. A right click on a button stopped the rig and is not
-a row. **A second button held over it is** (reader F's F2, the pass of 2026-12-28, evening; `pass-1243/reader-f/end_chords.py`, 4 of 4): §162.5.
+a row. **A second button held over it is** (reader F's F2, the pass of 2026-12-28, evening; `pass-1243/reader-f/end_chords.py`, 4 of 4), and
+**built** (item 5734): §162.5.
 
 ### 117.5 View Playback: built by item 5524, §142
 
@@ -13954,7 +13955,7 @@ again under the question, whose release quits (item 5575). A key the console for
 (`pass-1242/reader-d/end_over.py`, `under_q.py`) and here (`~/Library/Caches/attrition/item-5712/pairs.py`, the same machine with 13 other
 openings, 312 rows, none stopped).* The chat box, the overview, the menu, ctrl Q's question and the end window stand in the order they
 opened, two deep and three, whichever they are~~.~~, **and four at most**: `Window::set_modal@00a55460` refuses a fifth, which opens nothing (reader F's F1, the pass of 2026-12-28,
-evening; run, `pass-1243/reader-f/deep.py`, 24 of 72 rows). Ours has no ceiling (the ledger's A-27). Every opening of the runs needs the `~` console. The last has every key. As it shuts, the one under it has them and its focus: the end
+evening; run, `pass-1243/reader-f/deep.py`, 24 of 72 rows). ~~Ours has no ceiling (the ledger's A-27).~~ Every opening of the runs needs the `~` console. The last has every key. As it shuts, the one under it has them and its focus: the end
 window's Examine Map, the menu's Return to Game, the question's yes, the chat box's edit box. The `~` that hides the console types
 its character in the chat box only where no window is over that.
 
@@ -13973,11 +13974,21 @@ sent and the items pressed: `a_window_over_the_end_window_has_the_keys`, **72 of
 overview, the menu's 24); `ctrl_q_s_no_gives_the_menu_back` (§81.6); `the_windows_stand_in_the_order_they_opened`, nine openings of
 `pairs.py`, 114 of 216, none now.
 
+**The ceiling, built** (item 5734, 2026-12-28). Over the end window, four are asked by their keys and the last is refused, whichever it is; the three that opened stand as they did, and the topmost keeps
+the keys. Run under both ways of hiding the console (`item-5734/deep2.py`, 144 rows, none stopped: reader F's 72 and the `~`'s). `App::full` counts the windows that stand, and `App::ask`, `App::menu_go`,
+F9 and the chat's Enter open nothing at four. A window that stands already is refused as well (`item-5734/refused.py`: the menu asked again under three others), but a key that shuts one still shuts it: F9 the
+overview, shift Enter the chat box. `driven::modal::a_fifth_window_does_not_open`: **42 of its 48 rows of a fifth
+parted, none now**, and its 12 of four in a live game agreed as found. The six that agreed are a letter, Space and Enter with the chat box the fifth: ours opens that line in the screen under it.
+
 **What is not established, or is ours.**
+
+- **A refused overview leaves the original in its mode with no screen**: `Options::set_mode(19)` runs ahead of the refusal (`refused.py`), so by §129.1 its solo game steps on under the four windows. Ours refuses the
+  whole of it: a fault of the original's, reached through the `~` console alone, and not copied.
+- A declaration's question is counted among the four, being the one `Popup`, and is not refused as the fifth; the rename box is counted as the chat's line is, and is not refused. Neither is run.
 
 - The menu over the end window is posed: in a decided game F10 opens the end window again (§117.2), and the run's game is live.
 - F10 from the console with the menu standing under another window stacks the original's one menu twice (`menu > question > menu`, run);
-  ours has it once, the last, so what is under it at the end is one window short.
+  ours has it once, the last, so what is under it at the end is one window short, and the ceiling, which counts it twice there (`menu > question > menu > chat box`, F9 refused), counts it once in ours.
 - A chat box opened over an open screen: ours has one line (§122.5), so `overview, chat` was run and is not compared; nor is a
   screen's `issue_chat('')` (§156.4).
 - A chat box or the menu over a declaration's question: not run, and ours gives the question the keys.
@@ -17368,7 +17379,12 @@ menu raised from the console, and each question's yes: one `resign` and the end 
   presses Return to Game. A right press held under a whole left click does not stop it.
   **A second button takes the hold, it does not drop it** (reader F's F2, the pass of 2026-12-28, evening; run, `pass-1243/reader-f/twobtn.py`, seven items of seven): a right or middle press writes the same
   `internal_capture` (`Window::on_r_button_down@00a54b40`) and the left release asks only whether the window under it holds (`Window::on_l_button_up@00a54d40`). So left down, right down, left up on
-  the item acts, and so does a right press with a left release over it; right down here, then a left click two rows on, does nothing, where ours acts. Ours drops the hold (the ledger's A-27).
+  the item acts, and so does a right press with a left release over it; right down here, then a left click two rows on, does nothing. ~~Ours drops the hold (the ledger's A-27).~~
+  **Built, and run eight chains further** (item 5734, 2026-12-28; `item-5734/more.py`, run1923b's packet, 56 rows, none stopped, `Sleep` answered as `mouse_capture.py` answers it). The rule is one:
+  a press holds what is under it unless a hold stands, whichever the button; any button's release ends the hold; the left one's, over the item that holds, is the click. So the middle button is as the
+  right one, 21 rows; a press off the menu or on its title holds the menu itself, and a left click on an item under it does nothing, 14; and a right or middle release ends a left press's hold, 21, the
+  seventh chain among them (left, right, right up, left up), which stopped reader F's rig in `Button::on_up`: nothing acts, in the original and in ours. `window::modal::clicked` is the rule for both windows.
+  `driven::modal::a_second_button_takes_the_hold`: **46 of the 46 booked rows parted** (six chains of the seven items, four of the end window's) **and 35 of the 56, none now**.
   Built as `App::menu_mouse` beside the end window's `end_mouse`, both on one `clicked`. The rig answers the menu's width and the buttons'
   right edge is poked, so a row's middle alone is claimed.
   `driven::modal::a_menu_s_item_acts_as_the_button_lets_go` holds the 188 rows by the step. **As found 49 of the 88 parted, 20 by what was
