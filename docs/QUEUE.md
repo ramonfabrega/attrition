@@ -53,7 +53,7 @@ In dependency order; **the roster is Ramon's** (DECISIONS 116, 128 §4). An item
 parenthesis: a `structure` item (`docs/STRUCTURE.md` §1), a `render` item (`docs/RENDERER.md` §6), a `start` item
 (`docs/START.md` §5), an `input` item (`docs/CLIENT_INPUT.md`) or a rules item, and **whole** or scoped, which is what its
 lane's gate reads (DECISIONS 133 §2). A residue or chapter item books only when another track's frame needs one.
-**The lanes** (the standing rules are `docs/LOOP.md`, "The lanes" and "The chain"; this line's retired clauses are `docs/audit/2026-11-09-loop-retired-clauses.md`): **out: 5743 and 5744 (parity), 5742 (client), and 5745 in the seat 5733 left.** Parity's next is the ledger's families; the terms' and the reserves' ledger rows (A-21 a plane's home and the plunder; A-25 the `come_out`, the Spanish bit, the stance and the copied follow) are built by no lane ahead of the pin. The client's next is 5737 (one owner of `input.rs`'s press at a time). Drafts: `pass-1243/items-draft.md` Part 2; one that says read is run first. **The capture lane is up and a row's item may take**; a stall before the window is sampled before it is relaunched (`docs/ORACLE.md`). **A booking is `book.py --message`, which makes the commit** (DECISIONS 209 §5). **A fidelity item strikes ledger rows and leaves its row's state to the pass** (DECISIONS 206 §3). The fifth seat, the gate lane's, stands empty with no item, Ramon's (DECISIONS 198 §6).
+**The lanes** (the standing rules are `docs/LOOP.md`, "The lanes" and "The chain"; this line's retired clauses are `docs/audit/2026-11-09-loop-retired-clauses.md`): **out: 5743, 5744 and 5745 (parity).** Parity's next is the ledger's families; the terms' and the reserves' ledger rows (A-21 a plane's home and the plunder; A-25 the `come_out`, the Spanish bit, the stance and the copied follow) are built by no lane ahead of the pin. The client's next is 5737 (one owner of `input.rs`'s press at a time). Drafts: `pass-1243/items-draft.md` Part 2; one that says read is run first. **The capture lane is up and a row's item may take**; a stall before the window is sampled before it is relaunched (`docs/ORACLE.md`). **A booking is `book.py --message`, which makes the commit** (DECISIONS 209 §5). **A fidelity item strikes ledger rows and leaves its row's state to the pass** (DECISIONS 206 §3). The fifth seat, the gate lane's, stands empty with no item, Ramon's (DECISIONS 198 §6).
 
 5743. **A Recall finds the planes of the number it names: rows 2080 and 2081** (a rules item, scoped; RECGAME §290; a parity seat).
 Run (`pass-1243/runner-3/home2.py`, a person's two planes on run2906 and a computer's nine on run2821): an Airbase razed with its
@@ -89,15 +89,6 @@ silo alone picked on ocean whose nearest land is at peace: no war, nothing sent;
 (`crates/client/src/input.rs:7403`), the silo asks the cell alone (`:6534`), and the turn refuses in silence
 (`crates/sim/src/groups/group/actions.rs:2120`). Red first: `a_craft_s_pick_at_peace_says_no_war`, on `d9a.tsv`. Its count is the
 picks sent where the original sends none, 85 of `d9a`'s 90 and 6 of `d9b`'s 100 → 0.
-
-5742. **A craft's card has its help text, and an option's card opens with the original's line and its help** (an input item,
-scoped; CLIENT_INPUT §154.5, §158, amended in place; a client seat). Run (`pass-1242/runner-5/cards.py`, 55 crafts and the bar's
-options, the key recorded, its text read off the install's `help.xml`; `item-5741/cards2.py`): `Scene::set_help_type@008be140` asks
-`SPELLS/` and the row's `GRAPH`; with a building selected 0x28a is `SPELLS/TRANSPORTDOCK`, and 0x29a takes 0x29b's; 45 of 55 have an
-entry. `Options::describe@00724460` opens a card "Repeat Orders: ON" under the key `AIR/AIRREPEAT`. Ours, read: `type_key`
-(`crates/rondata/src/help.rs:157`) answers the technologies' category for any type past them, `help_by_type`
-(`crates/client/src/hud.rs:110`) puts no craft, and `option_title` has capitals and no help. Red first:
-`every_craft_s_card_has_its_name` asking the help too. Its count is the crafts with help, 0 of 45 → 45, and the options', 0 → all.
 
 ## Direct branch handoff
 
