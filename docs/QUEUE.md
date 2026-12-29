@@ -53,7 +53,7 @@ In dependency order; **the roster is Ramon's** (DECISIONS 116, 128 §4). An item
 parenthesis: a `structure` item (`docs/STRUCTURE.md` §1), a `render` item (`docs/RENDERER.md` §6), a `start` item
 (`docs/START.md` §5), an `input` item (`docs/CLIENT_INPUT.md`) or a rules item, and **whole** or scoped, which is what its
 lane's gate reads (DECISIONS 133 §2). A residue or chapter item books only when another track's frame needs one.
-**The lanes** (the standing rules are `docs/LOOP.md`, "The lanes" and "The chain"; this line's retired clauses are `docs/audit/2026-11-09-loop-retired-clauses.md`): **out: 5728 and 5740 (parity), 5739 and 5741 (client).** Parity's next is the forty-sixth's leaves, then the ledger's families; the terms' and the reserves' ledger rows (A-21 a plane's home and the plunder; A-25 the `come_out`, the Spanish bit, the stance and the copied follow) are built by no lane ahead of the pin. The client's next is 5733 and 5737 behind 5739 (one owner of `input.rs`'s press at a time). Drafts: `pass-1243/items-draft.md` Part 2; one that says read is run first. **The capture lane is up and a row's item may take**; a stall before the window is sampled before it is relaunched (`docs/ORACLE.md`). **A booking is `book.py --message`, which makes the commit** (DECISIONS 209 §5). **A fidelity item strikes ledger rows and leaves its row's state to the pass** (DECISIONS 206 §3). The fifth seat, the gate lane's, stands empty with no item, Ramon's (DECISIONS 198 §6).
+**The lanes** (the standing rules are `docs/LOOP.md`, "The lanes" and "The chain"; this line's retired clauses are `docs/audit/2026-11-09-loop-retired-clauses.md`): **out: 5728 and 5740 (parity), 5733 and 5741 (client).** Parity's next is the forty-sixth's leaves, then the ledger's families; the terms' and the reserves' ledger rows (A-21 a plane's home and the plunder; A-25 the `come_out`, the Spanish bit, the stance and the copied follow) are built by no lane ahead of the pin. The client's next is 5737 behind 5733 (one owner of `input.rs`'s press at a time). Drafts: `pass-1243/items-draft.md` Part 2; one that says read is run first. **The capture lane is up and a row's item may take**; a stall before the window is sampled before it is relaunched (`docs/ORACLE.md`). **A booking is `book.py --message`, which makes the commit** (DECISIONS 209 §5). **A fidelity item strikes ledger rows and leaves its row's state to the pass** (DECISIONS 206 §3). The fifth seat, the gate lane's, stands empty with no item, Ramon's (DECISIONS 198 §6).
 
 5728. **A recorded file's unit levels follow its lobby's game rules, and every battery's header is read whole** (an instrument's
 item on `crates/rondata`, whole; RECGAME §285, amended in place; a parity seat). Run (`pass-1243/reader-d/batg.py`,
@@ -81,15 +81,6 @@ release does a single press's work: the box in the type's place, 68 for 54, unde
 the clear over nothing; the pick's order. Ours, read: the double waits for the release and a drag is none
 (`crates/client/src/window/orders.rs:266`, `window/mouse.rs:449`), and no time is kept. The build: the double at the press, its
 tick kept. Red first: `a_double_s_release_inside_half_its_time_is_dropped`. Its count is the rows that part, 22 of 42 → 0.
-
-5739. **A right click with the selected unit inside a building sends nothing, and an armed pick stands** (an input item, scoped;
-CLIENT_INPUT §153.3, §147.1, §134; a client seat). Run (`pass-1244/runner-1/inside.py`, `more.py`; run2393, run1164; units inside
-by themselves, and poked): `Console::on_right_up` asks `can_activate(1)` ahead of the click and of the drag, the minimap's too:
-with every member inside or dead no order, sound, mark or text, and the pick and the standing line stay, 308 of 308. Planes
-inside, and one inside beside one outside, go through. Ours, read, not run: `input.rs:9049`, `:9374`, `:9483` never ask
-`can_activate` (`:6429`), and `empties` (`:8048`) clears the line. The build: ask it in the three, ahead of `empties`. Red first:
-`a_right_click_on_a_group_inside_sends_nothing` (`driven/press/group_inside.rs`). Its count is the refused cells that part, 172 of
-308 (ours read; 32 more, over a building or an enemy, not traced) → 0.
 
 5737. **A refused craft's pick sends nothing and says why, and a missile over ocean by a neutral's land says no war** (an input
 item, scoped; CLIENT_INPUT §155.4; a client seat). Run (`pass-1242/runner-5/d9a.py`, `d9b.py`; the relation poked):
