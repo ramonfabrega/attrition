@@ -20,6 +20,8 @@ pub(crate) enum Modal {
     Chat,
     /// `IFaceDiploBase::update_visibility@00801d00` (§77.8).
     Diplomacy,
+    /// `OptionsWin::exec@0082a6e0` (item 5735, §162.5).
+    Options,
 }
 
 /// **A mouse button on a window's own buttons** (items 5497, 5713 and
@@ -106,6 +108,7 @@ impl App {
             self.issue_minted(order);
         }
         self.input.menu = false;
+        self.options.open = false;
         let unanswered = std::mem::take(&mut self.input.quitting);
         self.modal_holds_mouse();
         let viewer = Some(self.input.player);
@@ -307,9 +310,100 @@ impl App {
                     self.nation_key(key);
                 }
             },
+            // `OptionsWin::on_key_click@0082a1a0` (read), each whole.
+            Some(Modal::Options) => match whole {
+                0x0d => self.options_button(optionswin::Button::Ok),
+                0x1b => self.options_button(optionswin::Button::Cancel),
+                _ => {}
+            },
             _ => return false,
         }
         true
+    }
+
+    /// **`OptionsWin::exec@0082a6e0`** (item 5735, §162.5): F11's or the
+    /// menu's Options. The next loop opens it ahead of its frame (run), so
+    /// here it opens at once and no frame runs between; over four windows
+    /// it does not open ([`Self::full`]).
+    pub(crate) fn options_go(&mut self) {
+        if self.full() || self.options.open {
+            return;
+        }
+        self.with_options(|w, game| w.exec(game));
+        self.opened_last(Modal::Options);
+    }
+
+    /// The window beside the running game's words it reads and writes. A
+    /// playback's speed is the watcher's.
+    fn with_options<T>(
+        &mut self,
+        act: impl FnOnce(&mut optionswin::OptionsWin, &mut optionswin::Game) -> T,
+    ) -> T {
+        let speed = if self.playing_back() {
+            self.playback_speed
+        } else {
+            self.world.speed
+        };
+        let mut game = optionswin::Game {
+            speed: i32::from(speed),
+            difficulty: self.world.runner.sim().ai.lobby.difficulty,
+            who: i32::from(self.input.player),
+            prefs: &mut self.input.prefs,
+            verbosity: &mut self.verbosity,
+        };
+        act(&mut self.options, &mut game)
+    }
+
+    /// **OK, Cancel or Reset Defaults** (`on_button_clicked@0082a250`): the
+    /// first two shut the window, the first after its save (run). The
+    /// orders go in one package in the order `do_save` makes them. A
+    /// playback plays its file's packages alone: there the speed is the
+    /// watcher's, set at once, and the leader's options reach nothing.
+    fn options_button(&mut self, button: optionswin::Button) {
+        let cmds = match button {
+            optionswin::Button::Ok => self.with_options(|w, game| w.save(game)),
+            optionswin::Button::Reset => self.with_options(|w, game| w.reset(game)),
+            optionswin::Button::Cancel => Vec::new(),
+        };
+        if button != optionswin::Button::Reset {
+            (self.options.open, self.options.held) = (false, None);
+        }
+        if cmds.is_empty() {
+            return;
+        }
+        if self.playing_back() {
+            return self.take_watch_speed(&cmds);
+        }
+        self.take_speed(&cmds);
+        let (frame, play) = (self.world.runner.frame() as i32, self.input.play);
+        self.issue_minted((frame, i32::from(play), cmds));
+    }
+
+    /// A mouse button on the open Options window: a slider takes the left
+    /// press and follows it, and the rest act as it lets go over them
+    /// ([`clicked`]).
+    pub(super) fn options_mouse(&mut self, left: bool, down: bool, at: (i32, i32)) {
+        use optionswin::Spot;
+        let Some(size) = self.size() else {
+            return;
+        };
+        let over = self.options.hit(size, at);
+        let hit = clicked(&mut self.options.held, over, left, down);
+        if down && left {
+            self.options.slide(size, at.0);
+        }
+        match hit {
+            Some(Spot::Button(b)) => self.options_button(b),
+            Some(Spot::Tab(tab)) => {
+                if !self.options.turn(tab) {
+                    println!("OPTIONS tab {tab:?}: not built");
+                }
+            }
+            Some(Spot::Control(n)) if self.options.controls[n].kind == optionswin::Kind::Check => {
+                self.options.check(n);
+            }
+            _ => {}
+        }
     }
 
     /// **A press on the diplomacy screen** (item 5333, `docs/CLIENT_INPUT.md`
@@ -374,8 +468,9 @@ impl App {
     }
 
     /// The windows, the topmost first of two that opened at one key.
-    const WINDOWS: [Modal; 5] = [
+    const WINDOWS: [Modal; 6] = [
         Modal::End,
+        Modal::Options,
         Modal::Menu,
         Modal::Chat,
         Modal::Diplomacy,
@@ -430,6 +525,7 @@ impl App {
                 self.input.under.is_some() || (self.input.line.is_some() && !self.input.console)
             }
             Modal::Diplomacy => self.diplomacy.open,
+            Modal::Options => self.options.open,
         }
     }
 
@@ -500,8 +596,8 @@ impl App {
 
     /// **An item of the game menu pressed** (item 5697, §162): the menu
     /// closes, then the item acts (`MainMenu::on_modal_end@0059a1a0`).
-    /// Options, Game Stats and Show Tips open windows ours has not built,
-    /// and say so.
+    /// Game Stats and Show Tips open windows ours has not built, and say
+    /// so.
     fn menu_item(&mut self, item: gamemenu::Item) {
         use gamemenu::Item;
         #[cfg(test)]
@@ -509,7 +605,8 @@ impl App {
         self.input.menu = false;
         match item {
             Item::Return => {}
-            Item::Options | Item::Stats | Item::Tips => {
+            Item::Options => self.options_go(),
+            Item::Stats | Item::Tips => {
                 println!("MENU item {}: its window is not built", item.id());
             }
             Item::Save => {
@@ -538,5 +635,6 @@ impl App {
         self.internal_capture = None;
         self.end.held = None;
         self.game_menu.held = None;
+        self.options.held = None;
     }
 }

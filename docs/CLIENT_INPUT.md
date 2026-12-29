@@ -8693,7 +8693,7 @@ call sites through `+0x3c0` in the export (a grep of `+ 0x3c0))`: 52 functions, 
 | **the game menu**, `MainMenuBase::exec@0059ac80` (`MainMenu::go@00599e20`, option 89) | 3 | the menu, Escape and F10 | (1), (3) |
 | the end window, `EndGameWin::exec@0083bcc0` (`Game::process_end_game@00591ce0`) | 2 | ~~no window: a banner~~ the end window, at the game's end (item 5416) | §81's (1), (2) |
 
-**Over a game, and no window of ours**: the options (`OptionsWin::exec`), achievements (`AchieveWin`),
+**Over a game, and no window of ours**: ~~the options (`OptionsWin::exec`)~~ (item 5735, §162.5), achievements (`AchieveWin`),
 credits (`CreditsWin`) and workshop (`WorkshopWin`) windows, each flag 2 while `playing`; the objectives
 (`ObjectivesDlg`, 2), a pulldown (`PullDown::show`), the load window (`LoadWin::exec`, 0, and 3 by its direct
 call; `LoadWin::on_key_click`), the tip window (`IFaceTipWin`, 2), the report (`GameReportWin`, 2, off the end window), a popup
@@ -15236,7 +15236,7 @@ corners and spots on the 219 packets, and its words ours' own game's on run1164,
 - Page 6's stored view, a group of two types of building and a group whose slot has no name: no packet holds one.
 - Page 6's name after a type changed in place, a passenger boarded or a city taken: the original's stays the older one
   until its next write, and ours is the new one at once (5604a).
-- F11 and ctrl F10 are keys ours answers nowhere, so seat 1's key 2 and a right click on its key 1 do nothing here.
+- ~~F11 and~~ ctrl F10 is a key ours answers nowhere, so ~~seat 1's key 2 and~~ a right click on seat 1's key 1 does nothing here. F11 opens the Options window (item 5735, §162.5).
 - No photograph holds a page past 1.
 - The blink of a building under attack, and a transport's first figure: read, and no packet of §137.2 is known to hold
   either. The first is on run1857b's rows, which no stage of ours plays.
@@ -17341,8 +17341,31 @@ menu raised from the console, and each question's yes: one `resign` and the end 
 
 ### 162.5 Ours, not the original's
 
-- **Options, Game Stats and Show Tips open nothing**: the menu closes and the client prints that the window is not built (5697a, F40,
-  5697b).
+- **~~Options,~~ Game Stats and Show Tips open nothing**: the menu closes and the client prints that the window is not built (~~5697a,~~ F40,
+  5697b). Options opens its window (item 5735, below).
+- **The Options window** (item 5735; run, `pass-1243/runner-5/opts1.py` to `opts3.py`, run1923b's packet and run1629's). F11 whole, one
+  key of 380, or the menu's Options opens it at the next loop, and no frame runs until it shuts, in a solo game or a playback. F11 drops
+  an armed pick. Under the menu, ctrl Q's question and the chat line F11 is that window's, **and under a diplomacy screen too**:
+  ~~over the overview it is taken~~, which `opts1.py` ran before the screen was modal (its row says `modal -`); with either screen modal it
+  ends in `IFaceDiploBase::on_key_click` and the console never sees it (`item-5735/f11_modal.py`, both packets).
+  - **Laid**: `Data/optionswin.xml` read at run time, the Game tab's 26 controls and the Control tab's 5, 31 of the 32 a person could
+    set. A control in a comment is not laid (`auto_cast`, the three network boxes), nor is `disable_cross_network_play`, which `do_load` hides.
+  - **OK** shuts it and sends one package, the speed's `0x34` and then the leader's `0x49` (`docs/ORDERS.md` §42.5), and writes the profile;
+    Cancel sends and keeps nothing. In a playback the speed is the watcher's, set at once. `the_options_window_s_ok_sends_the_leader_s_options`:
+    37 rows of the run's, each control set by the mouse alone, the order's bytes and the profile's bits.
+  - **The difficulty is laid and writes nothing** (DECISIONS 220 §5): the original writes `Game.info.difficulty` on OK with no command,
+    which is Ramon's to rule. `the_options_window_s_difficulty_is_laid_and_writes_nothing`, its six values.
+  - **One reading each, not run**: Enter is OK and Escape Cancel, whole, and every other key does nothing here (the original hands it on to
+    its focus walk, `OptionsWin::on_key_click@0082a1a0`); in a game the leader's controls open on `my_leader_option`, the speed on
+    the clock's, the rest on the profile (`do_load@0082b9b0`); it opens on the tab it last stood on; Reset Defaults keeps it up, writes the
+    open tab's defaults at once and, on the Game tab, sends the `0x49` there and then (`do_reset@0082b980`); a box of Auto Citizen or of
+    the stances clears its group's others (`on_check_clicked@0082d050`); a slider takes the nearest step (`Slider::on_mouse_move@005411b0`).
+  - **Its look**: the places and sizes of the window, its first tab, its three buttons, its areas and its 31 controls are the layout's, a
+    reading (no still of the original's was compared). Ours: the tabs side by side from the first one's rectangle, their six words, every
+    face and colour, a slider's number, and where a title stands. None of `wrapper_pieces_01` and `_02` is drawn.
+  - **Ours, not the original's**: Hot Keys, Graphics and Sound open nothing and are dimmed (Player is shut in a game in the original as well);
+    the profile lives as long as the client, no `Player.dat` being written; and `message_length`, `scroll_speed`, the next lobby's speed and
+    the profile's bits that no rule of ours asks are kept and read by nothing (5735a).
 - Save Game writes the next file and Load Game takes the newest (§46), with no screen.
 - The panel's width (the rig answered the original's), its face, its colours, the focus's border, and each question drawn as one line
   with its two keys named.

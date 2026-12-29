@@ -319,7 +319,13 @@ fn state(app: &App) -> String {
             "frame {}{}{}{}{}",
             app.world.runner.frame(),
             if app.input.paused { " paused" } else { "" },
-            if app.input.menu { " menu" } else { "" },
+            if app.options.open {
+                " options"
+            } else if app.input.menu {
+                " menu"
+            } else {
+                ""
+            },
             if app.diplomacy.open { " diplomacy" } else { "" },
             if app.end.open { " end" } else { "" },
         )
@@ -381,6 +387,20 @@ pub fn whereabouts(app: &App) -> Vec<String> {
                 } else {
                     ""
                 }
+            ));
+        }
+    }
+    if app.options.open {
+        for (spot, r) in app.options.spots(size) {
+            let value = match spot {
+                optionswin::Spot::Control(n) => format!(" = {}", app.options.controls[n].value),
+                _ => String::new(),
+            };
+            out.push(format!(
+                "options at ({}, {}): {}{value}",
+                r.x + r.w / 2,
+                r.y + r.h / 2,
+                app.options.words(spot),
             ));
         }
     }

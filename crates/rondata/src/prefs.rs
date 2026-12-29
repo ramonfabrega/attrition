@@ -135,17 +135,24 @@ impl Prefs {
     /// and the `BitMask` copied whole by `BitMask<8>::operator=@0042ef10`
     /// (`bits`, `size`, `flags`, then `size` bytes of `ptr`).
     pub fn issue_leader_option(&self, who: i32) -> Command {
-        let o = self.leader_option();
+        self.leader_option().issue(who)
+    }
+}
+
+impl LeaderOption {
+    /// The record as command `0x49` for the seat `who`: the frame-0 order's
+    /// and the Options window's OK (item 5735, `docs/ORDERS.md` §42.5).
+    pub fn issue(&self, who: i32) -> Command {
         let mut mask = [0u8; 16];
-        mask[0..4].copy_from_slice(&o.bits.to_le_bytes());
-        mask[4..8].copy_from_slice(&o.size.to_le_bytes());
-        mask[8..12].copy_from_slice(&o.flags.to_le_bytes());
-        mask[12..16].copy_from_slice(&o.ptr);
+        mask[0..4].copy_from_slice(&self.bits.to_le_bytes());
+        mask[4..8].copy_from_slice(&self.size.to_le_bytes());
+        mask[8..12].copy_from_slice(&self.flags.to_le_bytes());
+        mask[12..16].copy_from_slice(&self.ptr);
         Command::LeaderOptions {
             who,
-            peasants: o.peasants,
-            peasants_wait: o.peasants_wait,
-            buildings: o.buildings,
+            peasants: self.peasants,
+            peasants_wait: self.peasants_wait,
+            buildings: self.buildings,
             mask,
         }
     }
