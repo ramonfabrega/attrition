@@ -8347,7 +8347,7 @@ for `is(0x1b4)`, else (3, 3) unless `is(0x208)` or a University
 them at (c, 2) and (c, 3), c 1 to 4 for food, timber, metal and oil
 (`slots::market_lay`). Cells 1,469 of 1,506. Item 4961 draws them
 (`market::draw`): `RUN1947_SALES` 10,576 of 10,624; 4963 the labels,
-`RUN1947_LABELS` 5,164 of 5,312; its other lines, §145.6 of CLIENT_INPUT.
+`RUN1947_LABELS` 5,164 of 5,312; CLIENT_INPUT §145.6.
 A fallen object draws no panel (run1814b's `0/2007` at 3294).
 
 **The skull (item 4952).** `update_selected@00823790` shows `disband`
