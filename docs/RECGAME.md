@@ -22408,15 +22408,28 @@ step in the original and stands in ours. With the one rule built all four lines 
   the other eleven lines stay whole. With `redo_patrol_order`'s copy held at eight points, row 2072 parts from 2,518 on eleven lines.
 - **The later rounds of the four files name numbers other units hold.** The files were minted in walks without the rules, so from a ninth leg, or a Spy
   that walks on, the games are not the ones the mint saw: a long patrol of row 2072 on 7,316 and of 2073 on 15,952 names planes and soldiers
-  together. The original takes them, the rows being whole. The battery's gates, arms and skips are pinned anew on the walk as it is.
+  together. The original takes them (run, below). The battery's gates, arms and skips are pinned anew on the walk as it is.
 - **What the check on a long patrol's members holds now** (`the_forty_fifth_s_files_hold_only_what_the_original_takes`; reader A's A4, the pass of 2026-12-28, evening, read): a row's
   **first** long round alone is of soldiers or of planes alone, with somebody alive in it. Item 5723 narrowed it from every round. It passes, from the second long round on, a group with nobody alive,
   planes and soldiers together, and a round of the other row's kind: on the walk as it is 26 of row 2072's 35 `patrol` orders go to the air arm and one to nobody. "The rows
-  being whole" is no reason by itself, since a package both sides refuse leaves a row whole too. The four counts a row are owed as a pin (item 5726).
+  being whole", item 5723's reason, is none by itself, since a package both sides refuse leaves a row whole too. **The reason is a run**: the original takes every mix, a row's first too, so nothing the check
+  passes is refused. The four counts a row are owed as a pin (item 5726).
+- **A long patrol's members, run to twenty shifted clicks** (runner 1 of the same pass, `pass-1243/runner-1/pat.py`; `process_group` and `process_patrol` whole on run1962's, run2906's, run810's and run1469's
+  packets, nothing poked but the packages' bytes; ours read, the same on every cell):
+
+  | the group, in either order | after a first click and twenty shifted |
+  |---|---|
+  | soldiers; a soldier and a ship; a soldier and a Helicopter | each a patrol of 22 points in a room of 32, 9 in 16 at the seventh |
+  | a plane, in flight or in its hangar, with a soldier, a ship or a Helicopter | the plane a patrol of 21 in 32, 9 in 16 at the eighth; **the others no patrol, a move a click, 21 one behind the other** |
+  | planes alone | each a patrol of 21 |
+  | a bomber and a soldier inside a building | the bomber's as above; the soldier nothing |
+  | planes with no home, and a Helicopter | the planes nothing; the Helicopter 21 moves |
+
+  One plane anywhere sends the group to `action_air_patrol@007029d0`, which splits it; a Helicopter is no plane. The legs of a mixed group were not run, nor a first package at `queued` 1.
 - **Run beside the rows** (reader A, the pass of 2026-12-28, evening; `pass-1243/reader-a/spies.py`, on run1857b's packet; ours read, and equal but where the ledger's A-27 says):
   a Spy alone or a pair of Spies takes the copy of its own order behind it, so a press doubles it, and a patrol goes 1, 2, 4; a copy that is the patrol the Spy still holds is a new one of two points, the rest
   written into its own; a copy that is a craft is given over the list. No file and no test of ours enters these: in both a soldier leads with a march.
-- **Not established**: a patrol of more than twelve points was run nowhere, and a row's round sends nine clicks, ten points at the most. **Arms no file enters** (A5, A6, read): a copy
+- **Not established**: a patrol of more than twenty-two points was run nowhere, and a row's round sends nine clicks, ten points at the most. **Arms no file enters** (A5, A6, read): a copy
   that is an attack, or a target open to capture; a member busy or off the map at the click; a leader with no patrol where a member holds one, past eight points; a plane homed on a Carrier past eight
   points, and that Carrier's death; an Airbase's rally of nine points and more. The one reader of the points that stops at a bound is the drawing of a selected unit's flags
   (`docs/CLIENT_INPUT.md` §32.10.6). A Spy whose leader's copy is a follow or a guard is the ledger's own row (A-25). `is_entering_or_exiting` is no gate of ours' halt, and no command meets one at a
@@ -22469,15 +22482,21 @@ stops there. `pop_issues` counts that frame's visits of a train held at the cap 
 
 - **Diff-backed**: the twelve sums of both rows on every state, and every line of run3048's and run3052's ranges on 12,200 to 12,453.
 - **Run in the original**: both rules on run1962's, run1293's and run2906's leaders (`pass-1242/runner-8`, C).
-- **Read**: the table of causes. **Row 2076 holds one of them against a stale cap, the rare mask's change** (reader B's B3, the pass of 2026-12-28, evening; read off run3048's own ranges and ours'
+- **Run since, the cap is one leader's** (runner 1 of the pass of 2026-12-28, evening, `pass-1243/runner-1/cap1.py`, `cap2.py`; every cap poked to 7): `calc_pop_cap` on eleven leaders of two packets
+  writes its own leader's word and not one byte more. Its callers entered pass the leader of the table above: the rare mask, `check_upgrade`, `finished`, a city's and a building's close, a capture (the captor and the loser, no
+  third), a Colossus closed and activated, a Military and the fourth Civic epoch. `City::init` stands on the call, the run dying behind it; `Build::activate` founding a city was entered in the capture alone.
+- **Run since, the Granary technologies' call** (`gran.py`, `nest.py`): Agriculture, Crop Rotation and Food Industry each compute the cap, twice, and seven others beside them do not.
+  **The rule is wider than ours**: one that comes free inside another gain computes it too. An Egyptian whose Military level was taken (`Leader::set_epoch(0, 0)`, nothing poked) and who gains
+  LAWS_OF_NATURE or ELECTRONICS goes 125 → 25 and 150 → 25, a leader of another nation stays at 125. Ours asks the outer technology alone (`tech/gain.rs`, read) and leaves 125 and 150: below.
+- **Which of it a row holds.** **Row 2076 holds one of them against a stale cap, the rare mask's change** (reader B's B3, the pass of 2026-12-28, evening; read off run3048's own ranges and ours'
   code): slot 5's `rare` loses a bit on 12,323 and slot 2's on 12,430, each a call of `calc_pop_cap` for its own leader, and leader 0's cap reads 75 to the last frame. A recompute
   of every leader there would drop it on 12,324. The mutation, on `core/frame.rs:231`, is **not run**. ~~No row holds one of them.~~ Item 5724's journal, "it backs neither", is superseded
   for this cause. The two mutations it ran hold: row 2076 stays whole with every leader's cap computed at any *city's* event, for no seat's cities move in the window, and whole
   without the Granary call; those two are held by `a_lost_level_leaves_the_cap` alone. Row 2077's cap is never stale. The original's cap still reads 75 on 12,453, the window's last state; when it falls was not looked for.
 - The order of a level set's tail (the ledger's A-26 row on it) is not touched: no line of the two rows reaches it.
-- **What ours still parts on** (reader B, the same pass; read at both sites, each a row of the ledger's A-27): the lobby's population limit is not read, every cap is computed against 200; a Nomad start
+- **What ours still parts on** (reader B, the same pass; read at both sites but where a run is named, each a row of the ledger's A-27): the lobby's population limit is not read, every cap is computed against 200; a Nomad start
   that holds a Military level keeps its cap, where `Leader::init@006e3930:623` writes 0 for every leader (the original's own sums back both); a city's site closed unfinished computes no cap; a nation's free Granary
-  technology computes none. And the three bits `0x800`, `0x1000`, `0x2000` of `leader_flags`, which `fix_tech_flags:33`–`:61` writes from what is held, are read live in ours (A-25): a Spaniard's stands.
+  technology computes none (the original run, above). And the three bits `0x800`, `0x1000`, `0x2000` of `leader_flags`, which `fix_tech_flags:33`–`:61` writes from what is held, are read live in ours (A-25): a Spaniard's stands.
 
 ## 288. A Library's own Disband leaves its count, one in a taken city is 25/16 as long, and a disbanded Farm's workers stop: rows 2078 and 2079 (item 5725)
 
@@ -22532,11 +22551,15 @@ order behind the walk, so a man still on the road stops too, on the state the bu
 (`sweep/object_disband.rs`); ours' building answered its gate no, on a note that these were builders, who drop their order by themselves.
 
 **A Scholar inside a University holds no order**, 77 of 77 in six seats, so the loop leaves the University's own alone
-(run, C5 of the same pass, `pass-1243/reader-c/gath.py`); one still on the road to it would stop (read). A builder or a repairer of the building, a Merchant, a Caravan, a plane, and a Citizen whose first action is another order with the gather behind it are left alone.
+(run, C5 of the same pass, `pass-1243/reader-c/gath.py`); one still on the road to it stops (run, on a man poked a Scholar). A builder or a repairer of the building, a Merchant, a Caravan, a plane, and a Citizen whose first action is another order with the gather behind it are left alone.
+
+**The loop run on seven kinds of building** (runner 1 of the same pass, `pass-1243/runner-1/disband_rig.py`; `Object::disband` whole on the packets' own buildings, 412 units' lists read before and after on
+run1962's; ours read, the same): a Farm, a Woodcutter, a Mine and an Oil Well clear every man at work there or on the road, and what stands behind his gather with it; a University nobody inside; a Market and a Shipyard, no
+gather types, nobody, and no list names one. **A man with a `GARRISON` ahead of his gather keeps his orders.** A building not yet active clears nobody.
 
 **What backs it.** Diff-backed: both rows' twelve sums to 24,000, and every line of run3049 on 11,542 to 11,793, of run3053 on 10,825 to 11,076 and of run3054 on
 22,158 to 22,409 (`row_2078_s_razed_library_leaves_its_count_on_run3049_s_ranges`, `row_2079_s_farm_in_a_taken_city_stands_longer_on_run3053_s_ranges`,
-`row_2079_s_re_typed_car_takes_its_own_turn_on_run3054_s_ranges`). Run: the three tables of rules 1, 2 and 4. Held by `a_library_s_own_disband_leaves_its_count`,
+`row_2079_s_re_typed_car_takes_its_own_turn_on_run3054_s_ranges`). Run: the three tables of rules 1, 2 and 4, and rule 3's loop. Held by `a_library_s_own_disband_leaves_its_count`,
 `a_disband_in_a_taken_city_is_longer`, `a_disbanded_farm_s_gatherers_lose_their_orders_with_it` and `a_re_typed_figure_takes_its_own_turn_after_a_shove`.
 
 **4. The re-type.** On 22,158 who 1's Armored Car `1/100` is shoved by its wagon `1/103` and re-typed (TI 190 to 216) in one frame. `Unit::set_type@00612fa0` zeroes
