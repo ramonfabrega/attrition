@@ -213,11 +213,49 @@ class Landed(unittest.TestCase):
         for name in ('att-2', 'att-3', 'att-4', 'att-5'):
             tree = self.f.tree(name)
             commit(tree, name, 'its work\n')
+            self.journal(tree, name[4:], self.QUOTE)
             if name != 'att-3':  # never pushed
                 git(tree, 'push', '-q', 'origin', f'worktree-{name}')
             self.f.targets[name] = built(tree)
         commit(self.f.trees['att-4'], 'more', 'past its push\n')
         (self.f.trees['att-5'] / 'scratch.txt').write_text('uncommitted\n')
+
+    QUOTE = '> Lane verdict: green, nothing red\n'
+
+    def journal(self, tree, item, words, head='built'):
+        path = tree / 'docs' / 'journal' / f'2026-12-29-item-{item}.md'
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(f'# Item {item}: {head}\n\n{words}')
+        git(tree, 'add', '-A')
+        git(tree, 'commit', '-q', '-m', f'Item {item}: the journal')
+
+    def lane(self, name, *steps):
+        """A lane pushed after `steps`, each a word: `work`, `quote` or `note`."""
+        tree, words = self.f.tree(name), ''
+        for k, step in enumerate(steps):
+            if step == 'work':
+                commit(tree, f'{name}-{k}', 'its work\n')
+            else:
+                words += self.QUOTE if step == 'quote' else f'A line, {k}.\n'
+                self.journal(tree, name[4:], words, head='draft' if step == 'draft' else 'built')
+        git(tree, 'push', '-q', 'origin', f'worktree-{name}')
+        self.f.targets[name] = built(tree)
+
+    def test_a_bank_pushed_mid_item_keeps_its_target(self):
+        # lane-5726, 2026-12-28: a commit pushed with its journal headed draft, and the lane built cold.
+        self.lane('att-6', 'work', 'draft')
+        self.lane('att-7', 'work')                   # no journal yet
+        self.lane('att-8', 'work', 'quote', 'work')  # a second round after a gate
+        rows = verdicts(self.run_landed()[1])
+        for name in ('att-6', 'att-7', 'att-8'):
+            self.assertIn('quotes no lane gate', rows[name])
+            self.assertTrue(self.f.targets[name].is_dir(), name)
+
+    def test_a_journal_s_line_after_its_quote_is_landed_still(self):
+        # 8 of the 56 landings before 2026-12-29 pushed one: `the merged tree's tests in the journal`.
+        self.lane('att-6', 'work', 'quote', 'note')
+        self.run_landed()
+        self.assertFalse(self.f.targets['att-6'].is_dir())
 
     def run_landed(self, *extra):
         out = StringIO()

@@ -72,10 +72,12 @@ ends `Lanes: N cleaned, X GiB`.
 
 **`--lanes --landed`** (the pass of 2026-12-25, evening) asks no merge: an
 `att-*` tree whose HEAD is its branch's tip on `origin` (the tracking ref the
-lane's own push moved), whose status is clean and in which nothing builds or
-runs loses its `target/`, about 10 GB, and keeps its tree. A lane pushes
-once its gate is green, but a lane that pushes before it has done is not
-told apart: the driver runs this on the lanes' word that they landed.
+lane's own push moved), whose status is clean, whose item's journal quotes
+its lane gate there and in which nothing builds or runs loses its `target/`,
+about 10 GB, and keeps its tree. The quote is the waiter's own test of a
+landing (`lanewait.gate_quote_of`): lane 5726 pushed a bank mid-item, its
+journal headed draft, and built cold after this step took its `target/`
+(2026-12-28).
 
 **The incremental step** (the same pass). With four lanes out the disk fell
 132 to 109 GB in fifty minutes: the gate tree's `target/release/incremental`
@@ -123,6 +125,7 @@ import argparse
 import contextlib
 import fcntl
 import os
+import re
 import shutil
 import stat
 import subprocess
@@ -378,8 +381,25 @@ def under(tree, wt_dir):
         return False
 
 
+def quotes_its_gate(tree, head):
+    """Whether the lane landed as the waiter reads it (`lanewait.gate_quote_of`,
+    Loop 3853): its newest commit quotes the lane gate in the item's journal,
+    a later line of the journals alone stepped over (8 of 56 landings)."""
+    sys.path.insert(0, str(HERE))
+    import lanewait
+    item = re.match(r'att-(\d+)', tree.name)
+    own = git(tree, 'rev-list', '-6', '--first-parent', '--no-merges', head, check=False).stdout.split()
+    for sha in own if item else ():
+        if lanewait.gate_quote_of(str(tree), sha, item[1]):
+            return True
+        paths = git(tree, 'show', '--format=', '--name-only', sha, check=False).stdout.split()
+        if not paths or any(not p.startswith('docs/journal/') for p in paths):
+            return False
+    return False
+
+
 def not_landed(tree, head, branch):
-    """Why a lane's tree is not one whose work is all on origin, or None."""
+    """Why a lane's tree is not one that has landed on origin, or None."""
     if not tree.is_dir():
         return 'no tree on disk'
     if branch is None:
@@ -392,12 +412,14 @@ def not_landed(tree, head, branch):
     status = git(tree, 'status', '--porcelain').stdout.splitlines()
     if status:
         return f'pushed and dirty ({len(status)} path(s)): a lane at work keeps its target/'
+    if not quotes_its_gate(tree, head):
+        return 'pushed, and its journal quotes no lane gate yet: progress, not a landing (Loop 3853)'
     return target_refusal(tree)
 
 
 def landed(wt_dir, repo, dry_run=False, out=None):
-    """Clean the `target/` of every `att-*` tree under `wt_dir` whose HEAD
-    stands on origin's branch of the same name; the tree and branch stay."""
+    """Clean the `target/` of every `att-*` tree under `wt_dir` that landed on
+    origin's branch of the same name; the tree and branch stay."""
     out = out or sys.stdout
     wt_dir = Path(wt_dir).resolve()
     freed = cleaned = 0
@@ -551,7 +573,7 @@ def main(argv=None):
     step.add_argument('--gc', metavar='INSTALL', help='the oracle step: the install rondata reads')
     ap.add_argument('--older-than', type=float, default=0, metavar='HOURS',
                     help='with --incremental: spare what was built within this many hours')
-    ap.add_argument('--landed', action='store_true', help='with --lanes: the pushed, clean lanes, merged or not')
+    ap.add_argument('--landed', action='store_true', help='with --lanes: the clean lanes whose pushed journal quotes a gate, merged or not')
     ap.add_argument('--repo', default='.', help='the builders step: the checkout git runs in, at <sha> '
                     '(`git branch -d` measures against its HEAD; default the current directory)')
     ap.add_argument('--worktrees', help="the builders' directory (default the repository's .claude/worktrees)")
