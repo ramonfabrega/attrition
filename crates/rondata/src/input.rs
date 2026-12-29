@@ -3086,6 +3086,77 @@ mod tests {
         }
     }
 
+    /// **A `move_to` whose last byte is 1 marks every order it gives** (item
+    /// 5744, `docs/RECGAME.md` §115): `Group::action_move_near@00704990`
+    /// hands `disembark` to each member's order as flag 0x20, a soldier's on
+    /// dry land too. The cells are the original's own on three packets
+    /// (`pass-1243/runner-2/land.py`), a squad of six, one of two and one of
+    /// three at `queued` 2, 1 and 0: 0x25 on what the package gives, 0x5 with
+    /// the byte 0, and 0x5 on the orders an insert copies behind it. Each cell
+    /// is asked of a group's `GROUP_MOVE` and of a lone unit's `MOVE_TO`.
+    ///
+    /// Made to fail on the base, where the byte was dropped: 0 of 11.
+    #[test]
+    fn a_move_to_s_last_byte_marks_every_order() {
+        let mut sim = sim::Sim::new(sim::Tuning::RON, sim::World::new(60, 60), 2);
+        let ids: Vec<i16> = (0..6)
+            .map(|k| {
+                let at = sim::Pos::new(14040 + 480 * k, 31224);
+                let mut unit = sim::Unit::new(0, 10 + k, at, 50);
+                unit.on_map = true;
+                let u = sim.setup().add_unit(unit);
+                sim.units[u].index
+            })
+            .collect();
+        let go = |x: i32, queued: i8, disembark: i8| Command::MoveTo {
+            to_x: x,
+            to_y: 36024,
+            set_angle: 0,
+            angle: 0,
+            orders: 1,
+            queued,
+            form: -1,
+            width: -1,
+            disembark,
+        };
+        let (mut marked, mut wrong) = (0, Vec::new());
+        for (n, queued) in [(6, 2), (2, 1), (3, 0), (1, 2), (1, 1), (1, 0)] {
+            for byte in [0, 1] {
+                let mut built = bare_built(sim.clone());
+                let mut stream = Stream::pump_empty();
+                let mut send = |x, queued, byte| {
+                    let group = Command::Group {
+                        who: 0,
+                        objects: ids[..n].to_vec(),
+                    };
+                    stream.push(&(1, 0, vec![group, go(x, queued, byte)]));
+                };
+                // The march the second package queues behind or stands ahead of.
+                if queued != 2 {
+                    send(20040, 2, 0);
+                }
+                send(26040, queued, byte);
+                stream.apply(1, &mut built);
+                let new = if byte == 1 { 0x25 } else { 0x5 };
+                let want = match queued {
+                    2 => vec![new],
+                    1 => vec![0x5, new],
+                    _ => vec![new, 0x5],
+                };
+                for u in &built.sim.units[..n] {
+                    let got: Vec<u8> = u.orders.iter().map(|o| o.flags).collect();
+                    marked += usize::from(n > 1 && byte == 1 && got == want);
+                    if got != want {
+                        let cell = format!("{n} units, queued {queued}, byte {byte}");
+                        wrong.push(format!("{cell}: {got:x?}, theirs {want:x?}"));
+                    }
+                }
+            }
+        }
+        assert!(wrong.is_empty(), "{marked} of 11:\n{}", wrong.join("\n"));
+        assert_eq!(marked, 11);
+    }
+
     /// **An `eject_all` on another slot's building is carried out by the
     /// `group` of the order before it** (item 5660, `docs/CLIENT_INPUT.md`
     /// §152). Each row is a cell of the original's own run on run1164's

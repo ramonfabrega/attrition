@@ -15796,6 +15796,88 @@ fn the_garrison_chain_s_words_name_the_order_of_entry() {
     assert_eq!(words(&sim, last), (-1, idx(&sim, tail)));
 }
 
+/// **A `come_out` at a unit already out moves its squad a step** (item 5744,
+/// `docs/RECGAME.md` §115): `Unit::come_out@00617c10`'s first arm,
+/// `get_inside` under 0 (`617d27`), sweeps the unit's own point from its
+/// `block_radius` out and puts it there, then each live member the same round
+/// its own. The original's own runs (`pass-1243/runner-2/{out,twice}.py`): on
+/// open ground the spot is 48 due south; a member asked hands on to its
+/// captain; the unit asked has its orders closed, a person's members keep
+/// theirs and a computer's do not; a member dead in the chain ends the walk
+/// (`61876e`); and a second package moves the unit a second step.
+///
+/// Made to fail on the base, where nobody moved: 0 of 8.
+#[test]
+fn a_come_out_ashore_moves_the_squad() {
+    let (mut sim, _, citizen, militia) = alarm_sim();
+    sim.cities.nation[0].human = true;
+    sim.cities.nation[1].human = false;
+    let ty = sim.tables.unit_types[militia].type_index;
+    for t in [citizen, militia] {
+        sim.tables.unit_types[t].combat.block_radius = 48;
+    }
+    let mut squad = |who: Player, y: i32| {
+        let us: Vec<usize> = (0..3)
+            .map(|k| sim.init_unit(who, militia, Pos::new(9624 + 960 * k, y)))
+            .collect();
+        let captain = i32::from(sim.units[us[0]].index);
+        for w in us.windows(2) {
+            sim.units[w[0]].o_down = Some(w[1]);
+            sim.units[w[1]].o_up = Some(w[0]);
+        }
+        for &u in &us {
+            sim.units[u].combat.captain = captain;
+            sim.add_move_order(u, Pos::new(20040, y), QueuePos::New, true);
+        }
+        us
+    };
+    let (mine, theirs, broken) = (squad(0, 9624), squad(1, 14424), squad(0, 19224));
+    let lone = sim.init_unit(0, citizen, Pos::new(9624, 24024));
+    sim.units[broken[1]].health = 0;
+    let at = |sim: &Sim, us: &[usize]| us.iter().map(|&u| sim.units[u].pos).collect::<Vec<_>>();
+    let held = |sim: &Sim, us: &[usize]| {
+        us.iter()
+            .map(|&u| sim.units[u].orders.len())
+            .collect::<Vec<_>>()
+    };
+    let mut moved = 0;
+    let mut wrong = Vec::new();
+    // Who is asked, whose places are read, their steps and the orders left.
+    for (what, asked, us, steps, left) in [
+        ("a person's captain", mine[0], &mine, [1, 1, 1], vec![0, 1, 1]),
+        ("a computer's member", theirs[1], &theirs, [1, 1, 1], vec![0, 0, 0]),
+        ("a dead member", broken[0], &broken, [1, 0, 0], vec![0, 1, 1]),
+        ("a Citizen", lone, &vec![lone], [1, 0, 0], vec![0]),
+        ("the Citizen again", lone, &vec![lone], [1, 0, 0], vec![0]),
+    ] {
+        let was = at(&sim, us);
+        let want: Vec<Pos> = was
+            .iter()
+            .zip(steps)
+            .map(|(p, k)| Pos::new(p.x, p.y + 48 * k))
+            .collect();
+        let (who, o, uid) = {
+            let u = &sim.units[asked];
+            (u.owner, u.index, u.uid)
+        };
+        assert!(sim.process_come_out(who, o, uid), "{what}: the uid holds");
+        let got = (at(&sim, us), held(&sim, us));
+        moved += got.0.iter().zip(&was).filter(|(a, b)| a != b).count();
+        if got != (want.clone(), left.clone()) {
+            wrong.push(format!("{what}: {got:?}, theirs {:?}", (want, left)));
+        }
+        for &u in us {
+            // `set_new_location(·, ·, 1, 1)`: the figure stands with its unit.
+            assert_eq!(sim.units[u].movement.body.pos, sim.units[u].pos, "{what}");
+        }
+    }
+    assert!(
+        wrong.is_empty(),
+        "type {ty}, {moved} moved of 9:\n{}",
+        wrong.join("\n")
+    );
+}
+
 /// **The two inside `who` bytes are stored, and only a chain's next entry
 /// or exit writes them** (item 5688, `docs/RECGAME.md` §276):
 /// `Object::insert_inside@00647e90` gives the chain's bottom the newcomer's
