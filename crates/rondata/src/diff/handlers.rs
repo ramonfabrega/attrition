@@ -480,7 +480,7 @@ pub(super) const BEFORE: &[(&str, usize, usize, &str)] = &[
     ("process_city_gather", 229, 295, "run1901"),
     ("process_clear_all", 58, 60, "run2890"),
     ("process_clear_tributes", 58, 60, "run2890"),
-    ("process_come_out", 11, 11, "run1879"),
+    ("process_come_out", 11, 11, "run3059"),
     ("process_declare", 51, 59, "run2890"),
     ("process_demand_tribute", 58, 60, "run2890"),
     ("process_disband", 138, 221, "run1901"),
