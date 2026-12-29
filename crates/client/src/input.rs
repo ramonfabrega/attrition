@@ -1614,6 +1614,49 @@ pub fn garrisons(
     }
 }
 
+/// **Whether the building under a garrison pick would refuse it**, by the
+/// pointer's own look (`Console::on_mouse_move@007cef20` :206 to :334; run,
+/// item 5732, `docs/CLIENT_INPUT.md` §42): any slot's building the seat sees.
+/// One of no ally's does. Any other does too, unless it is an Airbase under a
+/// Helicopter or some living member's type may enter it and that member fits,
+/// whichever stands first. A site is asked as a finished one is, and the click
+/// then says why it takes nobody ([`garrisons`]).
+pub fn garrison_refuses(view: &View, input: &Input, (px, py): (i32, i32)) -> bool {
+    let Some(b) = view.building_near(input.eyes(), px, py, |_| true) else {
+        return false;
+    };
+    if view.stance(input.player, b.id.who) != Stance::Ally {
+        return true;
+    }
+    let of = |sim: &sim::Sim| sim.building_by_o(b.id.who, b.id.o);
+    let Some((sim, at)) = view.sim.and_then(|sim| Some((sim, of(sim)?))) else {
+        return false;
+    };
+    let members = || {
+        let member = |id: &ObjId| sim.unit_by_o(id.who, id.o);
+        input.selection.iter().filter_map(member)
+    };
+    let lands = is_of_type(b, sim::ids::ty::AIRBASE as i32)
+        && members().any(|u| sim.unit_cycle_is(u, HELICOPTER));
+    if lands {
+        return false;
+    }
+    let (inside, limit) = (sim.num_inside(at), sim.garrison_limit(at));
+    let fits = |u: usize| {
+        let unit = &sim.units[u];
+        let (Some(ut), Some(bt)) = (unit.ty, sim.buildings[at].ty) else {
+            return false;
+        };
+        let cost = if unit.decoy {
+            0
+        } else {
+            sim.tables.unit_types[ut].price.pop
+        };
+        sim.can_garrison(ut, bt) && inside + cost <= limit
+    };
+    limit == 0 || inside >= limit || !members().any(fits)
+}
+
 /// **The `rename_city` a closed popup sends** (item 4268): `on_modal_end`'s
 /// case 6 trims the spaces at both ends and sends nothing for a line left
 /// empty; `CommandManager::issue_rename_city@009411d0` writes the console's
@@ -3253,19 +3296,54 @@ impl View<'_> {
     /// Ours: the arm's other half, a member that can cast `CIVILIANSPELL`
     /// (`0x293`), is not read.
     pub fn gathers(&self, selection: &[ObjId]) -> bool {
-        self.scene
-            .units
-            .iter()
-            .any(|u| matches!(u.type_index, 0x32 | 0x33) && selection.contains(&u.id))
+        self.gatherers(selection) != 0
     }
 
-    /// A member is a Scholar: with one beside the Citizen a University
-    /// gathers as a camp does (run, item 5715, §6.1).
-    pub fn studies(&self, selection: &[ObjId]) -> bool {
-        self.scene
-            .units
-            .iter()
-            .any(|u| u.type_index == SCHOLAR && selection.contains(&u.id))
+    /// The same count whole, which the pointer holds against
+    /// [`Self::scholars`] (item 5732, §6.1).
+    pub fn gatherers(&self, selection: &[ObjId]) -> usize {
+        let peasant = |u: &&sim::observe::UnitScene| {
+            matches!(u.type_index, 0x32 | 0x33) && selection.contains(&u.id)
+        };
+        self.scene.units.iter().filter(peasant).count()
+    }
+
+    /// `GroupData::count(COUNT_CAN_BE_SCHOLARS)`: the members that are
+    /// Scholars, inside a building or out. With one beside the
+    /// Citizen a University gathers as a camp does (run, item 5715, §6.1).
+    /// Ours: the original counts a Militia that was a Scholar too (read).
+    pub fn scholars(&self, selection: &[ObjId]) -> usize {
+        let Some(sim) = self.sim else {
+            let units = self.scene.units.iter();
+            return units
+                .filter(|u| u.type_index == SCHOLAR && selection.contains(&u.id))
+                .count();
+        };
+        let ty = (SCHOLAR - rondata::load::BASE_UNITTYPES) as usize;
+        let is = |id: &&ObjId| {
+            let u = sim.unit_by_o(id.who, id.o);
+            u.is_some_and(|u| sim.units[u].ty == Some(ty))
+        };
+        selection.iter().filter(is).count()
+    }
+
+    /// **The Scholars' arm** (`execute_at_cursor@007c6630` :1290 to :1370,
+    /// `COUNT_WORKERS` with no Citizen; run, item 5732, §6.1): one's own
+    /// finished University under the press, and whether it has room. It stands
+    /// behind the gatherers' arms and ahead of the air's.
+    pub fn study(&self, selection: &[ObjId], target: Option<Hit>) -> Option<(ObjId, bool)> {
+        let Some(Hit::Own {
+            id,
+            active: true,
+            room,
+            ..
+        }) = target
+        else {
+            return None;
+        };
+        let here = self.building(id).is_some_and(|b| b.university);
+        (here && !self.gathers(selection) && self.scholars(selection) != 0)
+            .then_some((id, room == Some(true)))
     }
 
     /// The building `id` names.
@@ -6421,12 +6499,13 @@ impl Input {
     }
 
     /// **`Group::can_activate@00708290(1, −1)`**, `picked_spot`'s head (item
-    /// 5730, `docs/CLIENT_INPUT.md` §153.4): the slot's own selection with a
-    /// member alive, a unit on the map or of the air
+    /// 5730, `docs/CLIENT_INPUT.md` §153.4), the right button's on both
+    /// views ([`Self::right_refused`]) and the preview's: the slot's own
+    /// selection with a member alive, a unit on the map or of the air
     /// ([`sim::Sim::unit_is_air`]). Without it an armed pick stands. Its
     /// `semaphore[0] & 0x40` is the callers'. Without a simulation the
     /// members are taken as on the map.
-    fn can_activate(&self, sim: Option<&sim::Sim>) -> bool {
+    pub(crate) fn can_activate(&self, sim: Option<&sim::Sim>) -> bool {
         let Some(sim) = sim else {
             return !self.selection.is_empty() && !self.foreign();
         };
@@ -6444,13 +6523,15 @@ impl Input {
 
     /// **`picked_spot`'s `OPTION_TRANSFER` arm** (item 5718, §32.16): the
     /// building of one's own under the pick (`find_target(SEARCH_FRIENDLY,
-    /// buildings)`), when it `can_carry(AIR)`, an Airbase, full or unfinished
-    /// too (and a Missile Silo, which ours refuses, the ledger's A-27): the pick spent whatever is held, and `flight` with `MOVE_TO`, its
-    /// key words 0. Any other, or none: nothing, and the pick stands. The
-    /// Airbase is asked for a voice (`S_TRANSFER_ACK`), and none has one.
+    /// buildings)`), when it `can_carry(AIR)`, an Airbase or a Missile Silo
+    /// (`ObjectData::can_carry@00646c40`; item 5732), full or unfinished too:
+    /// the pick spent whatever is held, and `flight` with `MOVE_TO`, its key
+    /// words 0. Any other, or none: nothing, and the pick stands. The building
+    /// is asked for a voice (`S_TRANSFER_ACK`), and none has one.
     fn picked_transfer(&mut self, frame: i32, view: &View, (x, y): (i32, i32)) -> Option<Order> {
         let b = view.building_near(self.eyes(), x, y, |who| who == self.player)?;
-        if !is_of_type(b, sim::ids::ty::AIRBASE as i32) {
+        let carries = [sim::ids::ty::AIRBASE as i32, MISSILE_SILO];
+        if !carries.iter().any(|&ty| is_of_type(b, ty)) {
             return None;
         }
         self.picking = None;
@@ -8039,6 +8120,18 @@ impl Input {
         }
     }
 
+    /// **Whether `ev` is a right button's release the original refuses**
+    /// (item 5739, §153.5; run): `Console::on_right_up@007cd3c0` asks
+    /// `Group::can_activate(1, −1)` ahead of the click and of the drag, and
+    /// `WorldMap::on_right_up@008c7050` ahead of the pick. Refused, nothing
+    /// is sent, said or marked, and the pick, its page and the line stand.
+    fn right_refused(&self, ev: Event, view: &View) -> bool {
+        matches!(
+            ev,
+            Event::RightPress { .. } | Event::RightDrag { .. } | Event::MapRightPress { .. }
+        ) && !self.can_activate(view.sim)
+    }
+
     /// Whether `ev` empties the feedback line before it acts (item 5685,
     /// §155.4): a click of either button does, and the common block of
     /// `Options::exec@007188c0` (`:196`), which every option runs. The
@@ -8068,12 +8161,9 @@ impl Input {
     /// `Options::reset`, the panel's page with the pick, and no order. Under
     /// the profile's [`RIGHT_CLICK_EXECUTE`] it is the left's
     /// `picked_spot`, which leaves the page where it runs no `reset`: the
-    /// ping's arm, and a pick that stands. Another slot's selection fails
-    /// `can_activate`, and the pick stands.
+    /// ping's arm, and a pick that stands. A group that cannot act is
+    /// refused ahead of it ([`Self::right_refused`]).
     fn right_picked(&mut self, frame: i32, view: &View, at: (i32, i32)) -> Option<Order> {
-        if self.foreign() {
-            return None;
-        }
         if self.prefs.prefs & RIGHT_CLICK_EXECUTE == 0 {
             self.exec_no_option();
             self.page = None;
@@ -8190,6 +8280,12 @@ impl Input {
     }
 
     pub fn event(&mut self, frame: i32, ev: Event, view: &View) -> Option<Order> {
+        if self.right_refused(ev, view) {
+            if !matches!(ev, Event::MapRightPress { .. }) {
+                self.right_spent();
+            }
+            return None;
+        }
         if self.empties(ev) {
             self.feedback.clear();
         }
@@ -9225,6 +9321,23 @@ impl Input {
                         .flatten()
                         .map(|g| (frame, play, vec![g, cmd]));
                 }
+                // The Scholars' University (item 5732, §6.1): at a full one
+                // `issue_gather` says so and orders nothing, and the sound and
+                // the green flash follow all the same.
+                if let Some((id, room)) = view.study(&self.selection, target) {
+                    if !room {
+                        use crate::frame::feedback::{NoRoom, Said, UNIVERSITY_GATHER_ACK};
+                        self.say(&Said::Garrison(NoRoom::Full));
+                        self.feedback.sounds.push(UNIVERSITY_GATHER_ACK);
+                        self.mark_green(id);
+                        return None;
+                    }
+                    let cmd = Command::Gather {
+                        ox: i32::from(id.o),
+                        queued: self.dispatch_queue(),
+                    };
+                    return Some((frame, play, vec![self.group(view)?, cmd]));
+                }
                 // The air's two arms, ahead of the spy's and of the attack's
                 // (item 5695, §157.4): an Airbase the first member may land at,
                 // then a plane's flight or patrol.
@@ -9292,7 +9405,7 @@ impl Input {
                         damaged,
                         ..
                     }) if view.building(id).is_some_and(|b| b.university)
-                        && !view.studies(&self.selection) =>
+                        && view.scholars(&self.selection) == 0 =>
                     {
                         Some(Hit::Own {
                             id,
@@ -9490,7 +9603,7 @@ impl Input {
                 }
                 // Any pick armed goes, and nothing is ordered (:71, :254;
                 // item 5585, §134): `Options::reset`, the panel's page too.
-                if self.armed() && !self.foreign() {
+                if self.armed() {
                     self.exec_no_option();
                     self.page = None;
                     return None;
@@ -13475,7 +13588,7 @@ pub(crate) mod tests {
     /// refuses. Red on the base: `move_to`, nothing, nothing.
     #[test]
     fn minted_a_plane_and_a_trader_drag_as_the_original() {
-        let Ok(r) = lobby() else {
+        let Ok(mut r) = lobby() else {
             println!("skipping: no lobby");
             return;
         };
@@ -13597,8 +13710,15 @@ pub(crate) mod tests {
         let Some(second) = second else {
             panic!("slot 0 holds one building at the lobby; the second end needs another");
         };
+        // The Caravan is the walk's too: one the simulation holds nowhere
+        // cannot act (item 5739).
+        let sim = r.sim_mut_for_a_test();
+        let ty = (caravan - rondata::load::BASE_UNITTYPES) as usize;
+        let u = sim.init_unit(0, ty, sim.units[0].pos);
+        let trader = sim.units[u].index;
         let mut walked = r.scene(Some(0));
         walked.units = scene.units.clone();
+        walked.units[1].id.o = trader;
         let far = Pos {
             x: at.x + 30_000,
             y: at.y,
@@ -13619,12 +13739,12 @@ pub(crate) mod tests {
         };
         let away = (press.0 + 200, press.1 + 200);
         assert_eq!(
-            drag(&v, 26, none, press, away),
+            drag(&v, trader, none, press, away),
             None,
             "its one city pairs with nothing: refused"
         );
         assert_eq!(
-            drag(&v, 26, none, press, release),
+            drag(&v, trader, none, press, release),
             None,
             "a release on a building that is no city finds no second end"
         );
@@ -13637,7 +13757,7 @@ pub(crate) mod tests {
             sim: Some(r.sim()),
             ..view(&c, &walked, &terrain)
         };
-        let got = drag(&v, 26, none, press, release).unwrap();
+        let got = drag(&v, trader, none, press, release).unwrap();
         assert_eq!(
             got.2[1],
             Command::Trade {

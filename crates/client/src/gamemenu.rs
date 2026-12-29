@@ -19,7 +19,7 @@ pub enum Item {
     /// `AchieveWin::exec`, the end window's statistics (F40). Its window is
     /// not built: pressed, the menu closes.
     Stats,
-    /// Its window is not built: pressed, the menu closes.
+    /// `IFaceTipWin::exec` (item 5736).
     Tips,
     /// Asks question 3.
     Resign,

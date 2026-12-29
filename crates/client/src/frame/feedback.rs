@@ -31,6 +31,10 @@ pub const INVALID_ORDER: &str = "INVALID_ORDER";
 pub const GARRISON_ORDER_ACK: &str = "GARRISON_ORDER_ACK";
 pub const DISEMBARK_ACK: &str = "DISEMBARK_ACK";
 
+/// `S_UNIVERSITY_GATHER_ACK`, global sound 0xab, after a full University's
+/// refusal of a Scholar (item 5732, §6.1).
+pub const UNIVERSITY_GATHER_ACK: &str = "UNIVERSITY_GATHER_ACK";
+
 /// `S_INVALID_TRADE`, global sound 0x11f, a refused trade's in place of
 /// [`INVALID_ORDER`]; and `S_TRADE_ACK`, 0xad (item 5716, §157.4).
 pub const INVALID_TRADE: &str = "INVALID_TRADE";

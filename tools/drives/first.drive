@@ -22,6 +22,8 @@ wheel -30
 still 03-page-scrolled
 resize 1920 1080
 click left 400 975
+# The tip a new profile's game opens on, shut (item 5736).
+key Escape
 focus on
 enter
 tick 1000
@@ -106,9 +108,10 @@ tick 1000
 still 24-edge
 move 960 500
 
-# The menu's Load Game: the save of a moment ago.
+# The menu's Load Game: the save of a moment ago, and its tip shut.
 key Escape
 click left 960 556
+key Escape
 tick 100
 still 25-loaded
 

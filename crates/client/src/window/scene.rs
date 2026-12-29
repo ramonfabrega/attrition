@@ -55,6 +55,8 @@ pub(crate) struct LiveOverlay<'a> {
     menu: &'a gamemenu::GameMenu,
     /// The Options window, while it is open.
     options: Option<&'a optionswin::OptionsWin>,
+    /// The tips' window, while it is open.
+    tips: Option<&'a tipwin::TipWin>,
     /// The standing question's line (items 5298 and 5697).
     question: Option<String>,
     /// Its line, why the game ended (item 5679, [`endwin::reason`]).
@@ -196,6 +198,9 @@ fn build_live(
             if let Some(options) = live.options {
                 optionswin::paint(&mut p, screen, options, input.hover);
             }
+            if let Some(tips) = live.tips {
+                tipwin::paint(&mut p, screen, tips, input.hover);
+            }
             if let Some(line) = &live.question {
                 hud::paint_notice(&mut p, screen, line);
             }
@@ -273,6 +278,7 @@ fn build_live(
         }
         let line = frame::clock_line(world);
         let slots = hud.map_or_else(Vec::new, |input| frame::laid_slots(world, input));
+        let on = hud.map_or_else(Vec::new, |input| frame::lit_options(world, input));
         let sales = hud.map_or_else(Vec::new, |input| {
             frame::bar_sales(world, input.player, &slots)
         });
@@ -283,7 +289,7 @@ fn build_live(
         if let Some(input) = hud.filter(|input| input.bar_closed) {
             let shown = frame::panels(world, input);
             let left = (shown.options || shown.library)
-                .then(|| f.left_shown(shown.building, line.as_deref(), &slots, &sales));
+                .then(|| f.left_shown(shown.building, line.as_deref(), &slots, &on, &sales));
             minimap.extend(f.closed_layers(screen, left, figures, caption.as_deref()));
         } else {
             minimap.extend(f.layers(
@@ -291,6 +297,7 @@ fn build_live(
                 hud.is_some_and(|input| frame::panels(world, input).building),
                 line.as_deref(),
                 &slots,
+                &on,
                 &sales,
                 figures,
                 panel,
@@ -494,6 +501,7 @@ pub(crate) fn still_minimap(
             let mut input = input::Input::new(world::CONSOLE);
             input.selection = selection.to_vec();
             let slots = frame::laid_slots(world, &input);
+            let on = frame::lit_options(world, &input);
             let sales = frame::bar_sales(world, world::CONSOLE, &slots);
             let figures = frame::cap_figures(world, world::CONSOLE, input.strip);
             let panel = frame::selected_panel(world, selection);
@@ -503,6 +511,7 @@ pub(crate) fn still_minimap(
                 frame::panels(world, &input).building,
                 line.as_deref(),
                 &slots,
+                &on,
                 &sales,
                 figures,
                 panel,
@@ -639,6 +648,7 @@ impl App {
             end: false,
             menu: &self.game_menu,
             options: None,
+            tips: None,
             question: None,
             why: None,
         };
@@ -677,6 +687,7 @@ impl App {
             end: self.end.open,
             menu: &self.game_menu,
             options: Some(&self.options).filter(|o| o.open),
+            tips: Some(&self.tips).filter(|t| t.open),
             question,
             why,
         };
