@@ -18755,11 +18755,17 @@ fn a_razed_library_s_disband_asks_the_seat_s_first_library() {
 /// Two assimilated cities of player 0, a finished Library in each, and a
 /// technology of the tree's own: `(sim, first Library, second, technology)`.
 fn two_library_cities() -> (Sim, usize, usize, tech::TypeId) {
-    let mut sim = world_sim();
     let mut tree = tech::TechTree::new();
     let mut def = tech::TypeDef::plain("WRITTEN_WORD", 0);
     def.job_time = 432;
     let tech = tree.add(def);
+    let (sim, a, b) = two_library_cities_of(tree);
+    (sim, a, b, tech)
+}
+
+/// [`two_library_cities`] under a tree of the caller's.
+fn two_library_cities_of(tree: tech::TechTree) -> (Sim, usize, usize) {
+    let mut sim = world_sim();
     sim.set_tech_tree(tree);
     let t = install_types(&mut sim);
     sim.tech[0].epoch[tech::Line::Civic as usize] = 2;
@@ -18775,7 +18781,275 @@ fn two_library_cities() -> (Sim, usize, usize, tech::TypeId) {
     });
     assert_eq!(sim.first_library(0), Some(a));
     assert_eq!(sim.building_cities_library(0), 2, "two slots run");
-    (sim, a, b, tech)
+    (sim, a, b)
+}
+
+/// A clock past any time, the rig's own (`moved.py`'s `OUT`).
+const CLOCK_OUT: i32 = 9_999_999;
+/// `DISBAND` in [`MovedQueue`]'s lists, where a technology is its tree id.
+const RAZE: usize = usize::MAX;
+
+/// The stage of `pass-1244/reader-d/moved.py`: two Libraries of one seat, `a`
+/// of the lower object number, and a tree of three technologies.
+struct MovedQueue {
+    sim: Sim,
+    a: usize,
+    b: usize,
+    /// World Government: its gain assimilates every taken city.
+    world: tech::TypeId,
+    /// A Civic level: its gain sweeps every city's radius.
+    civic: tech::TypeId,
+    /// One that moves nothing.
+    plain: tech::TypeId,
+}
+
+impl MovedQueue {
+    fn new() -> MovedQueue {
+        let mut tree = tech::TechTree::new();
+        let mut add = |name: &str, kind| {
+            let mut def = tech::TypeDef::new(name, kind);
+            def.job_time = 432;
+            tree.add(def)
+        };
+        let world = add("WORLD_GOVERNMENT", tech::Kind::Plain);
+        let line = tech::Line::Civic;
+        let civic = add("CIVIC3", tech::Kind::Epoch { line, level: 3 });
+        let plain = add("WRITTEN_WORD", tech::Kind::Plain);
+        let (mut sim, a, b) = two_library_cities_of(tree);
+        sim.tables.tech_tree.roles.global_government_preq = Some(world);
+        assert!(sim.buildings[a].index < sim.buildings[b].index);
+        MovedQueue {
+            sim,
+            a,
+            b,
+            world,
+            civic,
+            plain,
+        }
+    }
+
+    fn city(&self, l: usize) -> usize {
+        self.sim.buildings[l].city.expect("a Library in a city")
+    }
+
+    /// `l`'s city taken and not yet assimilated.
+    fn take(&mut self, l: usize) {
+        let c = self.city(l);
+        self.sim.cities.cities[c].race = Some(1);
+    }
+
+    /// `l`'s queue as `(type, clock)`, each entry paid 5 food and 7 metal
+    /// and counted.
+    fn lay(&mut self, l: usize, list: &[(usize, i32)]) {
+        let mut paid = [0; economy::RESOURCES];
+        paid[economy::Resource::Food.index()] = 5;
+        paid[economy::Resource::Metal.index()] = 7;
+        for &(t, clock) in list {
+            let q = &mut self.sim.buildings[l].queue;
+            let slot = if t == RAZE {
+                q.push_disband()
+            } else {
+                self.sim.tech[0].queued[t] += 1;
+                q.push_tech(t, &paid)
+            };
+            q.items[slot].job_counter = clock;
+        }
+    }
+
+    fn run(&mut self, l: usize) {
+        self.sim.process_queue(l, &mut Vec::new());
+    }
+
+    fn pairs<'i>(
+        items: impl Iterator<Item = &'i crate::cities::production::Item>,
+    ) -> Vec<(usize, i32)> {
+        items
+            .map(|i| {
+                let ty = i.tech.filter(|_| !i.disband).unwrap_or(RAZE);
+                (ty, i.job_counter)
+            })
+            .collect()
+    }
+
+    /// The live entries, `queued` of them.
+    fn queue(&self, l: usize) -> Vec<(usize, i32)> {
+        Self::pairs(self.sim.buildings[l].queue.items.iter())
+    }
+
+    /// The array's first two slots, live or not: `moved.out`'s `raw2`.
+    fn raw(&self, l: usize) -> Vec<(usize, i32)> {
+        let q = &self.sim.buildings[l].queue;
+        Self::pairs(q.items.iter().chain(&q.vacated).take(2))
+    }
+
+    /// A technology's bit and its `num_queued`.
+    fn held(&self, t: tech::TypeId) -> (bool, i32) {
+        (self.sim.tech[0].tech[t], self.sim.tech[0].queued[t])
+    }
+
+    fn disbands(&self) -> i64 {
+        num_queued_leaf(&self.sim, 0, 0x29a)
+    }
+}
+
+/// **A technology whose gain moves the queue is unqueued where the queue
+/// went** (item 5747, `docs/RECGAME.md` §291). `Build::do_queue@0061e410`
+/// gains it (`:348`) and only then unqueues it (`:357`), and
+/// `Build::new_library@00627fe0` has moved the queue between the two: a taken
+/// city's, assimilated by World Government, or one's that a Civic level's
+/// sweep joins. `Build::unqueue@006207c0:32`-`:38` forwards to the Library
+/// that took it. Run in the original (`pass-1244/reader-d/moved.out`, G0 to
+/// G4 and C1); each cell's numbers are its own.
+#[test]
+fn a_gain_that_moves_the_queue_is_unqueued_where_it_went() {
+    let stage = |slots: usize, list: &dyn Fn(&MovedQueue) -> Vec<(usize, i32)>| {
+        let mut m = MovedQueue::new();
+        m.take(m.a);
+        m.sim.roster.muster[0].library_cities = slots;
+        let (b, list) = (m.b, list(&m));
+        assert_eq!(m.sim.first_library(0), Some(b), "the taken one is not");
+        m.lay(b, &list);
+        m.run(b);
+        m
+    };
+    // G0, the control: a gain that moves nothing.
+    let m = stage(1, &|m| vec![(m.plain, CLOCK_OUT), (m.world, 5_000)]);
+    assert_eq!((m.queue(m.a), m.queue(m.b)), (vec![], vec![(m.world, 5_000)]));
+    assert_eq!((m.held(m.plain), m.held(m.world)), ((true, 0), (false, 1)));
+
+    // G1: World Government at slot 0, a technology behind it.
+    let mut m = stage(1, &|m| vec![(m.world, CLOCK_OUT), (m.plain, 5_000)]);
+    let (a, b, plain) = (m.a, m.b, m.plain);
+    assert_eq!(m.sim.first_library(0), Some(a), "assimilated");
+    assert_eq!(m.held(m.world), (true, 0), "G1: gained and off, once");
+    assert_eq!(m.held(plain), (false, 1));
+    assert_eq!((m.queue(a), m.queue(b)), (vec![(plain, 5_000)], vec![]));
+    assert_eq!(m.raw(b), [(m.world, CLOCK_OUT), (plain, 5_000)]);
+    m.run(a);
+    m.run(b);
+    assert_eq!((m.queue(a), m.queue(b)), (vec![(plain, 5_100)], vec![]));
+
+    // G2: World Government alone.
+    let m = stage(1, &|m| vec![(m.world, CLOCK_OUT)]);
+    assert_eq!(m.held(m.world), (true, 0), "G2");
+    assert_eq!((m.queue(m.a), m.queue(m.b)), (vec![], vec![]));
+    assert_eq!(m.raw(m.a)[0], (m.world, 0));
+
+    // G3: at slot 1, a technology running at slot 0. The running one writes
+    // its clock into the array that was left, and the live copy waits.
+    let m = stage(2, &|m| vec![(m.plain, 5_000), (m.world, CLOCK_OUT)]);
+    assert_eq!((m.held(m.world), m.held(m.plain)), ((true, 0), (false, 1)));
+    assert_eq!((m.queue(m.a), m.queue(m.b)), (vec![(m.plain, 5_000)], vec![]));
+    assert_eq!(m.raw(m.a), [(m.plain, 5_000), (m.world, 0)]);
+    assert_eq!(m.raw(m.b), [(m.plain, 5_100), (m.world, CLOCK_OUT)]);
+
+    // G4: both done on one call.
+    let m = stage(2, &|m| vec![(m.plain, CLOCK_OUT), (m.world, CLOCK_OUT)]);
+    assert_eq!((m.held(m.world), m.held(m.plain)), ((true, 0), (true, 0)));
+    assert_eq!((m.queue(m.a), m.queue(m.b)), (vec![], vec![]));
+    assert_eq!(m.raw(m.a), [(m.plain, 0), (m.world, 0)]);
+    assert_eq!(m.raw(m.b), [(m.plain, CLOCK_OUT), (m.world, CLOCK_OUT)]);
+
+    // C1: a Civic level, whose sweep joins a Library that stood in no city.
+    let mut m = MovedQueue::new();
+    let (a, b, c) = (m.a, m.b, m.city(m.a));
+    m.sim.buildings[a].city = None;
+    m.sim.cities.cities[c].members.retain(|&x| x != a);
+    assert_eq!(m.sim.first_library(0), Some(b));
+    m.lay(b, &[(m.civic, CLOCK_OUT), (m.plain, 5_000)]);
+    m.run(b);
+    assert_eq!(m.sim.buildings[a].city, Some(c), "C1: joined");
+    assert_eq!(m.held(m.civic), (true, 0));
+    assert_eq!((m.queue(a), m.queue(b)), (vec![(m.plain, 5_000)], vec![]));
+}
+
+/// **A Disband behind a unit the cap refuses runs** (item 5747,
+/// `docs/RECGAME.md` §291): `BuildQueueData::get_next_non_unit@00630b10`
+/// answers the first slot behind the head whose type is no unit's
+/// (`0x32..0x19d`), and 0x29a is none. Run in the original (`moved.out`, N1):
+/// 300 → 400 with the head held at its time, then razed, the head refunded.
+#[test]
+fn a_disband_behind_a_refused_unit_runs() {
+    for cap in [0, 1_000] {
+        let mut sim = world_sim();
+        let t = install_types(&mut sim);
+        let _ = city_at(&mut sim, &t, 0, 32, 32);
+        let b = sim.place_building(0, t.barracks, tile_pos(40, 32)).unwrap();
+        finish(&mut sim, b);
+        let ty = sim.add_unit_type(hoplite_type(t.barracks));
+        sim.roster.muster[0].researched[ty] = true;
+        sim.queue_up(b, ty).expect("the cap is not asked here");
+        assert!(sim.queue_disband(b));
+        let time = sim.queue_target(b, 0);
+        sim.buildings[b].queue.items[0].job_counter = CLOCK_OUT;
+        sim.buildings[b].queue.items[1].job_counter = 300;
+        sim.roster.muster[0].cap = cap;
+        let clocks = |sim: &Sim| -> Vec<(bool, i32)> {
+            let q = &sim.buildings[b].queue.items;
+            q.iter().map(|i| (i.disband, i.job_counter)).collect()
+        };
+        sim.process_queue(b, &mut Vec::new());
+        if cap != 0 {
+            assert_eq!(clocks(&sim), [(true, 300)], "N0: room, and he is out");
+            continue;
+        }
+        assert_eq!(clocks(&sim), [(false, time), (true, 400)], "N1");
+        assert_eq!(num_queued_leaf(&sim, 0, 0x29a), 1);
+        sim.buildings[b].queue.items[1].job_counter = CLOCK_OUT;
+        sim.process_queue(b, &mut Vec::new());
+        assert!(!sim.buildings[b].alive, "razed with the unit waiting");
+        assert!(sim.buildings[b].queue.items.is_empty());
+        assert_eq!(num_queued_leaf(&sim, 0, 0x29a), 0);
+        assert_eq!(sim.roster.muster[0].queued_by_type[ty], 0);
+    }
+}
+
+/// **A city that closes hands its Library's queue on** (item 5747,
+/// `docs/RECGAME.md` §291, `docs/CITIES.md` §8.4): `City::close@00737550:106`
+/// -`:158` asks each member Library with a queue for the seat's first one,
+/// the member itself already out of the city, and copies the queue **over**
+/// that one's from slot 0; with none, `Build::clean_queue(1)`. Run in the
+/// original (`moved.out`, K1 to K3).
+#[test]
+fn a_closing_city_hands_on_its_library_s_queue() {
+    let goods = |m: &MovedQueue| {
+        let g = &m.sim.economy.ledgers[0].bucket;
+        [economy::Resource::Food, economy::Resource::Metal].map(|r| g[r.index()])
+    };
+    let close = |m: &mut MovedQueue, l: usize| {
+        let (c, was) = (m.city(l), goods(m));
+        let centre = m.sim.cities.cities[c].building;
+        m.sim.close_building(centre, false);
+        assert!(m.sim.buildings[l].alive, "the Library stands");
+        assert_eq!(m.sim.buildings[l].city, None);
+        let now = goods(m);
+        [now[0] - was[0], now[1] - was[1]]
+    };
+    // K1: another Library city stands.
+    let mut m = MovedQueue::new();
+    let (a, b, plain) = (m.a, m.b, m.plain);
+    m.lay(a, &[(plain, 5_000)]);
+    assert_eq!(close(&mut m, a), [0, 0], "K1: no refund");
+    assert_eq!((m.queue(a), m.queue(b)), (vec![], vec![(plain, 5_000)]));
+    assert_eq!(m.raw(a), [(plain, 5_000)], "its slots keep their bytes");
+    assert_eq!(m.held(plain), (false, 1), "no count moves");
+
+    // K2: that Library holds its own Disband, which is written over. Its
+    // count stands, for good.
+    let mut m = MovedQueue::new();
+    m.lay(a, &[(plain, 5_000)]);
+    m.lay(b, &[(RAZE, 300)]);
+    assert_eq!(close(&mut m, a), [0, 0]);
+    assert_eq!((m.queue(a), m.queue(b)), (vec![], vec![(plain, 5_000)]));
+    assert_eq!((m.held(plain), m.disbands()), ((false, 1), 1), "K2");
+
+    // K3: the other Library is in a city not assimilated, so none is first.
+    let mut m = MovedQueue::new();
+    m.lay(a, &[(plain, 5_000)]);
+    m.take(b);
+    assert_eq!(close(&mut m, a), [5, 7], "K3: the price comes back");
+    assert_eq!((m.queue(a), m.queue(b)), (vec![], vec![]));
+    assert_eq!(m.held(plain), (false, 0));
 }
 
 /// **A Disband behind a technology on the first of two Libraries moves to
