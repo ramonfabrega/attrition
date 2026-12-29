@@ -2123,6 +2123,15 @@ fn a_sale_held_by_the_mouse_is_greyed() {
         s.d.move_to(off.0, off.1);
         s.d.release(MouseButton::Right);
     }
+    // Another's prices are its leader's, here the Nubians'.
+    let body = s.d.app.input.selection[0].o;
+    let sim = s.d.app.world.runner.sim_mut_for_a_test();
+    let body = sim.building_by_o(0, body).expect("the Market");
+    sim.buildings[body].infiltrated = 2;
+    let prices = [0, 1].map(|who| sim.calc_market_prices(who, 0).1);
+    assert_ne!(prices[0], prices[1]);
+    s.d.app.input.player = 1;
+    assert_eq!(shown(&s).sales[0].price, prices[0]);
     let _ = std::fs::remove_dir_all(&s.saves);
     assert_eq!((sales.len(), greyed), (8, 8));
 }

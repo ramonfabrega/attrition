@@ -8347,7 +8347,7 @@ for `is(0x1b4)`, else (3, 3) unless `is(0x208)` or a University
 them at (c, 2) and (c, 3), c 1 to 4 for food, timber, metal and oil
 (`slots::market_lay`). Cells 1,469 of 1,506. Item 4961 draws them
 (`market::draw`): `RUN1947_SALES` 10,576 of 10,624; 4963 the labels,
-`RUN1947_LABELS` 5,164 of 5,312.
+`RUN1947_LABELS` 5,164 of 5,312; its other lines, §145.6 of CLIENT_INPUT.
 A fallen object draws no panel (run1814b's `0/2007` at 3294).
 
 **The skull (item 4952).** `update_selected@00823790` shows `disband`
@@ -8394,7 +8394,7 @@ notes' unseen arms (4977). Case 9 (by eye on run1913's still). A
 - The clock's ranked, cannon and modal arms (4943a).
 - ~~A Market's "Sell:", "Buy:"~~ (4963), ~~presses~~ (4970), ~~note~~ (4975),
   ~~4975a, 4975b~~ (4977); 4963a, 4961b,
-  4963b; ~~4977a~~ (4984); ~~4984a~~ (4986); 4986a, 4986b.
+  ~~4963b~~ (5755); ~~4977a, 4984a~~; 4986a, 4986b.
 - What refuses the console's `select 1` (4887a, 4903a). Keys select
   (run1935, run1936). A unit's figures (run1913) are not counted.
 - Not what puts a group's corner at (4, 4) (4936a). A held bar (4964a); a
