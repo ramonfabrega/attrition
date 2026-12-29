@@ -3,13 +3,13 @@
 //! `show_tips` is set, and the game menu's Show Tips at any time. Its places
 //! and words are the install's `Data/interface.xml`'s and its tips
 //! `Data/help.xml`'s, both read as it first opens; what each key and button
-//! writes is run (`pass-1242/runner-6/r5697b.py`). Every colour but the
-//! text's is ours', and none of its art is drawn.
+//! writes is run (`pass-1242/runner-6/r5697b.py`). Its art is [`art`]'s.
+mod art;
+
 use crate::frame::left::write_l_ink;
 use crate::hud::Rect;
 use crate::optionswin::{attribute, tags};
-use crate::overlay::{self, Painter};
-use crate::selection::{PlateFace, Texels};
+use crate::selection::{PlateFace, SCROLL_PAD, Texels, layers_of};
 use std::path::Path;
 
 /// `tip_size` at 1280 wide and up: `georgia.ttf` at 18, 21 a line. Its
@@ -45,6 +45,7 @@ struct Laid {
     /// `T0` and on, each its entry's lines; `num_tips` is their count.
     tips: Vec<Vec<String>>,
     face: Option<PlateFace>,
+    art: Option<std::sync::Arc<art::Art>>,
 }
 
 /// One run of a line in one ink, at its left in the box.
@@ -68,12 +69,15 @@ pub struct TipWin {
     pub checked: bool,
     /// `Window::internal_capture`: what a press went down on.
     pub held: Option<Option<Spot>>,
+    /// Where the keyboard stands, the box as the window opens; no mouse
+    /// moves it (run, `item-5751/tipmouse.py`).
+    pub focus: Spot,
     laid: Option<Laid>,
     /// The tip shown, as laid in its box, and the first line drawn.
     pub lines: Vec<Vec<Run>>,
     pub top: usize,
-    /// The box's text as pixels: a row's stretch of one colour.
-    ink: Vec<(Rect, [f32; 3])>,
+    /// The box's text as pixels.
+    ink: Option<Texels>,
 }
 
 impl Default for TipWin {
@@ -85,10 +89,11 @@ impl Default for TipWin {
             open: false,
             checked: false,
             held: None,
+            focus: Spot::Show,
             laid: None,
             lines: Vec::new(),
             top: 0,
-            ink: Vec::new(),
+            ink: None,
         }
     }
 }
@@ -98,7 +103,10 @@ impl Laid {
     /// still opens and shuts on its keys.
     fn read(install: &Path) -> Laid {
         let text = std::fs::read(install.join("Data/interface.xml")).unwrap_or_default();
-        let mut w = Laid::parse(&String::from_utf8_lossy(&text));
+        let text = String::from_utf8_lossy(&text);
+        let mut w = Laid::parse(&text);
+        let art = art::Art::load(install, &text).map_err(|e| eprintln!("the tips' window: {e}"));
+        w.art = art.ok().map(std::sync::Arc::new);
         let words = rondata::help::translated_strings(install).unwrap_or_default();
         w.title.0 = words.get(TITLE).cloned().unwrap_or_default();
         if let Some(help) = rondata::help::Help::load(install) {
@@ -232,6 +240,7 @@ impl TipWin {
     pub fn exec(&mut self, install: &Path) {
         self.laid.get_or_insert_with(|| Laid::read(install));
         (self.open, self.held, self.checked) = (true, None, self.show);
+        self.focus = Spot::Show;
         self.load();
     }
 
@@ -254,7 +263,7 @@ impl TipWin {
                 self.lines = lay(advance, tip, laid.tip.w - BAR);
             }
         }
-        self.write();
+        self.set();
     }
 
     /// The last line the box can stand on as its first.
@@ -267,26 +276,18 @@ impl TipWin {
     pub fn scroll(&mut self, by: i32) {
         let to = self.top as i32 + by;
         self.top = to.clamp(0, self.last_top() as i32) as usize;
-        self.write();
+        self.set();
     }
 
-    /// The box's lines from `top`, as pixels.
-    fn write(&mut self) {
-        self.ink.clear();
-        let Some(Laid {
-            tip,
-            face: Some(face),
-            ..
-        }) = &self.laid
-        else {
+    /// The box's lines from `top`, as pixels on nothing.
+    fn set(&mut self) {
+        let laid = self.laid.as_ref();
+        let Some((tip, face)) = laid.and_then(|w| Some((w.tip, w.face.as_ref()?))) else {
             return;
         };
         let (w, h) = (tip.w.max(0) as usize, tip.h.max(0) as usize);
-        let mut t = Texels {
-            w,
-            h,
-            rgba: [0, 0, 0, 255].repeat(w * h),
-        };
+        let rgba = vec![0; 4 * w * h];
+        let mut t = Texels { w, h, rgba };
         for (n, line) in self.lines[self.top..].iter().enumerate() {
             for run in line {
                 let ink = if run.green { GREEN } else { WHITE };
@@ -294,24 +295,7 @@ impl TipWin {
                 write_l_ink(&mut t, face, at, &run.words, ink, Some((1, 1)));
             }
         }
-        // The ground is black, so a letter's pixel is laid already blended.
-        for (y, row) in t.rgba.chunks_exact(4 * w.max(1)).enumerate() {
-            let mut x = 0;
-            for run in row.as_chunks::<4>().0.chunk_by(|a, b| a == b) {
-                let wide = run.len() as i32;
-                if run[0][..3] != [0; 3] {
-                    let at = Rect {
-                        x,
-                        y: y as i32,
-                        w: wide,
-                        h: 1,
-                    };
-                    let c = [run[0][0], run[0][1], run[0][2]];
-                    self.ink.push((at, c.map(|v| f32::from(v) / 255.0)));
-                }
-                x += wide;
-            }
-        }
+        self.ink = Some(t);
     }
 
     /// **`on_button_clicked`** and **`on_key_click`** (run): Close, and
@@ -336,6 +320,20 @@ impl TipWin {
                 self.load();
             }
         }
+    }
+
+    /// **Tab and shift Tab** (run, `pass-1244/runner-6/tipkeys.py`): the
+    /// box, Previous, Next, Close and round, the layout's order; the tip's
+    /// scroll bar is no stop (`item-5751/tipmouse.py`).
+    pub fn walk(&mut self, back: bool) {
+        let Some(spots) = self.laid().map(|w| &w.spots) else {
+            return;
+        };
+        let n = spots.len();
+        let Some(at) = spots.iter().position(|s| s.0 == self.focus) else {
+            return;
+        };
+        self.focus = spots[(at + if back { n - 1 } else { 1 }) % n].0;
     }
 
     /// The window's corner, centred (`Window::center`).
@@ -364,86 +362,25 @@ impl TipWin {
     }
 }
 
-/// The window drawn: its places, its words and the tip's face and colours
-/// are the original's, the rest ours'.
-pub fn paint(p: &mut Painter, size: (i32, i32), w: &TipWin, hover: Option<(i32, i32)>) {
-    let Some(laid) = w.laid() else {
-        return;
+/// **The window's layers**, over everything (item 5765): its art and its
+/// words ([`TipWin::image`]), the control under `hover` lit, the game seen
+/// through the ground as its page's alpha says. `civ` is the nation's page.
+pub fn layers(
+    size: (i32, i32),
+    w: &TipWin,
+    hover: Option<(i32, i32)>,
+    civ: Option<&render::tga::Image>,
+) -> Vec<crate::gpu::ScreenLayer> {
+    let pointed = hover.and_then(|h| w.hit(size, h));
+    let Some(image) = w.image(civ, pointed, true) else {
+        return Vec::new();
     };
     let (x, y) = w.corner(size);
-    let (ink, dim) = (overlay::INK, [0.45, 0.45, 0.50]);
-    let frame = |p: &mut Painter, r: Rect, c| {
-        p.rect(r.x, r.y, r.w, 1, c);
-        p.rect(r.x, r.y + r.h - 1, r.w, 1, c);
-        p.rect(r.x, r.y, 1, r.h, c);
-        p.rect(r.x + r.w - 1, r.y, 1, r.h, c);
-    };
-    let centred = |p: &mut Painter, r: Rect, words: &str, scale: i32| {
-        let wide = words.chars().count() as i32 * overlay::advance(scale);
-        let (x, y) = (r.x + (r.w - wide) / 2, r.y + (r.h - 7 * scale) / 2);
-        p.text(x, y, words, scale, [1.0; 3]);
-    };
-    let whole = Rect {
-        x,
-        y,
-        w: laid.size.0,
-        h: laid.size.1,
-    };
-    p.rect(whole.x, whole.y, whole.w, whole.h, [0.0; 3]);
-    frame(p, whole, ink);
-    let (words, r) = &laid.title;
-    let title = Rect {
-        x: x + r.x,
-        y: y + r.y,
-        ..*r
-    };
-    centred(p, title, words, 2);
-    let tip = Rect {
-        x: x + laid.tip.x,
-        y: y + laid.tip.y,
-        ..laid.tip
-    };
-    // `text_border`, 5 out from the box.
-    let border = Rect {
-        x: tip.x - 5,
-        y: tip.y - 5,
-        w: tip.w + 10,
-        h: tip.h + 10,
-    };
-    frame(p, border, dim);
-    for (r, c) in &w.ink {
-        p.rect(tip.x + r.x, tip.y + r.y, r.w, r.h, *c);
-    }
-    if w.last_top() > 0 {
-        let caret = tip.h * (tip.h / FACE.3) / w.lines.len() as i32;
-        let down = (tip.h - caret) * w.top as i32 / w.last_top() as i32;
-        p.rect(tip.x + tip.w - 8, tip.y + down, 4, caret, dim);
-    }
-    let over = hover.and_then(|h| w.hit(size, h));
-    for (spot, words, r) in w.spots(size) {
-        if spot == Spot::Show {
-            let side = r.h.min(13);
-            let at = Rect {
-                y: r.y + (r.h - side) / 2,
-                w: side,
-                h: side,
-                ..r
-            };
-            frame(p, at, dim);
-            if w.checked {
-                p.rect(at.x + 3, at.y + 3, side - 6, side - 6, ink);
-            }
-            p.text(r.x + side + 8, r.y + (r.h - 7) / 2, words, 1, [1.0; 3]);
-            continue;
-        }
-        let back = if over == Some(spot) {
-            [0.24, 0.28, 0.36]
-        } else {
-            [0.12, 0.14, 0.18]
-        };
-        p.rect(r.x, r.y, r.w, r.h, back);
-        centred(p, r, words, 1);
-    }
+    let (x, y) = (x - SCROLL_PAD.0, y - SCROLL_PAD.1);
+    let (x1, y1) = (x + image.w as i32, y + image.h as i32);
+    layers_of(size, (x, x1, y, y1), |u, v| {
+        Some(image.at((u - x) as usize, (v - y) as usize))
+    })
 }
 
 #[cfg(test)]

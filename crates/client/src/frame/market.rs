@@ -7,11 +7,11 @@
 //!   `#IFACEMARKET` `BASE_GOOD_TEX`, `TEX_SPECIAL_RESOURCES` (62, 160),
 //!   61 × 39) moved right by (width + 1) × the good's `TypeIndex`, put on
 //!   the button's rectangle in `WHITE`, or `GREY` when the button is
-//!   disabled;
+//!   disabled or held by the mouse (`state & 1`; item 5755);
 //! - **the price**, the button's number (the sell or the buy price),
 //!   in `numbers_texs[1]`, centred on the rectangle: x by
 //!   `write_width`, y by the digit `0`'s height; `WHITE`, or `RED`
-//!   disabled;
+//!   disabled or held;
 //! - **the arrow**, by the sign of `Game::delta_flux[good]`:
 //!   `ARROW_DOWN_TEX` below zero, `NEUTRAL_TEX` at zero, `ARROW_UP_TEX`
 //!   above, `add_smooth`ed to two thirds of its width and height
@@ -29,6 +29,11 @@
 //! -1)` ([`LABEL_FACE`]), `LIGHT_GREY` over a `BLACK` shadow, when the
 //! console owns the Market, holds the tribe bonus 4 or `BUY_SELL`, and is
 //! under no nuclear embargo ([`labels`]).
+//!
+//! **Why it does not sell** (item 5755; run, `docs/CLIENT_INPUT.md` §145.6):
+//! the same function writes [`NEED`] while its leader may not trade, and
+//! else, under an embargo, [`embargo_line`], in the labels' face and ink,
+//! centred and wrapped in the options' window ([`says`], [`write`]).
 
 use super::left::{Crop, Span, over, stretched};
 use super::slots::{OPTION_BUY, OPTION_SELL, Slot, SlotArt};
@@ -51,6 +56,59 @@ pub const LIGHT_GREY: [u8; 3] = [0xb4; 3];
 pub const LABEL_FACE: (&str, i32, i32, i32) = ("georgiab.ttf", 18, 17, 21);
 /// The labels and their cells: `Sell:` in (0, 2), `Buy:` in (0, 3).
 pub const LABELS: [(&str, (i32, i32)); 2] = [("Sell:", (0, 2)), ("Buy:", (0, 3))];
+
+/// **What the window writes without Coinage**: `translated_strings.xml`'s
+/// entry 2046 from 0, "Need $TECHNAME0 To Buy/Sell Resources", its name
+/// entry 2047's "$TECHCATEGORY0 Level $NUMBER0" of `BUY_SELL`'s prerequisite.
+pub const NEED: &str = "Need Commerce Level 2 To Buy/Sell Resources";
+/// Entry 2048, ahead of the timer.
+pub const EMBARGO: &str = "Nuclear Embargo: ";
+
+/// **The line under an embargo of `frames`**: [`EMBARGO`] and
+/// `say_short_timer@007f1c60`, the minutes and the seconds, 15 frames each
+/// (run: 3,218 is `03:34`, 900 `01:00`, 14 `00:00`).
+pub fn embargo_line(frames: i32) -> String {
+    let s = frames / 15;
+    format!("{EMBARGO}{:02}:{:02}", s / 60, s % 60)
+}
+
+/// **What the window of `sel` writes for the console's leader `who`**,
+/// `IFaceMarket::on_redraw@00812d20` where `IFaceMain::update_visibility
+/// @00809980` opens it: one finished Market of his, of an ally's or one that
+/// [`super::slots::shows`], whatever pick is armed. In no city nothing; its
+/// own leader's right to trade and embargo are asked, the labels are the
+/// console's alone, and a captured city's says nothing of Coinage.
+pub fn says(
+    sim: &sim::Sim,
+    roster: &crate::input::Roster,
+    who: sim::Player,
+    sel: &[sim::observe::ObjId],
+) -> Says {
+    const TYPE: usize = (super::slots::MARKET - rondata::load::BASE_BUILDTYPES) as usize;
+    let [id] = sel else {
+        return Says::Nothing;
+    };
+    let Some(gi) = sim.building_by_o(id.who, id.o) else {
+        return Says::Nothing;
+    };
+    let (b, owner) = (&sim.buildings[gi], id.who);
+    let opens = sim.is_ally(who, owner) || super::slots::shows(sim, who, owner, b.infiltrated);
+    if b.ty != Some(TYPE) || !b.active || b.city.is_none() || !opens {
+        return Says::Nothing;
+    }
+    if !super::slots::trades(sim, roster, owner) {
+        return if sim.building_unassimilated(gi) {
+            Says::Nothing
+        } else {
+            Says::Line(NEED.into())
+        };
+    }
+    match sim.nuke_embargo(owner) {
+        0 if owner == who => Says::Labels,
+        0 => Says::Nothing,
+        n => Says::Line(embargo_line(n)),
+    }
+}
 
 /// **`#IFACEMARKET`'s four textures and `numbers_texs[1]`**, off
 /// `interface.txt` (`IFaceMarket::setup_sizes@008137e0`).
@@ -115,9 +173,30 @@ pub struct Sale {
     pub price: i32,
     pub disabled: bool,
     pub flux: i32,
+    /// Whether the mouse holds it (`Button::state & 1`, item 5755).
+    pub held: bool,
 }
 
-/// **The sales among `slots`** for `who` on `sim`'s state: each laid
+/// **What the window writes beside its sales** (item 5755,
+/// `docs/RENDERER.md` §6.28; `IFaceMarket::on_redraw@00812d20`).
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub enum Says {
+    #[default]
+    Nothing,
+    /// [`LABELS`], for the Market's own leader.
+    Labels,
+    /// Why it does not sell.
+    Line(String),
+}
+
+/// A Market's window past its options: its sales and its writing.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Window {
+    pub sales: Vec<Sale>,
+    pub says: Says,
+}
+
+/// **The sales among `slots`** of the Market's leader `who` on `sim`'s state: each laid
 /// `SELL` or `BUY` of a good below 6, its number the sell or the buy price
 /// (`LeaderData::calc_market_prices`, [`sim::Sim::calc_market_prices`]'s
 /// `(buy, sell)`), and the market's `delta_flux` for its good.
@@ -133,6 +212,7 @@ pub fn sales(sim: &sim::Sim, who: sim::Player, slots: &[Slot]) -> Vec<Sale> {
                 good,
                 price: if s.option == OPTION_SELL { sell } else { buy },
                 disabled: s.disable != 0,
+                held: false,
                 flux: sim.economy.market.delta_flux[good],
             }
         })
@@ -207,7 +287,8 @@ pub fn draw(
         };
         let (x0, y0, x1, y1) = rect;
         // The good, `add` onto the rectangle.
-        let g = if s.disabled { GREY } else { 255 };
+        let dark = s.disabled || s.held;
+        let g = if dark { GREY } else { 255 };
         let crop = art.good_crop(s.good);
         let (bw, bh) = ((x1 - x0) as i64, (y1 - y0) as i64);
         for v in 0..bh {
@@ -234,7 +315,7 @@ pub fn draw(
         }
         // The price, centred.
         let line = s.price.to_string();
-        let ink = if s.disabled { RED } else { [255; 3] };
+        let ink = if dark { RED } else { [255; 3] };
         let tw = art.width(&line);
         let th = art.digits[0].3 as i32;
         let mut x = x0 + (x1 - x0 - tw) / 2;
@@ -276,9 +357,39 @@ pub fn labels(win: &mut Texels, spans: &[Span], cols: i32, face: &crate::selecti
     }
 }
 
+/// **A line written** in `rect`, the options' window: `Buffer::wrap_height`
+/// and `wrap_cent` ([`super::selected::wrap`]) in the labels' face and ink,
+/// the block centred down and each line across.
+pub fn write(win: &mut Texels, rect: Span, face: &crate::selection::PlateFace, line: &str) {
+    let (x0, y0, x1, y1) = rect;
+    let lines = super::selected::wrap(face, line, x1 - x0);
+    let h = face.height();
+    let top = y0 + (y1 - y0 - h * lines.len() as i32) / 2;
+    for (i, l) in lines.iter().enumerate() {
+        let at = top + h * i as i32;
+        super::left::write_cent_ink(win, face, (x0, at, x1, at + h), l, LIGHT_GREY, true);
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// The three entries as the install ships them, and the run's timers.
+    #[test]
+    fn the_market_s_lines_are_the_install_s() {
+        for (frames, told) in [(3_218, "03:34"), (900, "01:00"), (14, "00:00")] {
+            assert_eq!(embargo_line(frames), format!("Nuclear Embargo: {told}"));
+        }
+        let Some(all) = rondata::help::translated_strings(&crate::driven::install_path()) else {
+            println!("skipping: no install");
+            return;
+        };
+        let name = all[2047].replace("$TECHCATEGORY0", "Commerce");
+        let name = name.replace("$NUMBER0", "2");
+        assert_eq!(all[2046].replace("$TECHNAME0", &name), NEED);
+        assert_eq!(all[2048], EMBARGO);
+    }
 
     /// `#IFACEMARKET`'s lines as the install ships them read to their
     /// crops; the good moves by (61 + 1) × its `TypeIndex`.

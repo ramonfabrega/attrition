@@ -1568,5 +1568,6 @@ mod silo;
 mod six;
 mod trader;
 mod two;
+mod typed;
 mod unit_cells;
 mod unit_cursor;

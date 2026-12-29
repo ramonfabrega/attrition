@@ -11,7 +11,8 @@
 //!
 //! - a building: slot [`SLOT_BUILDINGS`], `help_name` its `GRAPH`
 //!   (`BuildType::init@00632340`, pass 0);
-//! - a unit: slot [`SLOT_UNITS`], `help_name` its `GRAPH`
+//! - a unit: slot [`SLOT_UNITS`], `help_name` the `GRAPH` of the first
+//!   unit of its `NAME` (item 5753, 364 of 364 off a packet)
 //!   (`UnitType::init@0061ab50`, pass 2);
 //! - an age (`TypeData::is_age_type@00470820`: `0x220..=0x226`): slot
 //!   [`SLOT_AGES`] plus the decimal `type − 0x21f`;

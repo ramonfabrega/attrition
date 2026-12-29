@@ -232,10 +232,10 @@ fn filtered(sim: &sim::Sim, gi: usize, mut adds: Vec<Slot>) -> Vec<Slot> {
 /// oil, sets up the button at column 1, 2, 3 or 4 for the first `SELL`
 /// of that good in row 2 and the first `BUY` in row 3, over whatever
 /// stands there. Its `flags & 1` asks what `make_options` asked to add
-/// them (the tribe bonus 4 or `BUY_SELL`), and no nuclear embargo (not
-/// built); its enabled state is the add's own test, so the add's
-/// `disable` stands.
-pub fn market_lay(placed: Vec<Slot>, adds: &[Slot]) -> Vec<Slot> {
+/// them (the tribe bonus 4 or `BUY_SELL`), and no nuclear `embargo`, under
+/// which the button is hidden and its cell lays nothing (item 5755); its
+/// enabled state is the add's own test, so the add's `disable` stands.
+pub fn market_lay(placed: Vec<Slot>, adds: &[Slot], embargo: bool) -> Vec<Slot> {
     let mut out = placed;
     for (option, row) in [(OPTION_SELL, 2), (OPTION_BUY, 3)] {
         for (good, col) in [(0, 1), (1, 2), (4, 3), (5, 4)] {
@@ -243,10 +243,12 @@ pub fn market_lay(placed: Vec<Slot>, adds: &[Slot]) -> Vec<Slot> {
                 continue;
             };
             out.retain(|o| o.grid != (col, row));
-            out.push(Slot {
-                grid: (col, row),
-                ..*s
-            });
+            if !embargo {
+                out.push(Slot {
+                    grid: (col, row),
+                    ..*s
+                });
+            }
         }
     }
     out
@@ -259,25 +261,28 @@ const COINAGE: i32 = super::pages::COINAGE as i32;
 /// A good's stock under which `SELL` is greyed (`make_options`' `< 100`).
 const SELL_FLOOR: i32 = 100;
 
+/// **Whether `who` may trade at a Market** (`make_options`, and
+/// `IFaceMarket`'s own two methods): the tribe bonus 4 or
+/// `has_preq(BUY_SELL)`, which is Coinage held.
+pub(crate) fn trades(sim: &sim::Sim, roster: &Roster, who: sim::Player) -> bool {
+    let (tree, setup) = (&sim.tables.tech_tree, &sim.tables.setup);
+    let coinage = roster.techs.iter().find(|t| t.0 == COINAGE).map(|t| t.1);
+    sim.tech.get(usize::from(who)).is_some_and(|p| {
+        tree.has_tribe_bonus(setup, p, 4) || coinage.is_some_and(|t| tree.has_tech(setup, p, t))
+    })
+}
+
 /// **A Market's `SELL` and `BUY` adds** (item 4960): `make_options`'
-/// block under `is(MARKET)` and the tribe bonus 4 or `has_preq(BUY_SELL)`,
-/// which is Coinage held,
-/// for each good but wealth and knowledge that `type_avail`s, `SELL` at
+/// block under `is(MARKET)` and [`trades`], for each good but wealth and knowledge that `type_avail`s, `SELL` at
 /// (−1, 2), greyed under a stock of 100, and `BUY` at (−1, 3), greyed
 /// when the leader's wealth is under the good's buy price
 /// (`LeaderData::calc_market_prices`, [`sim::Sim::calc_market_prices`]).
 fn sales(sim: &sim::Sim, roster: &Roster, who: sim::Player) -> Vec<Slot> {
     let w = usize::from(who);
-    let (tree, setup) = (&sim.tables.tech_tree, &sim.tables.setup);
-    let (Some(p), Some(h), Some(l)) = (
-        sim.tech.get(w),
-        sim.economy.holdings.get(w),
-        sim.economy.ledgers.get(w),
-    ) else {
+    let (Some(h), Some(l)) = (sim.economy.holdings.get(w), sim.economy.ledgers.get(w)) else {
         return Vec::new();
     };
-    let coinage = roster.techs.iter().find(|t| t.0 == COINAGE).map(|t| t.1);
-    if !tree.has_tribe_bonus(setup, p, 4) && !coinage.is_some_and(|t| tree.has_tech(setup, p, t)) {
+    if !trades(sim, roster, who) {
         return Vec::new();
     }
     let mut out = Vec::new();
@@ -432,7 +437,7 @@ pub fn selected(
     // Item 5731: with its window, which one of another's that shows nothing and
     // holds one of `who`'s has not.
     if shown && sim.buildings[gi].ty == Some((MARKET - BASE_BUILDTYPES) as usize) {
-        return lit(market_lay(placed, &adds));
+        return lit(market_lay(placed, &adds, sim.nuke_embargo(owner) != 0));
     }
     lit(placed)
 }
@@ -1786,7 +1791,7 @@ mod tests {
         let row_full = [s(1, -1, (0, 1)), s(6, -1, (1, 1)), s(2, -1, (-1, 1))];
         assert_eq!(place(&row_full, (2, 3))[2], s(2, -1, (0, 2)));
         assert_eq!(
-            market_lay(placed, &adds),
+            market_lay(placed, &adds, false),
             vec![
                 s(1, -1, (0, 2)),
                 s(4, -1, (0, 0)),

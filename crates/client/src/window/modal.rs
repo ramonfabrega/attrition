@@ -319,13 +319,17 @@ impl App {
                 0x1b => self.options_button(optionswin::Button::Cancel),
                 _ => {}
             },
-            // `IFaceTipWin::on_key_click@008284d0` (run): the others are
-            // handed on, and ours do nothing.
-            Some(Modal::Tips) => {
-                if matches!(whole, 0x0d | 0x1b) {
-                    self.tips.press(tipwin::Spot::Close);
-                }
-            }
+            // `IFaceTipWin::on_key_click@008284d0` and the focus's own
+            // (items 5736 and 5765, §162.5; run): Enter and Escape are
+            // Close wherever the focus stands, Tab walks it, Space presses
+            // what it stands on.
+            Some(Modal::Tips) => match whole {
+                0x0d | 0x1b => self.tips.press(tipwin::Spot::Close),
+                0x09 => self.tips.walk(false),
+                0x10009 => self.tips.walk(true),
+                0x20 => self.tips.press(self.tips.focus),
+                _ => {}
+            },
             _ => return false,
         }
         true
@@ -663,6 +667,7 @@ impl App {
     fn modal_holds_mouse(&mut self) {
         self.mouse_capture = None;
         self.internal_capture = None;
+        self.input.pressed = None;
         self.end.held = None;
         self.game_menu.held = None;
         self.options.held = None;

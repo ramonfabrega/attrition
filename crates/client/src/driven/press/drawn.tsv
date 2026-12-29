@@ -1,0 +1,30 @@
+# Item 5753: a card's first line as it is drawn, run on run1164's packet (`Options::describe@00724460`, then
+# `Scene::prepare_mouseover_text@008b9520` whole; pass-1244/reader-h/hover.py): the help's level, the option, its type, the line.
+2	25	-1	{Halt}: Click to halt the current action. (Hotkey: {H})
+2	9	-1	{Move}: Click to move. (Hotkey: {M})
+2	14	-1	{Auto Transport: OFF} - Click to turn on Auto Transport. (Hotkey: {T})
+2	4	0x275	{Bribe} (Cost: {*21000 Craft}) (Hotkey: {B})
+2	4	0x276	{Pilfer Resources}
+2	4	0x277	{Counterintelligence} (Cost: {*1500 Craft}) (Hotkey: {W})
+2	4	0x29a	{Disband}
+1	25	-1	{Halt} ({H})
+1	9	-1	{Move} ({M})
+1	14	-1	{Auto Transport: OFF} - Click to turn on Auto Transport. ({T})
+1	4	0x275	{Bribe} ({*21000 Craft}) ({B})
+1	4	0x276	{Pilfer Resources}
+1	4	0x277	{Counterintelligence} ({*1500 Craft}) ({W})
+1	4	0x29a	{Disband}
+0	25	-1	
+0	9	-1	
+0	14	-1	
+0	4	0x275	
+0	4	0x276	
+0	4	0x277	
+0	4	0x29a	
+3	25	-1	{Halt}: Click to halt the current action. (Hotkey: {H})
+3	9	-1	{Move}: Click to move. (Hotkey: {M})
+3	14	-1	{Auto Transport: OFF} - Click to turn on Auto Transport. (Hotkey: {T})
+3	4	0x275	{Bribe} (Cost: {*21000 Craft}) (Hotkey: {B})
+3	4	0x276	{Pilfer Resources}
+3	4	0x277	{Counterintelligence} (Cost: {*1500 Craft}) (Hotkey: {W})
+3	4	0x29a	{Disband}

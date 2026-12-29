@@ -20,6 +20,8 @@ pub(crate) struct Built {
     underlay: Vec<gpu::ScreenLayer>,
     /// The cities' plates (item 4410), the screen pass's layers.
     screen: Vec<gpu::ScreenLayer>,
+    /// The tips' window (item 5765), over the overlay.
+    top: Vec<gpu::ScreenLayer>,
     /// The wheat boxes and their texture (item 4650, §6.1).
     wheat: Option<(farms::WheatMesh, std::sync::Arc<render::silhouette::Mips>)>,
 }
@@ -111,6 +113,7 @@ fn build_live(
     } else {
         Default::default()
     };
+    let mut top = Vec::new();
     // The HUD (item 4197), over the debug overlay's quads.
     if let Some(input) = hud {
         let screen = (size.0 as i32, size.1 as i32);
@@ -198,7 +201,9 @@ fn build_live(
                 optionswin::paint(&mut p, screen, options, input.hover);
             }
             if let Some(tips) = live.tips {
-                tipwin::paint(&mut p, screen, tips, input.hover);
+                let framed = frame::console_frame(world, input.player);
+                let civ = framed.as_ref().map(|f| &*f.civ);
+                top = tipwin::layers(screen, tips, input.hover, civ);
             }
             if let Some(line) = &live.question {
                 hud::paint_notice(&mut p, screen, line);
@@ -278,17 +283,17 @@ fn build_live(
         let line = frame::clock_line(world);
         let slots = hud.map_or_else(Vec::new, |input| frame::laid_slots(world, input));
         let on = hud.map_or_else(Vec::new, |input| frame::lit_options(world, input));
-        let sales = hud.map_or_else(Vec::new, |input| {
-            frame::bar_sales(world, input.player, &slots)
-        });
         let figures = hud.and_then(|input| frame::cap_figures(world, input.player, input.strip));
         let panel = hud.and_then(|input| frame::selected_panel(world, &input.selection));
         let caption = hud.and_then(|input| frame::caption(world, input.player));
         let screen = (size.0 as i32, size.1 as i32);
+        let market = hud.map_or_else(Default::default, |input| {
+            frame::market_window(world, input, &slots, screen)
+        });
         if let Some(input) = hud.filter(|input| input.bar_closed) {
             let shown = frame::panels(world, input);
             let left = (shown.options || shown.library)
-                .then(|| f.left_shown(shown.building, line.as_deref(), &slots, &on, &sales));
+                .then(|| f.left_shown(shown.building, line.as_deref(), &slots, &on, &market));
             minimap.extend(f.closed_layers(screen, left, figures, caption.as_deref()));
         } else {
             minimap.extend(f.layers(
@@ -297,7 +302,7 @@ fn build_live(
                 line.as_deref(),
                 &slots,
                 &on,
-                &sales,
+                &market,
                 figures,
                 panel,
                 caption.as_deref(),
@@ -337,6 +342,7 @@ fn build_live(
         overlay,
         underlay,
         screen,
+        top,
         wheat,
     }
 }
@@ -392,6 +398,7 @@ pub(crate) fn draw(
         overlay: (&b.overlay.0, &b.overlay.1),
         underlay: &b.underlay,
         screen: &b.screen,
+        top: &b.top,
         sprites: &b.sprites,
         shadows: &b.shadows,
         particles: &b.particles,
@@ -501,7 +508,8 @@ pub(crate) fn still_minimap(
             input.selection = selection.to_vec();
             let slots = frame::laid_slots(world, &input);
             let on = frame::lit_options(world, &input);
-            let sales = frame::bar_sales(world, world::CONSOLE, &slots);
+            let market =
+                frame::market_window(world, &input, &slots, (size.0 as i32, size.1 as i32));
             let figures = frame::cap_figures(world, world::CONSOLE, input.strip);
             let panel = frame::selected_panel(world, selection);
             let caption = frame::caption(world, world::CONSOLE);
@@ -511,7 +519,7 @@ pub(crate) fn still_minimap(
                 line.as_deref(),
                 &slots,
                 &on,
-                &sales,
+                &market,
                 figures,
                 panel,
                 caption.as_deref(),
@@ -553,6 +561,7 @@ pub(crate) fn still_minimap(
         overlay: (&[], &[]),
         underlay: &underlay,
         screen: &screen,
+        top: &[],
         sprites: &b.sprites,
         shadows: &b.shadows,
         particles: &b.particles,
@@ -682,7 +691,12 @@ impl App {
         let live = LiveOverlay {
             marquee,
             diplomacy,
-            verbosity: self.verbosity,
+            // None at 0, nor while the map scrolls.
+            verbosity: if self.feel.scrolled {
+                0
+            } else {
+                self.verbosity
+            },
             end: self.end.open,
             menu: &self.game_menu,
             options: Some(&self.options).filter(|o| o.open),

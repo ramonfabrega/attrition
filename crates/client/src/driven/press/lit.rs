@@ -52,7 +52,13 @@ impl Stage {
         let f = frame::console_frame(world, 0).expect("the console's frame");
         let building = frame::panels(world, input).building;
         let on = frame::lit_options(world, input);
-        f.left_shown(building, None, &frame::laid_slots(world, input), &on, &[])
+        f.left_shown(
+            building,
+            None,
+            &frame::laid_slots(world, input),
+            &on,
+            &Default::default(),
+        )
     }
 
     /// `option`'s cell and the texels of `win` its picture covers whole.

@@ -132,7 +132,7 @@ fn crop_of(tag: &str) -> Option<Crop> {
     Some((n("left")?, n("top")?, n("width")?, n("height")?))
 }
 
-pub(super) fn block<'a>(xml: &'a str, open: &str, close: &str) -> Result<&'a str, String> {
+pub(crate) fn block<'a>(xml: &'a str, open: &str, close: &str) -> Result<&'a str, String> {
     xml.split(open)
         .nth(1)
         .and_then(|s| s.split(close).next())
@@ -140,7 +140,7 @@ pub(super) fn block<'a>(xml: &'a str, open: &str, close: &str) -> Result<&'a str
 }
 
 /// The tags of a block, the head first.
-pub(super) fn tags(block: &str) -> Vec<&str> {
+pub(crate) fn tags(block: &str) -> Vec<&str> {
     block.split('<').collect()
 }
 
@@ -411,7 +411,7 @@ pub fn stretched(
 
 /// `src` over `dst`, straight alpha. `oa` is floored, so white over a thin
 /// colour comes to 256, which wrapped to 0 until item 5566.
-pub(super) fn over(dst: &mut [u8], src: [u8; 4]) {
+pub(crate) fn over(dst: &mut [u8], src: [u8; 4]) {
     let a = u32::from(src[3]);
     if a == 0 {
         return;
@@ -452,7 +452,7 @@ pub(super) fn compose(
 
 /// **`pieces` painted over `out`** from `atlas`, in order (item 4739: the
 /// population box paints from two atlases into one image).
-pub(super) fn paint(
+pub(crate) fn paint(
     out: &mut Texels,
     pieces: &[Piece],
     atlas: &render::tga::Image,

@@ -32,6 +32,7 @@ pub(crate) fn draw_page(
         overlay: (&overlay.0, &overlay.1),
         underlay: &[],
         screen: &[],
+        top: &[],
         sprites: &[],
         shadows: &[],
         particles: &[],
