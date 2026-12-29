@@ -1952,7 +1952,8 @@ impl Sim {
             if queue == QueuePos::Last
                 && let Some(Body::AirPatrol(p)) = self.current_order(m).map(|o| &o.body)
             {
-                let deck = p.home.and_then(Obj::unit).map(|c| &self.units[c]);
+                let home = p.home.map(|h| self.home_holder(h));
+                let deck = home.and_then(Obj::unit).map(|c| &self.units[c]);
                 let from = match deck {
                     Some(c) if c.open() => Pos::new(to.x - c.pos.x, to.y - c.pos.y),
                     _ => to,

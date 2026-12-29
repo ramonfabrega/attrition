@@ -2402,6 +2402,19 @@ impl Sim {
         crate::air::land_plane_view::land_plane_steps(&mut SimLand { sim: self, u });
     }
 
+    /// **A plane's home is a number and an owner** (item 5743, the ledger's
+    /// A-21, `docs/RECGAME.md` §290): `AirOrder` keeps `oxx`/`whose` (`+0x4`,
+    /// `+0x8`) and no uid, and every reader of it takes `objects[whose][oxx]`
+    /// or compares the pair. This crate's order keeps the slot it was given,
+    /// so each reader asks who holds that number now: the building laid on a
+    /// razed Airbase's, a Farm's site as well as a base, or the closed one
+    /// itself while nobody has taken it.
+    pub(crate) fn home_holder(&self, home: crate::combat::Obj) -> crate::combat::Obj {
+        let (who, o) = self.object_ids(home);
+        self.object_holding(who as crate::world::Player, o as i16)
+            .unwrap_or(home)
+    }
+
     fn current_strafe(&self, u: usize) -> Option<crate::orders::StrafeOrder> {
         match self.current_order(u).map(|o| o.body.clone()) {
             Some(crate::orders::Body::Strafe(sf)) => Some(sf),
@@ -2412,22 +2425,24 @@ impl Sim {
     /// The front order's `AirOrder` base — `get_air_order` (vslot
     /// `+0x84`/`+0xfc`), which the three air classes answer and every
     /// other order answers 0.
+    ///
+    /// Its `home` is whoever holds the pair now ([`Self::home_holder`]).
     pub(crate) fn current_air(&self, u: usize) -> Option<AirBase> {
         match self.current_order(u).map(|o| &o.body) {
             Some(crate::orders::Body::Strafe(sf)) => Some(AirBase {
-                home: sf.home,
+                home: sf.home.map(|h| self.home_holder(h)),
                 cruising_alt: sf.cruising_alt,
                 sharp_turn: sf.sharp_turn,
                 returning: sf.returning,
             }),
             Some(crate::orders::Body::AirPatrol(p)) => Some(AirBase {
-                home: p.home,
+                home: p.home.map(|h| self.home_holder(h)),
                 cruising_alt: p.cruising_alt,
                 sharp_turn: p.sharp_turn,
                 returning: p.returning,
             }),
             Some(crate::orders::Body::AirAttackGround(g)) => Some(AirBase {
-                home: g.home,
+                home: g.home.map(|h| self.home_holder(h)),
                 cruising_alt: g.cruising_alt,
                 sharp_turn: g.sharp_turn,
                 returning: g.returning,
@@ -3637,13 +3652,13 @@ impl PatrolView for SimPatrol<'_> {
     }
 
     fn carrier(&mut self) -> Option<(i32, i32)> {
-        let c = self.patrol().home?.unit()?;
+        let c = self.sim.home_holder(self.patrol().home?).unit()?;
         let un = &self.sim.units[c];
         un.open().then_some((un.pos.x, un.pos.y))
     }
 
     fn home_flagged(&mut self) -> Home {
-        match self.patrol().home {
+        match self.patrol().home.map(|h| self.sim.home_holder(h)) {
             None => Home::Absent,
             Some(h) if self.sim.slot_live(h) => {
                 let at = self.sim.pos_of(h);

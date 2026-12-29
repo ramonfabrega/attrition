@@ -59,7 +59,10 @@ pub struct Keys {
 impl Sim {
     /// **`UnitData::home_base@00609dc0`**: the building a unit is inside,
     /// or else its front air order's home (`get_air_order`'s `oxx/whose`)
-    /// when that is alive and can carry it; `None` (−1) otherwise.
+    /// when whoever holds that number is finished (vslot `+0x4c`) and can
+    /// carry it; `None` (−1) otherwise. Run (item 5743, `home2.py`): a razed
+    /// Airbase's number answers −1 dead, −1 under the next Airbase's site and
+    /// 2011 when that one is finished.
     ///
     /// SEAM: the arm for an order of type `0x19` (the tail's order when
     /// its count is 1); no plane here holds one.
@@ -76,7 +79,7 @@ impl Sim {
         match home {
             Obj::Building(b) => {
                 let bd = &self.buildings[b];
-                bd.alive && bd.ty.is_some_and(|t| self.is_hangar(t))
+                bd.alive && bd.active && bd.ty.is_some_and(|t| self.is_hangar(t))
             }
             Obj::Unit(c) => self.units[c].open() && self.is_carrier(c) && self.is_carrier_plane(u),
         }
@@ -302,6 +305,11 @@ impl Sim {
     /// `GroupData::member` alone: `hosts` are a group's buildings, or its
     /// units, a Carrier among them (item 5586).
     ///
+    /// **The home is a number** (item 5743, `docs/RECGAME.md` §290): the group
+    /// is asked for the pair alone, neither the kind nor whether it is
+    /// finished, so the planes of a razed Airbase answer a Recall at whatever
+    /// was laid on its number ([`Sim::home_holder`]).
+    ///
     /// SEAM: `home_base`'s order-`0x19` arm — the walk reads the order behind
     /// a head of type `0x19`; no plane here holds one.
     pub(crate) fn recall_homed_planes(&mut self, who: Player, hosts: &[Obj]) {
@@ -475,7 +483,8 @@ impl Sim {
                 && un.ty.is_some_and(missile)
                 && (un.inside == Some(b)
                     || matches!(un.orders.front().map(|o| &o.body),
-                        Some(crate::orders::Body::Strafe(sf)) if sf.home == Some(Obj::Building(b))))
+                        Some(crate::orders::Body::Strafe(sf))
+                            if sf.home.map(|h| self.home_holder(h)) == Some(Obj::Building(b))))
         })
     }
 

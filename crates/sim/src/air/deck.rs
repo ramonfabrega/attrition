@@ -190,7 +190,7 @@ impl Sim {
     /// is given back while the home is open, clamped into the world.
     pub(crate) fn patrol_last(&self, u: usize, p: &crate::orders::AirPatrolOrder) -> Pos {
         let last = p.last();
-        match p.home {
+        match p.home.map(|h| self.home_holder(h)) {
             Some(h) if self.is_carrier_plane(u) && self.slot_live(h) => {
                 let at = self.pos_of(h);
                 self.restrict_pos(Pos::new(last.x + at.x, last.y + at.y))
@@ -211,9 +211,13 @@ impl Sim {
             if self.units[u].owner != who || !self.units[u].open() || !self.is_plane(u) {
                 continue;
             }
+            // The arm compares the pair (`+0x44`, `+0x48`), so a Carrier on a
+            // dead one's number answers for its planes (item 5743).
+            if self.current_air(u).and_then(|a| a.home) != Some(Obj::Unit(c)) {
+                continue;
+            }
             if let Some(crate::orders::Body::AirPatrol(p)) =
                 self.units[u].orders.front_mut().map(|o| &mut o.body)
-                && p.home == Some(Obj::Unit(c))
             {
                 for q in &mut p.points {
                     *q = Pos::new(q.x + at.x, q.y + at.y);
