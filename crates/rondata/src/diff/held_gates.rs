@@ -1720,8 +1720,8 @@ impl Gate {
                 continue;
             };
             let is = |u: &sim::Unit| {
-                let named = i32::from(u.owner) == who && i32::from(u.index) == o;
-                named && u.alive() && u.uid as i16 == uid
+                let live = u.alive() && u.uid as i16 == uid;
+                live && i32::from(u.owner) == who && i32::from(u.index) == o
             };
             let Some(u) = s.units.iter().position(is) else {
                 continue;
