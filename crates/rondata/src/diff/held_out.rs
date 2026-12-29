@@ -2172,15 +2172,7 @@ pub(crate) mod tests {
         k: usize,
     ) -> (Option<std::path::PathBuf>, Option<std::path::PathBuf>) {
         let home = std::path::PathBuf::from(std::env::var("HOME").unwrap_or_default());
-        let rcx = crate::testenv::experiment(
-            &home.join("ron-golden/recordings"),
-            &format!(
-                "item{}-row{:03}-{}.rcx",
-                b.item_of(k),
-                b.table[k].row,
-                b.frames
-            ),
-        );
+        let rcx = crate::testenv::experiment(&home.join("ron-golden/recordings"), &b.file_name(k));
         let run = home.join(format!("ron-golden/run{}", b.run_of(k)));
         if owed(b.scores[k].is_some(), run.is_dir()) {
             return (rcx, None);
@@ -24993,6 +24985,87 @@ impl Battery {
     /// else [`Self::item`].
     pub(crate) fn item_of(&self, k: usize) -> u32 {
         self.items.get(k).copied().unwrap_or(self.item)
+    }
+
+    /// Game `k`'s recording's name.
+    pub(crate) fn file_name(&self, k: usize) -> String {
+        let row = self.table[k].row;
+        format!("item{}-row{row:03}-{}.rcx", self.item_of(k), self.frames)
+    }
+
+    /// **Game `k`'s declared block**, the `GAME INFO` text its two written-out
+    /// columns were cut from: the client's version lines ahead of them and
+    /// each seat's `synced_*` counters, 0. `Err` where the block's digest is
+    /// not the declared one, so what the columns leave out is held too.
+    pub(crate) fn page(&self, k: usize) -> Result<crate::lobby::Lobby, String> {
+        use crate::lobby::{SYNCED, VERSION, VERSION_STRING};
+        let held = &self.table[k];
+        let mut lines = vec![
+            format!("(Version: {VERSION_STRING})"),
+            format!("(int) version {VERSION}"),
+        ];
+        lines.extend(held.info.split("; ").map(str::to_string));
+        for row in held.players {
+            let (fields, name) = row.rsplit_once("; ").ok_or("a seat of one field")?;
+            lines.push("BEGIN PLAYER".to_string());
+            lines.extend(fields.split("; ").map(str::to_string));
+            lines.extend(SYNCED.iter().map(|k| format!("{k} 0")));
+            lines.push(name.to_string());
+        }
+        let digest = fnv(&lines.join("\n"));
+        if digest != held.digest {
+            return Err(format!(
+                "row {}: the block's digest {digest:#018x} is not the declared {:#018x}",
+                held.row, held.digest
+            ));
+        }
+        let mut block = String::from("BEGIN GAME INFO\n BEGIN GAMEINFO\n");
+        let mut inside = "  ";
+        for l in &lines {
+            if l == "BEGIN PLAYER" {
+                block.push_str("  ");
+                inside = "   ";
+            } else {
+                block.push_str(inside);
+            }
+            block.push_str(l);
+            block.push('\n');
+        }
+        crate::lobby::Lobby::parse(&block).ok_or_else(|| "a block that parses".to_string())
+    }
+
+    /// **Where a recording's header parts from the one game `k`'s declaration
+    /// writes** (item 5722 for the forty-fifth, every battery since item
+    /// 5728; `docs/RECGAME.md` §285.5): the client's own road
+    /// (`recgame::from_built`) on [`Self::page`], the lent sections from
+    /// `lent`. One line a section that parts, by name, and the first byte
+    /// where the two part. `raw` is the recording's own stream, unpacked: its
+    /// bytes are asked, not our parse's, which drops the constants' four
+    /// re-walked ones. The packages are not asked.
+    pub(crate) fn header_parts(
+        &self,
+        k: usize,
+        raw: &[u8],
+        lent: &mut dyn FnMut(&sim::tech::Setup) -> Result<crate::rules_section::Lent, String>,
+    ) -> Vec<String> {
+        let page = match self.page(k) {
+            Ok(page) => page,
+            Err(why) => return vec![why],
+        };
+        let (info, players) = page.borrowed();
+        let want = crate::recgame::from_built(&info, &players, lent, Vec::new())
+            .expect("the page's header");
+        let got = match crate::recgame::parse(raw, "the recording") {
+            Ok(got) => got,
+            Err(why) => return vec![why.to_string()],
+        };
+        let mut off = super::start_walk::recording::header_parts(&want, &got);
+        let want = crate::recgame::write(&want);
+        if !raw.starts_with(&want) {
+            let at = want.iter().zip(raw).position(|(a, b)| a != b);
+            off.push(format!("at {at:x?} of the header's {} bytes", want.len()));
+        }
+        off
     }
 }
 

@@ -110,6 +110,7 @@ const READERS: &[(&str, usize, &str)] = &[
     ("pe.rs", 1, INSTALL),
     ("recgame.rs", 1, RECORDING),
     ("rules_section.rs", 2, INSTALL),
+    ("rules_section/levels.rs", 1, TABLE),
     ("stores.rs", 1, INSTALL),
     ("testenv/fixture_audit.rs", 1, SCRATCH),
     ("testenv/source.rs", 2, OURS),

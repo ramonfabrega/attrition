@@ -706,7 +706,7 @@ impl Choices {
 }
 
 /// The ten counters `Player::log_data` prints after `pop_cap_frame`.
-const SYNCED: [&str; 10] = [
+pub(crate) const SYNCED: [&str; 10] = [
     "synced_used_zoom_control",
     "synced_frames_zoomed_in",
     "synced_frames_zoomed_out",

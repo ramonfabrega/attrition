@@ -22345,16 +22345,44 @@ byte for byte. The first column is the file with the old blob put back, so with 
 - **`a_held_file_s_unit_levels_are_its_lobby_s`** reads every battery's file: the markers, the run state, the semaphore, each class of the rules section and
   the blob, against the install's build of the file's lobby. Of 360 files in 15
   lobbies it was red on eight, the forty-fifth's first, each on the 274 words and the blob and on no other byte; it is red on none.
-- **What that test does not hold** (reader D's D1 to D3, the same pass). *The game rules*: the lobby it builds in leaves `GAME_RULES` out, and under 8 (Barbarians at the
-  Gates) the original takes the smaller of the two starts (`TypeData::get_preq@00668700`; run, `pass-1243/reader-d/batg.py`, 244 words at starts of 3 and 1): ours' writer, and so the
-  test, is wrong on such a page, which no battery has. *The levels themselves*: the writer, the price and the expected side are one function, `military_level_in`; the original's own word is
-  the reader's table, 371 files in 18 lobbies, no level and no age off but the first eight files' (run, `ages.py`; kept outside the tree). *The rest of the header*:
-  `info_version`, `flags`, the tail and the counters are compared on the forty-fifth's eight alone, and with no file on disk the test is green on none.
+- ~~What that test does not hold: the game rules, the levels themselves, the rest of the header~~ (reader D's D1 to D3, the same pass). Held since item 5728:
+  §285.5.
 - `a_dealt_draft_carries_its_lobby_s_rules` holds the mend and the refusal, on the sweep page dealt a start of 5.
 - **Not established**: `RecordGame::read_rules` was read and not run, and neither was the order of its call, read above. The takes back it: the
   original charged what only the file's levels give.
 - The windows were taken on rows 2072, 2074, 2075 and 2077. On the other four the cause is given by the files' words and ours' queues.
 - **Ours does not play a file on the file's rules**, as the original does. It is a difference on a file no lobby wrote, and on no other.
+
+### 285.5 The levels are the original's, a Barbarians' file takes the smaller start, and the header is held whole (item 5728, 2026-12-29)
+
+**The original's table** (run: `tools/recomp/unit_levels.py`, eleven seconds). `Types::finalize_grafting@00669840` whole on run1962's packet, the lobby's `GAME_RULES`,
+two starts and end poked in `GameInfo` (`+0x2a`, `+0x34`, `+0x35`, `+0x36`), both words of each unit type poked to a mark first: `military_level` (`+0x2dc`) and `age` (`+0x278`)
+of the 352 types `0x32` to `0x191`, in 288 lobbies. No mark was left on them; the twelve types from `0x192` on kept theirs, so the function does not write those. The
+288 are rules 0, 1, 9 and 11 at every start and every end not under it, and rules 8 at every pair of starts, to 7 and to the first start's own end. The table is
+`~/ron-data/lab-experiments/2026-12-29-item-5728/unit-levels.tsv` (SHA-256 `87ba0c628c89052f…`), outside git.
+
+- **Under `GAME_RULES` 8 the levels take the smaller of the two starts** (`TypeData::get_preq@00668700`): at 3 and 1 they are a start of 1's, 244 of them off the
+  standard rules', Riflemen 4 for 3, and no age moves. Rules 0, 9 and 11 give the standard's in every lobby asked. `rules_section::setup_from` left the rules out, so a file ours
+  wrote on such a page carried the first start's levels. It carries option 6 now.
+- **No file moved.** The two battery files of rules 8 start at 0, where the smaller start is the first.
+
+**What holds it.** `a_lobby_s_unit_levels_and_ages_are_the_original_s`: `military_level_in` and `age_in`, 288 lobbies of 288.
+`a_file_of_barbarians_takes_the_smaller_start`: the bytes ours writes. And `a_held_file_s_unit_levels_are_its_lobby_s`, which `tools/battery_takes.sh` runs ahead of a launch, asks each file three
+things now:
+
+| asked of a file | against | files |
+|---|---|---|
+| the lobby's own sections (§285.4) | the install's build | 371 |
+| its unit levels and ages, off its bytes | the original's table, which shares no function with the writer | 371, in 18 lobbies |
+| its whole header, byte for byte (`Battery::header_parts`) | the header its declaration writes, the declared block's digest checked | 368, the forty-six batteries |
+
+The 371 are the batteries' 368 and three minted beside them. The third row holds what no test of all the batteries did: `version`, `info_version`, which `Game::get_patch_version@00595260` answers off,
+the checksum triple, the flags, each seat's counters, the tail, `start_frame`, `graphic_tick`, and the constants' four re-walked bytes, which our reader drops.
+**No file parts on any of the three.** Seen red: one level of the table moved by one, 142 files; the forty-fifth's first eight files, 274 levels each; twelve copies of row 2072's
+file with one field moved each, twelve, by name.
+
+**Not established**: the levels under "No Unique Units" (`flags & 8`), which no file has and the table does not ask; a building's age, which the function writes too; and any packet but
+run1962's, whose own lobby the pokes replace.
 
 ## 286. A patrol has no cap on its points, and a halt under `ignore` 1 passes a Spy by: rows 2072 to 2075 of the forty-fifth (item 5723)
 

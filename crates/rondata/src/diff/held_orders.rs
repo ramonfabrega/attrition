@@ -2817,6 +2817,21 @@ mod tests {
     /// recording on the recording's rules, so a file that parts is a game no
     /// lobby could have started.
     ///
+    /// **And its unit levels and ages are the original's** (item 5728,
+    /// §285.5): the words in the file against
+    /// `Types::finalize_grafting@00669840`'s own table in the file's lobby
+    /// ([`levels`](crate::rules_section::levels)), which shares no function
+    /// with the writer. The three files minted outside a battery
+    /// ([`MINTED_BESIDE`]) are read too.
+    ///
+    /// **And a battery's file is its declaration's header, byte for byte**
+    /// (item 5728): the versions, the checksum triple, the flags, the seats'
+    /// counters, the tail and the ticks beside the sections above
+    /// ([`Battery::header_parts`](crate::diff::held_out::Battery::header_parts)).
+    /// `info_version` is a rule: `Game::get_patch_version@00595260` answers
+    /// off it. A battery's file is its lobby's by both roads, so a next
+    /// battery is held with no test of its own.
+    ///
     /// `RON_HELD_FILES`, a path a line, is read in the batteries' place:
     /// `tools/battery_takes.sh` hands it a chain's files before the first
     /// launch, and counts the `RULES` line's files.
@@ -2824,33 +2839,76 @@ mod tests {
     fn a_held_file_s_unit_levels_are_its_lobby_s() {
         use crate::diff::held_out::{BATTERIES, tests::paths};
         use crate::diff::held_thirty_seventh::tests::eight_at_a_time;
-        use crate::rules_section::{classes, parted, setup_of};
+        use crate::rules_section::{classes, lent, lent_from_install, levels, parted, setup_of};
         let Some(inst) = crate::testenv::install() else {
             return;
         };
         let loaded = crate::load::load(&inst).unwrap();
-        let files: Vec<_> = match std::env::var("RON_HELD_FILES") {
-            Ok(list) => list.lines().map(std::path::PathBuf::from).collect(),
-            Err(_) => BATTERIES
+        let named = std::env::var("RON_HELD_FILES").ok();
+        let table = levels::original();
+        assert!(
+            named.is_none() || table.is_some(),
+            "a chain's files are held to the original's table, which is gone"
+        );
+        let recordings = std::path::PathBuf::from(std::env::var("HOME").unwrap_or_default())
+            .join("ron-golden/recordings");
+        let files: Vec<_> = match &named {
+            Some(list) => list.lines().map(std::path::PathBuf::from).collect(),
+            None => BATTERIES
                 .iter()
                 .flat_map(|b| (0..b.table.len()).filter_map(|k| paths(b, k).0))
+                .chain(
+                    MINTED_BESIDE
+                        .iter()
+                        .filter_map(|n| crate::testenv::experiment(&recordings, n)),
+                )
                 .collect(),
         };
         let read = |p: &std::path::PathBuf| {
             crate::recgame::read(&p.to_string_lossy()).expect("a battery's file")
         };
-        // One build a lobby: the levels move with the start, the end and the
-        // unique units' flag alone (§16.7).
-        let mut lobbies: Vec<(sim::tech::Setup, Vec<_>)> = Vec::new();
+        // The battery's game each file is, by its name; none for a file
+        // minted beside them.
+        let game_of = |p: &std::path::PathBuf| {
+            let name = p.file_name()?.to_string_lossy().into_owned();
+            let games = BATTERIES
+                .iter()
+                .flat_map(|b| (0..b.table.len()).map(move |k| (b, k)));
+            games.into_iter().find(|(b, k)| b.file_name(*k) == name)
+        };
+        // One build a lobby: the levels move with the starts, the end, the
+        // game rules and the unique units' flag alone (§16.7, §285.5).
+        let mut lobbies: Vec<(sim::tech::Setup, Vec<_>, Result<_, String>)> = Vec::new();
         for setup in eight_at_a_time(&files, |p| setup_of(&read(p))) {
             if !lobbies.iter().any(|l| l.0 == setup) {
-                lobbies.push((setup, classes(&inst, &loaded, &setup)));
+                let built = lent_from_install(&inst, &loaded, &setup);
+                lobbies.push((setup, classes(&inst, &loaded, &setup), built));
             }
         }
         let off = eight_at_a_time(&files, |p| {
             let rec = read(p);
             let setup = setup_of(&rec);
-            parted(&rec, &lobbies.iter().find(|l| l.0 == setup).unwrap().1)
+            let lobby = lobbies.iter().find(|l| l.0 == setup).unwrap();
+            let mut off = parted(&rec, &lobby.1);
+            if let Some((b, k)) = game_of(p) {
+                // The declared lobby's own build, which is the file's where
+                // the options agree.
+                let mut lent = |s: &sim::tech::Setup| {
+                    let own = lobbies.iter().find(|l| l.0 == *s);
+                    own.map_or_else(|| lent_from_install(&inst, &loaded, s), |l| l.2.clone())
+                };
+                let raw = crate::recgame::decompress(&p.to_string_lossy()).expect("read above");
+                off.extend(b.header_parts(k, &raw, &mut lent));
+            }
+            if let Some(table) = &table {
+                let lobby = levels::lobby_of(&rec.options);
+                let got = levels::words(&lent(&rec, "rules.types.units"));
+                match table.get(&lobby) {
+                    Some(want) => off.extend(levels::parts(want, &got)),
+                    None => off.push(format!("{lobby:?}: a lobby the original's table has not")),
+                }
+            }
+            off
         });
         let wrong: Vec<String> = files
             .iter()
@@ -2865,7 +2923,67 @@ mod tests {
             wrong.len()
         );
         assert!(wrong.is_empty(), "{}", wrong.join("\n"));
+        println!(
+            "HEADERS {} files held to their declarations",
+            files.iter().filter(|p| game_of(p).is_some()).count()
+        );
+        if table.is_some() && named.is_none() {
+            println!("LEVELS {} files held to the original's table", files.len());
+        }
     }
+
+    /// **A header that parts from its declaration is named** (item 5728): the
+    /// first battery's first file with one field moved, for a field the
+    /// lobby's sections do not hold, and with a byte of the constants' re-walk
+    /// moved, which our reader drops and the original reads last
+    /// (`Game::walk_rules_data@00589550`).
+    #[test]
+    fn a_header_off_its_declaration_is_named() {
+        use crate::diff::held_out::{BATTERIES, tests::paths};
+        use crate::recgame::{decompress, parse, write};
+        let b = &BATTERIES[0];
+        let (Some(inst), Some(path)) = (crate::testenv::install(), paths(b, 0).0) else {
+            return;
+        };
+        let loaded = crate::load::load(&inst).unwrap();
+        let raw = decompress(&path.to_string_lossy()).expect("the file");
+        let rec = parse(&raw, "the file").expect("the file");
+        let lent = crate::rules_section::lent_from_install(
+            &inst,
+            &loaded,
+            &crate::rules_section::setup_of(&rec),
+        );
+        let off = |raw: &[u8]| b.header_parts(0, raw, &mut |_| lent.clone());
+        assert_eq!(off(&raw), Vec::<String>::new());
+        type Move = fn(&mut crate::recgame::RecGame);
+        let moves: [(&str, Move); 7] = [
+            ("info_version: ", |r| r.info_version += 1),
+            ("checksum: ", |r| r.checksum[1] += 1),
+            ("flags: ", |r| r.flags ^= 2),
+            ("slot 1: ", |r| r.slots[1].caravan_frame += 1),
+            ("tail: ", |r| r.tail.dropdown_id += 1),
+            ("start_frame: ", |r| r.start_frame += 1),
+            ("graphic_tick: ", |r| r.graphic_tick += 1),
+        ];
+        for (name, by) in moves {
+            let mut moved = rec.clone();
+            by(&mut moved);
+            let off = off(&write(&moved));
+            assert!(off.len() == 2 && off[0].starts_with(name), "{name}{off:?}");
+        }
+        let mut rewalk = raw.clone();
+        rewalk[rec.spans.constants.1 - 4] ^= 1;
+        let off = off(&rewalk);
+        assert!(off.len() == 1 && off[0].starts_with("at Some("), "{off:?}");
+    }
+
+    /// The recordings a mint wrote beside the batteries' own rows: item
+    /// 5266's, and item 5594's two whose rows item 5607 minted again.
+    const MINTED_BESIDE: [&str; 3] = [
+        "item5266-row006-24000.rcx",
+        "item5594-row2032-24000.rcx",
+        "item5594-row2033-24000.rcx",
+    ];
 
     /// **The rule walked on our game now, and minted**: `RON_ORDERS_OUT=<file>`
     /// names it, never over one.
