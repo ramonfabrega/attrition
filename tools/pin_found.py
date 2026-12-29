@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """pin_found.py — a declared battery's rows pinned as found, from the score test's print.
 
-    python3 tools/pin_found.py crates/rondata/src/diff/held_thirty_third.rs <score log>
+    python3 tools/pin_found.py crates/rondata/src/diff/held_thirty_third.rs <score log> [--ahead "<the reason>"]
 
 A battery's module declares each row `None` under a `// runNNNN: row R` line
 (DECISIONS 197 §4). Once its games are taken, its score test under
@@ -23,7 +23,19 @@ touched. The forty-third's left two of them out, and gate-5683 was red on both
 45 minutes in. It checks none of them: their tests do, once the pins stand (run
 before, the handlers' test passes, the takes not being scored yet).
 
-It refuses, and writes nothing: a log with no `HELD OUT row` line (exit 2);
+**Before the pins it reads each row's first parting against the state its
+module declares for it** (the pass of 2026-12-28, evening): the frames of the
+module's `…_GATES` and `…_OTHERS`, one line a row ([`against`]). The
+forty-fifth was pinned 0 of 8 off eight files that carried another lobby's
+unit levels (item 5722): every row parted 1,381 states and more ahead of its
+gate, on `builds` and `leaders`, and nothing said so.
+
+It refuses, and writes nothing (exit 1): **a battery whose rows part as one**
+([`together`]: three parted rows or more, all on one phase of 25 or all first
+on one set of lines), **or more than half of whose parted rows, two at least,
+part ahead of the first frame any watcher opens on** (`--ahead "<the reason>"`
+passes either, the reason printed), and gates
+that do not match the rows one for one (exit 1); a log with no `HELD OUT row` line (exit 2);
 a line whose row is not an untaken entry under its own run's comment (exit
 1), which is also what a second run of one log meets; a table that holds
 `None` rows under no run comment (exit 1, the form it wants printed: item 5671
@@ -51,7 +63,8 @@ FOLDED = re.compile(r'^    None, (// run\d+: row \d+)$', re.M)
 WHOLE_STATES = 24001
 ROOT = Path(__file__).resolve().parent.parent
 DIFF = 'crates/rondata/src/diff'
-TABLE = re.compile(r'(?ms)^(?:pub(?:\(\w+\))? )?const \w+: \[Option<(?:\w+::)*FirstScore>; \d+\] = \[\n(.*?)^\];')
+TABLE = re.compile(r'(?ms)^(?:pub(?:\(\w+\))? )?const (?P<name>\w+): \[Option<(?:\w+::)*FirstScore>; \d+\] = \['
+                   r'\n(?P<rows>.*?)^\];')
 UNTAKEN = re.compile(r'(?m)^(?P<above>[^\n]*)\n(?=    None,(?P<tail>[^\n]*)$)')
 LABEL = re.compile(r'"Parity held out, ([a-z-]+)"')
 
@@ -102,7 +115,7 @@ def unkeyed(text):
     stands under no `// runNNNN: row R` line of its own."""
     out = []
     for table in TABLE.finditer(FOLDED.sub(r'    None,\n    \1', text)):
-        for m in UNTAKEN.finditer('\n' + table.group(1)):
+        for m in UNTAKEN.finditer('\n' + table['rows']):
             if not re.fullmatch(r'    // run\d+: row \d+', m.group('above')):
                 out.append(m.group('tail').strip())
     return out
@@ -175,6 +188,123 @@ def pin(text, log):
     return text, notes
 
 
+# A list on one line, or laid out by cargo fmt.
+FRAMES = re.compile(r'(?ms)^(?:pub(?:\(\w+\))? )?const (\w+_(GATES|OTHERS)): [^=\n]*= '
+                    r'(?:([^\n]*);$|(.*?)^(?:\]|\});)')
+# A row's entry under its `// runNNNN: row R` line, whatever words follow it
+# (the first fifteen batteries write the row on the line after).
+KEYED = re.compile(r'(?m)^    // run(\d+)(?:: |\n    // )row (\d+)\b[^\n]*\n(?:    //[^\n]*\n)*'
+                   r'(?:    None,|(?s:    Some\((.*?\bfirst: &\[.*?\]),\n\s*over:))')
+ROUND = 25
+
+
+def opened(text):
+    """`{row: (its own gates, every watcher's frames)}` as the module declares
+    them, or None where it declares no gates. Raises ValueError where a list
+    is not one a row."""
+    rows = [int(m.group(2)) for m in KEYED.finditer(FOLDED.sub(r'    None,\n    \1', text))]
+    lists = {}
+    for m in FRAMES.finditer(text):
+        name, kind, body = [g for g in m.groups() if g is not None]
+        body = re.sub(r'//[^\n]*', '', body)
+        cells = re.findall(r'&\[([^\]]*)\]', body)
+        frame = r'\(\s*([\d_]+)' if kind == 'OTHERS' else r'[\d_]+'
+        lists[kind] = [[int(f.replace('_', '')) for f in re.findall(frame, cell)] for cell in cells]
+        if len(cells) != len(rows):
+            raise ValueError(f'{name} holds {len(cells)} lists for {len(rows)} rows')
+    if 'GATES' not in lists:
+        return None
+    others = lists.get('OTHERS', [[]] * len(rows))
+    return {row: (sorted(own), sorted(own + more)) for row, own, more in zip(rows, lists['GATES'], others)}
+
+
+def batteries(text, log=''):
+    """`[(table, {row: (scored here, its first parting)})]` of the module's
+    score tables: the parting is `(state, the lines that part on it)`, off
+    `log` where it scores the row and else off the row's as-found pin, or
+    None for a whole row; an untaken row is left out."""
+    scored = {(m.group(2), int(m.group(1))): m.group(5) for m in map(LINE.match, (l.strip() for l in log.splitlines()))
+              if m}
+    out = []
+    for table in TABLE.finditer(FOLDED.sub(r'    None,\n    \1', text)):
+        rows = {}
+        for run, row, pinned in KEYED.findall(table['rows']):
+            here = (run, int(row)) in scored
+            if not here and not pinned:
+                continue
+            firsts = [(int(at), name) for name, at, _, _ in
+                      FIRST.findall(scored[run, int(row)] if here else pinned.partition('first: &[')[2])]
+            at = min(firsts, default=(None,))[0]
+            rows[int(row)] = (here, None if at is None else (at, tuple(name for f, name in firsts if f == at)))
+        out.append((table['name'], rows))
+    return out
+
+
+# Two rows are no sign: over the 45 batteries as found, 66 of 468 pairs of
+# parted rows in one battery share a set of lines and 40 a phase, and the
+# seventeenth's two parted rows, of eight, share theirs.
+TOGETHER = 3
+
+
+def together(rows):
+    """What says a battery's rows parted for one reason that is none of
+    theirs: `TOGETHER` parted rows or more and every one's first parting on
+    one phase of the 25-frame round, or on one set of lines. Reader D's two
+    marks (2026-12-28): no battery of the 45 has either as found, and the
+    forty-fifth's first eight files had both."""
+    parted = [p for _, p in rows.values() if p]
+    if len(parted) < TOGETHER:
+        return []
+    out, phases, lines = [], {at % ROUND for at, _ in parted}, {names for _, names in parted}
+    if len(phases) == 1:
+        out.append(f'all {len(parted)} parted rows part on one phase of {ROUND} ({phases.pop()})')
+    if len(lines) == 1:
+        out.append(f'all {len(parted)} parted rows part first on one set of lines ({", ".join(lines.pop())})')
+    return out
+
+
+def against(text, log):
+    """`(lines, refused)`: each scored row's first parting beside the state
+    declared for it, and why the pins are refused: [`together`], and the gates
+    where more than half of the battery's parted rows, two at least, part
+    ahead of every opening. Rows pinned already count.
+
+    **As declared is the opening's frame or the one after it.** An order of
+    frame `f` is acted in the pass that ends on state `f + 1`, and a state read
+    at `f` parts on `f`: of the 24 rows of the three batteries with gates, 19
+    part there, 3 ahead, one is whole and one 76 past (row 2079). The parting
+    is read against the latest opening at or before it, a row's own first."""
+    gates = opened(text)
+    lines = [] if gates else ['no gates declared']
+    refused = []
+    for _, rows in batteries(text, log):
+        if not any(here for here, _ in rows.values()):
+            continue
+        refused += together(rows)
+        ahead = 0
+        for row, (here, parting) in rows.items() if gates else ():
+            own, every = gates[row]
+            if parting is None or not every:
+                if here:
+                    lines.append(f'row {row}: ' + (f'declared {(own or every)[0]}' if every else 'no gate declared')
+                                 + (', whole' if parting is None else f', found {parting[0]}'))
+                continue
+            at, parts = parting
+            early = at < every[0]
+            ahead += early
+            if not here:
+                continue
+            on = [g for g in own + every if at - 1 <= g <= at]
+            gate = (on or [g for g in reversed(own) if g <= at] or [g for g in reversed(every) if g <= at] or every)[0]
+            word = ('as declared' if on else f'ahead of its gate by {gate - at}' if early
+                    else f'past its gate by {at - gate}')
+            lines.append(f'row {row}: declared {gate}, found {at} ({", ".join(parts)}): {word}')
+        parted = sum(p is not None for _, p in rows.values())
+        if ahead > 1 and 2 * ahead > parted:
+            refused.append(f'{ahead} of its {parted} parted rows part ahead of every gate declared for them')
+    return lines, refused
+
+
 def pinned_rows(log):
     """`[(row, run)]` of every `HELD OUT row` line of the log."""
     return [(int(m.group(1)), int(m.group(2))) for m in map(LINE.match, (l.strip() for l in log.splitlines()))
@@ -187,6 +317,10 @@ UNNAMED = twins.unnamed
 
 
 def main(argv):
+    reason = None
+    if len(argv) == 4 and argv[2] == '--ahead':
+        reason = argv[3].strip()
+        argv = argv[:2] if reason else argv
     if len(argv) != 2:
         print(__doc__.split('\n\n')[1], file=sys.stderr)
         return 2
@@ -199,12 +333,22 @@ def main(argv):
         return 1
     try:
         text, notes = pin(module.read_text(), log.read_text())
+        read, refused = against(module.read_text(), log.read_text())
     except LookupError as e:
         print(f'pin_found: {e}', file=sys.stderr)
         return 2
     except ValueError as e:
         print(f'pin_found: {e}; nothing written', file=sys.stderr)
         return 1
+    print('\n'.join(read))
+    if refused:
+        said = '; '.join(refused)
+        if reason is None:
+            print(f'pin_found: {said}; nothing written. A battery that parts together is wrong together: compare each '
+                  "file with its lobby, whole (item 5722 found another lobby's unit levels in all eight), before one "
+                  'game more is played on them. `--ahead "<the reason>"` pins it as it stands', file=sys.stderr)
+            return 1
+        print(f'pin_found: {said}: passed, {reason}')
     named_not = UNNAMED(pinned_rows(log.read_text()))
     if named_not:
         for row, run, of_row, of_run in named_not:
