@@ -153,24 +153,45 @@ pub(crate) fn ranges(sim: &sim::Sim, look: &BuildLook, tribes: &[TribeDef]) -> [
 /// Every available state line's Adler-32 in `check_all` order, streamed
 /// without allocating intermediate [`Line`]s or [`Range`]s.
 pub(crate) fn adlers(sim: &sim::Sim, look: &BuildLook, tribes: &[TribeDef]) -> [Option<u32>; 12] {
+    adlers_marked(sim, look, tribes, |_| {})
+}
+
+/// [`adlers`], `mark` told each line as it is done: the units' and the guys' are
+/// one pass over the units and both the first's.
+pub(crate) fn adlers_marked(
+    sim: &sim::Sim,
+    look: &BuildLook,
+    tribes: &[TribeDef],
+    mut mark: impl FnMut(usize),
+) -> [Option<u32>; 12] {
+    let mut out = [None; 12];
+    let (units, guys) = sim.checksum_units_and_guys_adler();
+    (out[0], out[6]) = (Some(units), Some(guys));
+    mark(0);
     let p = build_pieces_vec(sim, look, tribes);
     let piece = |b: usize| p.get(b).copied().filter(|&v| v != i32::MIN).unwrap_or(-1);
+    out[1] = Some(sim.checksum_builds_adler(&piece));
+    mark(1);
     let [walls, _, _] = held(sim);
-    let (units, guys) = sim.checksum_units_and_guys_adler();
-    [
-        Some(units),
-        Some(sim.checksum_builds_adler(&piece)),
-        (walls == 0).then_some(1),
-        sim.checksum_ammo_adler(),
-        sim.checksum_deaths_adler(),
-        Some(sim.checksum_groups_adler()),
-        Some(guys),
-        Some(sim.checksum_leaders_adler()),
-        Some(sim.checksum_cities_adler()),
-        Some(sim.checksum_items_adler()),
-        Some(sim.checksum_goods_adler()),
-        Some(sim.checksum_world_adler()),
-    ]
+    out[2] = (walls == 0).then_some(1);
+    mark(2);
+    out[3] = sim.checksum_ammo_adler();
+    mark(3);
+    out[4] = sim.checksum_deaths_adler();
+    mark(4);
+    out[5] = Some(sim.checksum_groups_adler());
+    mark(5);
+    out[7] = Some(sim.checksum_leaders_adler());
+    mark(7);
+    out[8] = Some(sim.checksum_cities_adler());
+    mark(8);
+    out[9] = Some(sim.checksum_items_adler());
+    mark(9);
+    out[10] = Some(sim.checksum_goods_adler());
+    mark(10);
+    out[11] = Some(sim.checksum_world_adler());
+    mark(11);
+    out
 }
 
 /// Materialize one state line by `check_all` index (used only when explaining

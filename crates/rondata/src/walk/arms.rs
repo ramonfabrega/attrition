@@ -412,14 +412,15 @@ pub(crate) fn unit_of(s: &sim::Sim, o: i16) -> Option<&sim::Unit> {
     s.units.iter().find(named)
 }
 
-/// The kinds of a file by the arm they enter, folded as they are met.
+/// The kinds of a file by the arm they enter, a command a line: a reader folds
+/// them up to the state it asks.
 pub(crate) struct Arms {
     /// The words of [`key`] asked.
     kinds: Vec<String>,
-    /// `(kind, arm, count, the first frame)`, in the order first entered.
-    arms: Vec<(&'static str, &'static str, usize, i32)>,
-    /// `(kind, frame)`, a package the stream delivered nothing of.
-    skips: Vec<(&'static str, i32)>,
+    /// `(frame, kind, arm)`, a command, in the order given.
+    arms: Vec<(i32, &'static str, &'static str)>,
+    /// `(frame, kind)`, a package the stream delivered nothing of.
+    skips: Vec<(i32, &'static str)>,
     /// The frames of the `siege_attack`s whose group holds an MLRS.
     mlrs: Vec<i32>,
     /// The arms of the frame at hand, read ahead of its packages.
@@ -468,9 +469,10 @@ impl Rider for Arms {
                     continue;
                 };
                 let upto = |n: usize| {
-                    let (mut b, mut s) = (at.built.clone(), at.stream.emptied());
-                    at.sent[..p].iter().for_each(|o| s.push(o));
-                    s.push(&(o.0, o.1, o.2[..n].to_vec()));
+                    let input = |c: &&Command| crate::input::is_input(c);
+                    let sent = at.sent[..p].iter().flat_map(|o| &o.2).chain(&o.2[..n]);
+                    let mut b = at.built.clone();
+                    let mut s = at.stream.bounded(sent.filter(input).count());
                     s.apply(at.frame, &mut b);
                     b.sim.clone()
                 };
@@ -494,18 +496,15 @@ impl Rider for Arms {
     }
 
     fn applied(&mut self, at: &Sent, done: &crate::input::Applied) {
-        for (kind, arm) in self.at.drain(..) {
-            match self.arms.iter_mut().find(|a| (a.0, a.1) == (kind, arm)) {
-                Some(a) => a.2 += 1,
-                None => self.arms.push((kind, arm, 1, at.frame)),
-            }
-        }
+        let now = self.at.drain(..);
+        self.arms
+            .extend(now.map(|(kind, arm)| (at.frame, kind, arm)));
         for ((name, _), n) in &done.skipped {
             // The stream names the command; its key is the package's.
             let mut of = at.sent.iter().flat_map(|o| &o.2);
             let of = of.find(|c| c.name() == *name);
             if let Some(kind) = of.and_then(|c| self.asked(c)) {
-                self.skips.extend(std::iter::repeat_n((kind, at.frame), *n));
+                self.skips.extend(std::iter::repeat_n((at.frame, kind), *n));
             }
         }
     }
@@ -513,13 +512,10 @@ impl Rider for Arms {
     fn lines(&self) -> Vec<String> {
         let arms = self.arms.iter();
         let mut out: Vec<String> = arms
-            .map(|(kind, arm, n, first)| format!("arm | {kind} | {arm} | {n} | {first}"))
+            .map(|(f, k, a)| format!("arm | {f} | {k} | {a}"))
             .collect();
-        out.extend(
-            self.skips
-                .iter()
-                .map(|(k, f)| format!("skipped | {k} | {f}")),
-        );
+        let skips = self.skips.iter();
+        out.extend(skips.map(|(f, k)| format!("skipped | {f} | {k}")));
         out.extend(self.mlrs.iter().map(|f| format!("mlrs | {f}")));
         out
     }

@@ -76,7 +76,7 @@ impl Rider for Orders {
                 [
                     Command::Group { objects, .. },
                     Command::Patrol { queued: 1, .. },
-                ] => format!("patrol | {p} | {f} | {}", who(s, objects)),
+                ] => format!("patrol | {f} | {p} | {}", who(s, objects)),
                 [
                     Command::Group { objects, .. },
                     Command::Attack {
@@ -93,15 +93,15 @@ impl Rider for Orders {
                         (true, false) => "no building",
                         _ => "no enemy",
                     };
-                    format!("spared | {p} | {f} | {queued} | {} | {at}", objects.len())
+                    format!("spared | {f} | {p} | {queued} | {} | {at}", objects.len())
                 }
                 [Command::Chat { text, bits, .. }] if text.starts_with("CHEAT") => {
-                    format!("typed | {p} | {f} | {bits} | {text}")
+                    format!("typed | {f} | {p} | {bits} | {text}")
                 }
                 [Command::Group { objects, .. }, Command::Disband { all: 0 }] => {
-                    format!("disband | {p} | {f} | {}", razed(s, objects))
+                    format!("disband | {f} | {p} | {}", razed(s, objects))
                 }
-                [Command::CheatAiToggle] => format!("toggle | {p} | {f}"),
+                [Command::CheatAiToggle] => format!("toggle | {f} | {p}"),
                 _ => continue,
             };
             self.lines.push(line);

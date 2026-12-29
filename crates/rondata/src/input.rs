@@ -1813,12 +1813,12 @@ impl Stream {
         }
     }
 
-    /// **This stream with nothing in it**: its selection and what it has received
-    /// kept, so that a package pushed on it lands as it would on this one
-    /// (`walk::arms`, which lays a package's commands one at a time).
-    pub(crate) fn emptied(&self) -> Stream {
+    /// **This stream with the next `n` of its inputs and no more**: its selection
+    /// and what it has received kept, so that a copy steps a frame's commands one
+    /// at a time and has none of the frame's rest (`walk::arms`).
+    pub(crate) fn bounded(&self, n: usize) -> Stream {
         Stream {
-            input: Vec::new(),
+            input: self.input[self.next..self.next + n].to_vec(),
             next: 0,
             selection: self.selection.clone(),
             received: self.received.clone(),

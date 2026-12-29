@@ -23,6 +23,7 @@ use crate::input::{Applied, Stream};
 use crate::recgame::Order;
 use std::fmt::Write as _;
 use std::path::{Path, PathBuf};
+use std::time::{Duration, Instant};
 
 /// The last line of a row walked to its end.
 pub const WHOLE: &str = "whole";
@@ -60,6 +61,27 @@ trait Rider {
     /// What those packages did, ahead of the tick.
     fn applied(&mut self, _: &Sent, _: &Applied) {}
     fn lines(&self) -> Vec<String>;
+    /// What its parts have cost, by name.
+    fn spent(&self) -> Vec<(&'static str, Duration)> {
+        Vec::new()
+    }
+}
+
+/// A rider on its walk.
+struct Riding<'a> {
+    rider: Box<dyn Rider + 'a>,
+    /// The state it asked no more on, and the height reads off a corner that is
+    /// not known to be the original's single up to there: what `Built`'s own drop
+    /// answers for in a test, and outside one nothing does (`docs/COMBAT.md`
+    /// §46.3).
+    bound: Option<(i32, u32)>,
+    spent: Duration,
+}
+
+/// What a walk leaves: its row, and what each rider cost, never in the row.
+pub struct Walked {
+    pub row: String,
+    pub spent: Vec<(String, Duration)>,
 }
 
 /// What one game's walk is asked.
@@ -220,26 +242,29 @@ pub fn row(
     tables: &dyn Fn() -> Result<std::sync::Arc<Tables>, String>,
     ask: &Ask,
     without: &[String],
-) -> String {
-    let mut out = match front.head(ask) {
-        Ok(head) => head,
-        // No reader makes this head, so none takes the row.
-        Err(why) => return format!("{}red {}\n", ask.text(), one_line(&why)),
-    };
+) -> Walked {
     let walked = caught(|| walk(&*tables()?, ask, without));
-    match walked {
-        Ok(lines) => {
-            out.push_str(&lines);
-            out.push_str(WHOLE);
-            out.push('\n');
+    let (body, spent) = match walked {
+        Ok(walked) => walked,
+        Err(why) => {
+            return Walked {
+                row: red(front, ask, &why),
+                spent: Vec::new(),
+            };
         }
-        Err(why) => writeln!(out, "red {}", one_line(&why)).expect("a string"),
-    }
-    out
+    };
+    let row = match front.head(ask) {
+        Ok(head) => format!("{head}{body}{WHOLE}\n"),
+        Err(why) => red(front, ask, &why),
+    };
+    Walked { row, spent }
 }
 
-fn one_line(why: &str) -> String {
-    why.replace('\n', "; ")
+/// The row of a walk that came to nothing.
+pub fn red(front: &Front, ask: &Ask, why: &str) -> String {
+    // With no head to make there is no file to read, and no reader takes the row.
+    let head = front.head(ask).unwrap_or_else(|_| ask.text());
+    format!("{head}red {}\n", why.replace('\n', "; "))
 }
 
 /// `f`, a panic of its own made its error.
@@ -251,7 +276,10 @@ fn caught<T>(f: impl FnOnce() -> Result<T, String>) -> Result<T, String> {
     })
 }
 
-fn walk(tables: &Tables, ask: &Ask, without: &[String]) -> Result<String, String> {
+/// A row's sections, and the riders' costs.
+type Body = (String, Vec<(String, Duration)>);
+
+fn walk(tables: &Tables, ask: &Ask, without: &[String]) -> Result<Body, String> {
     let rec = crate::recgame::read(&ask.recording.to_string_lossy()).map_err(|e| e.to_string())?;
     let closing = rec.packages.last();
     let closing = closing.filter(|p| p.data.is_empty() && p.frame > 0);
@@ -289,7 +317,14 @@ fn walk(tables: &Tables, ask: &Ask, without: &[String]) -> Result<String, String
 
     let mut built = crate::checksum::playback::recording_start(&tables.loaded, &rec);
     let mut stream = Stream::pump(&rec);
-    let mut live = vec![true; riders.len()];
+    let mut riders: Vec<Riding> = riders
+        .into_iter()
+        .map(|rider| Riding {
+            rider,
+            bound: None,
+            spent: Duration::ZERO,
+        })
+        .collect();
     let mut first = 0;
     for frame in 0.. {
         let here = sent[first..].iter().take_while(|o| o.0 == frame).count();
@@ -303,28 +338,38 @@ fn walk(tables: &Tables, ask: &Ask, without: &[String]) -> Result<String, String
             over: built.sim.game_over(),
             closing,
         };
-        for (rider, live) in riders.iter_mut().zip(&mut live) {
-            *live = *live && rider.state(&at);
+        for r in riders.iter_mut().filter(|r| r.bound.is_none()) {
+            let since = Instant::now();
+            if !r.rider.state(&at) {
+                r.bound = Some((frame, built.sim.trace.ground_inexact));
+            }
+            r.spent += since.elapsed();
         }
-        if !live.contains(&true) {
+        if riders.iter().all(|r| r.bound.is_some()) {
             break;
         }
         let done = stream.apply(frame, &mut built);
         let did = Sent { frame, sent: here };
-        for (rider, _) in riders.iter_mut().zip(&live).filter(|(_, live)| **live) {
-            rider.applied(&did, &done);
+        for r in riders.iter_mut().filter(|r| r.bound.is_none()) {
+            r.rider.applied(&did, &done);
         }
         built.sim.command().tick();
         first += here.len();
     }
-    let mut out = String::new();
-    for rider in &riders {
-        writeln!(out, "[{}]", rider.name()).expect("a string");
-        for line in rider.lines() {
+    let (mut out, mut spent) = (String::new(), Vec::new());
+    for r in &riders {
+        let name = r.rider.name();
+        writeln!(out, "[{name}]").expect("a string");
+        for line in r.rider.lines() {
             writeln!(out, "{line}").expect("a string");
         }
+        let (frame, ground) = r.bound.expect("every rider came to its bound");
+        writeln!(out, "bound | {frame} | {ground}").expect("a string");
+        spent.push((name.to_owned(), r.spent));
+        let parts = r.rider.spent().into_iter();
+        spent.extend(parts.map(|(part, d)| (format!("{name}.{part}"), d)));
     }
-    Ok(out)
+    Ok((out, spent))
 }
 
 /// Leaves `text` at `path` whole or not at all.

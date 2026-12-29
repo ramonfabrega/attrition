@@ -35,6 +35,89 @@ impl Row {
             .collect()
     }
 
+    /// Whether `section`'s rider came to its bound on state `to`, with no height
+    /// read off a corner that is not known (`testkit::GROUND_INEXACT` pins no
+    /// held-out walk above 0); a fault where it did not.
+    pub(crate) fn bounded(&self, section: &str, to: i32) -> Option<String> {
+        let got = self.all(section, "bound");
+        let want = [[to.to_string(), "0".to_owned()]];
+        (got != want).then(|| format!("[{section}] is bound on {got:?}, not {want:?}"))
+    }
+
+    /// The sums as a score, over every state: a sparse walk's row answers no reader
+    /// of this one.
+    pub(crate) fn score(&self) -> Result<crate::diff::held_out::Got, String> {
+        let names = crate::checksum::CHECKSUM_LINES[..12].iter().map(|l| l.0);
+        let one = |word: &str| -> Option<u32> { self.all("sums", word).first()?[0].parse().ok() };
+        let states = one("states").ok_or("no sums: its take is gone")?;
+        if one("stride") != Some(1) {
+            return Err("the sums are not of every state".to_owned());
+        }
+        let lines = self.all("sums", "line");
+        let (mut agreed, mut first) = ([0; 12], Vec::new());
+        if !names.clone().eq(lines.iter().map(|l| l[0])) {
+            return Err(format!("the sums' lines are {lines:?}"));
+        }
+        for ((l, a), name) in lines.iter().zip(&mut agreed).zip(names) {
+            *a = number(l[1]);
+            if let [f, ours, theirs] = l[2..] {
+                let ours = (ours != "unemitted").then(|| number(ours));
+                first.push((name, (number(f), ours, number(theirs))));
+            }
+        }
+        // The runs span the states and count to the same agreement.
+        let (mut next, mut counted) = (0, [0; 12]);
+        for l in self.all("sums", "agree") {
+            let (from, to) = (number::<u32>(l[0]), number::<u32>(l[1]));
+            let mask = u16::from_str_radix(l[2], 16).map_err(|e| format!("{}: {e}", l[2]))?;
+            if from != next || to < from {
+                return Err(format!(
+                    "a run of states from {from} to {to}, behind {next}"
+                ));
+            }
+            next = to + 1;
+            let held = counted.iter_mut().enumerate();
+            held.filter(|(i, _)| mask >> i & 1 != 0)
+                .for_each(|(_, n)| *n += next - from);
+        }
+        if (next, counted) != (states, agreed) {
+            return Err(format!(
+                "the runs say {counted:?} of {next}, the lines {agreed:?}"
+            ));
+        }
+        // Over in ours on a state the score compares.
+        let over = self.all("end", "over");
+        let over = over.first().and_then(|l| l[0].parse().ok());
+        let over = over.filter(|&o: &i32| o < states as i32);
+        Ok((states, agreed, first, over))
+    }
+
+    /// **This row with one field another**, for the first and the last line of
+    /// each word of each section: the line's `(section, word)`, the field's place
+    /// behind the word, and the row. A number is one more, a word another.
+    pub(crate) fn perturbed(&self) -> Vec<((String, String), usize, Row)> {
+        let mut out = Vec::new();
+        for (i, (at, line)) in self.lines.iter().enumerate() {
+            let same = |(a, l): &(String, Vec<String>)| a == at && l[0] == line[0];
+            let ends = self.lines[..i].iter().any(same) && self.lines[i + 1..].iter().any(same);
+            if ends {
+                continue;
+            }
+            for f in 1..line.len() {
+                let other = match (line[f].parse::<i64>(), line[f].as_str()) {
+                    _ if line[0] == "agree" && f == 3 => "7fe".to_owned(),
+                    (Ok(n), _) => (n + 1).to_string(),
+                    (_, "never") => "9".to_owned(),
+                    (_, word) => format!("no {word}"),
+                };
+                let mut lines = self.lines.clone();
+                lines[i].1[f] = other;
+                out.push(((at.clone(), line[0].clone()), f, Row { lines }));
+            }
+        }
+        out
+    }
+
     /// `text` as a row, if `head` is what made it and its walk came to its end.
     fn parse(text: &str, head: &str) -> Result<Row, String> {
         let Some(body) = text.strip_prefix(head) else {
@@ -74,6 +157,12 @@ impl Row {
         let text = text.map_err(|e| format!("no row at {}: {e}", path.display()))?;
         Row::parse(&text, head)
     }
+}
+
+/// A row's field as a number.
+pub(crate) fn number<T: std::str::FromStr>(field: &str) -> T {
+    let n = field.parse();
+    n.unwrap_or_else(|_| panic!("{field}: not the number it stands for"))
 }
 
 /// What to say of a walker that cannot be asked.
@@ -135,6 +224,8 @@ fn walk(walker: &Path, install: &Path, dir: &Path, ask: &Ask) -> Result<(), Stri
     let path = dir.join(format!("{}.ask", ask.name));
     super::leave(&path, &ask.text())?;
     let mut line = std::process::Command::new(walker);
+    // Apple's allocator holds freed blocks by the gigabyte (`tools/test_runtime.py`).
+    line.env("MallocLargeCache", "0");
     line.arg("--install").arg(install).arg("--out").arg(dir);
     let done = line.arg(&path).output().map_err(|e| e.to_string())?;
     eprint!("WALKED {}", String::from_utf8_lossy(&done.stdout));
