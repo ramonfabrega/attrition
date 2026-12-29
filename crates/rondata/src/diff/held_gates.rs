@@ -184,8 +184,8 @@ const HOVER_TILES: i32 = 5;
 const THERE_TILES: i32 = 3;
 /// The walk ahead of [`Term::Followed`]'s order, in `move_to`s, and how far each
 /// is from the capital in tiles.
-const CHAIN_WALKS: usize = 6;
-const CHAIN_TILES: i32 = 3;
+const CHAIN_WALKS: usize = 8;
+const CHAIN_TILES: i32 = 5;
 /// The Despot and Spitamenes, `THEDESPOT` and `SPITAMENES`
 /// (`Cities::capture_city@00733380`).
 const PLUNDERERS: [i32; 2] = [0x160, 0x16d];
@@ -195,6 +195,15 @@ const DESPOTISM: i32 = 0x26f;
 const DESPOT_TILES: i32 = 12;
 /// Where he stands: inside the radius, off the city's own guns.
 const STAND_TILES: i32 = 16;
+/// What a tile's own height may lack of the ground at a point of it, and how
+/// high [`Term::Grounded`] waits for its plane to be.
+const TILE_SLACK: i32 = 100;
+const HIGH: i32 = 500;
+/// The soldiers of one more train a round, and the frames between the army's
+/// marches; `orders` 2, `ATTACK_TO`.
+const LEVY_MORE: i32 = 5;
+const MARCH_EVERY: i32 = 90;
+const ATTACK_TO: i8 = 2;
 /// `Cities::capture_city`'s frames between two plunders of a city.
 const PLUNDER_AGAIN: i64 = 0x1195;
 /// The frames of an assimilation left that a Farm's Disband is pressed with:
@@ -1019,17 +1028,13 @@ fn followed(s: &sim::Sim, frame: i32, home: sim::Pos, guard: bool, held: &mut He
         go(to, queued)
     };
     let Some(mut c) = held.chain else {
-        // The lowest live number is the first a birth takes again; the walker is
-        // neither the crafts' Citizen, the lowest, nor the sites', the highest.
+        // A birth takes the lowest free number, so the lowest Citizen's is soon
+        // taken again; the walker is neither the next, who casts the crafts, nor
+        // the highest, who lays the sites.
         let all = citizens(s);
-        let mine = s.units.iter().filter(|u| u.owner == 0 && u.alive());
-        let low = mine.map(|u| u.index).min();
         let [first, _, .., walker, _] = all[..] else {
             return Vec::new();
         };
-        if Some(first.0) != low {
-            return Vec::new();
-        }
         held.chain = Some(Chain {
             walker: walker.1,
             target: first.1,
@@ -1114,7 +1119,36 @@ fn plundered(s: &sim::Sim, frame: i32, home: sim::Pos, held: &mut Held) -> Vec<O
             false => Vec::new(),
         };
     };
+    let paying = russian_towns(s).into_iter();
+    let paying = paying.filter(|t| t.pays && t.base != 0 && s.is_enemy(0, t.owner));
+    let town = paying.min_by_key(|t| (dist(t.pos, home), t.place));
+    let round = frame / ROUND_EVERY;
+    if held.clicks.0 != round {
+        held.clicks = (round, 0);
+    }
     let army = super::held_fought::soldiers(s);
+    // Soldiers past the round's own levy, then the army at the city, again
+    // behind each of the round's orders that call it home.
+    let levy = super::held_fought::trainers(s, round as usize);
+    if let Some(&(o, unit)) = levy.get(held.clicks.1 as usize) {
+        held.clicks.1 += 1;
+        return package(
+            frame,
+            vec![o],
+            Command::QueueUp {
+                unit,
+                num: LEVY_MORE,
+            },
+        );
+    }
+    if let Some(t) = town.filter(|_| !army.is_empty() && frame >= held.again) {
+        held.again = frame + MARCH_EVERY;
+        let mut at = go(t.pos, QUEUE_NEW);
+        if let Command::MoveTo { orders, .. } = &mut at {
+            *orders = ATTACK_TO;
+        }
+        return package(frame, army.into_iter().map(|a| a.0).collect(), at);
+    }
     let n = army.len().max(1) as i64;
     let sum = |of: fn(&sim::Pos) -> i32| army.iter().map(|(_, p)| i64::from(of(p))).sum::<i64>();
     let from = match army.is_empty() {
@@ -1124,16 +1158,17 @@ fn plundered(s: &sim::Sim, frame: i32, home: sim::Pos, held: &mut Held) -> Vec<O
             y: (sum(|p| p.y) / n) as i32,
         },
     };
-    let Some(foe) = super::held_fought::nearest_enemy_city(s, from) else {
+    let near = super::held_fought::nearest_enemy_city(s, from);
+    let Some(foe) = town.map(|t| t.pos).or(near) else {
         return Vec::new();
     };
     let u = &s.units[him];
     let to = short_of(foe, u.pos, STAND_TILES);
     let there = THERE_TILES * sim::ids::scale::UNITS_PER_TILE;
-    if dist(u.pos, to) <= there {
+    if dist(u.pos, to) <= there || frame < held.laid as i32 {
         return Vec::new();
     }
-    held.press = frame + PRESS_EVERY;
+    held.laid = (frame + PRESS_EVERY) as usize;
     package(frame, vec![u.index], go(to, QUEUE_NEW))
 }
 
@@ -1144,7 +1179,7 @@ fn aloft(s: &sim::Sim, u: usize) -> Option<(i32, i32)> {
     let out = un.alive() && un.on_map && un.inside.is_none() && un.inside_unit.is_none();
     let plane = s.is_plane(u) && !helicopter(s, u) && !s.is_missile(u);
     let ground = s.world.tile_z(un.pos.tile());
-    (out && plane && un.airframe.z > ground).then_some((ground, un.airframe.z))
+    (out && plane && un.airframe.z > ground + TILE_SLACK).then_some((ground, un.airframe.z))
 }
 
 /// `Term::Grounded`'s package on a frame no other package holds, one a round.
@@ -1153,7 +1188,8 @@ fn grounded(s: &sim::Sim, frame: i32, held: &mut Held) -> Vec<Order> {
     if frame % ROUND_EVERY < FREE_FROM || round < ASHORE_ROUND || held.clicks.0 == round {
         return Vec::new();
     }
-    let up = |k: &usize| s.units[*k].owner == 0 && aloft(s, *k).is_some();
+    let high = |k: usize| aloft(s, k).is_some_and(|(ground, z)| z > ground + HIGH);
+    let up = |k: &usize| s.units[*k].owner == 0 && high(*k);
     let Some(u) = (0..s.units.len())
         .filter(up)
         .min_by_key(|&k| s.units[k].index)
@@ -1591,6 +1627,8 @@ pub(super) struct Gate {
     orphans: Vec<(u8, i16)>,
     /// The taken homes already opened on, `(unit, holder, finished)`.
     homed: Vec<(usize, Obj, bool)>,
+    /// The state before's escorts of the dead.
+    orphaned: Vec<(i16, i16, bool)>,
     /// The idle units already opened on.
     idle: Vec<usize>,
     /// The state before's cities of a Russian's.
@@ -1610,6 +1648,36 @@ struct Town {
     base: i32,
     /// `(x_size + y_size) * 0x60`.
     foot: i32,
+}
+
+/// The cities of the Russians' on `s`.
+fn russian_towns(s: &sim::Sim) -> Vec<Town> {
+    let (tree, setup) = (&s.tables.tech_tree, &s.tables.setup);
+    let russian = |p: u8| {
+        let t = s.tech.get(usize::from(p));
+        t.is_some_and(|t| tree.has_tribe_bonus(setup, t, sim::ids::tribe::RUSSIANS))
+    };
+    let member = |&b: &usize| {
+        let ty = s.buildings[b].ty.map(|t| &s.tables.build_types[t]);
+        s.buildings[b].alive && ty.is_some_and(|t| !t.has(sim::cities::build::flags::NO_CITY))
+    };
+    let towns = s.cities.cities.iter().enumerate();
+    let towns = towns.filter(|(_, c)| c.alive && russian(c.owner));
+    let towns = towns.map(|(place, c)| {
+        let of_late = c.capture_stamp != 0 && s.frame - c.capture_stamp < PLUNDER_AGAIN;
+        let level = s.city_level_of(place) - 1;
+        let members = c.members.iter().filter(|b| member(b)).count() as i32;
+        let ty = s.buildings[c.building].ty.map(|t| &s.tables.build_types[t]);
+        Town {
+            place,
+            owner: c.owner,
+            pos: c.pos,
+            pays: !c.capital && !c.unassimilated && !of_late,
+            base: s.tables.tuning.city_plunder_per_level * level + members,
+            foot: ty.map_or(0, |t| (t.x_size + t.y_size) * 0x60),
+        }
+    });
+    towns.collect()
 }
 
 /// The units of package `cmds`, named by its `group` half.
@@ -1641,6 +1709,7 @@ impl Gate {
             eighth: Vec::new(),
             orphans: Vec::new(),
             homed: Vec::new(),
+            orphaned: Vec::new(),
             idle: Vec::new(),
             russian: Vec::new(),
             despots: Vec::new(),
@@ -2166,7 +2235,7 @@ impl Gate {
                 false => self.opens(frame, Rule::Landed, line),
             }
         }
-        if frame % 1200 == 0 {
+        if frame % 1200 == 0 && !hulls(s).is_empty() {
             self.seen.push((frame, format!("hulls {:?}", hulls(s))));
         }
     }
@@ -2306,6 +2375,19 @@ impl Gate {
     /// `follow` or `guard` names a number another unit holds now**
     /// ([`number_taken`]). Prints both `uid`s, and how many the package names.
     fn see_followed(&mut self, frame: i32, s: &sim::Sim, sent: &[Order]) {
+        // The chain's steps, where a target dies and where its number is taken.
+        let own = (0..s.units.len()).filter(|&k| s.units[k].owner == 0 && s.units[k].alive());
+        let dead = own.filter_map(|k| {
+            let t = escort(&s.units[k])?.0;
+            let n = s.units[t].index;
+            (!s.units[t].alive()).then(|| (s.units[k].index, n, number_taken(s, k).is_some()))
+        });
+        let dead: Vec<_> = dead.collect();
+        if dead != self.orphaned {
+            let line = format!("escorts of the dead (unit, number, taken) {dead:?}");
+            self.seen.push((frame, line));
+            self.orphaned = dead;
+        }
         for (.., cmds) in sent {
             let head = cmds.last().and_then(super::held_orders::queue_of) == Some(0);
             if !head {
@@ -2339,11 +2421,6 @@ impl Gate {
     /// by it** (`Cities::capture_city@00733380`), read off the state before.
     /// Prints the distance at every capture of a Russian's.
     fn see_plundered(&mut self, frame: i32, s: &sim::Sim) {
-        let (tree, setup) = (&s.tables.tech_tree, &s.tables.setup);
-        let russian = |p: u8| {
-            let t = s.tech.get(usize::from(p));
-            t.is_some_and(|t| tree.has_tribe_bonus(setup, t, sim::ids::tribe::RUSSIANS))
-        };
         let was = std::mem::take(&mut self.russian);
         for t in was {
             let same = &s.cities.cities[t.place];
@@ -2358,33 +2435,27 @@ impl Gate {
             let off = self.despots.iter().filter(|d| d.0 == to);
             let off = off.map(|d| dist(d.1, t.pos)).min();
             let near = DESPOT_TILES * sim::ids::scale::UNITS_PER_TILE + t.foot;
+            let t = &t;
             let line = format!("{t:?} to {to}, its Despot {off:?} off, {near} near");
             match t.pays && t.base != 0 && off.is_some_and(|d| d <= near) {
                 true => self.opens(frame - 1, Rule::Plundered, line),
                 false => self.seen.push((frame - 1, line)),
             }
         }
-        let member = |&b: &usize| {
-            let ty = s.buildings[b].ty.map(|t| &s.tables.build_types[t]);
-            s.buildings[b].alive && ty.is_some_and(|t| !t.has(sim::cities::build::flags::NO_CITY))
-        };
-        let towns = s.cities.cities.iter().enumerate();
-        let towns = towns.filter(|(_, c)| c.alive && russian(c.owner));
-        let towns = towns.map(|(place, c)| {
-            let of_late = c.capture_stamp != 0 && s.frame - c.capture_stamp < PLUNDER_AGAIN;
-            let level = s.city_level_of(place) - 1;
-            let members = c.members.iter().filter(|b| member(b)).count() as i32;
-            let ty = s.buildings[c.building].ty.map(|t| &s.tables.build_types[t]);
-            Town {
-                place,
-                owner: c.owner,
-                pos: c.pos,
-                pays: !c.capital && !c.unassimilated && !of_late,
-                base: s.tables.tuning.city_plunder_per_level * level + members,
-                foot: ty.map_or(0, |t| (t.x_size + t.y_size) * 0x60),
-            }
-        });
-        self.russian = towns.collect();
+        self.russian = russian_towns(s);
+        if frame % 1200 == 0 && !self.russian.is_empty() {
+            let army = super::held_fought::soldiers(s);
+            let near = |t: &Town| army.iter().map(|a| dist(a.1, t.pos)).min();
+            let hits = |t: &Town| {
+                let b = &s.buildings[s.cities.cities[t.place].building];
+                (b.health, b.hits)
+            };
+            let towns = self.russian.iter();
+            let towns = towns.map(|t| (t.owner, t.pos, t.pays, t.base, near(t), hits(t)));
+            let towns: Vec<_> = towns.collect();
+            let line = format!("Russian towns {towns:?}, soldiers {}", army.len());
+            self.seen.push((frame, line));
+        }
         let him = |u: &&sim::Unit| {
             let ty = u.ty.map(|t| s.tables.unit_types[t].type_index);
             u.alive() && u.on_map && ty.is_some_and(|t| PLUNDERERS.contains(&t))
