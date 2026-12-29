@@ -39,6 +39,8 @@ impl Colour {
 /// `add_event`'s kind for the ground of an order, and of an attack's.
 pub const WAYPOINT: i32 = -3;
 pub const ATTACK_WAYPOINT: i32 = -2;
+/// Its kind for what the minimap's own press marks, white.
+pub const EVENT: i32 = -1;
 
 /// What one press marks.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -46,6 +48,9 @@ pub enum Mark {
     Object(ObjId, Colour),
     /// A point and [`WAYPOINT`] or [`ATTACK_WAYPOINT`].
     Ground((i32, i32), i32),
+    /// A point the minimap's own press marks (`WorldMap::on_right_up
+    /// @008c7050`, item 5756): the flash that stands is left.
+    Event((i32, i32)),
 }
 
 /// `is_target`'s answer for an object.
@@ -100,9 +105,8 @@ impl Flash {
 /// **The mark of an order a press gave**: its last command that names an
 /// object, green, or a point. `pick` is the option armed at the press and
 /// `casting` whether a craft was: `picked_spot`'s spell arm marks nothing.
-/// The minimap's right press marks an attack-move alone in ours; the original
-/// marks a trade's cities too (`WorldMap::on_right_up@008c7050`, read; the
-/// ledger's A-27). A key's order marks nothing.
+/// The minimap's right press marks an attack-move alone here; a trade's cities
+/// are its arm's own ([`Mark::Event`]). A key's order marks nothing.
 pub fn of(order: &Order, ev: Event, pick: Option<i32>, casting: bool) -> Option<Mark> {
     let map = matches!(ev, Event::MapRightPress { .. });
     let pressed = matches!(

@@ -454,7 +454,7 @@ impl Rights {
         a.input.feedback.text = STANDING.into();
         a.input.feedback.duration = 1_000_000;
         a.input.flash = Default::default();
-        a.input.waypoint = None;
+        a.input.waypoints.clear();
         a.world.waypoints.clear();
         let n = a.minted.len();
         set.s.d.press(MouseButton::Right);

@@ -3723,15 +3723,6 @@ impl View<'_> {
             .map(|(_, id)| id)
     }
 
-    /// **`Console::verify_trade@007c4fa0`** as the walk answers it
-    /// ([`sim::Sim::verify_trade`]; item 5373, §74): whether the trade
-    /// from `first` to `second` is refused. Ours: refused where the view
-    /// has no walk, a scene built by hand.
-    pub fn trade_refused(&self, who: u8, first: ObjId, second: Option<ObjId>) -> bool {
-        self.sim
-            .is_none_or(|s| s.verify_trade(who, (first.who, first.o), second.map(|b| (b.who, b.o))))
-    }
-
     /// **Whether the selection's leader is a caravan** (item 5410,
     /// `docs/CLIENT_INPUT.md` §77.10): `GroupData::find_leader@0070ccb0`
     /// ([`sim::Sim::group_find_leader`]) of `who`'s units the selection
@@ -4277,9 +4268,9 @@ pub struct Input {
     pub hilite: crate::hilite::Hilite,
     /// The object the last press flashes (item 5717, [`crate::marks`]).
     pub flash: crate::marks::Flash,
-    /// The point the last press sent to the minimap, and its kind, until the
-    /// window takes it.
-    pub waypoint: Option<((i32, i32), i32)>,
+    /// The points the last press sent to the minimap, each with its kind,
+    /// until the window takes them.
+    pub waypoints: Vec<((i32, i32), i32)>,
     /// Whether the press under way has said its own mark.
     pub marked: bool,
     /// The unit a press selected under it ([`Input::press_select`]'s
@@ -6833,6 +6824,38 @@ impl Input {
         Some((id, sim.trade_refusal(self.player, (id.who, id.o), None)))
     }
 
+    /// **A trader's trade by the drag or on the minimap** (item 5756, §74,
+    /// §77.10): `Console::verify_trade@007c4fa0` refuses it with its sound and
+    /// its line, or it goes out with [`TRADE_ACK`]. `whose` is the second end's
+    /// slot, which the minimap keeps where both ends are one city.
+    ///
+    /// [`TRADE_ACK`]: crate::frame::feedback::TRADE_ACK
+    fn trade(
+        &mut self,
+        view: &View,
+        first: ObjId,
+        second: Option<ObjId>,
+        whose: Option<u8>,
+    ) -> Option<Vec<Command>> {
+        use crate::frame::feedback::{Said, TRADE_ACK};
+        let sim = view.sim?;
+        let end = |b: ObjId| (b.who, b.o);
+        if let Some(no) = sim.trade_refusal(self.player, end(first), second.map(end)) {
+            self.say(&Said::no_trade(no, sim));
+            return None;
+        }
+        let group = self.group(view)?;
+        self.feedback.sounds.push(TRADE_ACK);
+        let trade = Command::Trade {
+            ox: i32::from(first.o),
+            whom: i32::from(first.who),
+            oxx: second.map_or(-1, |b| i32::from(b.o)),
+            whose: whose.map_or(-1, i32::from),
+            queued: self.map_queue(),
+        };
+        Some(vec![group, trade])
+    }
+
     /// Whether the planes sent to `id` move house: an Airbase or a silo of the
     /// seat's own that is not selected and has room (`0x7c6ae1`; §148.1).
     pub(crate) fn flies_home(&self, sim: &sim::Sim, id: ObjId) -> bool {
@@ -8098,8 +8121,9 @@ impl Input {
             crate::marks::Mark::Object(id, colour) => self.flash.press(id, colour),
             crate::marks::Mark::Ground(at, kind) => {
                 self.flash.clear();
-                self.waypoint = Some((at, kind));
+                self.waypoints.push((at, kind));
             }
+            crate::marks::Mark::Event(at) => self.waypoints.push((at, crate::marks::EVENT)),
         }
     }
 
@@ -9506,17 +9530,8 @@ impl Input {
                     && let Some(first) = self.trade_pick(view, self.player, x0, y0, None)
                 {
                     let second = self.trade_pick(view, self.player, x1, y1, Some(first));
-                    if view.trade_refused(self.player, first, second) {
-                        return None;
-                    }
-                    let cmd = Command::Trade {
-                        ox: i32::from(first.o),
-                        whom: i32::from(first.who),
-                        oxx: second.map_or(-1, |b| i32::from(b.o)),
-                        whose: second.map_or(-1, |b| i32::from(b.who)),
-                        queued: self.map_queue(),
-                    };
-                    return Some((frame, play, vec![self.group(view)?, cmd]));
+                    let whose = second.map(|b| b.who);
+                    return Some((frame, play, self.trade(view, first, second, whose)?));
                 }
                 // `drag_x`/`drag_y` are the press's ground point
                 // (`Console::down@007cd8f0`), `drag_x2`/`drag_y2` the
@@ -9639,17 +9654,14 @@ impl Input {
                 {
                     let found = view.city_near(Pos { x, y });
                     let second = found.filter(|&b| b != first);
-                    if view.trade_refused(self.player, first, second) {
-                        return None;
+                    let cmds = self.trade(view, first, second, found.map(|b| b.who))?;
+                    // One white event at each city (`8c7050` :166, :175).
+                    for city in [Some(first), second].into_iter().flatten() {
+                        if let Some(b) = view.building(city) {
+                            self.mark(crate::marks::Mark::Event((b.pos.x, b.pos.y)));
+                        }
                     }
-                    let cmd = Command::Trade {
-                        ox: i32::from(first.o),
-                        whom: i32::from(first.who),
-                        oxx: second.map_or(-1, |b| i32::from(b.o)),
-                        whose: found.map_or(-1, |b| i32::from(b.who)),
-                        queued: self.map_queue(),
-                    };
-                    return Some((frame, play, vec![self.group(view)?, cmd]));
+                    return Some((frame, play, cmds));
                 }
                 let at = Pos { x, y };
                 // A selection with a plane (`count(COUNT_DOMAIN, 4)`)
