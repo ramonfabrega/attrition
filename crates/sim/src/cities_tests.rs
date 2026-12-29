@@ -18438,8 +18438,9 @@ fn a_queued_disband_is_counted() {
 /// `docs/RECGAME.md` §288): `Build::do_queue@0061e410:357`, in the Library
 /// arm, returns on the building `finished` has closed, ahead of the unqueue.
 /// Run in the original on the takes of rows 2066, 2070 and 2071: 1 → 1 for a
-/// second Library, 1 → 0 (`Build::close`'s `clean_queue`) for the first one
-/// with no next, an only Library. Two such Disbands leave 2, by the reading.
+/// Library that is not the seat's first (`get_first_library`), 1 → 0
+/// (`Build::close`'s `clean_queue`) for the first one with no next. Two such
+/// Disbands leave 2, by the reading.
 #[test]
 fn a_library_s_own_disband_leaves_its_count() {
     const DISBAND: usize = crate::cities::queue_disband::DISBAND as usize;
@@ -18465,6 +18466,154 @@ fn a_library_s_own_disband_leaves_its_count() {
     assert_eq!(num_queued_leaf(&sim, 0, DISBAND), 2, "and for good");
     // The control: an only Library's goes with the close's `clean_queue`.
     assert_eq!(raze(&mut sim, last), 2, "an only Library adds none");
+}
+
+/// **Both clocks out on one call** (item 5738, `docs/RECGAME.md` §288): the
+/// closed Library's technology is `finished` all the same and not unqueued,
+/// so it is gained here, its count stands, and the next Library finishes it
+/// again. Run in the original on the same state, the technology's clock out
+/// too: the bit 1 and `num_queued[0x23b]` 1, then 0.
+#[test]
+fn a_technology_done_under_a_disband_is_gained_at_both_libraries() {
+    let (mut sim, a, b, tech) = two_library_cities();
+    let item = crate::cities::production::Item::tech_queued(tech, &[0; economy::RESOURCES]);
+    sim.buildings[a].queue.items.push(item);
+    sim.tech[0].queued[tech] = 1;
+    assert_eq!(sim.action_queue_disband(&[a]), 1);
+    const OUT: i32 = 9_999_999;
+    for i in &mut sim.buildings[a].queue.items {
+        i.job_counter = OUT;
+    }
+    let state = |sim: &Sim| {
+        let q = &sim.buildings[b].queue.items;
+        let clocks: Vec<_> = q.iter().map(|i| (i.disband, i.job_counter)).collect();
+        (clocks, sim.tech[0].tech[tech], sim.tech[0].queued[tech])
+    };
+    let discovered = sim.tech[0].discovered;
+    sim.process_queue(a, &mut Vec::new());
+    assert!(!sim.buildings[a].alive);
+    assert_eq!(state(&sim), (vec![(false, OUT), (true, OUT)], true, 1));
+    sim.process_queue(b, &mut Vec::new());
+    assert_eq!(state(&sim), (vec![(true, OUT)], true, 0));
+    assert_eq!(sim.tech[0].discovered, discovered + 1, "counted once");
+    sim.process_queue(b, &mut Vec::new());
+    assert!(!sim.buildings[b].alive);
+    assert_eq!(num_queued_leaf(&sim, 0, 0x29a), 0);
+}
+
+/// **Whose the Disband is, by the seat's first Library** (item 5738,
+/// `docs/RECGAME.md` §288; run in the original, `first.py`): a second Library
+/// razed with every city taken, so that none is first, keeps its entry, 1 → 1;
+/// the first razed with the other in a taken city, none next, 1 → 0.
+#[test]
+fn a_razed_library_s_disband_asks_the_seat_s_first_library() {
+    const DISBAND: usize = crate::cities::queue_disband::DISBAND as usize;
+    let word = |taken: [bool; 2], raze: usize| {
+        let (mut sim, a, b, _) = two_library_cities();
+        let at = [a, b];
+        assert_eq!(sim.action_queue_disband(&[at[raze]]), 1);
+        for (l, taken) in at.into_iter().zip(taken) {
+            let c = sim.buildings[l].city.unwrap();
+            sim.cities.cities[c].race = Some(u8::from(taken));
+        }
+        sim.buildings[at[raze]].queue.items[0].job_counter = 9_999_999;
+        sim.process_queue(at[raze], &mut Vec::new());
+        assert!(!sim.buildings[at[raze]].alive);
+        assert!(sim.buildings[at[1 - raze]].alive, "the other stands");
+        num_queued_leaf(&sim, 0, DISBAND)
+    };
+    assert_eq!(word([true, true], 1), 1, "no first Library at all");
+    assert_eq!(word([false, true], 0), 0, "the first, and none next");
+    assert_eq!(word([false, false], 0), 1, "the first, and one next");
+}
+
+/// Two assimilated cities of player 0, a finished Library in each, and a
+/// technology of the tree's own: `(sim, first Library, second, technology)`.
+fn two_library_cities() -> (Sim, usize, usize, tech::TypeId) {
+    let mut sim = world_sim();
+    let mut tree = tech::TechTree::new();
+    let mut def = tech::TypeDef::plain("WRITTEN_WORD", 0);
+    def.job_time = 432;
+    let tech = tree.add(def);
+    sim.set_tech_tree(tree);
+    let t = install_types(&mut sim);
+    sim.tech[0].epoch[tech::Line::Civic as usize] = 2;
+    let [a, b] = [(6, 6), (32, 32)].map(|(x, y)| {
+        let (_, c) = city_at(&mut sim, &t, 0, x, y);
+        let l = sim
+            .place_building(0, t.library, tile_pos(x + 8, y))
+            .unwrap();
+        finish(&mut sim, l);
+        assert_eq!(sim.buildings[l].city, Some(c));
+        assert_eq!(sim.cities.cities[c].race, Some(0));
+        l
+    });
+    assert_eq!(sim.first_library(0), Some(a));
+    assert_eq!(sim.building_cities_library(0), 2, "two slots run");
+    (sim, a, b, tech)
+}
+
+/// **A Disband behind a technology on the first of two Libraries moves to
+/// the next one** (item 5738, `docs/RECGAME.md` §288): `Build::do_queue@
+/// 0061e410` runs slot 1 first, comes back to a closed building and returns;
+/// `Build::close@00628980` has copied both entries to the next Library, the
+/// Disband with its clock run out, and it razes that one too once the
+/// technology ahead of it is done. Run in the original on row 2070's 14,842
+/// over run2906's packet (`pass-1243/reader-c/slot1b.py`), step for step.
+#[test]
+fn a_disband_behind_a_technology_moves_to_the_next_library() {
+    const DISBAND: usize = crate::cities::queue_disband::DISBAND as usize;
+    let (mut sim, a, b, tech) = two_library_cities();
+    let item = crate::cities::production::Item::tech_queued(tech, &[0; economy::RESOURCES]);
+    sim.buildings[a].queue.items.push(item);
+    sim.tech[0].queued[tech] = 1;
+    assert_eq!(sim.action_queue_disband(&[a]), 1);
+    let entries = |sim: &Sim, l: usize| {
+        let q = &sim.buildings[l].queue.items;
+        q.iter()
+            .map(|i| (i.disband, i.job_counter))
+            .collect::<Vec<_>>()
+    };
+    let word = |sim: &Sim| num_queued_leaf(sim, 0, DISBAND);
+    // 1: the package.
+    assert_eq!(entries(&sim, a), [(false, 0), (true, 0)]);
+    assert_eq!((entries(&sim, b).len(), word(&sim)), (0, 1));
+    // 2: slot 1 done, slot 0 not.
+    const OUT: i32 = 9_999_999;
+    sim.buildings[a].queue.items[1].job_counter = OUT;
+    sim.process_queue(a, &mut Vec::new());
+    assert!(!sim.buildings[a].alive, "the first Library is razed");
+    assert_eq!(entries(&sim, a), []);
+    assert_eq!(entries(&sim, b), [(false, 0), (true, OUT)]);
+    assert_eq!((word(&sim), sim.tech[0].queued[tech]), (1, 1));
+    assert!(!sim.tech[0].tech[tech], "a technology still running waits");
+    // The next Library runs its technology, one slot of it.
+    sim.process_queue(b, &mut Vec::new());
+    assert_eq!(entries(&sim, b), [(false, 100), (true, OUT)]);
+    // 3: the technology done.
+    sim.buildings[b].queue.items[0].job_counter = OUT;
+    sim.process_queue(b, &mut Vec::new());
+    assert!(sim.tech[0].tech[tech], "gained");
+    assert_eq!(sim.tech[0].queued[tech], 0);
+    assert_eq!(entries(&sim, b), [(true, OUT)]);
+    assert_eq!(word(&sim), 1);
+    // 4: the Disband's own turn, and no next Library: `clean_queue`.
+    sim.process_queue(b, &mut Vec::new());
+    assert!(!sim.buildings[b].alive, "and the next one after it");
+    assert_eq!((entries(&sim, b), word(&sim)), (vec![], 0));
+
+    // 5: the control, the Disband alone at slot 0, which stays behind.
+    let (mut sim, a, b, _) = two_library_cities();
+    assert_eq!(sim.action_queue_disband(&[a]), 1);
+    sim.buildings[a].queue.items[0].job_counter = OUT;
+    sim.process_queue(a, &mut Vec::new());
+    assert!(!sim.buildings[a].alive && sim.buildings[b].alive);
+    assert_eq!(entries(&sim, a), [(true, OUT)], "`queued` 1");
+    assert_eq!((entries(&sim, b), word(&sim)), (vec![], 1));
+    // Its array is freed: another call of the closed building moves nothing.
+    sim.buildings[a].queue.items[0].job_counter = 0;
+    sim.process_queue(a, &mut Vec::new());
+    assert_eq!((entries(&sim, a), word(&sim)), (vec![(true, 0)], 1));
 }
 
 /// **A Disband in a taken city is 25/16 as long** (item 5725,
