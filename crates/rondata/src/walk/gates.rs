@@ -1437,7 +1437,7 @@ impl Rider for Gates {
     }
 
     fn state(&mut self, at: &At) -> bool {
-        if at.over || at.frame > at.closing {
+        if at.frame > at.to {
             return false;
         }
         // The frame-0 order is no term's, and no gate was ever shown it.

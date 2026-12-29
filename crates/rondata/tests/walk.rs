@@ -20,6 +20,7 @@ fn a_game_that_fails_is_its_own_red_row() {
             recording: rcx,
             take: None,
             last: None,
+            to: None,
             stride: Stride::dense(),
             kinds: Vec::new(),
         };

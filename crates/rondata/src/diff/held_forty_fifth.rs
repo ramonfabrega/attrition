@@ -3098,6 +3098,14 @@ pub(crate) mod tests {
         }
     }
 
+    /// What the walk is asked of each of the eight this machine has a file of: one ask
+    /// a game for every reader, `game_end`'s too, so one row.
+    pub(crate) fn asks() -> Vec<(usize, crate::walk::Ask)> {
+        let to = |k: usize| Some(FORTY_FIFTH_PREDICTED[k].0).filter(|&f| f >= 0);
+        let ask = |k| Some((k, reader::ask(&FORTY_FIFTH, k, to(k), &kinds())?));
+        (0..8).filter_map(ask).collect()
+    }
+
     /// The eight games' rows (`rondata::walk`, item 5767), each beside its place;
     /// a game this machine has no file of is left out, as the walks' tests do.
     /// **A game with no row is red**, by `wrong`.
@@ -3105,10 +3113,7 @@ pub(crate) mod tests {
         if crate::testenv::install().is_none() {
             return Vec::new();
         }
-        let asks: Vec<_> = (0..8)
-            .filter_map(|k| Some((k, reader::ask(&FORTY_FIFTH, k, &kinds())?)))
-            .collect();
-        let (places, asks): (Vec<usize>, Vec<_>) = asks.into_iter().unzip();
+        let (places, asks): (Vec<usize>, Vec<_>) = asks().into_iter().unzip();
         let mut out = Vec::new();
         for (k, row) in places.into_iter().zip(reader::rows(&asks)) {
             match row {

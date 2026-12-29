@@ -458,7 +458,7 @@ impl Rider for Arms {
     /// `accept` and the `reject` behind it share a package. **It plays them on
     /// copies**, and the walk's own state is not touched.
     fn state(&mut self, at: &At) -> bool {
-        if at.over || at.frame > at.closing {
+        if at.frame > at.to {
             return false;
         }
         self.at.clear();

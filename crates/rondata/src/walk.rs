@@ -42,6 +42,8 @@ struct At<'a> {
     over: bool,
     /// The recording's closing frame.
     closing: i32,
+    /// The last frame of the arms, the gates and the orders ([`Ask::to`]).
+    to: i32,
 }
 
 /// What a frame's packages did.
@@ -95,6 +97,11 @@ pub struct Ask {
     /// The last state compared, where the original closed the game ahead of the
     /// recording's closing package.
     pub last: Option<i32>,
+    /// The last frame the arms, the gates and the orders are read on, ticked: the
+    /// frame ours is said to end on, or none and it is the recording's close. **It
+    /// holds whatever ours does after** (DECISIONS 224 §2), so that a game that ends
+    /// on another frame is the end's red and no arm's.
+    pub to: Option<i32>,
     /// The states each line of the sums is compared on.
     pub stride: Stride,
     /// The kinds whose arms are read (`arms::key`).
@@ -168,12 +175,13 @@ impl Ask {
     /// The ask as its file holds it.
     pub fn text(&self) -> String {
         let take = self.take.as_ref().map(|t| t.display().to_string());
-        let last = self.last.map(|l| l.to_string());
+        let frame = |f: Option<i32>| f.map_or_else(|| "the close".to_owned(), |f| f.to_string());
         format!(
-            "recording {}\ntake {}\nlast {}\nstride {}\nkinds {}\n",
+            "recording {}\ntake {}\nlast {}\nto {}\nstride {}\nkinds {}\n",
             self.recording.display(),
             take.as_deref().unwrap_or("none"),
-            last.as_deref().unwrap_or("the close"),
+            frame(self.last),
+            frame(self.to),
             self.stride.text(),
             self.kinds.join(", ")
         )
@@ -186,16 +194,21 @@ impl Ask {
             let found = text.lines().find_map(of);
             found.ok_or_else(|| format!("{name}: the ask has no `{key}`"))
         };
-        let last = match field("last")?.as_str() {
-            "the close" => None,
-            l => Some(l.parse().map_err(|e| format!("{name}: last {l}: {e}"))?),
+        let frame = |key: &str| match field(key)?.as_str() {
+            "the close" => Ok(None),
+            f => f
+                .parse()
+                .map(Some)
+                .map_err(|e| format!("{name}: {key} {f}: {e}")),
         };
+        let (last, to) = (frame("last")?, frame("to")?);
         let kinds = field("kinds")?;
         Ok(Ask {
             name: name.to_owned(),
             recording: field("recording")?.into(),
             take: Some(field("take")?).filter(|t| t != "none").map(Into::into),
             last,
+            to,
             stride: Stride::parse(&field("stride")?).map_err(|e| format!("{name}: {e}"))?,
             kinds: kinds
                 .split(", ")
@@ -356,6 +369,7 @@ fn walk(tables: &Tables, ask: &Ask, without: &[String]) -> Result<Body, String> 
     let closing = closing.filter(|p| p.data.is_empty() && p.frame > 0);
     let closing = closing.ok_or("missing the recording's closing package")?;
     let closing = closing.frame;
+    let to = ask.to.unwrap_or(closing);
     if !rec.truncated.is_empty() {
         return Err("truncated recording".into());
     }
@@ -408,6 +422,7 @@ fn walk(tables: &Tables, ask: &Ask, without: &[String]) -> Result<Body, String> 
             first,
             over: built.sim.game_over(),
             closing,
+            to,
         };
         for r in riders.iter_mut().filter(|r| r.bound.is_none()) {
             let since = Instant::now();
@@ -461,11 +476,13 @@ mod tests {
             recording: "/a b/c.rcx".into(),
             take: Some("/d/rontrace.log".into()),
             last: Some(12),
+            to: Some(11),
             stride: Stride::sparse(16, &["units", "guys"]).expect("two lines"),
             kinds: vec!["halt".into(), "patrol at the end".into()],
         };
         assert_eq!(Ask::parse("a", &ask.text()), Ok(ask.clone()));
-        (ask.take, ask.last, ask.stride) = (None, None, Stride::dense());
+        (ask.take, ask.last, ask.to) = (None, None, None);
+        ask.stride = Stride::dense();
         ask.kinds.clear();
         assert_eq!(Ask::parse("a", &ask.text()), Ok(ask));
         assert!(Ask::parse("a", "recording /a\n").is_err());

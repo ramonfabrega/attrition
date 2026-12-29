@@ -66,7 +66,7 @@ impl Rider for Orders {
     }
 
     fn state(&mut self, at: &At) -> bool {
-        if at.over || at.frame > at.closing {
+        if at.frame > at.to {
             return false;
         }
         let (s, f) = (&at.built.sim, at.frame);

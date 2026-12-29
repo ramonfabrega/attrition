@@ -341,8 +341,10 @@ pub(crate) fn kinds() -> Vec<&'static str> {
 }
 
 /// What a walk is asked of battery `b`'s game `k`; `None` where this machine has
-/// no recording of it. Of the pins it takes the last state alone.
-pub(crate) fn ask(b: &Battery, k: usize, kinds: &[&str]) -> Option<Ask> {
+/// no recording of it. Of the pins it takes the last state compared and `to`, the
+/// frame ours is said to end on, none where it is not over: where a walk stops is part
+/// of what made its row.
+pub(crate) fn ask(b: &Battery, k: usize, to: Option<i32>, kinds: &[&str]) -> Option<Ask> {
     let (recording, take) = crate::diff::held_out::tests::paths(b, k);
     let closed = |t: &PathBuf| crate::diff::held_out::tests::closed_on(t);
     let last = match &b.scores[k] {
@@ -354,6 +356,7 @@ pub(crate) fn ask(b: &Battery, k: usize, kinds: &[&str]) -> Option<Ask> {
         recording: recording?,
         take,
         last,
+        to,
         stride: Stride::dense(),
         kinds: kinds.iter().map(|k| (*k).to_owned()).collect(),
     })
@@ -399,6 +402,7 @@ mod tests {
             recording: std::env::current_exe().expect("a file"),
             take: None,
             last: Some(32),
+            to: None,
             stride,
             kinds: Vec::new(),
         };

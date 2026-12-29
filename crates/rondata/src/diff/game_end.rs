@@ -912,16 +912,10 @@ pub(crate) mod tests {
 
     /// Battery `b`'s ends off its rows: the closed games against their [`ENDS`]
     /// lines and the receipts, the open ones open.
-    fn rows_end(b: &Battery) -> Vec<String> {
+    fn rows_end(b: &Battery, asks: Vec<(usize, crate::walk::Ask)>) -> Vec<String> {
         use crate::walk::reader;
-        let (mut faults, mut walked, mut asks, mut places) = (vec![], vec![], vec![], vec![]);
-        // The kinds the battery's own readers ask: one ask, one row.
-        for k in 0..8 {
-            if let Some(ask) = reader::ask(b, k, &reader::kinds()) {
-                asks.push(ask);
-                places.push(k);
-            }
-        }
+        let (mut faults, mut walked) = (Vec::new(), Vec::new());
+        let (places, asks): (Vec<usize>, Vec<_>) = asks.into_iter().unzip();
         for (k, row) in places.into_iter().zip(reader::rows(&asks)) {
             let run = b.run_of(k);
             let last = b.scores[k].as_ref().and_then(|p| p.last);
@@ -950,7 +944,8 @@ pub(crate) mod tests {
         if crate::testenv::install().is_none() {
             return;
         }
-        let faults = rows_end(&crate::diff::held_forty_fifth::FORTY_FIFTH);
+        use crate::diff::held_forty_fifth::{FORTY_FIFTH, tests::asks};
+        let faults = rows_end(&FORTY_FIFTH, asks());
         assert!(faults.is_empty(), "{}", faults.join("\n"));
     }
 
