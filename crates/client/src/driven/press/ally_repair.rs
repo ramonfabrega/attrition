@@ -54,6 +54,9 @@ enum Did {
     Refused,
     /// The same, the line by its slot of `translated_strings.xml`.
     Line(usize),
+    /// `move_to` and `attack` (item 5732).
+    Walks,
+    Attacks,
     Nothing,
 }
 use Did::*;
@@ -103,6 +106,8 @@ struct Set {
     /// Citizens to gather in one's own building.
     hands: Vec<usize>,
     scholar: ObjId,
+    /// Another Scholar, and another Citizen.
+    beside: [ObjId; 2],
     /// The install's `translated_strings.xml`.
     texts: Vec<String>,
 }
@@ -124,6 +129,11 @@ fn set() -> Option<Set> {
     let o = sim.units[u].index;
     let u = sim.init_unit(0, (SCHOLAR - UNIT0) as usize, sim.units[0].pos);
     let scholar = sim.units[u].index;
+    let beside = [SCHOLAR, CITIZEN].map(|ty| {
+        let u = sim.init_unit(0, (ty - UNIT0) as usize, sim.units[0].pos);
+        let o = sim.units[u].index;
+        ObjId { who: 0, o }
+    });
     let hands = (0..5)
         .map(|_| sim.init_unit(0, (CITIZEN - UNIT0) as usize, sim.units[0].pos))
         .collect();
@@ -135,6 +145,7 @@ fn set() -> Option<Set> {
         archers: ObjId { who: 0, o },
         hands,
         scholar: ObjId { who: 0, o: scholar },
+        beside,
         texts: rondata::help::translated_strings(&crate::driven::install_path())?,
     })
 }
@@ -514,6 +525,11 @@ enum With {
     None,
     Archers,
     Scholar,
+    /// Two Scholars.
+    Scholars,
+    /// A second Citizen and a Scholar, he last or first.
+    Citizens,
+    ScholarFirst,
     Shift,
 }
 
@@ -525,7 +541,9 @@ type Cell = (&'static str, Over, With, i32, Did);
 /// seat's own or an ally's, of the original's own handler on run2393's packet
 /// (`~/Library/Caches/attrition/pass-1242/runner-7/cursor.tsv`, 72, and
 /// `cursor2.tsv`, 20), and the Platform's eight of `item-5715/args.txt` and
-/// `nobody.txt` there, and the Scholar's 14. The run poked its Universities' slots, not who is
+/// `nobody.txt` there, and the Scholar's 14 beside one Citizen; those again
+/// with two Scholars and, twice, with two Citizens
+/// (`pass-1243/reader-f/two_citizens.txt`, 42, item 5732). The run poked its Universities' slots, not who is
 /// inside: nothing there counts them.
 fn cells() -> Vec<Cell> {
     const fn whole(o: Over) -> Over {
@@ -638,28 +656,51 @@ fn cells() -> Vec<Cell> {
         t.push((name, of(ty, held, true), With::None, d, pd));
     }
     // `both.txt`: a Scholar beside the Citizen, in either order.
-    for (name, over, pointer, press) in [
-        ("own University", of(UNIVERSITY, (0, 3), false), 26, gathers),
-        ("own University", of(UNIVERSITY, (0, 3), true), 9, gathers),
-        ("own University", of(UNIVERSITY, (0, 0), false), 26, FULL),
-        ("own University", of(UNIVERSITY, (0, 0), true), 9, repairs),
+    // Then the number where the Citizens outnumber the Scholars.
+    for (name, over, pointer, outnumbered, press) in [
+        (
+            "own University",
+            of(UNIVERSITY, (0, 3), false),
+            26,
+            0,
+            gathers,
+        ),
+        (
+            "own University",
+            of(UNIVERSITY, (0, 3), true),
+            9,
+            9,
+            gathers,
+        ),
+        ("own University", of(UNIVERSITY, (0, 0), false), 26, 0, FULL),
+        (
+            "own University",
+            of(UNIVERSITY, (0, 0), true),
+            9,
+            9,
+            repairs,
+        ),
         (
             "own University site",
             site(of(UNIVERSITY, (0, 0), false)),
             16,
+            16,
             builds,
         ),
-        ("own Camp", of(CAMP, (3, 9), false), 0, gathers),
-        ("own Camp", of(CAMP, (3, 9), true), 9, gathers),
-        ("own Camp", of(CAMP, (3, 3), false), 0, FULL),
-        ("own Camp", of(CAMP, (3, 3), true), 9, repairs),
-        ("own Farm", of(FARM, (0, 1), false), 0, gathers),
-        ("own Farm", of(FARM, (1, 4), false), 0, gathers),
-        ("own Tower, whole", whole(OWN), 0, no),
-        ("own Tower, damaged", OWN, 9, repairs),
-        ("own Tower site", site(whole(OWN)), 16, builds),
+        ("own Camp", of(CAMP, (3, 9), false), 0, 19, gathers),
+        ("own Camp", of(CAMP, (3, 9), true), 9, 19, gathers),
+        ("own Camp", of(CAMP, (3, 3), false), 0, 45, FULL),
+        ("own Camp", of(CAMP, (3, 3), true), 9, 9, repairs),
+        ("own Farm", of(FARM, (0, 1), false), 0, 18, gathers),
+        ("own Farm", of(FARM, (1, 4), false), 0, 44, gathers),
+        ("own Tower, whole", whole(OWN), 0, 0, no),
+        ("own Tower, damaged", OWN, 9, 9, repairs),
+        ("own Tower site", site(whole(OWN)), 16, 16, builds),
     ] {
         t.push((name, over, With::Scholar, pointer, press));
+        t.push((name, over, With::Scholars, pointer, press));
+        t.push((name, over, With::Citizens, outnumbered, press));
+        t.push((name, over, With::ScholarFirst, outnumbered, press));
     }
     t
 }
@@ -673,8 +714,17 @@ fn over_each(mut each: impl FnMut(&Cell, &mut Set, (i32, i32))) -> bool {
     for cell in &cells() {
         let (_, over, with, ..) = *cell;
         set.pose(over, with == With::Archers);
-        if with == With::Scholar {
-            set.s.d.app.input.selection.push(set.scholar);
+        let [scholar, citizen] = set.beside;
+        let selection = &mut set.s.d.app.input.selection;
+        match with {
+            With::Scholar => selection.push(set.scholar),
+            With::Scholars => selection.extend([set.scholar, scholar]),
+            With::Citizens => selection.extend([citizen, set.scholar]),
+            With::ScholarFirst => {
+                selection.insert(0, set.scholar);
+                selection.push(citizen);
+            }
+            _ => {}
         }
         let keys = if with == With::Shift {
             M::SHIFT
@@ -713,7 +763,7 @@ fn a_citizen_s_pointer_over_a_building() {
         return;
     }
     println!("CITIZEN POINTER {} part of {count}", wrong.len());
-    assert_eq!(count, 114);
+    assert_eq!(count, 156);
     assert!(
         wrong.is_empty(),
         "{} part:\n{}",
@@ -762,11 +812,213 @@ fn a_university_takes_no_citizen() {
         return;
     }
     println!("CITIZEN PRESS {} part of {count}", wrong.len());
-    assert_eq!(count, 114);
+    assert_eq!(count, 156);
     assert!(
         wrong.is_empty(),
         "{} part:\n{}",
         wrong.len(),
         wrong.join("\n")
     );
+}
+
+/// Who is selected with no Citizen among them.
+#[derive(Clone, Copy, Debug, PartialEq)]
+enum Out {
+    Scholar,
+    Two,
+    /// With Archers.
+    Soldier,
+    /// The Scholar inside a building.
+    Inside,
+}
+
+/// `scholar2.tsv`'s cells with no Citizen: the target, who, the key held, the
+/// number last given `Cursors::set`, and the press; `Gathers` and
+/// `Line(1645)` at the University alone.
+fn scholars() -> Vec<(&'static str, Over, Out, char, i32, Did)> {
+    let at = |held, damaged| Over {
+        ty: UNIVERSITY,
+        held,
+        damaged,
+        ..OWN
+    };
+    let (room, full) = (at((0, 3), false), at((0, 0), false));
+    let not = |o: Over| Over {
+        damaged: false,
+        ..o
+    };
+    let theirs = |diplo, damaged| Over {
+        ty: UNIVERSITY,
+        held: (0, 3),
+        diplo,
+        damaged,
+        ..ALLY
+    };
+    let of = |ty, held| not(Over { ty, held, ..OWN });
+    let attack = Attacks;
+    let mut t = Vec::new();
+    for (name, over, pointer, press) in [
+        // The packet's own, seven at work of seven.
+        ("own, packet", at((5, 5), false), 26, Line(1645)),
+        ("own, room", room, 26, Gathers),
+        ("own, full", full, 26, Line(1645)),
+        ("own, room, damaged", at((0, 3), true), 26, Gathers),
+        ("own, full, damaged", at((0, 0), true), 26, Line(1645)),
+        (
+            "own site",
+            Over {
+                done: false,
+                ..full
+            },
+            -1,
+            Walks,
+        ),
+        ("allied, room", theirs(ALLIED, false), -1, Walks),
+        ("at peace", theirs(PEACE, false), 27, Line(687)),
+        ("at war", theirs(WAR, false), 14, attack),
+        ("allied, damaged", theirs(ALLIED, true), -1, Walks),
+        ("own Farm, room", of(FARM, (0, 1)), -1, Walks),
+        ("own Farm, full", of(FARM, (1, 1)), -1, Walks),
+        ("own Camp, room", of(CAMP, (0, 3)), -1, Walks),
+        ("own Camp, full", of(CAMP, (3, 3)), -1, Walks),
+        ("own Tower", not(OWN), -1, Walks),
+    ] {
+        for who in [Out::Scholar, Out::Two, Out::Soldier] {
+            t.push((name, over, who, ' ', pointer, press));
+        }
+        t.push((name, over, Out::Inside, ' ', -1, press));
+    }
+    for (name, over, press) in [
+        ("own, room", room, Gathers),
+        ("own, full", full, Line(1645)),
+    ] {
+        t.push((name, over, Out::Scholar, 's', 26, press));
+        t.push((name, over, Out::Scholar, 'c', -1, Walks));
+        t.push((name, over, Out::Scholar, 'a', -1, press));
+        t.push((name, over, Out::Scholar, 'b', -1, Walks));
+    }
+    t
+}
+
+/// Of the run's 53 cells with a Scholar out and no Citizen: the pointers and
+/// the presses that part. As found `(17, 19)`. Then the pointers of the 15 of
+/// one inside a building, 0 as found: his press is not asked, for the rig
+/// called the dispatch below `Console::on_right_up`'s `can_activate(1)`, which
+/// sends nothing for him (item 5739), and only that he never studies is held.
+const SCHOLARS: [(usize, usize); 2] = [(0, 0); 2];
+
+/// **A Scholar studies at his own finished University** (item 5732, §6.1):
+/// with no Citizen selected his pointer is 26 there, damaged or full, and his
+/// press is `gather`; at a full one the garrison's full line, with the
+/// University's own sound after and a green flash. Anywhere else, and under
+/// ctrl, he walks.
+#[test]
+fn a_scholar_studies_at_his_university() {
+    use rondata::cursors::shown;
+    let Some(mut set) = set() else {
+        return;
+    };
+    let mut wrong = Vec::new();
+    let (mut parts, mut cells) = ([(0, 0); 2], [0; 2]);
+    for (name, over, who, key, pointer, press) in scholars() {
+        set.pose(over, false);
+        let inside = who == Out::Inside;
+        let sim = set.s.d.app.world.runner.sim_mut_for_a_test();
+        let u = sim.unit_by_o(0, set.scholar.o).expect("the Scholar");
+        sim.units[u].on_map = !inside;
+        sim.units[u].inside = inside.then_some(set.s.capital);
+        // The stage's own has none, and nothing without one is a target.
+        sim.buildings[set.theirs].combat = Some(sim::combat::Profile::default());
+        let mut members = vec![set.scholar];
+        match who {
+            Out::Two => members.push(set.beside[0]),
+            Out::Soldier => members.push(set.archers),
+            Out::Scholar | Out::Inside => {}
+        }
+        let keys = match key {
+            's' => M::SHIFT,
+            'c' => M::CONTROL,
+            'a' => M::ALT,
+            'b' => M::SHIFT | M::CONTROL,
+            _ => M::empty(),
+        };
+        let b = set.at(over.of);
+        let a = &mut set.s.d.app;
+        a.input.selection.clone_from(&members);
+        a.input.sent = Default::default();
+        a.input.flash = Default::default();
+        let of = &a.world.runner.sim().buildings[b];
+        let (id, at) = (
+            ObjId {
+                who: of.owner,
+                o: of.index,
+            },
+            of.pos,
+        );
+        let (x, y) = drawn(a, at);
+        a.deliver(Delivered::Modifiers(keys));
+        set.s.d.move_to(x, y);
+        let shows = set.s.d.app.pointer_number();
+        let (minted, heard, said) = set.click(Some(over.of), MouseButton::Right, keys);
+        let flash = set.s.d.app.input.flash.lit();
+        let did: Vec<Command> = minted.into_iter().flatten().collect();
+        let queued = if matches!(key, 's' | 'b') { 1 } else { 2 };
+        let (ox, whom) = (i32::from(id.o), i32::from(id.who));
+        let group = Command::Group {
+            who: 0,
+            objects: members.iter().map(|m| m.o).collect(),
+        };
+        let none = String::new();
+        let green = Some((id, Colour::Green));
+        let studied = did.iter().any(|c| matches!(c, Command::Gather { .. }));
+        let same = match press {
+            _ if inside => !studied && said != set.texts[1645],
+            Gathers => {
+                let cmd = Command::Gather { ox, queued };
+                (did, heard, said, flash) == (vec![group, cmd], vec![], none, green)
+            }
+            Attacks => {
+                let cmd = Command::Attack {
+                    ox,
+                    whom,
+                    ignore: 0,
+                    queued,
+                };
+                (did, heard, said, flash) == (vec![group, cmd], vec![], none, green)
+            }
+            Walks => {
+                let orders = if keys.contains(M::CONTROL) { 2 } else { 1 };
+                heard.is_empty()
+                    && said.is_empty()
+                    && flash.is_none()
+                    && did.first() == Some(&group)
+                    && matches!(did[1..], [Command::MoveTo { orders: o, queued: q, .. }]
+                        if (i32::from(o), i32::from(q)) == (orders, queued))
+            }
+            Line(1645) => {
+                let line = set.texts[1645].clone();
+                let heard = heard == [INVALID_ORDER, "UNIVERSITY_GATHER_ACK"];
+                did.is_empty() && heard && said == line && flash == green
+            }
+            // At peace: the no-war line, `right_press`'s own.
+            Line(_) => {
+                let red = Some((id, Colour::Red));
+                did.is_empty() && heard == [INVALID_ORDER] && !said.is_empty() && flash == red
+            }
+            other => panic!("{other:?} is not in the run"),
+        };
+        let i = usize::from(inside);
+        cells[i] += 1;
+        if shown(shows) != shown(pointer) {
+            parts[i].0 += 1;
+            wrong.push(format!("{name}, {who:?} {key:?}: {shows}, not {pointer}"));
+        }
+        if !same {
+            parts[i].1 += 1;
+            wrong.push(format!("{name}, {who:?} {key:?}: the press, not {press:?}"));
+        }
+    }
+    let _ = std::fs::remove_dir_all(&set.s.saves);
+    println!("SCHOLARS {parts:?} part of {cells:?}\n{}", wrong.join("\n"));
+    assert_eq!((parts, cells), (SCHOLARS, [53, 15]));
 }

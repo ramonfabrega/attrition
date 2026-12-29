@@ -37,8 +37,8 @@ fn the_emulated_original_agrees_on_every_row() {
         // stubs' answers (`a[5..37]`), every `--seq` run (`SEQ_AT`) and the `--slotbase` flag.
         //
         // **The port is the crate's own steps**, `crate::groups::action_spell_view::action_spell_steps`, over a view of
-        // the emulated original's windows; the crate's `Sim::group_action_spell` is a different shape of the same
-        // arm (see that module's head).
+        // the emulated original's windows; `Sim::group_action_spell` runs the same steps over a `Sim`
+        // (`SimSpell`, item 5740).
         use crate::groups::action_spell_view::{GarrisonHead, SpellView, action_spell_steps};
         const SEQ_AT: [(usize, usize, usize); 17] = [
             (3, 37, 12),

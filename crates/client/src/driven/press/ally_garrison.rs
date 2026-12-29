@@ -284,6 +284,21 @@ impl Set {
         (got, stands)
     }
 
+    /// Where [`TOLD`]'s target stands, once posed.
+    pub(super) fn told_at(&self, on: On) -> sim::Pos {
+        let sim = self.s.d.app.world.runner.sim();
+        let mut at = sim.buildings[self.b].pos;
+        match on {
+            On::Mine | On::Theirs => {}
+            On::Unit => {
+                let o = self.s.placed[&CITIZEN].o;
+                at = sim.units[sim.unit_by_o(0, o).expect("the Citizen")].pos;
+            }
+            On::Ground => at.y += APART,
+        }
+        at
+    }
+
     /// The package of [`HELD`]'s member list into the building.
     fn order(&self, objects: Vec<i16>) -> Vec<Vec<Command>> {
         self.order_into(self.id, objects)
@@ -418,7 +433,7 @@ fn a_citizen_ordered_into_an_ally_s_tower_goes_in() {
 /// Where item 5703's pick is pressed: the seat's own building, slot 1's,
 /// the seat's own unit or the bare ground.
 #[derive(Clone, Copy, Debug, PartialEq)]
-enum On {
+pub(super) enum On {
     Mine,
     Theirs,
     Unit,
@@ -429,7 +444,7 @@ enum On {
 /// of `translated_strings.xml`, the sound alone, or nothing, the pick
 /// standing.
 #[derive(Clone, Copy, Debug, PartialEq)]
-enum Told {
+pub(super) enum Told {
     Orders,
     Line(usize),
     Sound,
@@ -438,7 +453,7 @@ enum Told {
 
 /// `c1.tsv`'s five selections: a Citizen, Archers, a Catapult, the last two
 /// together, a General.
-const PICKED: [&[i32]; 5] = [
+pub(super) const PICKED: [&[i32]; 5] = [
     &[CITIZEN],
     &[ARCHERS],
     &[CATAPULT],
@@ -447,7 +462,7 @@ const PICKED: [&[i32]; 5] = [
 ];
 
 /// `c1.tsv`'s 13 targets by [`PICKED`].
-const TOLD: [(&str, On, Over, [Told; 5]); 13] = {
+pub(super) const TOLD: [(&str, On, Over, [Told; 5]); 13] = {
     use Told::*;
     const OPEN: [Told; 5] = [Orders, Orders, Line(1643), Orders, Orders];
     const FULL: [Told; 5] = [Line(1645), Line(1645), Line(1643), Line(1645), Line(1645)];
@@ -524,15 +539,7 @@ fn a_refused_garrison_pick_says_why() {
                 who: b.owner,
                 o: b.index,
             };
-            let mut at = b.pos;
-            match on {
-                On::Mine | On::Theirs => {}
-                On::Unit => {
-                    let o = set.s.placed[&CITIZEN].o;
-                    at = sim.units[sim.unit_by_o(0, o).expect("the Citizen")].pos;
-                }
-                On::Ground => at.y += APART,
-            }
+            let at = set.told_at(on);
             let line = |slot: usize| (vec![INVALID_ORDER], lines[slot].clone());
             let (orders, (heard, said)) = match told {
                 Told::Orders => (set.order_into(id, objects), (vec![], String::new())),

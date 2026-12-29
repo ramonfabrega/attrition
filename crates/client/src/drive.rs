@@ -320,6 +320,8 @@ fn state(app: &App) -> String {
             if app.input.paused { " paused" } else { "" },
             if app.options.open {
                 " options"
+            } else if app.tips.open {
+                " tips"
             } else if app.input.menu {
                 " menu"
             } else {
@@ -400,6 +402,21 @@ pub fn whereabouts(app: &App) -> Vec<String> {
                 r.x + r.w / 2,
                 r.y + r.h / 2,
                 app.options.words(spot),
+            ));
+        }
+    }
+    if app.tips.open {
+        let t = &app.tips;
+        for (spot, words, r) in t.spots(size) {
+            let value = match spot {
+                tipwin::Spot::Show => format!(" = {}", i32::from(t.checked)),
+                _ => String::new(),
+            };
+            out.push(format!(
+                "tip {} at ({}, {}): {words}{value}",
+                t.index,
+                r.x + r.w / 2,
+                r.y + r.h / 2,
             ));
         }
     }

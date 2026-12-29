@@ -39,6 +39,8 @@ click left 400 399
 click left 400 399
 where
 click left 400 975
+# The tip a new profile's game opens on, shut (item 5736).
+key Escape
 tick 1000
 still 01-economic-game
 click left 839 313

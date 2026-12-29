@@ -113,6 +113,7 @@ mod silhouette;
 mod snowcap;
 mod surf;
 mod tint;
+mod tipwin;
 mod trace;
 mod trees;
 mod weathering;
@@ -590,6 +591,9 @@ struct App {
     game_menu: gamemenu::GameMenu,
     /// The Options window and what it holds (item 5735, §162.5).
     options: optionswin::OptionsWin,
+    /// The tips' window and the profile's two words of it (item 5736,
+    /// §162.5).
+    tips: tipwin::TipWin,
     /// Whether the last present stepped under the clock: a resume rebases
     /// it, so a pause or the page is never caught up.
     running: bool,

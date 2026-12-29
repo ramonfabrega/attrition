@@ -297,13 +297,19 @@ and nobody inside are pokes. Archers beside him or shift change no number; ctrl 
   without, its pointer 26, or 9 damaged; the pointer over every other finished building is 9 damaged, else 0; the presses are the
   Citizen's. **That is one Citizen and one Scholar. The rule is two counts** (`execute_at_cursor` :1011 to :1018; run, reader F's F3 of the
   pass of 2026-12-28, evening, `pass-1243/reader-f/two_citizens.py`, 56 rows): with more Citizens than Scholars the pointer is the table's above, but 0 over a
-  whole University. Ours asks whether a Scholar is there, so two Citizens and a Scholar part on 7 of 14 targets (a University with room and full, both whole; a Camp with room, whole and
-  damaged, and full; a Farm with nobody and with somebody; the ledger's A-27).
+  whole University. Built (item 5732): as found two Citizens and a Scholar parted on 7 of 14 targets in either order (a University with room and full, both whole; a Camp with room, whole and
+  damaged, and full; a Farm with nobody and with somebody), now 0.
+- **A Scholar with no Citizen** (item 5732; `COUNT_WORKERS`' arm, :1290 to :1370, behind the gatherers' and ahead of the air's; run, `pass-1243/runner-5/scholar2.tsv`,
+  run1857b seat 0, room, damage and the site posed): over his own **finished University**, full or damaged too, the pointer is 26 and the press `gather`. A full one
+  sends no order: slot 1645's line, 0x40 then 0xab, and a **green** flash. Archers beside him or another Scholar change nothing; alt, the press alone; ctrl, the move.
+  Over a site, an ally's, a Farm or a Camp he walks. **Inside a building** he shows −1 (`COUNT_ON_MAP`) and a right
+  click sends nothing (`Console::on_right_up`'s `can_activate(1)`, item 5739's run; `scholar2.tsv`'s presses for him are the dispatch's, called below that test).
 
 **Ours**: `cursor::citizen` and the press's arm. As found → now, of the 92: the pointer 79 → 0, the press 17 → 0; with the Platform's
-eight and the Scholar's fourteen, **114 of 114 each** (`a_citizen_s_pointer_over_a_building`, `a_university_takes_no_citizen`).
-**Not built**: a Scholar alone, who gathers at a University with room, damaged too, and is told slot 1645's line at a full one (run,
-`scholar.tsv`); ours walks him there. **Not run**: an ally's building with a Scholar beside the Citizen, taken as a Citizen's.
+eight, the Scholar's fourteen and those again by two Scholars and by two Citizens, **156 of 156 each** (`a_citizen_s_pointer_over_a_building`,
+`a_university_takes_no_citizen`). `View::study` is the Scholars' arm: of 53 cells, the pointer 17 → 0, the press 19 → 0 (`a_scholar_studies_at_his_university`). An ally's University with a Scholar beside the Citizen is the Citizen's (run, `scholar2.tsv`), as ours.
+**What is not established**: ~~a Scholar alone~~ (built); 
+a Militia that was a Scholar, whom `COUNT_CAN_BE_SCHOLARS` counts (read) and ours does not; the gather's own sound, 0xab here, where ours has one for every gather.
 
 ### 6.2 The third script
 
@@ -2456,7 +2462,7 @@ alone, as has a Helicopter at a Farm, a University or a silo; at a city or a Tow
 
 **Not established**: when the GARRISON button shows is still the slot's own buildings' alone (5682b). The entry itself was not run in
 the original on an ally's. A group left empty, dead or inside a building under the armed pick leaves it standing, in silence
-(§153.4, item 5730). The armed pick's pointer, 7 over what would do and `0x36` over what would not, is run and not ours, as every pick's but two (§32.16).
+(§153.4, item 5730). The armed pick's pointer, 7 over what would do and `0x36` over what would not, is §42.1's (item 5732).
 
 ## 24. A building's infinite queue: the buildmask (item 4276)
 
@@ -4752,18 +4758,17 @@ In the order they are added (`input::sea_and_air_adds`, a craft's cell first, `s
 
 **The two picks** (item 5718; run, `pass-1242/runner-7/options.py`, 110 cells on run1164 and run1655, seat 1). `air_sea_picks.rs` presses
 the cell and lets the pick go on the run's 73 cells of the selections that hold one, each held to its order, the pointer, the line, the
-sound and whether it stands: **0 of 73 → 73** (45 and 28; `TRANSFER_PICKS`, `DISEMBARK_PICKS`).
+sound and whether it stands: **0 of 73 → 73** (45 and 28; `TRANSFER_PICKS`, `DISEMBARK_PICKS`), and the Silo's four, 0 → 4 (item 5732).
 
 | | armed by | pointer, line | the pick |
 |---|---|---|---|
-| TRANSFER | the Fighter's, the Bomber's or the Helicopter's line among units, aboard or flying | 11, 2989 | one's own building under it, an Airbase, full or unfinished too, **or a Missile Silo (`0x208`), which ours refuses**: `flight(o, who, 0, 0, 0, MOVE_TO)`, `GARRISON_ORDER_ACK` (0x13c), spent, shift or not. Anything else, an ally's Airbase too: nothing, and it stands |
+| TRANSFER | the Fighter's, the Bomber's or the Helicopter's line among units, aboard or flying | 11, 2989 | one's own building under it, an Airbase, full or unfinished too, or a Missile Silo (`0x208`): `flight(o, who, 0, 0, 0, MOVE_TO)`, `GARRISON_ORDER_ACK` (0x13c), spent, shift or not. Anything else, an ally's Airbase too: nothing, and it stands |
 | DISEMBARK | any units | 29, 2990 | wherever it falls: `group`, `set_transport(1)`, an empty `group`, `move_to(x, y, MOVE_TO)`, form and width −1, `disembark` 1, queued 2, shift 1, alt 0; `DISEMBARK_ACK` (0xae) and no voice; spent, shift or not |
 
-- **TRANSFER asks `ObjectData::can_carry@00646c40`**, 1 for an Airbase, for `0x15f` and for `0x208` (reader F's F4, the pass of 2026-12-28, evening; run on run1164's own three Silos,
-  `pass-1243/reader-f/silo2.py`, 12 of 12). The run's cell and the test's row named a silo are of type `0x1be`, which is the Redoubt: the label was wrong and the cell stands. What the plane
-  then does at a Silo is not run (the ledger's A-27).
-- The pointer stands with the pick: `on_mouse_move@007cef20` :169 asks the dispatch only with none armed (read). **So it is with every pick** (run for three, F8 of the same pass,
-  `pass-1243/reader-f/armed.py`): Repair 9, Move 40 and Patrol 8 over each of six buildings; read, Guard 30, Follow 40, Gather 1, Attack ground 5, Airstrike 10, Air patrol 8, Garrison 7. Ours answers for these two alone. The search is
+- **TRANSFER asks `ObjectData::can_carry@00646c40`**, 1 for an Airbase, for `0x15f` and for `0x208` (run on run1164's own three Silos,
+  `pass-1243/reader-f/silo2.py`, 12 of 12; built, item 5732). The first run's "silo", `0x1be`, is the Redoubt, and it stands there. What the plane
+  then does at a Silo is not run (5732a).
+- The pointer stands with the pick, as every pick's does (§42.1). The search is
   `SEARCH_FRIENDLY` over buildings, and the Airbase is asked for `TRANSFER_ACK`, its own voice (`picked_spot@00721c40`, read).
 - **The line is `add_instructions`' for these two picks alone**: the feedback line's box with no shadow and no clock (§155.5).
 - **By name**: a Helicopter arms TRANSFER and a warship DISEMBARK, and neither has the cell. The run's 22 cells of them are not pressed.
@@ -4774,7 +4779,8 @@ sound and whether it stands: **0 of 73 → 73** (45 and 28; `TRANSFER_PICKS`, `D
 `COUNT_PEASANTS` counts such a transport (`do_repair` arms on it, and not on one of Archers), so V, the pages' keys and a page's own
 building answer on it too.
 
-**Ours, not the original's**: the cards' titles, REPEAT, RECALL, RETURN, AIRSTRIKE, TRANSFER and DISEMBARK, as §32.7's labels are.
+**Ours, not the original's**: the cards' titles, REPEAT, RECALL, RETURN, AIRSTRIKE, TRANSFER and DISEMBARK, as §32.7's labels are. **REPEAT, EXPLORE and TRANSPORT
+are lit orange while they are on**, a new Carrier's REPEAT from its birth: §158.6 (item 5741).
 
 **What is not established**: ~~TRANSFER's pick on an Airbase; what the original does with a site laid under a transport's page (the pick
 armed, and the packet's ground refused the site); a Citizen behind another first passenger;~~ (run, the pass of 2026-12-28, `pass-1242/runner-7`: one's own Airbase takes
@@ -5718,6 +5724,31 @@ an enemy as the press's `Hit::Enemy` takes it, with no `is_enemy` test; the look
 **Not established**: ~~the gatherers' resource arms~~ (answered in §44: the type is the Woodcutter, not a Lumber
 Mill), ~~a building selection's gather arm~~ (−1, run: §151), one's own gather buildings, and the spy, craft, transport and air arms. Each shows −1 here. No capture:
 the counts read the executable's bytes, not a played pointer.
+
+### 42.1 An armed pick's pointer is its own (item 5732)
+
+`Options::exec@0072c4b0`'s arm sets the number once, and `on_mouse_move@007cef20` :169 asks the dispatch only with `selecting_spot` 0, so it stands
+over whatever the pointer is on. **Run**: `~/Library/Caches/attrition/pass-1241/runner-13/e4.tsv`, 33 cells of eleven arms over an enemy, one's own city
+and the ground; `c1.tsv`, the garrison's 65; `pass-1243/reader-f/armed.txt`, 18 over six buildings; `item-5732/carrier.txt`.
+
+| armed | the number |
+|---|---|
+| a site; Repair; Patrol; Move; Attack; Attack ground | 16; 9; 8; 40; 35; 5 |
+| Airstrike, and **Attack on Aircraft Carriers alone** (one with a Citizen 35) | 10 |
+| the gather point; the ping, **with nothing selected too** | 1; 6 |
+| TRANSFER; DISEMBARK (§32.16) | 11; 29 |
+| Bribe; Counterintelligence; the Informer; Sabotage; the Sniper | 31; 33; 59; 12; 4 |
+| garrison | 7, or `0x36` over a building that would refuse |
+
+- **The garrison's alone looks** (:206 to :334), at any slot's building and at no unit: `0x36` over one of no ally's, one of limit 0, a full one, and one that no living
+  member both may enter and fits in. An Airbase under a Helicopter is 7 (read). **It does not ask whether the building is finished**: a site shows 7 to a Citizen,
+  whose click then says why it takes nobody, and `0x36` to a Catapult at a Tower's.
+- A Paradrop's is 4 and not its own `0xd`: `do_spell@0071d7a0` asks the row's `from` first, −1 in the packet (`item-5732/crafts.txt`; the branch read).
+- Ours arms no Guard (30), Follow (40), Flee (37) or Air patrol (8); the four numbers are run at the arming alone (`e1.tsv`).
+
+**Ours**: `cursor::armed` and `input::garrison_refuses`, ahead of every arm of `chosen`. The cells that part, **97 of 98 → 0**
+(`an_armed_option_keeps_its_pointer`); the one alike was a plane's airstrike over an enemy, 10 by its press too. Seen red again: a site taken for one that never refuses parted 1.
+**What is not established**: the numbers while the left button drags a spot.
 
 ## 43. The building cycles, and Home on nothing (item 5309)
 
@@ -8702,7 +8733,7 @@ call sites through `+0x3c0` in the export (a grep of `+ 0x3c0))`: 52 functions, 
 **Over a game, and no window of ours**: ~~the options (`OptionsWin::exec`)~~ (item 5735, §162.5), achievements (`AchieveWin`),
 credits (`CreditsWin`) and workshop (`WorkshopWin`) windows, each flag 2 while `playing`; the objectives
 (`ObjectivesDlg`, 2), a pulldown (`PullDown::show`), the load window (`LoadWin::exec`, 0, and 3 by its direct
-call; `LoadWin::on_key_click`), the tip window (`IFaceTipWin`, 2), the report (`GameReportWin`, 2, off the end window), a popup
+call; `LoadWin::on_key_click`), ~~the tip window (`IFaceTipWin`, 2)~~ (item 5736, §162.5), the report (`GameReportWin`, 2, off the end window), a popup
 (`BasePop::exec`, `Popup::on_modal_end`) but the two in §85.1's rows, the tutorial's two (`TutorialWin`, `TutorialPromptWin`) and the
 multiplayer drop (`DropControl::process_need_syncs`). **Never over a game**: the frontend and its loading
 (`SetupWin`, `TopMenuSelection`, `Game::run`'s two, `AboutBox`, `SkillTestWin`), Conquer the World (17), the
@@ -14912,7 +14943,7 @@ stands. The ping's arm (:17-27) starts the spline's drag: §138.3.
 
 **The right release.** `WorldMap::on_right_up@008c7050` :71 with any pick armed runs `Options::reset` and orders nothing. Reset
 sets the panel's standard mode too, so a build page shuts. It asks after the map's bound and `can_activate`, so off the map,
-or in a decided game, the pick stands.
+or in a decided game, the pick stands. So it does over a group inside a building (run and built: §153.5).
 
 ### 134.1 The run
 
@@ -16169,6 +16200,7 @@ holds the whole `prefs` word (`rondata::prefs`), so both arms are built; no page
 stands only until the pointer moves**: `Console::on_mouse_move@007cef20` :197 to :203 drops every pick but the ping (run, the
 pass of 2026-12-25, reader C's C7; the ledger's A-23). ~~Ours has no such arm.~~ Built, item 5666: §153.
 `right_click`'s own `left_click` (:57) is behind the `can_activate` that `on_right_up` :90 asked first, so no click reaches it.
+**With every member inside a building** the table does not hold: nothing in any row, and every pick stands (§153.5).
 
 ### 147.2 The drag
 
@@ -16506,9 +16538,8 @@ Ours keeps a dead member in `Input::selection` too, so the arm asks who is alive
 - **`Options::reset` also empties the message window's feedback and instruction lines** (read, the pass of 2026-12-25, evening,
   reader E's E4). ~~Ours draws neither, so whoever builds the lines clears them here (parked 5625a).~~ The feedback line is built and
   is emptied here (§155.4); the instruction line is not.
-- **The order of a dead one beside a live one** (§153.4), and **the right button's own `can_activate(1)`** over a group inside
-  (`on_right_up` :90, read, not run): ours asks there whose the group is and no more, and sends such a unit its `move_to`, or
-  drops its pick (ours run; parked 5730a).
+- ~~**The order of a dead one beside a live one** (§153.4), and **the right button's own `can_activate(1)`** over a group inside
+  (`on_right_up` :90, read, not run)~~: both run, and the second built: §153.5.
 
 ### 153.4 A click over a group that cannot act (item 5730)
 
@@ -16531,7 +16562,45 @@ played, and the pick stands. Only the ping goes by it; the attack on the ground 
 `right_click_execute` too (by reading). `driven::press::group_inside::a_pick_on_a_group_inside_stands`, through the window, the
 member garrisoned by the simulation for unit 18's rows: **the refused clicks that part, 29 of 37 as found → 0**, 10 of them an order the
 original does not send, and 13 of the 37 behind a move → 0. The 26 cells let through beside them stand as they did. DISEMBARK is
-behind the same question by reading; no run holds it. Ours sends the live one's order for a mixed group.
+behind the same question ~~by reading; no run holds it~~, run since: 24 of 24 (§153.5). Ours sends the live one's order for a
+mixed group, and so does the original (§153.5).
+
+### 153.5 The right button over a group that cannot act (item 5739)
+
+*2026-12-29. Run on the original by the pass (`~/Library/Caches/attrition/pass-1244/runner-1/`: `inside.py`, the main view, and
+`more.py`, the minimap; run2393's packet, seat 4, and run1164's, seat 1), each handler whole: `Console::down@007cd8f0` then
+`Console::on_right_up@007cd3c0`, and `WorldMap::on_right_up@008c7050`. Ours is pressed through the window over the same cells
+(`driven/press/group_inside_right.tsv`), red first.*
+
+**The release asks `Group::can_activate@00708290(1, −1)`** ahead of `right_click`, ahead of the drag's order and ahead of the
+minimap's pick. Where it answers 0 there is no order, sound, mark or text, and the pick, its page and the feedback line stand:
+
+| the group | click, no pick | click, a pick | click, a pick, `prefs & 0x20` | drag, any | minimap, any |
+|---|---|---|---|---|---|
+| every member inside a building, or inside and dead | nothing, 42 | nothing, stands, 80 | the same, 24 | nothing, what was armed stands, 50 | the same, 12 |
+| the dead alone | nothing, 11 | nothing, stands, 16 | the same, 6 | the same, 12 | the same, 8 |
+| none | nothing, 9 | nothing, stands, 16 | the same, 6 | the same, 10 | the same, 6 |
+
+**Let through**: a plane inside its Airbase, alone or beside a Scholar inside (its `patrol` or `flight`), and one inside beside one
+outside, whose `group` names both. **A dead one beside a live one** gives the live one's order alone, in either order.
+
+**Built.** `Input::right_refused`, at the head of `Input::event`: ahead of `empties`, so the line stands. It asks §153.4's
+`Input::can_activate`, which the study's pointer (§6.1) asks too. `a_right_click_on_a_group_inside_sends_nothing`: **245 of the
+308 refused cells wrong as found, 0 now**: 96 sent an order, 108 dropped the pick, and 41 emptied the line alone. The 96 are the
+64 the reading counted (the ground, the drags, the minimap) and the 32 over a building or an enemy, every one of which sent
+something. 217 cells let through beside them do as the original's, as found and now, four of them (an enemy under the reveal, which the packet
+does not see and the stage does) by an order sent and not by which. **A Scholar inside beside a plane** may now study, as the plane
+carries the question; by reading.
+
+**What is not established**
+
+- **The line** stood at the press on run2393's cells with no pick alone. Over an armed pick, on run1164 and on the minimap its
+  standing is read off the bytes the refusal moved, which are the click counters' and the press's stamp.
+- **Six let-through cells are not alike**: the minimap's pick under `prefs & 0x20` (§134.3), not built.
+- **Six are not compared**: run1164's Farm under `0x20`, refused by that map's own site. Nor are 17 of a dead captain beside
+  his follower, a group ours has none of on the stage.
+- **The minimap's refused left press marks the map** in the original (`MessageWin::add_event` ahead of `picked_spot`, 8 of 8) and
+  not in ours; whether the mark is drawn was not run.
 
 ## 154. A question unanswered as the game ends is answered yes (item 5667, `docs/CLIENT_FIDELITY.md` F38)
 
@@ -17032,27 +17101,21 @@ button in either. Ours: `slots::selected`, the columns off the rules' `GRID_X` a
 
 `driven::press::beside`, in the window:
 
-- `no_train_box_takes_a_click_on_the_minimap`: the nine types in eight ages. **Red as found: 171 of 380 boxes stood on the minimap,
-  and each took its click**; now none.
+- `no_train_box_takes_a_click_on_the_minimap`: the nine types in eight ages; 171 of 380 as found.
 - `the_window_s_cells_are_the_original_s`, `TRAIN_GRID` **144 of 144 bars, 612 cells** of 620 adds: option, type, `disable` and cell,
   finished and not, against `make_options` run whole (`tools/recomp/train_grid.py` on run1164's packet,
   `~/ron-data/train-grid/run1164.tsv`), the nation, the ages, the technologies and the lobby's two ages posed as the test's and the
-  slot's queues emptied. With a research on its train's row, 85.
-- `HUD_BUILDING_CELLS`, on the packets of our own walk, unposed: **305 → 309 of 314 buildings, 1,469 → 1,497 of 1,506 cells**: slot 1's
-  Barracks at four frames, a site at the first. The five left are its Tower at four frames and its University at one.
+  slot's queues emptied.
+- `HUD_BUILDING_CELLS`, on the packets of our own walk, unposed: §158.5.
 - `a_trainer_s_buttons_share_no_pixel`: the window's cells and the queue's, with none queued and five, under either bar.
 - `every_cell_of_a_trainer_s_window_answers`: each cell pressed.
 
 ### 158.4 What is not established
 
-- ~~**Five other buildings' rows still stand on the minimap** (5676a), and a group of buildings' rows (5676b): theirs are the ordinary
-  window's cells, which ours does not lay.~~ Laid, every type's and a group's: §158.5.
-- ~~`make_options`' second loop over the units (:453 to :720) offers an upgrade on a cell of row 1 the first left empty: its case was not
-  met.~~ Met twice, a Missile Silo's and a Tower's, and built: §158.5.
+- ~~Five other buildings' rows on the minimap (5676a), a group's (5676b), and `make_options`' second loop over the units (:453 to :720).~~ Built: §158.5.
 - **With a pick armed the bar is `CANCEL` alone**, at (4, 3), and `CLEAR_GATHER` at (0, 0) beside it under the rally pick (run, the pass of
-  2026-12-27, evening, `pass-1241/reader-d/pick_grid.py`; the 144 bars pose no pick). ~~Ours keeps the whole window and its cells act: item
-  5698.~~ Built: §163.
-- An infiltrated enemy's trainer shows its trains, disabled, each with its owner's count, in the original (read); ~~ours lays the headings alone~~ ours lays the trains, dark (item 5720, below); the counts are not compared.
+  2026-12-27, evening, `pass-1241/reader-d/pick_grid.py`; the 144 bars pose no pick). Built: §163.
+- An infiltrated enemy's trainer shows its trains, disabled, each with its owner's count, in the original (read); ours lays the trains, dark (item 5720, below); the counts are not compared.
 
 **Another's bar** (item 5720; `slots::shows`, `slots::selected`). Run on run1164's packet from slot 0's seat, slot 1's objects, the bits, the stances and who is inside poked:
 `make_options` whole on 826 lone buildings (`pass-1242/runner-6/r5696a.py`, `r5696d.py`), and the window, each button's flag and its press (`r5696w.py`, `r5720.py`, `r5720b.py` to `r5720f.py`, `r5720l.py`).
@@ -17071,8 +17134,7 @@ button in either. Ours: `slots::selected`, the columns off the rules' `GRID_X` a
 | any that lays a bar, under a pick | `CANCEL`, and `CLEAR_GATHER` under the rally pick, dark: **a press leaves the pick standing** | the same |
 
 Dark is the window's (`IFaceOptions::update_visibility@00816df0`): the add's own `disable` is as its owner has it, so ours keeps the two apart (`slots::DARK`). A half
-alliance is none. **Ours, red as found**: the infiltrated's bars 485 of 826 parting, the other ten poses' 2,289 of 3,481, the decided's 108 of 177, and 118 presses of 118
-sending; 24 of 45 selections, and 32 Libraries of 32. All 0 since, 118 sends of 2,111 presses, an ally's way out each. Held by `an_infiltrated_building_lays_its_owner_s_cells_dark` and
+alliance is none. **Ours** parts on none of the infiltrated's 826 bars, the other ten poses' 3,481, the decided's 177, 45 selections and 32 Libraries; 118 of 2,111 presses send, an ally's way out each. Held by `an_infiltrated_building_lays_its_owner_s_cells_dark` and
 `another_s_selection_lays_its_bar_where_the_original_does`.
 
 **Two windows asked of the wrong object** (the pass of 2026-12-28, evening, `pass-1243/reader-e/e1.py`, `e2.py`; built, item 5731, with 27 poses more and the sales, `item-5731/lib1.py`, `market.py`; all run on run1164).
@@ -17111,8 +17173,7 @@ sending; 24 of 45 selections, and 32 Libraries of 32. All 0 since, 118 sends of 
 *Not established*: a bar with `prefs & 2` set; the sales' ink where the bar is dark (ours red, as a greyed one's); a tip over a dark button. **A playback's bit, 0x10** (park 5720a, re-worded by the pass of 2026-12-28, evening): **a selection in a playback
 seats the console on its owner**, so the bar is the owner's own (`SelectGroup::add@00716c10` :46 to :87; run on two objects, reader E's E5, the bar itself read; §112.5; the ledger's A-16). ~~Shows the
 garrison's and the trainers' window with no button in it, and a Library's whole~~: that is of a group the rig wrote by itself, which no click makes. Not built.
-- No picture was compared with the original's: no photograph of this window was looked for in the captures. The headings' face and ink
-  are one reading.
+- No picture was compared with the original's: no photograph of this window was looked for in the captures. The headings' face and ink are one reading.
 - One nation was run (4, `LeaderData::tribe`), and no building with a research under way or neutralized.
 
 ### 158.5 Every other type's options, and a group's (item 5696)
@@ -17145,10 +17206,9 @@ cell, and an option counted fewer times than the group holds members is dropped.
 - `every_selection_of_buildings_lays_the_original_s_cells`, `OPTION_GRID`: option, type, `disable` and cell against the original run whole
   on the same selection (`tools/recomp/option_grid.py` on run1164's packet, `~/ron-data/train-grid/run1164-every.tsv`, 1,389 runs, all
   returned). **826 of 826 alone**: 59 types in eight ages, held by a Citizen or a soldier in two, a site in one. **563 of 563 groups**:
-  the pass's 559 (366 of them on the packet's own technologies and types) and the four of the Tower's. Of the groups 278 lay more than
-  the way out; with the way out alone laid, as found, 277 part (three groups of Libraries aside, which laid nothing). The 826 are one Barracks given each type, its city bit
+  the pass's 559 (366 of them on the packet's own technologies and types) and the four of the Tower's. The 826 are one Barracks given each type, its city bit
   clear, so no row holds an alarm. **Without the file the test says it skips and is green**, and no fixture door asks for it (reader E's E9; item 5597).
-- `HUD_BUILDING_CELLS`, unposed: **314 of 314 buildings, 1,506 of 1,506 cells** (309 and 1,497).
+- `HUD_BUILDING_CELLS`, unposed: **314 of 314 buildings, 1,506 of 1,506 cells** (305 and 1,469 as found, 309 and 1,497 with item 5676).
 - `ON_THE_MINIMAP` is empty: five types as found. `every_building_lays_its_cells_and_no_row` holds that no row of text stands beside a
   building's cells, and no two boxes share a pixel, under either bar and with a queue.
 - `two_barracks_lay_one_s_cells_in_the_ordinary_window` (each train's press names every member), `two_libraries_open_the_library_s_window`,
@@ -17163,9 +17223,29 @@ a type with no garrison limit that holds somebody (a Farm), arms no pick in ours
 - `disable` of a merged add is the least of the members' (a reading of `Options::add`): no run has two that differ.
 - The way out's and the rally point's count of a member's own inside is the squads', and of the selection's the population's; no run has a
   decoy beside the rally point.
-- ~~`make_options`' flag of its own building (slot `+0x180`, :116), which greys the second loop's adds, is not read; it was 0 in the 1,389.~~ It is `is_neutralized`, `return 0` for
+- `make_options`' flag of its own building (slot `+0x180`, :116), which greys the second loop's adds, is `is_neutralized`, `return 0` for
   every building (`docs/RECGAME.md` §283).
 - An ally's group, a scenario's, and four members but by the counts.
+
+### 158.6 An option that is on is lit orange, and every option has a card (item 5741)
+
+**Run** on run1164's packet from slot 1's seat, the bits and the types poked (`pass-1242/runner-5/d2.py`; three, four and mixed types, `item-5741/`):
+`IFaceOptions::setup_button@00817010` writes a button's colour, `WHITE` or `ORANGE`, (255, 160, 0), and `IFaceButton::on_redraw@007fc730` lays the picture and the overlay under it, a greyed cell's too at half.
+
+| option | its bit | lit where |
+|---|---|---|
+| `REPEAT` (44) | an Airbase's `+0x60 & 0x80`; a unit's `+0x68 & 0x200000` | **at least half of those selected have it**: one of two, two of three, two of four |
+| `EXPLORE` (33) | `+0x68 & 0x100` | the same |
+| `TRANSPORT` (14) | `+0x68 & 0x800000` | **the first selected has it**, of any type, in either order |
+
+The half is of all those selected, of any type. Ours: `slots::lit`, `slots::draw`. Held by
+`a_repeating_airbase_s_cell_is_orange`, on the drawn texels: **164 of 164 patterns of 27 selections** (`driven/press/lit.tsv`), 94 of them lit.
+
+**Every option of the bar has a card.** Five had none: `SCRAMBLE` (43), `BACK TO WORK` (30), `EJECT ALL` (31), `BOMBARD GROUND` (34) and the rally pick's `CLEAR RALLY POINT` (52). Held by
+`every_option_has_its_card`, 28 options. The five's words are the original's (`Options::describe@00724460`, run).
+
+**Not established**: whether a click's selection has the original's order; a member dead or aboard in the half; the colour by a photograph. Not ours: the card's "Repeat Orders: ON" and its help,
+`AIR/AIRREPEAT` (5741a); a garrisoned unit's button has no card (5741b).
 
 ## 159. A camp's room is its gatherers at work, and alt alone shows the main cursor (item 5677)
 
@@ -17392,8 +17472,8 @@ menu raised from the console, and each question's yes: one `resign` and the end 
 
 ### 162.5 Ours, not the original's
 
-- **~~Options,~~ Game Stats and Show Tips open nothing**: the menu closes and the client prints that the window is not built (~~5697a,~~ F40,
-  5697b). Options opens its window (item 5735, below).
+- **~~Options,~~ Game Stats ~~and Show Tips~~ opens nothing**: the menu closes and the client prints that the window is not built (~~5697a,~~ F40~~,
+  5697b~~). Options opens its window (item 5735, below), and Show Tips its own (item 5736, below).
 - **The Options window** (item 5735; run, `pass-1243/runner-5/opts1.py` to `opts3.py`, run1923b's packet and run1629's). F11 whole, one
   key of 380, or the menu's Options opens it at the next loop, and no frame runs until it shuts, in a solo game or a playback. F11 drops
   an armed pick. Under the menu, ctrl Q's question and the chat line F11 is that window's, **and under a diplomacy screen too**:
@@ -17417,6 +17497,27 @@ menu raised from the console, and each question's yes: one `resign` and the end 
   - **Ours, not the original's**: Hot Keys, Graphics and Sound open nothing and are dimmed (Player is shut in a game in the original as well);
     the profile lives as long as the client, no `Player.dat` being written; and `message_length`, `scroll_speed`, the next lobby's speed and
     the profile's bits that no rule of ours asks are kept and read by nothing (5735a).
+- **The tips' window** (item 5736; run, `pass-1242/runner-6/r5697b.py`, and `pass-1243/runner-5/tips.py` with the document answered, both on
+  run1923b's packet and run1629's). Where the profile's `show_tips` is 1 a solo game, a playback and a start revealed open it before
+  their first frame, and no frame runs until it shuts; the menu's Show Tips opens it whatever the profile says.
+  - **The starts**: `Game::run@00584590` asks five things ahead of it. Of the run's 12 starts 3 open it, and the 6 that a game of ours can
+    have are held by `driven::modal::a_solo_game_opens_on_a_tip`; the other 6 are a network game's, a campaign's and `semaphore[1] & 8`'s,
+    which v1 has none of. **A loaded game opens it too**, one reading: a load runs the same function.
+  - **The keys and the buttons**, 26 rows of 26: Enter, Escape and Close write the box to `show_tips`, step `tip_index` (76 to 0) and shut
+    it; Previous and Next turn it, round both ends; Space, F10 and Left do nothing. The box alone writes nothing.
+    `driven::modal::the_tips_window_s_keys_and_buttons_are_the_original_s`, the buttons and the box by the mouse.
+  - **The text**, 77 tips of 77: `Data/help.xml`'s `TIPS`, the entry `T<index>`, its marks not drawn, a `[ ]` run green and a `{ }` run as the
+    rest; tip 73 is a line and three bulleted ones. `driven::modal::the_77_tips_are_shown_as_the_original_loads_them`: each entry's letters
+    are the run's count, and the words shown are the file's in order.
+  - **The face** is `georgia.ttf` at 18, 21 a line: its advances are the packets' on the 33 letters they hold.
+  - **A reading**: a new profile has `show_tips` 1 and `tip_index` 0, and the window opens with its box as the profile's.
+  - **Its look**: the places, sizes and words are the layout's, a reading (no still of the original's was compared). Ours: the title and the
+    buttons in the client's own face, every colour but the text's, and the check, the borders and the buttons drawn plain (5736a).
+  - **Ours, not the original's**: the two words live as long as the client, no `Player.dat` being written (`TipWin::show` and `index`), so a box
+    cleared holds until the client closes; 18 point under 1280 wide too, where the original has 14; a tip taller than its box is turned
+    by the wheel, a line a notch.
+  - **Not established**: whether tip 13 scrolls in the original (ours lays 11 lines of it, 231 on a box of 230, and 61 is the only other taller); the
+    focus and its keys; what Space does past the window's own handler, which hands it on.
 - Save Game writes the next file and Load Game takes the newest (§46), with no screen.
 - The panel's width (the rig answered the original's), its face, its colours, the focus's border, and each question drawn as one line
   with its two keys named.

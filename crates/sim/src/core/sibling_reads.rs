@@ -1303,7 +1303,7 @@ fn sites() -> impl Iterator<Item = &'static Site> {
 /// Item 5635 takes one off each, `unit_at_point`'s, whose search is
 /// `Sim::nearest_unit_with_radius` and asks `Unit::open`.
 /// Item 5688: (387, 392) -> (388, 393), `eject_from_ally`'s site.
-const READ_AT_ADDRESS: (usize, usize) = (389, 394);
+const READ_AT_ADDRESS: (usize, usize) = (390, 395);
 
 /// [`Family::Alive`]'s count (item 5454): the rows that agree with the
 /// original, of the family's 237. 0 at the lister's first act, with
@@ -1319,7 +1319,7 @@ const READ_AT_ADDRESS: (usize, usize) = (389, 394);
 /// with item 5602's economy page; 176 of 251 with item 5664's count of a
 /// craft's casters; 175 of 250 with item 5635, `unit_at_point`'s row gone.
 /// Item 5688: (175, 250) -> (176, 251), `eject_from_ally`'s site.
-const ALIVE_AGREE: (usize, usize) = (177, 252);
+const ALIVE_AGREE: (usize, usize) = (178, 253);
 
 /// The build's count (item 5082): the sites that agree with the original —
 /// [`Verdict::Agrees`] and [`Verdict::Built`] — of the lister's total.
@@ -1340,7 +1340,9 @@ const ALIVE_AGREE: (usize, usize) = (177, 252);
 /// count of a craft's casters; 297 of 392 with item 5635's one row gone.
 /// Item 5688: (297, 392) -> (298, 393), `eject_from_ally`'s site.
 /// Item 5725: (298, 393) -> (299, 394), a disband's gatherers.
-const AGREE: (usize, usize) = (299, 394);
+/// Item 5740: (299, 394) -> (300, 395), the group's craft: the pick and the
+/// lay loop are a site each in the walk its sweep holds.
+const AGREE: (usize, usize) = (300, 395);
 
 /// The production lines of `text` up to an inline `#[cfg(test)] mod`, each
 /// with its 1-based number and its enclosing function's name.
