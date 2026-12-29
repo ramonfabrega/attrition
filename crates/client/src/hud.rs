@@ -105,7 +105,7 @@ pub struct Names {
 
 /// **The original's help for every typed button** (item 5305): each unit
 /// and building record keyed by its `GRAPH` (its `help_name`, `TypeData
-/// +0x9c`), each technology by its index, each craft by its `GRAPH` (item
+/// +0x9c`; a unit's is the first of its `NAME`'s), each technology by its index, each craft by its `GRAPH` (item
 /// 5742), read through
 /// [`rondata::help::Help`] at `verbosity` ([`rondata::help::DEFAULT_VERBOSITY`]
 /// for [`Names::help`], 3 for [`Names::help_high`]). A type whose key names
@@ -133,8 +133,15 @@ pub fn help_by_type(
         (BASE_BUILDTYPES, tables.buildings()),
     ] {
         let Ok(table) = table else { continue };
+        // A unit's `help_name` is the `GRAPH` of the first of its name, a
+        // nation's own the plain one's (item 5753).
+        let mut first = std::collections::HashMap::new();
         for (i, r) in table.iter() {
-            put(base + i as i32, r.text("GRAPH").map_or("", str::trim));
+            let graph = r.text("GRAPH").map_or("", str::trim);
+            let name = r.text("NAME").map_or("", str::trim);
+            let of_name = *first.entry(name).or_insert(graph);
+            let unit = base == BASE_UNITTYPES;
+            put(base + i as i32, if unit { of_name } else { graph });
         }
     }
     if let Ok(techs) = tables.techs() {

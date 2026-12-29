@@ -88,6 +88,7 @@ mod hotkeys;
 mod hud;
 mod input;
 mod kept;
+mod keymap;
 mod lobby;
 mod marks;
 mod minimap;

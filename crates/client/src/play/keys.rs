@@ -32,14 +32,11 @@ use crate::input::{
     PANEL_KEYS, REPAIR_KEY, SPELL_KEYS, STANCE_KEYS, TRAIN_KEY_TYPES, TRAIN_KEYS, TYPED_RESEARCHES,
     TYPED_TRAINS,
 };
+pub use crate::keymap::{ENTRIES, default_tables, map_address, resolve_dependents};
 use crate::playfeel::{
     CYCLE_KEYS, GENERAL_CYCLES, MILITARY_CYCLES, OPTION_CYCLE_ALL, OPTION_CYCLE_BUILDTYPE,
     OPTION_CYCLE_NOZOOM, UNIT_CYCLES,
 };
-
-/// The `KEYMAP_OPTION_*` enum's entries: each static table's length
-/// (item 4868, `docs/RENDERER.md` §6.28).
-pub const ENTRIES: usize = 461;
 
 /// The shift bit of a key in the map.
 pub const SHIFT: i32 = 0x1_0000;
@@ -283,75 +280,6 @@ pub fn virtual_key(key: char, shift: bool) -> i32 {
         _ => key.to_ascii_uppercase() as i32,
     };
     vk | if shift { SHIFT } else { 0 }
-}
-
-/// A symbol's virtual address in the linker map's text: the line naming
-/// `symbol` as its second field, its third the address.
-pub fn map_address(map: &str, symbol: &str) -> Option<u32> {
-    map.lines().find_map(|line| {
-        let mut w = line.split_whitespace();
-        let _section = w.next()?;
-        (w.next()? == symbol)
-            .then(|| w.next())
-            .flatten()
-            .and_then(|va| u32::from_str_radix(va, 16).ok())
-    })
-}
-
-/// A dependent entry's key or'd with the key of the last entry before it
-/// that is not a dependent (`KeyMap::close@007d5de0`'s walk).
-pub fn resolve_dependents(keys: &mut [(i32, i32)], dependent: &[u8]) {
-    let mut of = 0;
-    for (e, flag) in dependent.iter().enumerate().take(keys.len()) {
-        if *flag == 0 {
-            of = e;
-        } else {
-            keys[e].0 |= keys[of].0;
-        }
-    }
-}
-
-/// The original's default key map, `(key, type)` per entry, a
-/// dependent's key or'd with its entry's ([`resolve_dependents`]); and
-/// `KeyMap::keymap_options`, each entry's `(option, param)`.
-pub type Tables = (Vec<(i32, i32)>, Vec<(i16, i16)>);
-
-/// The [`Tables`] from the install's linker map and executable.
-pub fn default_tables(install: &std::path::Path) -> Result<Tables, String> {
-    let map_path = install.join("sbl/rise_z.map");
-    let bytes = std::fs::read(&map_path).map_err(|e| format!("{}: {e}", map_path.display()))?;
-    let map = String::from_utf8_lossy(&bytes);
-    let at = |s: &str| map_address(&map, s).ok_or_else(|| format!("{s} not in the map"));
-    let keys_va = at("?default_keys@KeyMap@@2PAHA")?;
-    let types_va = at("?default_types@KeyMap@@2PAHA")?;
-    let exe = install.join("riseofnations.exe");
-    let pe = rondata::pe::Pe::open(&exe.to_string_lossy()).ok_or("riseofnations.exe: not a PE")?;
-    let keys = pe
-        .i32s(keys_va, ENTRIES)
-        .ok_or("default_keys: out of the image")?;
-    let types = pe
-        .i32s(types_va, ENTRIES)
-        .ok_or("default_types: out of the image")?;
-    let dependent = pe
-        .bytes_at(at("?default_dependent@KeyMap@@2PAEA")?, ENTRIES)
-        .ok_or("default_dependent: out of the image")?;
-    let options = pe
-        .bytes_at(at("?keymap_options@KeyMap@@2PAY01FA")?, ENTRIES * 4)
-        .ok_or("keymap_options: out of the image")?;
-    let options = options
-        .as_chunks::<4>()
-        .0
-        .iter()
-        .map(|c| {
-            (
-                i16::from_le_bytes([c[0], c[1]]),
-                i16::from_le_bytes([c[2], c[3]]),
-            )
-        })
-        .collect();
-    let mut map: Vec<(i32, i32)> = keys.into_iter().zip(types).collect();
-    resolve_dependents(&mut map, dependent);
-    Ok((map, options))
 }
 
 /// **Each entry's mode**, `KeyMap::default_modes`: the panel's

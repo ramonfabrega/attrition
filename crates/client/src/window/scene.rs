@@ -682,7 +682,12 @@ impl App {
         let live = LiveOverlay {
             marquee,
             diplomacy,
-            verbosity: self.verbosity,
+            // None at 0, nor while the map scrolls.
+            verbosity: if self.feel.scrolled {
+                0
+            } else {
+                self.verbosity
+            },
             end: self.end.open,
             menu: &self.game_menu,
             options: Some(&self.options).filter(|o| o.open),

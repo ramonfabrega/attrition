@@ -158,6 +158,9 @@ pub struct CameraFeel {
     /// Where a hot key's second press pans to (`Camera::pan_to_x`, `_y`).
     pub pan_to: Option<(i32, i32)>,
     last_ms: Option<u64>,
+    /// `Camera::last_scroll`: the last check scrolled, at the map's end too.
+    /// No card is drawn then (item 5753).
+    pub scrolled: bool,
 }
 
 impl Default for CameraFeel {
@@ -174,6 +177,7 @@ impl Default for CameraFeel {
             edge_scroll: true,
             pan_to: None,
             last_ms: None,
+            scrolled: false,
         }
     }
 }
@@ -284,6 +288,7 @@ impl CameraFeel {
         if ms == 0 {
             return;
         }
+        self.scrolled = false;
         // Each direction is a separate step with its own bounds check.
         // The edges follow the keys, even along the same axis. See
         // docs/CLIENT_FIDELITY.md for the scope of the comparison.
@@ -294,7 +299,11 @@ impl CameraFeel {
             * (ms as f32 / SCROLL_WHOLE_MS).min(1.0)
             * scroll_factor(self.scroll_speed)
             * if self.boxing { 0.25 } else { 1.0 };
-        let mut step = |x: f32, y: f32| Self::pan(camera, x * speed, y * speed, extent);
+        let scrolled = &mut self.scrolled;
+        let mut step = |x: f32, y: f32| {
+            *scrolled |= x != 0.0 || y != 0.0;
+            Self::pan(camera, x * speed, y * speed, extent);
+        };
         let arrows = self.gate.keys(self.arrows, self.keypad);
         if arrows.left {
             step(-1.0, 0.0);
@@ -428,7 +437,10 @@ pub fn blend_placed(figures: &mut [Placed], last: &[Placed], alpha_mille: u16) {
 /// Content of a live HUD hover tooltip.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Tooltip {
+    /// `Scene::info_first`, the line the original's `describe` leaves.
     pub title: String,
+    /// What is drawn behind it: a craft's cost and the hot key (item 5753).
+    pub tail: String,
     pub cost_line: Option<String>,
     pub affordable: bool,
     pub anchor: hud::Rect,
@@ -548,6 +560,12 @@ pub fn tooltip(
     } = *of;
     let (hx, hy) = hover?;
     let cell = cells.iter().find(|c| c.rect.contains(hx, hy))?;
+    // `Scene::prepare_mouseover_text@008b9520` empties its lines at level 0.
+    if verbosity < 1 {
+        return None;
+    }
+    let tail = names.cards.tail(&cell.slot, of);
+    let mut own = false;
     let mut help = names.help_at(cell.slot.ty, verbosity);
     let mut title = if let Some(verb) = sale_verb(cell.slot.option) {
         // Item 5681: a sale's type is its good's.
@@ -559,11 +577,19 @@ pub fn tooltip(
                 help = lines;
                 line
             }
-            None => names.of_type_index(cell.slot.ty),
+            None => match names.cards.typed(&cell.slot, of) {
+                Some((line, lines)) => {
+                    help = lines;
+                    own = true;
+                    line
+                }
+                None => names.of_type_index(cell.slot.ty),
+            },
         }
     } else if let Some((title, help)) = names.cards.option(&cell.slot, of) {
         return Some(Tooltip {
             title,
+            tail,
             cost_line: None,
             affordable: true,
             anchor: cell.rect,
@@ -572,7 +598,8 @@ pub fn tooltip(
     } else {
         option_title(cell.slot.option)?.to_string()
     };
-    if cell.slot.disable != 0 {
+    // Ours, where the original's own clause is not built.
+    if cell.slot.disable != 0 && !own {
         title.push_str(" (LOCKED)");
     }
     let mut cost_line = None;
@@ -594,6 +621,7 @@ pub fn tooltip(
     }
     Some(Tooltip {
         title,
+        tail,
         cost_line,
         affordable,
         anchor: cell.rect,
@@ -607,7 +635,8 @@ pub fn tooltip(
 fn card_rows(tip: &Tooltip) -> (Vec<String>, Vec<String>) {
     let help = tip.help.iter();
     let help = help.flat_map(|l| wrap(&crate::cards::plain(l), HELP_COLUMNS));
-    (wrap(&tip.title, HELP_COLUMNS), help.collect())
+    let title = [tip.title.as_str(), &tip.tail].concat();
+    (wrap(&title, HELP_COLUMNS), help.collect())
 }
 
 /// Paint a crisp tooltip box above `tip.anchor`, clamped inside `screen`.
@@ -1724,6 +1753,35 @@ mod tests {
         );
     }
 
+    /// `Camera::last_scroll` (item 5753): set by a check that scrolls, an
+    /// arrow's or an edge's, at the map's end too, and clear at the next
+    /// that does not. Red as built with the flag left false.
+    #[test]
+    fn a_check_that_scrolls_is_the_card_s_own_word() {
+        let mut feel = CameraFeel {
+            focused: true,
+            cursor_inside: true,
+            ..CameraFeel::default()
+        };
+        let mut camera = render::Camera::default();
+        let (mid, screen) = ((400, 300), (800, 600));
+        let mut now = 1;
+        let mut check = |feel: &mut CameraFeel, cursor| {
+            now += 16;
+            feel.advance(&mut camera, now, cursor, screen, true, Some((10, 10)));
+            feel.scrolled
+        };
+        check(&mut feel, mid);
+        assert!(!check(&mut feel, mid), "still");
+        feel.arrows.left = true;
+        assert!(check(&mut feel, mid), "an arrow");
+        assert!(check(&mut feel, mid), "and at the map's end");
+        feel.arrows.left = false;
+        assert!(!check(&mut feel, mid), "let go");
+        assert!(check(&mut feel, (0, 300)), "an edge");
+        assert!(!check(&mut feel, mid), "off it");
+    }
+
     #[test]
     fn held_arrows_and_edge_scroll_pan_smoothly_and_clamp() {
         let mut cam = test_camera();
@@ -1813,6 +1871,7 @@ mod tests {
         );
         let tip = Tooltip {
             title: "HOPLITE".into(),
+            tail: String::new(),
             cost_line: Some("FOOD 50  METAL 15".into()),
             affordable: false,
             help: Vec::new(),
@@ -2387,6 +2446,7 @@ mod tests {
         let words = "A Longer Title: ON - Click (Needs One and Two) ".repeat(4);
         let tip = Tooltip {
             title: words.clone(),
+            tail: String::new(),
             cost_line: None,
             affordable: true,
             anchor: hud::Rect::default(),

@@ -56,7 +56,7 @@ impl Stage {
         let names = self.d.app.world.names.clone();
         let sim = self.d.app.world.runner.sim_mut_for_a_test();
         let p = &mut sim.tech[0];
-        (p.ages, p.epochs, p.discovered) = (0, 0, 0);
+        (p.ages, p.epochs, p.discovered, p.epoch) = (0, 0, 0, [0; 4]);
         for r in rows(include_str!("typed.tsv")).filter(|r| r.len() == 6) {
             let ty = hex(r[1]);
             let t = names.tree_id_of_type_index(ty).expect("a technology");
@@ -65,7 +65,10 @@ impl Stage {
             let held = i32::from(p.tech[t]);
             match ty - TECH0 {
                 0..7 => p.ages += held,
-                7..35 => p.epochs += held,
+                k @ 7..35 => {
+                    p.epochs += held;
+                    p.epoch[rondata::rules_section::tech_cat(TECH0 + k) as usize] += held;
+                }
                 _ => p.discovered += held,
             }
         }
@@ -105,7 +108,10 @@ fn a_typed_button_s_card_is_the_original_s() {
                 lines[0] += 1;
             } else {
                 whole = false;
-                wrong.push(format!("{option} {} {start} {end}: {want}\n    ours {got:?}", r[1]));
+                wrong.push(format!(
+                    "{option} {} {start} {end}: {want}\n    ours {got:?}",
+                    r[1]
+                ));
             }
         }
         typed_of[0] += usize::from(whole);
@@ -119,6 +125,82 @@ fn a_typed_button_s_card_is_the_original_s() {
 
 /// (types whose every line agrees, types), (lines that agree, lines).
 const TYPED_CARDS: ([usize; 2], [usize; 2]) = ([107, 107], [362, 362]);
+
+/// **A greyed button's line says what it wants** (`grey.tsv`): 482 units and
+/// buildings, 35 technologies whose building wants an upgrade, and 11
+/// buttons at the help's levels 1 and 3, live and greyed.
+#[test]
+fn a_greyed_button_says_what_it_wants() {
+    let Some(mut s) = stage(true) else {
+        return;
+    };
+    s.plant(BARRACKS);
+    s.holdings();
+    let setup = &mut s.d.app.world.runner.sim_mut_for_a_test().tables.setup;
+    (setup.starting_age, setup.ending) = (6, 6);
+    let names = s.d.app.world.names.clone();
+    let mut wrong = Vec::new();
+    let (mut agree, mut all) = ([0; 2], [0; 2]);
+    for r in rows(include_str!("grey.tsv")) {
+        if r[0] == "level" {
+            let level: i32 = r[1].parse().expect("a level");
+            let mut slot = typed(r[2].parse().expect("an option"), hex(r[3]));
+            slot.disable = i32::from(r[4] == "1");
+            let got = s.card_at(slot, level).map(|t| t.title);
+            // Ours, with no icon to draw, has the words at level 1.
+            let bare = [
+                ("#ICON24, #ICON34", "7 Military, Information Age"),
+                ("#ICON25, Social", "6 Civic, Social"),
+            ];
+            let mut want = r[5].to_string();
+            for (icon, words) in bare.iter().filter(|_| level == 1) {
+                want = want.replace(icon, words);
+            }
+            all[1] += 1;
+            if got.as_deref() == Some(drawn(&want).trim_end()) || got == Some(drawn(&want)) {
+                agree[1] += 1;
+            } else {
+                wrong.push(format!("{r:?}\n    ours {got:?}"));
+            }
+            continue;
+        }
+        let option: i32 = r[0].parse().expect("an option");
+        for ty in r[2].split(' ').map(hex) {
+            // The Senate's clause is read and not built (item 5753's park
+            // a), and the run past the buildings' last type drew no line.
+            if ty == 0x1b6 || ty == 0x21f {
+                continue;
+            }
+            let mut slot = typed(option, ty);
+            slot.disable = if option == 48 { 4 } else { 1 };
+            let got = s.card_at(slot, 2).map(|t| t.title);
+            let verb = match option {
+                0 => "build",
+                47 => "create",
+                _ => "research",
+            };
+            let name = match ty {
+                0x19e => "City".to_string(),
+                _ => names.of_type_index(ty),
+            };
+            let behind = if r[1] == "-" { "" } else { r[1] };
+            let want = drawn(&format!("Click to {verb} {{{name}}}{behind}"));
+            all[0] += 1;
+            if got.as_deref() == Some(want.as_str()) {
+                agree[0] += 1;
+            } else {
+                wrong.push(format!("{ty:#x}: {want}\n    ours {got:?}"));
+            }
+        }
+    }
+    let _ = std::fs::remove_dir_all(&s.saves);
+    println!("GREY_CARDS {agree:?} of {all:?}");
+    assert!(wrong.is_empty(), "{}:\n{}", wrong.len(), wrong.join("\n"));
+    assert_eq!((agree, all), GREY_CARDS);
+}
+
+/// (the greyed, those at the levels) that agree, and all of them.
+const GREY_CARDS: ([usize; 2], [usize; 2]) = ([515, 44], [515, 44]);
 
 /// **The hot key and a craft's cost stand behind the line, and at the
 /// help's level 0 there is no card** (`drawn.tsv`): seven cards at each of
@@ -137,7 +219,7 @@ fn a_card_s_line_is_the_one_drawn() {
         let member = if ty < 0 { 0x8b } else { 0x3a };
         s.turned(option, &[member], &[false]);
         let slot = typed(option, ty);
-        let got = s.card_at(slot, level as i32).map(|t| t.title);
+        let got = s.card_at(slot, level as i32).map(|t| t.title + &t.tail);
         let want = Some(drawn(r[3])).filter(|l| !l.is_empty());
         if got == want {
             agree[level] += 1;
@@ -178,7 +260,9 @@ fn every_panel_button_has_its_card() {
     // Each is a cell of the window's own, and hovered there.
     s.panel(frame::buttons::OPTION_EJECT, &[BARRACKS], "0x8b");
     let cells = s.cells();
-    let out = cells.iter().find(|c| c.slot.option == frame::buttons::OPTION_EJECT);
+    let out = cells
+        .iter()
+        .find(|c| c.slot.option == frame::buttons::OPTION_EJECT);
     let out = s.card(out.expect("the garrison's cell")).expect("its card");
     assert!(out.title.starts_with("Bazooka (Garrisoned"), "{out:?}");
     let _ = std::fs::remove_dir_all(&s.saves);
@@ -237,4 +321,25 @@ impl Stage {
         };
         slot
     }
+}
+
+/// **A nation's own unit has the help of the plain one** (`help_names.tsv`):
+/// 61 units had none, their `GRAPH` being no entry's name.
+#[test]
+fn a_nation_s_own_unit_has_its_help() {
+    let Some(s) = stage(true) else {
+        return;
+    };
+    let help = rondata::help::Help::load(&s.d.app.args.install).expect("the help");
+    let names = &s.d.app.world.names;
+    let mut alike = [0; 2];
+    for r in rows(include_str!("help_names.tsv")) {
+        let want = help.lines(&format!("UNITS/{}", r[1]), 2);
+        assert!(!want.is_empty(), "{r:?}: an entry");
+        alike[0] += usize::from(names.help_at(hex(r[0]), 2) == want);
+        alike[1] += 1;
+    }
+    let _ = std::fs::remove_dir_all(&s.saves);
+    println!("HELP_NAMES {alike:?}");
+    assert_eq!(alike, [61, 61]);
 }
