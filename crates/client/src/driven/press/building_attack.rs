@@ -333,11 +333,19 @@ fn a_building_selection_that_attacks_answers_a_right_click_on_an_enemy_with_atta
             let got: Vec<_> = s.d.app.minted[n..].iter().map(|o| o.2.clone()).collect();
             let want = wanted(hex, &members, id, pos);
             // At peace a press that orders nothing says why, a plane's
-            // (item 5685, §155.4) and a building's own attack (item 5705).
+            // (item 5685, §155.4) and a building's own attack (item 5705);
+            // and at war past its planes' reach, another line (item 5729).
+            use crate::frame::feedback::{NoWar, Said};
             let sim = s.d.app.world.runner.sim();
             let peace = !sim.is_enemy(0, 1) && !sim.is_ally(0, 1);
-            let told = super::allied::told(&mut s);
-            if told != (peace && hex.is_empty()) {
+            let far = sim.is_enemy(0, 1) && sel.contains(&SHORT);
+            let line = if far {
+                Said::NoReach
+            } else {
+                Said::NoWar(NoWar::Declare)
+            };
+            let told = super::allied::told_of(&mut s, &line);
+            if told != ((peace || far) && hex.is_empty()) {
                 wrong.push(format!(
                     "{sel:x?} on {id:?}, {diplo:?}, {sight:?}: told {told}"
                 ));
