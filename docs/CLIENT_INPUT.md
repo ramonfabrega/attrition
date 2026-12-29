@@ -17584,8 +17584,20 @@ menu raised from the console, and each question's yes: one `resign` and the end 
   - **Ours, not the original's**: the two words live as long as the client, no `Player.dat` being written (`TipWin::show` and `index`), so a box
     cleared holds until the client closes; 18 point under 1280 wide too, where the original has 14; a tip taller than its box is turned
     by the wheel, a line a notch.
+  - **The focus** (item 5751; run on both packets, `item-5751/tipmouse.py` over `tipkeys.py`'s window). It is the keyboard's alone: a press,
+    a release, a right press and a move leave it where it stood, on the box, a button, the text or the ground, so Space after a click on
+    Next sets the box (29 rows of the mouse). **A tip whose scroll bar is up walks the same four stops**: the bar and its two arrows laid by
+    `Scroll::init@0053b990` whole, all three visible, nine Tabs and nine shift Tabs pass them by (~~stops of the walk~~, a reading, refuted), and
+    Page Up, Page Down, Home, End, Up and Down move nothing at any stop: the text has no key.
+    `driven::modal::tab_walks_the_tips_window` holds the 109 rows (80 of the keys, 29 of the mouse). **Ours parts on 23**, 12 and 11, pinned as `TIPS_WALK_PARTED` until the focus is built.
+  - **The bar is asked of the narrow box, one reading** (`StringBox::add_fixup@005232f0`): the height is measured at the width less the bar's 24, 396,
+    whether the bar is up or not, and the bar is up where it passes 230. Ours measures at 420 first. On the 77 shipped tips the two agree: 13 and 61, 12 lines each at 396, and no other.
+  - **The focused box is brighter, one reading**: `IFACERENDERTYPE_HIGHLIGHT` is `render_states[3]`, `TOP_MODULATE2X` (`IFaceRenderManager::setup_render_states@0051e170`),
+    so (200, 200, 200) is the texel times 400 / 255, held at 255, and not a dimmed one.
+  - **The faces, one reading** (`FontFamily::get@00522810` on `Data/fonts.xml` at 1280): the title's 24 bold is in no list, so it takes the nearest size, `georgiab.ttf` at 22; the buttons' and the box's 12 is `arialbd.ttf` at 12.
   - **Not established**: whether tip 13 scrolls in the original (ours lays 11 lines of it, 231 on a box of 230, and 61 is the only other taller); ~~the
-    focus and its keys; what Space does past the window's own handler, which hands it on;~~ the keys with a scroll bar up.
+    focus and its keys; what Space does past the window's own handler, which hands it on; the keys with a scroll bar up~~ (run, above); which of `edge1` and `edge3`
+    the border's left side is; the pixels of any piece.
 - Save Game writes the next file and Load Game takes the newest (§46), with no screen.
 - The panel's width (the rig answered the original's), its face, its colours, the focus's border, and each question drawn as one line
   with its two keys named.
