@@ -8,8 +8,8 @@ use super::map_pick::drawn;
 use super::*;
 
 const AIRBASE: i32 = 0x1bf;
-// The run's label, and wrong: 0x1be is the Redoubt; the Silo is 0x208 (§32.16).
-const SILO: i32 = 0x1be;
+const REDOUBT: i32 = 0x1be;
+const SILO: i32 = input::MISSILE_SILO;
 const CITY: i32 = 0x19e;
 const APART: i32 = 1536;
 
@@ -166,7 +166,7 @@ fn transfers() -> Vec<(On, char)> {
             Own(AIRBASE, true, 1),
             Own(AIRBASE, true, 10),
             Own(AIRBASE, false, 0),
-            Own(SILO, true, 0),
+            Own(REDOUBT, true, 0),
             Own(0x1ba, true, 0),
             Own(CITY, true, 0),
             Unit,
@@ -180,11 +180,12 @@ fn transfers() -> Vec<(On, char)> {
     v
 }
 
-/// **TRANSFER's pick takes one's own Airbase**, of the types the run held (a
-/// Missile Silo is not among them, §32.16): `flight(o, who, 0, 0, 0, MOVE_TO)`,
-/// full or unfinished too, and it is spent, shift or not; else it stands.
+/// **TRANSFER's pick takes one's own Airbase or Missile Silo**: `flight(o,
+/// who, 0, 0, 0, MOVE_TO)`, full or unfinished too, and it is spent, shift or
+/// not; else it stands. The Silo's cells are run1164's own three, by a plane
+/// (`pass-1243/reader-f/silo2.txt`, item 5732).
 #[test]
-fn a_transfer_pick_takes_an_airbase_alone() {
+fn a_transfer_pick_takes_an_airbase_or_a_silo() {
     let Some(mut p) = picks() else {
         return;
     };
@@ -195,13 +196,15 @@ fn a_transfer_pick_takes_an_airbase_alone() {
         ("a plane flying", false, false),
         ("a plane and infantry", false, true),
     ] {
-        for (on, key) in transfers() {
+        let silo = [' ', 's'].map(|key| (Own(SILO, true, 0), key));
+        let silo = silo.into_iter().filter(|_| !with);
+        for (on, key) in transfers().into_iter().chain(silo) {
             let id = p.s.pose(PLANE, inside, None);
             let mut members = vec![id];
             members.extend(with.then_some(soldier));
             p.s.d.app.input.selection.clone_from(&members);
             let got = p.pick(input::OPTION_TRANSFER, on, key);
-            let takes = matches!(on, Own(AIRBASE, ..));
+            let takes = matches!(on, Own(AIRBASE | SILO, ..));
             let o = p.s.d.app.world.runner.sim().buildings[p.mine].index;
             let order = vec![
                 Command::Group {
@@ -237,9 +240,10 @@ fn a_transfer_pick_takes_an_airbase_alone() {
     assert_eq!((count, flown), TRANSFER_PICKS, "{}", wrong.join("\n"));
 }
 
-/// Of the run's cells of the selections that hold TRANSFER, 45, those as
-/// the original's, and those of them that fly. As found `(0, 0)`.
-const TRANSFER_PICKS: (usize, usize) = (45, 21);
+/// Of the run's cells of the selections that hold TRANSFER, 49, those as
+/// the original's, and those of them that fly. As found `(0, 0)`, and before
+/// item 5732 `(45, 21)`, the Silo's four apart.
+const TRANSFER_PICKS: (usize, usize) = (49, 25);
 
 const TRANSPORT: i32 = 0x142;
 const FLEET: i32 = 0x13f;
