@@ -19073,6 +19073,7 @@ fn a_closing_city_hands_on_its_library_s_queue() {
     assert_eq!(close(&mut m, a), [0, 0]);
     assert_eq!((m.queue(a), m.queue(b)), (vec![], vec![(plain, 5_000)]));
     assert_eq!((m.held(plain), m.disbands()), ((false, 1), 1), "K2");
+    assert_eq!(m.raw(b), [(plain, 5_000)], "slot 0 is written over");
 
     // K3: the other Library is in a city not assimilated, so none is first.
     let mut m = MovedQueue::new();
