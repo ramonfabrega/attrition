@@ -246,8 +246,10 @@ impl Sim {
     ///
     /// SEAM: `Build::close@00628980:386` leaves `0x800` standing where the
     /// Space Program closes with a Fouché of its leader's on the map, and it
-    /// outlives him; read live, it falls with the later of the two
-    /// (read, not run; item 5745, `docs/RECGAME.md` §192.3).
+    /// outlives him; read live, it falls with the later of the two here and
+    /// with the wonder in the `leaders` line. And a Space Program left in no
+    /// city keeps the bit in the original, and neither answers it in ours
+    /// (item 5745 and its readers, `docs/RECGAME.md` §192.3).
     ///
     /// The coverage pair's All Technologies start owns Electronics on frame
     /// 0, so its AI scores every cell of a site's 5×5 as seen — the water

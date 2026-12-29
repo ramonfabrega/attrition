@@ -302,7 +302,8 @@ and nobody inside are pokes. Archers beside him or shift change no number; ctrl 
 - **A Scholar with no Citizen** (item 5732; `COUNT_WORKERS`' arm, :1290 to :1370, behind the gatherers' and ahead of the air's; run, `pass-1243/runner-5/scholar2.tsv`,
   run1857b seat 0, room, damage and the site posed): over his own **finished University**, full or damaged too, the pointer is 26 and the press `gather`. A full one
   sends no order: slot 1645's line, 0x40 then 0xab, and a **green** flash. Archers beside him or another Scholar change nothing; alt, the press alone; ctrl, the move.
-  Over a site, an ally's, a Farm or a Camp he walks. **Inside a building** he shows −1 (`COUNT_ON_MAP`) and a right
+  Over a site, an ally's, a Farm or a Camp he walks. **A Scholar is type `0x34` or `0x35`** (`is_scholar@0046d330`), the Koreans' own the second, and ours asks the first alone (reader G's G6 of the
+  pass of 2026-12-29, morning; read; the ledger's A-28). **Inside a building** he shows −1 (`COUNT_ON_MAP`) and a right
   click sends nothing (`Console::on_right_up`'s `can_activate(1)`, item 5739's run; `scholar2.tsv`'s presses for him are the dispatch's, called below that test).
 
 **Ours**: `cursor::citizen` and the press's arm. As found → now, of the 92: the pointer 79 → 0, the press 17 → 0; with the Platform's
@@ -2753,14 +2754,14 @@ it to the donor's, so a minted file copies no package from a recording. The head
   is the command's, and calls `Unit::action_come_out@005e20b0`. That closes the unit's orders as
   `Group::action_return` does: `unit_masks &= ~0x4000000`, the path stack's length (`+0xc0`) to 0, `close_orders`,
   `clear_partial_path`, `update_action`. It then calls `come_out(this, 0)`, which this crate has carried since
-  `docs/CITIES.md` §11 (`Sim::come_out`). A merchant arm comes in between: a unit of type index `0x34` or `0x35`
-  inside a plain building of its own owner's that `is(0x1a4)` sets the leader's `0x2000000` bit and passes its trade
-  route down its chain. That arm is not ported.
+  `docs/CITIES.md` §11 (`Sim::come_out`). A Scholar's arm comes in between (~~a merchant's~~): a unit of type index `0x34` or
+  `0x35` inside a University (`is(0x1a4)`) of its own owner's sets the leader's `0x2000000` bit and hands its first figure's clock and
+  animation (~~its trade route~~) down the Scholars behind it (`docs/RECGAME.md` §115). That arm is not ported.
 
 ### 26.3 What the layer does, and the counts
 
 - **The sim** (`crates/sim/src/units/come_out_order.rs`, **a `command` door in `crates/sim`**):
-  `Sim::process_come_out(who, o, uid)` and `Sim::action_come_out(u)`, read as above, the merchant arm a SEAM. The
+  `Sim::process_come_out(who, o, uid)` and `Sim::action_come_out(u)`, read as above, the Scholar's arm a SEAM. The
   order door forwards `process_come_out`. The scene gains `Scene::garrisons`, one `GarrisonScene` per squad captain
   inside a living building: the building's `o`, and the unit's `who`, `o`, `uid` and type index, in store and chain
   order. It is a read only.
@@ -4383,17 +4384,22 @@ order (`~/Library/Caches/attrition/pass-1242/runner-7/ping.py`, `flags.py`). `dr
   `pass-1243/reader-a/flags_many.py`: 31, 40 and 60 give 31, 32 and 32; a patrol's half read). Ours has no bound: 40 of 40 (the ledger's A-27).
 - **Read, and built on the reading**: follow, `siege_attack`, a spy's craft and a flight flash green; a trade its second city, else
   its first; a gather point its building or unit, and on the ground nothing; an airstrike's launch is −2; the minimap's right press marks an
-  attack-move ~~alone~~ (`WorldMap::on_right_up@008c7050`) and, read since (:155 to :172, reader F's F6), both cities of a trade, which ours drops; a craft's pick marks nothing; a ground order ends a flash.
+  attack-move ~~alone~~ (`WorldMap::on_right_up@008c7050`); a ground order ends a flash. ~~A craft's pick marks nothing.~~
+- **Run since, and not in ours** (the pass of 2026-12-29, morning; the ledger's A-28 and A-27, F26): **a craft let go on an object flashes it GREEN, sent or refused** (`Options::picked_spot@00721c40` :749 goes to
+  `ping_target` with `target_spell`'s answer unread; reader f's f5, `pass-1244/ask_f.py`, seven of seven; on the ground, or on what its search does not name, nothing); **a plain order by the minimap's right button** adds a
+  white event (:250, behind every move, patrol and launch without ctrl, and a gather point with shift or ctrl; f6, 6 of 6 in item 5739's own run); and a trade given there marks both its cities, 7 of 7 (runner 5). That
+  such an event is drawn, 24 ticks in three pulses, was run on the left press's (runner 6, §153.5).
 - **Read and not built**: a good's and a ruin's flash (`ping_good`, `ping_item`, a circle); the camp a city's gather point finds
   under a forest (`Group::action_gather_point@006ff1b0`); the doober's boxes on the minimap.
 - **Ours, not the original's**: the flag's look, a pole and a pennant for every unit, where the original stands a waving model for the
   group's leader and a textured square for the others.
 
 - **An attack on the ground refused by peace still marks its waypoint** (run, F5 of the same pass, `pass-1243/reader-f/ground.py`; under a missile shield, read): `add_event` −2 at the point
-  behind the refusal's line and sounds. Ours marks nothing. A refused garrison pick's green flash is §23.6's.
+  behind the refusal's line and sounds. ~~Ours marks nothing.~~ Built, item 5729. A refused garrison pick's green flash is §23.6's.
 
-**The count**: the presses marked as theirs, **19 of 19** (1 as found; `a_press_flashes_what_it_names`), and the drawings 120 of 120. **No test sees a flash in a drawn frame** (F7, read): the first
-reads the press's record, the second calls the drawing itself with a clock it sets, and neither crosses the window's own frame (`window/scene.rs`, `present.rs`).
+**The count**: the presses marked as theirs, **19 of 19** (1 as found; `a_press_flashes_what_it_names`), and the drawings 120 of 120. ~~**No test sees a flash in a drawn frame** (F7, read): the first
+reads the press's record, the second calls the drawing itself with a clock it sets, and neither crosses the window's own frame (`window/scene.rs`, `present.rs`).~~ `a_drawn_frame_holds_the_flash` does
+since item 5729, the frame's layers and not its pixels.
 
 ## 32.11 The picks played by the original (item 4352)
 
@@ -5734,7 +5740,7 @@ and the ground; `c1.tsv`, the garrison's 65; `pass-1243/reader-f/armed.txt`, 18 
 | armed | the number |
 |---|---|
 | a site; Repair; Patrol; Move; Attack; Attack ground | 16; 9; 8; 40; 35; 5 |
-| Airstrike, and **Attack on Aircraft Carriers alone** (one with a Citizen 35) | 10 |
+| Airstrike, and **Attack on Aircraft Carriers alone** (one with a Citizen 35) **or on aircraft alone, a Helicopter among them** (Helicopters alone 35; `do_move_to@0071d260` :79 to :107, reader G's G7, run) | 10; ours 35 for the last |
 | the gather point; the ping, **with nothing selected too** | 1; 6 |
 | TRANSFER; DISEMBARK (§32.16) | 11; 29 |
 | Bribe; Counterintelligence; the Informer; Sabotage; the Sniper | 31; 33; 59; 12; 4 |
@@ -14960,8 +14966,9 @@ done, the pick standing. Under any other pick (repair, garrison, a building's si
 stands. The ping's arm (:17-27) starts the spline's drag: §138.3.
 
 **The right release.** `WorldMap::on_right_up@008c7050` :71 with any pick armed runs `Options::reset` and orders nothing. Reset
-sets the panel's standard mode too, so a build page shuts. It asks after the map's bound and `can_activate`, so off the map,
-or in a decided game, the pick stands. So it does over a group inside a building (run and built: §153.5).
+sets the panel's standard mode too, so a build page shuts. With `prefs & 0x400` clear it asks after the map's bound and `can_activate`, so off the map,
+or in a decided game, the pick stands, and over a group inside a building (run and built: §153.5). **Set, it asks nothing**: :64 is ahead of both, and the selection and the pick
+both go (:270 to :274; reader f's f1, run, four of four, a decided game too). Ours refuses first.
 
 ### 134.1 The run
 
@@ -16590,14 +16597,14 @@ mixed group, and so does the original (§153.5).
 `Console::on_right_up@007cd3c0`, and `WorldMap::on_right_up@008c7050`. Ours is pressed through the window over the same cells
 (`driven/press/group_inside_right.tsv`), red first.*
 
-**The release asks `Group::can_activate@00708290(1, −1)`** ahead of `right_click`, ahead of the drag's order and ahead of the
-minimap's pick. Where it answers 0 there is no order, sound, mark or text, and the pick, its page and the feedback line stand:
+**The release asks `Group::can_activate@00708290(1, −1)`** ahead of `right_click`, ahead of the drag's order and, with `prefs & 0x400` clear as it was in every cell here, ahead of the
+minimap's pick (set, §134). Where it answers 0 there is no order, sound, mark or text, and the pick, its page and the feedback line stand:
 
 | the group | click, no pick | click, a pick | click, a pick, `prefs & 0x20` | drag, any | minimap, any |
 |---|---|---|---|---|---|
 | every member inside a building, or inside and dead | nothing, 42 | nothing, stands, 80 | the same, 24 | nothing, what was armed stands, 50 | the same, 12 |
 | the dead alone | nothing, 11 | nothing, stands, 16 | the same, 6 | the same, 12 | the same, 8 |
-| none | nothing, 9 | nothing, stands, 16 | the same, 6 | the same, 10 | the same, 6 |
+| none (on the main view the press itself starts no stroke over an empty group, `down` :65, and the release asks nothing) | nothing, 9 | nothing, stands, 16 | the same, 6 | the same, 10 | the same, 6 |
 
 **Let through**: a plane inside its Airbase, alone or beside a Scholar inside (its `patrol` or `flight`), and one inside beside one
 outside, whose `group` names both. **A dead one beside a live one** gives the live one's order alone, in either order.
@@ -16617,8 +16624,8 @@ carries the question; by reading.
 - **Six let-through cells are not alike**: the minimap's pick under `prefs & 0x20` (§134.3), not built.
 - **Six are not compared**: run1164's Farm under `0x20`, refused by that map's own site. Nor are 17 of a dead captain beside
   his follower, a group ours has none of on the stage.
-- **The minimap's refused left press marks the map** in the original (`MessageWin::add_event` ahead of `picked_spot`, 8 of 8) and
-  not in ours; whether the mark is drawn was not run.
+- **The minimap's left press with a pick marks the map white, sent or refused** (`MessageWin::add_event` ahead of `picked_spot`, 14 groups of 14), and ~~whether the mark is drawn was not run~~ it is drawn for 24 ticks, three
+  pulses of 8 (runner 6 of the pass of 2026-12-29, morning, `pass-1244/runner-6/mapmark.py`, `render_ping@008ca6d0`). Not in ours.
 
 ## 154. A question unanswered as the game ends is answered yes (item 5667, `docs/CLIENT_FIDELITY.md` F38)
 
@@ -16702,12 +16709,16 @@ action."; the name alone for 35, 36, 43, 45, 46, 52, 65, 66, 67 and 193, and for
 | `GARRISON` (26) | "this unit" / "these units" | one captain / more |
 | `DISBAND` (15) | "Raze", with the craft `0x286`'s help | one building; two read as the units' |
 
-**The word is not the light's bit** (§158.6): of two explorers with one on the button is lit and the card has no word; of two transports with the first on it is lit and reads "OFF".
+**The word is not the light's bit** (§158.6): of two explorers with one on the button is lit and the card has no word; of two transports with ~~the first~~ the group's leader's on it is lit and reads "OFF".
+
+**The line above is not yet the line drawn** (reader H's H8 and H3 of the pass of 2026-12-29, morning, run, `pass-1244/reader-h/hover.py`; the ledger's A-28; F24): what `describe` leaves is `Scene::info_first`, and
+`Scene::prepare_mouseover_text@008b9520` :120 to :146 adds to it a craft's cost and the option's hot key, "Halt: Click to halt the current action. (Hotkey: H)", "Bribe (Cost: 1000 Craft) (Hotkey: B)", and at level 1 "Halt (H)". At
+level 0, which the Options window's Message Detail reaches, it empties all three lines, 7 cards of 7; so it does while the camera's `last_scroll` stands (read, the fork's R4). Ours has neither tail and draws a card at 0.
 
 **The help** is by a key an option (`ORDERS/MOVETO`, `AIR/AIRREPEAT`, `SPELLS/TRANSPORT`), read as §154.5's. The rally pick's is `GATHERPOINTAIR` where every selected building is an Airbase. The three pages have no key; `REPAIR`,
 `BACKTOWORK`, `DISBAND`, `RAZE` and `ASSIMILATE` name no entry.
 
-**Ours**: `cards::Cards`, each word off the install by its slot. Held by `an_option_s_card_is_the_original_s` (`driven/press/cards.tsv`): **28 of 28 options a bar lays open with the run's line, 0 as found; 23 of the 23 with an entry give
+**Ours**: `cards::Cards`, each word off the install by its slot. Held by `an_option_s_card_is_the_original_s` (`driven/press/cards.tsv`): **28 of 28 options a bar lays open with the run's `info_first`, 0 as found; 23 of the 23 with an entry give
 it, 0 as found; 123 of 123 posed rows**.
 
 **Ours, not the original's**: one ink and no icon (`{ }`, `[ ]` and `#ICON` are not drawn), the cut at 56 letters, and the Science named at the lowest level too, where the original draws its icon alone.
@@ -17165,7 +17176,7 @@ button in either. Ours: `slots::selected`, the columns off the rules' `GRID_X` a
 - ~~Five other buildings' rows on the minimap (5676a), a group's (5676b), and `make_options`' second loop over the units (:453 to :720).~~ Built: §158.5.
 - **With a pick armed the bar is `CANCEL` alone**, at (4, 3), and `CLEAR_GATHER` at (0, 0) beside it under the rally pick (run, the pass of
   2026-12-27, evening, `pass-1241/reader-d/pick_grid.py`; the 144 bars pose no pick). Built: §163.
-- An infiltrated enemy's trainer shows its trains, disabled, each with its owner's count, in the original (read); ours lays the trains, dark (item 5720, below); the counts are not compared.
+- An infiltrated enemy's trains carry their owner's counts in the original (read): not compared.
 
 **Another's bar** (item 5720; `slots::shows`, `slots::selected`). Run on run1164's packet from slot 0's seat, slot 1's objects, the bits, the stances and who is inside poked:
 `make_options` whole on 826 lone buildings (`pass-1242/runner-6/r5696a.py`, `r5696d.py`), and the window, each button's flag and its press (`r5696w.py`, `r5720.py`, `r5720b.py` to `r5720f.py`, `r5720l.py`).
@@ -17220,10 +17231,9 @@ alliance is none. **Ours** parts on none of the infiltrated's 826 bars, the othe
 | **a decoy Citizen** | six: no page, `REPAIR`, alarm or craft | **parts**: the pages, `REPAIR` and the alarm too; the slot's own decoy Citizen's as well. Whether a decoy is ever a Citizen is not established |
 | two captured cities, decided | `TRAIN` greyed, 193 (1, 0), the rally point | the same |
 
-*Not established*: a bar with `prefs & 2` set; the sales' ink where the bar is dark (ours red, as a greyed one's); a tip over a dark button. **A playback's bit, 0x10** (park 5720a, re-worded by the pass of 2026-12-28, evening): **a selection in a playback
-seats the console on its owner**, so the bar is the owner's own (`SelectGroup::add@00716c10` :46 to :87; run on two objects, reader E's E5, the bar itself read; §112.5; the ledger's A-16). ~~Shows the
-garrison's and the trainers' window with no button in it, and a Library's whole~~: that is of a group the rig wrote by itself, which no click makes. Not built.
-- No picture was compared with the original's: no photograph of this window was looked for in the captures. The headings' face and ink are one reading.
+*Not established*: a bar with `prefs & 2` set (F48); the sales' ink where the bar is dark (ours red, as a greyed one's); a tip over a dark button. **A playback's bit, 0x10**: **a selection seats the console on its owner**, and the bar is his, live (`SelectGroup::add@00716c10`; run,
+7 kinds of 7, `pass-1244/runner-6/sales.py`; the ledger's A-16). Not built.
+- No picture was compared with the original's. The headings' face and ink are one reading.
 - One nation was run (4, `LeaderData::tribe`), and no building with a research under way or neutralized.
 
 ### 158.5 Every other type's options, and a group's (item 5696)
@@ -17255,9 +17265,9 @@ cell, and an option counted fewer times than the group holds members is dropped.
 
 - `every_selection_of_buildings_lays_the_original_s_cells`, `OPTION_GRID`: option, type, `disable` and cell against the original run whole
   on the same selection (`tools/recomp/option_grid.py` on run1164's packet, `~/ron-data/train-grid/run1164-every.tsv`, 1,389 runs, all
-  returned). **826 of 826 alone**: 59 types in eight ages, held by a Citizen or a soldier in two, a site in one. **563 of 563 groups**:
+  returned). **826 of 826 alone**: 59 types in eight ages, no Market and no Library among them, held by a Citizen or a soldier in two, a site in one. **563 of 563 groups**:
   the pass's 559 (366 of them on the packet's own technologies and types) and the four of the Tower's. The 826 are one Barracks given each type, its city bit
-  clear, so no row holds an alarm. **Without the file the test says it skips and is green**, and no fixture door asks for it (reader E's E9; item 5597).
+  clear, so no row holds an alarm. **Without the file the test skips and is green** (reader E's E9; item 5597).
 - `HUD_BUILDING_CELLS`, unposed: **314 of 314 buildings, 1,506 of 1,506 cells** (305 and 1,469 as found, 309 and 1,497 with item 5676).
 - `ON_THE_MINIMAP` is empty: five types as found. `every_building_lays_its_cells_and_no_row` holds that no row of text stands beside a
   building's cells, and no two boxes share a pixel, under either bar and with a queue.
@@ -17286,10 +17296,10 @@ a type with no garrison limit that holds somebody (a Farm), arms no pick in ours
 |---|---|---|
 | `REPEAT` (44) | an Airbase's `+0x60 & 0x80`; a unit's `+0x68 & 0x200000` | **at least half of those selected have it**: one of two, two of three, two of four |
 | `EXPLORE` (33) | `+0x68 & 0x100` | the same |
-| `TRANSPORT` (14) | `+0x68 & 0x800000` | **the first selected has it**, of any type, in either order |
+| `TRANSPORT` (14) | `+0x68 & 0x800000` | ~~the first selected has it, of any type, in either order~~ **the group's leader has it** (`find_leader@0070ccb0`, the first captain of the least form category): the soldier beside a Citizen or a General, in any order (reader G's G4, run). Ours: the first selected |
 
 The half is of all those selected, of any type. Ours: `slots::lit`, `slots::draw`. Held by
-`a_repeating_airbase_s_cell_is_orange`, on the drawn texels: **164 of 164 patterns of 27 selections** (`driven/press/lit.tsv`), 94 of them lit.
+`a_repeating_airbase_s_cell_is_orange`, on the drawn texels: **~~164~~ 158 of 164 patterns of 27 selections** (`driven/press/lit.tsv`), 94 of them lit. The other six are three of `TRANSPORT`'s rows (`0x36`, `0x32`, `0x104`, each before `0x8b`), which pin ours' answer: the test is wrong there, and an item mends it.
 
 **Every option of the bar has a card.** Five had none: `SCRAMBLE` (43), `BACK TO WORK` (30), `EJECT ALL` (31), `BOMBARD GROUND` (34) and the rally pick's `CLEAR RALLY POINT` (52). Held by
 `every_option_has_its_card`, 28 options. The five's words are the original's (`Options::describe@00724460`, run).
@@ -17532,8 +17542,10 @@ menu raised from the console, and each question's yes: one `resign` and the end 
   - **Laid**: `Data/optionswin.xml` read at run time, the Game tab's 26 controls and the Control tab's 5, 31 of the 32 a person could
     set. A control in a comment is not laid (`auto_cast`, the three network boxes), nor is `disable_cross_network_play`, which `do_load` hides.
   - **OK** shuts it and sends one package, the speed's `0x34` and then the leader's `0x49` (`docs/ORDERS.md` §42.5), and writes the profile;
-    Cancel sends and keeps nothing. In a playback the speed is the watcher's, set at once. `the_options_window_s_ok_sends_the_leader_s_options`:
-    37 rows of the run's, each control set by the mouse alone, the order's bytes and the profile's bits.
+    Cancel sends and keeps nothing. **The `0x34` goes only where the speed moved, and only the tabs laid since F11 are saved** (reader H's H1, H5 of the pass of 2026-12-29, morning, run; run1065's
+    live OK sent no speed): F11 and Enter send nothing, or the `0x49` alone. Ours sends both each time (the ledger's A-28). In a playback the speed is the watcher's, set at once. `the_options_window_s_ok_sends_the_leader_s_options`:
+    37 rows, each control set by the mouse alone, the order's bytes and the profile's bits, **31 of them the run's**: the six of the Control tab assert ours' `0x34` and `0x49` where the run's own file has no package. The test is wrong
+    there, and an item mends it with the rule.
   - **The difficulty is laid and writes nothing** (DECISIONS 220 §5): the original writes `Game.info.difficulty` on OK with no command,
     which is Ramon's to rule. `the_options_window_s_difficulty_is_laid_and_writes_nothing`, its six values.
   - **One reading each, not run**: Enter is OK and Escape Cancel, whole, and every other key does nothing here (the original hands it on to
@@ -17541,12 +17553,14 @@ menu raised from the console, and each question's yes: one `resign` and the end 
     the clock's, the rest on the profile (`do_load@0082b9b0`); it opens on the tab it last stood on; Reset Defaults keeps it up, writes the
     open tab's defaults at once and, on the Game tab, sends the `0x49` there and then (`do_reset@0082b980`); a box of Auto Citizen or of
     the stances clears its group's others (`on_check_clicked@0082d050`); a slider takes the nearest step (`Slider::on_mouse_move@005411b0`).
+  - **Left-Click Interface clears and greys One Click Garrison and Right-Click Execute** as it is drawn (`OptionsWinControl::on_check_redraw`, its address on the ledger's A-28 row; H2, run). Ours leaves the three as set.
   - **Its look**: the places and sizes of the window, its first tab, its three buttons, its areas and its 31 controls are the layout's, a
     reading (no still of the original's was compared). Ours: the tabs side by side from the first one's rectangle, their six words, every
     face and colour, a slider's number, and where a title stands. None of `wrapper_pieces_01` and `_02` is drawn.
   - **Ours, not the original's**: Hot Keys, Graphics and Sound open nothing and are dimmed (Player is shut in a game in the original as well);
     the profile lives as long as the client, no `Player.dat` being written; and `message_length`, `scroll_speed`, the next lobby's speed and
-    the profile's bits that no rule of ours asks are kept and read by nothing (5735a).
+    ~~the profile's bits that no rule of ours asks~~ three bits, Friend/Foe Colors, Show City Names and Start Game Paused, are kept and read by nothing, and Show Advanced Options by one reader (5735a; what each does is run,
+    `pass-1244/runner-6/profile.py`, `scrollspeed.py`; F48).
 - **The tips' window** (item 5736; run, `pass-1242/runner-6/r5697b.py`, and `pass-1243/runner-5/tips.py` with the document answered, both on
   run1923b's packet and run1629's). Where the profile's `show_tips` is 1 a solo game, a playback and a start revealed open it before
   their first frame, and no frame runs until it shuts; the menu's Show Tips opens it whatever the profile says.
@@ -17554,20 +17568,21 @@ menu raised from the console, and each question's yes: one `resign` and the end 
     have are held by `driven::modal::a_solo_game_opens_on_a_tip`; the other 6 are a network game's, a campaign's and `semaphore[1] & 8`'s,
     which v1 has none of. **A loaded game opens it too**, one reading: a load runs the same function.
   - **The keys and the buttons**, 26 rows of 26: Enter, Escape and Close write the box to `show_tips`, step `tip_index` (76 to 0) and shut
-    it; Previous and Next turn it, round both ends; Space, F10 and Left do nothing. The box alone writes nothing.
+    it; Previous and Next turn it, round both ends; ~~Space,~~ F10 and Left do nothing. The box alone writes nothing. **Space presses where the focus stands**, which is the box as the window opens (reader H's H7; run on the laid window by runner 6 of the
+    pass of 2026-12-29, morning, `pass-1244/runner-6/tipkeys.py`): the three booked rows of Space were the handler's of a window with no child and no focus. Tab and shift Tab walk box, Previous, Next, Close. Ours has no focus, 12 rows of 80.
     `driven::modal::the_tips_window_s_keys_and_buttons_are_the_original_s`, the buttons and the box by the mouse.
   - **The text**, 77 tips of 77: `Data/help.xml`'s `TIPS`, the entry `T<index>`, its marks not drawn, a `[ ]` run green and a `{ }` run as the
     rest; tip 73 is a line and three bulleted ones. `driven::modal::the_77_tips_are_shown_as_the_original_loads_them`: each entry's letters
     are the run's count, and the words shown are the file's in order.
-  - **The face** is `georgia.ttf` at 18, 21 a line: its advances are the packets' on the 33 letters they hold.
+  - **The face** is `georgia.ttf` at 18, 21 a line: its advances are the packets' on the ~~33~~ 32 letters they hold.
   - **A reading**: a new profile has `show_tips` 1 and `tip_index` 0, and the window opens with its box as the profile's.
   - **Its look**: the places, sizes and words are the layout's, a reading (no still of the original's was compared). Ours: the title and the
     buttons in the client's own face, every colour but the text's, and the check, the borders and the buttons drawn plain (5736a).
   - **Ours, not the original's**: the two words live as long as the client, no `Player.dat` being written (`TipWin::show` and `index`), so a box
     cleared holds until the client closes; 18 point under 1280 wide too, where the original has 14; a tip taller than its box is turned
     by the wheel, a line a notch.
-  - **Not established**: whether tip 13 scrolls in the original (ours lays 11 lines of it, 231 on a box of 230, and 61 is the only other taller); the
-    focus and its keys; what Space does past the window's own handler, which hands it on.
+  - **Not established**: whether tip 13 scrolls in the original (ours lays 11 lines of it, 231 on a box of 230, and 61 is the only other taller); ~~the
+    focus and its keys; what Space does past the window's own handler, which hands it on;~~ the keys with a scroll bar up.
 - Save Game writes the next file and Load Game takes the newest (§46), with no screen.
 - The panel's width (the rig answered the original's), its face, its colours, the focus's border, and each question drawn as one line
   with its two keys named.
@@ -17614,7 +17629,9 @@ menu raised from the console, and each question's yes: one `resign` and the end 
 - ~~The keys of the two questions beyond Enter and Escape: ctrl Q's are run, §156.6; the resignation's are given the same.~~ Run, both: §156.6, §156.7.
 - Save Game is laid only while the game's interface is shown (`MainMenu::go` :62 to :68, read, F10 of the same pass); the 14 states ran with it shown, and no path of v1 hides it.
 - shift Up and shift Down, and the menu under a chat box opened over it from the console.
-- A left button held on an item as a key shuts the menu: whose the release is. Ours gives it to the game, where no stroke began (5713a).
+- ~~A left button held on an item as a key shuts the menu: whose the release is. Ours gives it to the game, where no stroke began (5713a).~~ Run, and ours is right: the release acts on no item (the pass of 2026-12-29, morning,
+  runner 5's 89 holds and reader H's 35 rows). **Beside it a fault of the original's, not in ours**: `Window::hide@00a54780` leaves the mouse on the hidden item, so the map takes no move and no left click until a right click or another
+  window (H4). To copy it or not is Ramon's (F47).
 
 ## 163. The bar under a pick: CANCEL, and the rally pick's clear (item 5698)
 

@@ -9937,7 +9937,7 @@ fn a_nomad_has_no_power_between_its_cities() {
 /// `leader_flags & 0x1000` on the count the new city is in, so a Nomad's
 /// first raises it. `fix_tech_flags@006d2480` takes it at a technology lost;
 /// a Farm finished leaves it down (run on five packets), the next city
-/// raises it (row 2087, run3062), and another nation's raises nothing. A
+/// raises it (row 2087, run3072), and another nation's raises nothing. A
 /// stored bit: the last city closed leaves it.
 #[test]
 fn the_next_city_gives_a_spaniard_the_map_again() {

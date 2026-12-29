@@ -16724,7 +16724,7 @@ capture holds a Fouché; `electronics_or_a_fouche_sees_every_cell` holds it and 
 
 **What is not established.** ~~That `0x800`'s Space Program half is read live rather than sticky: the original raises it at a tech gain
 while the wonder stands and keeps it after the wonder falls, until `fix_tech_flags`; ours reads the wonder now.~~ It is written at the wonder's
-finish and close too, so live is right but beside a Fouché (item 5745, `docs/RECGAME.md` §192.3). `is_seen`'s own leader
+finish and close too, so live is right but in two states, beside a Fouché and with the wonder in no city (item 5745 and its readers, `docs/RECGAME.md` §192.3). `is_seen`'s own leader
 arms (`0x800`, Fouché, `0x2000`'s owned ground; `docs/VISION.md` §9.4) are not built here; `was_seen` is. Whether any other reader of
 `was_seen` on this lobby (the goody search, the roads) parts: none does on any block run669 holds.
 
