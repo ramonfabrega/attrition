@@ -3109,6 +3109,23 @@ pub(crate) mod tests {
         n.unwrap_or_else(|_| panic!("{field}: not the number it stands for"))
     }
 
+    /// **A file pumped whole and a file laid a package at a time are one stream**:
+    /// `held_orders::effects` cuts the file to its frame-0 order and pushes the
+    /// rest, and every other walk pumps it. A stream is taken by frame and in
+    /// order, so with the same commands of the same players it is one walk.
+    #[test]
+    fn the_forty_fifth_s_files_are_one_stream_pumped_or_laid() {
+        for rec in (0..8).filter_map(file) {
+            let whole = crate::input::Stream::pump(&rec);
+            let mut head = rec.clone();
+            head.packages.truncate(1);
+            let mut laid = crate::input::Stream::pump(&head);
+            orders_in(&rec).iter().for_each(|o| laid.push(o));
+            assert!(whole.len() > 100, "{} commands", whole.len());
+            assert_eq!(laid.held(), whole.held());
+        }
+    }
+
     /// [`the_forty_fifth_s_files_end_in_ours_as_predicted`], off the walk's rows.
     #[test]
     fn the_forty_fifth_s_rows_end_as_predicted() {

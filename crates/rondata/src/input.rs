@@ -1860,6 +1860,14 @@ impl Stream {
         (s, dropped)
     }
 
+    /// What the stream holds, still to come or applied: by frame, player, leader
+    /// and command.
+    #[cfg(test)]
+    pub(crate) fn held(&self) -> Vec<(i32, i32, i32, &Command)> {
+        let all = self.input.iter();
+        all.map(|i| (i.frame, i.play, i.who, &i.cmd)).collect()
+    }
+
     /// How many input commands the stream holds.
     pub fn len(&self) -> usize {
         self.input.len()
