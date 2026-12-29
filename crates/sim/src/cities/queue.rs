@@ -1780,7 +1780,7 @@ impl Sim {
         slot: usize,
         plan: Option<(i32, i32)>,
     ) -> Option<tech::TypeId> {
-        let mut item = self.buildings[at].queue.items[slot].clone();
+        let mut item = self.buildings[at].queue.items[slot];
         crate::cities::production::advance(&mut item, plan?.0, 0)
             .then_some(item.tech)
             .flatten()
