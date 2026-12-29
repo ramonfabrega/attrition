@@ -1626,7 +1626,10 @@ impl Sim {
                 // Industrial Age (slot 0) still advances 95300 → 95400
                 // under the Science-4 target (item 3329, `docs/AI.md` §267).
                 let plans: Vec<_> = (0..slots)
-                    .map(|slot| (self.slot_plan(at, slot), self.tech_clock_out(at, slot)))
+                    .map(|slot| {
+                        let plan = self.slot_plan(at, slot);
+                        (plan, self.tech_clock_out(at, slot, plan))
+                    })
                     .collect();
                 for (slot, (plan, out_tech)) in plans.into_iter().enumerate().rev() {
                     // **A deeper Disband closes the Library under the walk**
@@ -1769,12 +1772,18 @@ impl Sim {
     }
 
     /// The technology in `slot` whose clock is out as `do_queue` reads it at
-    /// its head (`bVar8`: `train_time <= job_counter`), if one is.
-    fn tech_clock_out(&self, at: usize, slot: usize) -> Option<tech::TypeId> {
-        let item = &self.buildings[at].queue.items[slot];
-        let t = item.tech?;
-        let target = self.tech_time(self.buildings[at].owner, t);
-        crate::cities::production::advance(&mut item.clone(), target, 0).then_some(t)
+    /// its head (`bVar8`: `train_time <= job_counter`), if one is; `plan` is
+    /// the slot's [`Sim::slot_plan`].
+    fn tech_clock_out(
+        &self,
+        at: usize,
+        slot: usize,
+        plan: Option<(i32, i32)>,
+    ) -> Option<tech::TypeId> {
+        let mut item = self.buildings[at].queue.items[slot].clone();
+        crate::cities::production::advance(&mut item, plan?.0, 0)
+            .then_some(item.tech)
+            .flatten()
     }
 
     /// `LeaderData::get_building_cities@006e06f0(LIBRARY)`: the leader's
