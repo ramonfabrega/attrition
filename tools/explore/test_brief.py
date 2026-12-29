@@ -1213,6 +1213,55 @@ class ARowsBriefSaysTheLaneSpendsItsBattery(unittest.TestCase):
         self.assertIn(entry, after.read(book.HELD_OUT_RS).split('const SPENT:')[1].split('];')[0].split('\n'))
 
 
+class ALeafStandsUnderItsRowsLine(unittest.TestCase):
+    """Three lanes on the forty-sixth (2026-12-29) each appended its leaf test to `held_out.rs`, at one place,
+    and every merge conflicted there. From the forty-seventh on each row has its line in the battery's own file."""
+
+    BATTERIES = {'held_forty_third': {r: False for r in range(2056, 2064)}}
+    MARKS = ''.join(f"    // row {r}'s leaves\n\n" for r in range(2056, 2064))
+
+    def said(self, item, text):
+        return '\n'.join(brief.leaf_lines(item, brief.open_items_text(CLOSE_QUEUE), self.BATTERIES, {'held_forty_third': text}.get))
+
+    def test_a_battery_with_its_lines_names_the_file_and_each_of_the_lane_s_rows(self):
+        said = self.said(1133, self.MARKS)
+        for part in ('crates/rondata/src/diff/held_forty_third.rs', "`// row 2062's leaves`", "`// row 2063's leaves`", 'held_out::tests::window_agrees`',
+                     'never in `held_out.rs`'):
+            self.assertIn(part, said)
+        self.assertNotIn('// row 2056', said)
+
+    def test_a_battery_before_the_lines_and_an_item_of_no_row_say_nothing(self):
+        self.assertEqual(self.said(1133, '    // row 2062\n    None,\n'), '')  # a table's comment
+        self.assertEqual(self.said(1131, self.MARKS), '')
+
+    def test_the_lane_that_declares_a_battery_lays_the_lines_and_leaves_spent(self):
+        # Item 5746's head and its rows, as the queue of 2026-12-29 books it.
+        text = ('5746. **Parity held out, forty-seventh, to be declared: its four terms are the next pass\'s to rule** (a rules\n'
+                'item, whole). Eight new lobbies, rows 2088 to 2095, two a term.')
+        said = '\n'.join(brief.declare_lines(5746, {5746: text}))
+        for part in ('crates/rondata/src/diff/held_forty_seventh.rs', "    // row 2088's leaves\n", "    // row 2095's leaves\n",
+                     '`a_battery_s_leaf_tests_stand_in_its_own_module_a_row_a_place`', '`SPENT`', 'first leaf'):
+            self.assertIn(part, said)
+        self.assertEqual(said.count('// row '), 8)
+        self.assertEqual(brief.declare_lines(1133, brief.open_items_text(CLOSE_QUEUE)), [])
+
+    def test_two_lanes_leaves_under_their_lines_merge_clean(self):
+        import subprocess
+        import tempfile
+        lines = '\n'.join(brief.row_marks([2088, 2089, 2090]))
+        base = f'mod tests {{\n    fn other() {{}}\n\n{lines}\n}}\n'
+        def leaf(r):
+            return base.replace(f"    // row {r}'s leaves\n", f"    // row {r}'s leaves\n" f'\n    /// **Row {r}**: a leaf.\n    #[test]\n'
+                                f'    fn row_{r}_s_unit() {{\n        window_agrees(&B, 0, "run", 1, 2);\n    }}\n')
+        with tempfile.TemporaryDirectory() as d:
+            for name, text in (('a', leaf(2088)), ('base', base), ('b', leaf(2089))):
+                (Path(d) / name).write_text(text)
+            got = subprocess.run(['git', 'merge-file', '-p', 'a', 'base', 'b'], cwd=d, capture_output=True, text=True)
+        self.assertEqual(got.returncode, 0, got.stdout)
+        self.assertIn('fn row_2088_s_unit', got.stdout)
+        self.assertIn('fn row_2089_s_unit', got.stdout)
+
+
 class ABriefSaysALedgerRowIsStruckInTheFile(unittest.TestCase):
     """Lanes 5635 and 5693 wrote in their journals that a row of the
     readings' ledger was struck and left the ledger as it was; the driver
