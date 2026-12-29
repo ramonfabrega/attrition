@@ -1187,6 +1187,7 @@ fn code(w: Option<MouseWindow>) -> &'static str {
             Modal::Quit => "Popup",
             Modal::Chat => "ChatBox",
             Modal::Diplomacy => "IFaceDiplo",
+            Modal::Options => "OptionsWin",
         },
     }
 }

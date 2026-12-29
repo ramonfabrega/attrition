@@ -104,7 +104,7 @@ fn staged() -> Option<(Stage, ObjId, (i32, i32))> {
 }
 
 /// The ground under a pixel of the main view.
-fn ground(a: &mut App, at: (i32, i32)) -> (i32, i32) {
+pub(super) fn ground(a: &mut App, at: (i32, i32)) -> (i32, i32) {
     let p = a
         .under_view(|_, v| input::ground_at(v, at.0, at.1))
         .expect("ground");

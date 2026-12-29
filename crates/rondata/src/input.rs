@@ -2193,7 +2193,7 @@ impl Stream {
             },
             // The window's own clock (`App::input`), as `pause` is the turn
             // control's: nothing the simulation keeps.
-            Command::SpeedUp | Command::SpeedDown => {
+            Command::SpeedUp | Command::SpeedDown | Command::SpeedSet { .. } => {
                 done.skip(&it.cmd, "the window's clock, not the simulation's");
             }
             _ => done.skip(&it.cmd, "not mapped"),

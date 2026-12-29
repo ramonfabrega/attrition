@@ -2455,8 +2455,8 @@ alone, as has a Helicopter at a Farm, a University or a silo; at a city or a Tow
 (`a_helicopter_s_garrison_pick_on_an_airbase_orders`). Ours asks for the Airbase's own type, where the original asks its line.
 
 **Not established**: when the GARRISON button shows is still the slot's own buildings' alone (5682b). The entry itself was not run in
-the original on an ally's. **A group left empty under the armed pick** leaves it standing in the original, in silence (run,
-`beyond.py`); ours spends it (5703a). The armed pick's pointer, 7 over what would do and `0x36` over what would not, is run and not ours, as every pick's but two (§32.16).
+the original on an ally's. A group left empty, dead or inside a building under the armed pick leaves it standing, in silence
+(§153.4, item 5730). The armed pick's pointer, 7 over what would do and `0x36` over what would not, is run and not ours, as every pick's but two (§32.16).
 
 ## 24. A building's infinite queue: the buildmask (item 4276)
 
@@ -8699,7 +8699,7 @@ call sites through `+0x3c0` in the export (a grep of `+ 0x3c0))`: 52 functions, 
 | **the game menu**, `MainMenuBase::exec@0059ac80` (`MainMenu::go@00599e20`, option 89) | 3 | the menu, Escape and F10 | (1), (3) |
 | the end window, `EndGameWin::exec@0083bcc0` (`Game::process_end_game@00591ce0`) | 2 | ~~no window: a banner~~ the end window, at the game's end (item 5416) | §81's (1), (2) |
 
-**Over a game, and no window of ours**: the options (`OptionsWin::exec`), achievements (`AchieveWin`),
+**Over a game, and no window of ours**: ~~the options (`OptionsWin::exec`)~~ (item 5735, §162.5), achievements (`AchieveWin`),
 credits (`CreditsWin`) and workshop (`WorkshopWin`) windows, each flag 2 while `playing`; the objectives
 (`ObjectivesDlg`, 2), a pulldown (`PullDown::show`), the load window (`LoadWin::exec`, 0, and 3 by its direct
 call; `LoadWin::on_key_click`), the tip window (`IFaceTipWin`, 2), the report (`GameReportWin`, 2, off the end window), a popup
@@ -15242,7 +15242,7 @@ corners and spots on the 219 packets, and its words ours' own game's on run1164,
 - Page 6's stored view, a group of two types of building and a group whose slot has no name: no packet holds one.
 - Page 6's name after a type changed in place, a passenger boarded or a city taken: the original's stays the older one
   until its next write, and ours is the new one at once (5604a).
-- F11 and ctrl F10 are keys ours answers nowhere, so seat 1's key 2 and a right click on its key 1 do nothing here.
+- ~~F11 and~~ ctrl F10 is a key ours answers nowhere, so ~~seat 1's key 2 and~~ a right click on seat 1's key 1 does nothing here. F11 opens the Options window (item 5735, §162.5).
 - No photograph holds a page past 1.
 - The blink of a building under attack, and a transport's first figure: read, and no packet of §137.2 is known to hold
   either. The first is on run1857b's rows, which no stage of ours plays.
@@ -16501,11 +16501,37 @@ Ours keeps a dead member in `Input::selection` too, so the arm asks who is alive
 ### 153.3 What is not established
 
 - **The cursor after the reset** (`Cursors::set(-1)`): ours shows the main cursor over any empty selection.
-- **A click after the death with the pointer still**, the pick yet armed: not run on either side.
+- ~~**A click after the death with the pointer still**, the pick yet armed: not run on either side.~~ Run and built: §153.4.
 - **A slot reused under the selection**: a member's number given to a new object counts as live in both, by reading.
 - **`Options::reset` also empties the message window's feedback and instruction lines** (read, the pass of 2026-12-25, evening,
   reader E's E4). ~~Ours draws neither, so whoever builds the lines clears them here (parked 5625a).~~ The feedback line is built and
   is emptied here (§155.4); the instruction line is not.
+- **The order of a dead one beside a live one** (§153.4), and **the right button's own `can_activate(1)`** over a group inside
+  (`on_right_up` :90, read, not run): ours asks there whose the group is and no more, and sends such a unit its `move_to`, or
+  drops its pick (ours run; parked 5730a).
+
+### 153.4 A click over a group that cannot act (item 5730)
+
+*2026-12-28. Run on the original by the pass (`~/Library/Caches/attrition/pass-1243/runner-4/empty.py`; `empty.tsv`, run2393's packet,
+seat 4; `empty-run1164.tsv`, seat 1): each pick armed by `Options::exec`, the group poked under it (unit 18 alone was inside by
+itself), then `Console::left_click`.*
+
+**`Options::picked_spot@00721c40` asks `Group::can_activate@00708290(1, −1)` once, ahead of its switch**: the group the seat's own,
+the game undecided, a member alive, and one of them on the map or of the air. Where it answers 0 nothing is sent, said or
+played, and the pick stands. Only the ping goes by it; the attack on the ground asks it a second time in its own arm.
+
+| the group at the click | garrison, repair, patrol, move, attack, attack ground, gather, a Farm, a craft, airstrike, TRANSFER | a move of the pointer first |
+|---|---|---|
+| none, or its one member dead | nothing, the pick stands: 22 of 22 | drops the pick (§153.1), and the click has none |
+| inside a building | the same, 15 of 15 | leaves it, and the click finds the same |
+| a plane inside a building | let through, the airstrike and TRANSFER: the pick's order, the pick spent | the same |
+| a dead one and a live one | spent; its order not seen (the rig stops ahead of it on four of seven) | stands |
+
+**Built.** `Input::can_activate`, asked at the head of `Input::picked_spot`, so for the minimap's press and the right button's
+`right_click_execute` too (by reading). `driven::press::group_inside::a_pick_on_a_group_inside_stands`, through the window, the
+member garrisoned by the simulation for unit 18's rows: **the refused clicks that part, 29 of 37 as found → 0**, 10 of them an order the
+original does not send, and 13 of the 37 behind a move → 0. The 26 cells let through beside them stand as they did. DISEMBARK is
+behind the same question by reading; no run holds it. Ours sends the live one's order for a mixed group.
 
 ## 154. A question unanswered as the game ends is answered yes (item 5667, `docs/CLIENT_FIDELITY.md` F38)
 
@@ -17366,8 +17392,31 @@ menu raised from the console, and each question's yes: one `resign` and the end 
 
 ### 162.5 Ours, not the original's
 
-- **Options, Game Stats and Show Tips open nothing**: the menu closes and the client prints that the window is not built (5697a, F40,
-  5697b).
+- **~~Options,~~ Game Stats and Show Tips open nothing**: the menu closes and the client prints that the window is not built (~~5697a,~~ F40,
+  5697b). Options opens its window (item 5735, below).
+- **The Options window** (item 5735; run, `pass-1243/runner-5/opts1.py` to `opts3.py`, run1923b's packet and run1629's). F11 whole, one
+  key of 380, or the menu's Options opens it at the next loop, and no frame runs until it shuts, in a solo game or a playback. F11 drops
+  an armed pick. Under the menu, ctrl Q's question and the chat line F11 is that window's, **and under a diplomacy screen too**:
+  ~~over the overview it is taken~~, which `opts1.py` ran before the screen was modal (its row says `modal -`); with either screen modal it
+  ends in `IFaceDiploBase::on_key_click` and the console never sees it (`item-5735/f11_modal.py`, both packets).
+  - **Laid**: `Data/optionswin.xml` read at run time, the Game tab's 26 controls and the Control tab's 5, 31 of the 32 a person could
+    set. A control in a comment is not laid (`auto_cast`, the three network boxes), nor is `disable_cross_network_play`, which `do_load` hides.
+  - **OK** shuts it and sends one package, the speed's `0x34` and then the leader's `0x49` (`docs/ORDERS.md` §42.5), and writes the profile;
+    Cancel sends and keeps nothing. In a playback the speed is the watcher's, set at once. `the_options_window_s_ok_sends_the_leader_s_options`:
+    37 rows of the run's, each control set by the mouse alone, the order's bytes and the profile's bits.
+  - **The difficulty is laid and writes nothing** (DECISIONS 220 §5): the original writes `Game.info.difficulty` on OK with no command,
+    which is Ramon's to rule. `the_options_window_s_difficulty_is_laid_and_writes_nothing`, its six values.
+  - **One reading each, not run**: Enter is OK and Escape Cancel, whole, and every other key does nothing here (the original hands it on to
+    its focus walk, `OptionsWin::on_key_click@0082a1a0`); in a game the leader's controls open on `my_leader_option`, the speed on
+    the clock's, the rest on the profile (`do_load@0082b9b0`); it opens on the tab it last stood on; Reset Defaults keeps it up, writes the
+    open tab's defaults at once and, on the Game tab, sends the `0x49` there and then (`do_reset@0082b980`); a box of Auto Citizen or of
+    the stances clears its group's others (`on_check_clicked@0082d050`); a slider takes the nearest step (`Slider::on_mouse_move@005411b0`).
+  - **Its look**: the places and sizes of the window, its first tab, its three buttons, its areas and its 31 controls are the layout's, a
+    reading (no still of the original's was compared). Ours: the tabs side by side from the first one's rectangle, their six words, every
+    face and colour, a slider's number, and where a title stands. None of `wrapper_pieces_01` and `_02` is drawn.
+  - **Ours, not the original's**: Hot Keys, Graphics and Sound open nothing and are dimmed (Player is shut in a game in the original as well);
+    the profile lives as long as the client, no `Player.dat` being written; and `message_length`, `scroll_speed`, the next lobby's speed and
+    the profile's bits that no rule of ours asks are kept and read by nothing (5735a).
 - Save Game writes the next file and Load Game takes the newest (§46), with no screen.
 - The panel's width (the rig answered the original's), its face, its colours, the focus's border, and each question drawn as one line
   with its two keys named.
