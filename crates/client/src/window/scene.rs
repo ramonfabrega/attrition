@@ -53,6 +53,8 @@ pub(crate) struct LiveOverlay<'a> {
     end: bool,
     /// The game menu's words and focus, drawn while `Input::menu`.
     menu: &'a gamemenu::GameMenu,
+    /// The Options window, while it is open.
+    options: Option<&'a optionswin::OptionsWin>,
     /// The standing question's line (items 5298 and 5697).
     question: Option<String>,
     /// Its line, why the game ended (item 5679, [`endwin::reason`]).
@@ -190,6 +192,9 @@ fn build_live(
             }
             if input.menu {
                 gamemenu::paint(&mut p, screen, live.menu, input.hover);
+            }
+            if let Some(options) = live.options {
+                optionswin::paint(&mut p, screen, options, input.hover);
             }
             if let Some(line) = &live.question {
                 hud::paint_notice(&mut p, screen, line);
@@ -633,6 +638,7 @@ impl App {
             verbosity: self.verbosity,
             end: false,
             menu: &self.game_menu,
+            options: None,
             question: None,
             why: None,
         };
@@ -670,6 +676,7 @@ impl App {
             verbosity: self.verbosity,
             end: self.end.open,
             menu: &self.game_menu,
+            options: Some(&self.options).filter(|o| o.open),
             question,
             why,
         };

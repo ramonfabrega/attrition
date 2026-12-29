@@ -411,6 +411,12 @@ impl App {
             // F10 is `KEYMAP_OPTION_MENU` (86, option 89). Ctrl F10 is
             // another entry, the objectives' (88, option 93), not built.
             Key::Named(NamedKey::F10) if !self.input.mods.ctrl => self.option_menu(),
+            // F11 whole is entry 87's option 90 (item 5735, §162.5; run,
+            // one key of 380).
+            Key::Named(NamedKey::F11) if self.input.mods == input::Mods::default() => {
+                self.input.exec_no_option();
+                self.options_go();
+            }
             // P is `KEYMAP_OPTION_PAUSE2` (90): option 153, the Pause key's
             // own `issue_toggle_pause`.
             Key::Character(c) if c.as_str() == "p" => self.input(input::Event::Pause),

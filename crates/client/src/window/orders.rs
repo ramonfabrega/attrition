@@ -335,11 +335,12 @@ impl App {
     }
 
     /// The speed commands of `cmds` taken by the window's clock.
-    fn take_speed(&mut self, cmds: &[rondata::commands::Command]) {
+    pub(super) fn take_speed(&mut self, cmds: &[rondata::commands::Command]) {
         for cmd in cmds {
             let speed = match cmd {
                 rondata::commands::Command::SpeedUp => pace::speed_up(self.world.speed),
                 rondata::commands::Command::SpeedDown => pace::speed_down(self.world.speed),
+                rondata::commands::Command::SpeedSet { speed } => pace::speed_set(*speed),
                 _ => continue,
             };
             if speed != self.world.speed {
@@ -353,11 +354,12 @@ impl App {
     /// The watcher's speed keys over a playback, §144.2:
     /// `playback_speed` and the clock move, the game's speed stands and
     /// nothing is sent.
-    fn take_watch_speed(&mut self, cmds: &[rondata::commands::Command]) {
+    pub(super) fn take_watch_speed(&mut self, cmds: &[rondata::commands::Command]) {
         for cmd in cmds {
             self.playback_speed = match cmd {
                 rondata::commands::Command::SpeedUp => pace::watch_up(self.playback_speed),
                 rondata::commands::Command::SpeedDown => pace::speed_down(self.playback_speed),
+                rondata::commands::Command::SpeedSet { speed } => pace::speed_set(*speed),
                 _ => continue,
             };
             self.clock.set_speed(self.playback_speed);

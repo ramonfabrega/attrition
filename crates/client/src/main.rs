@@ -36,8 +36,8 @@
 //!
 //! `--still` draws one frame off-screen and writes it; otherwise a window
 //! opens (arrows pan, `+`/`-` and PageDown/PageUp zoom, space plays at the
-//! lobby's speed, Escape cancels or opens the menu, F10 opens it, ctrl Q
-//! asks to leave the game; the original's keys, `docs/PLAY.md` P6), and
+//! lobby's speed, Escape cancels or opens the menu, F10 opens it, F11 the
+//! Options window, ctrl Q asks to leave the game; the original's keys, `docs/PLAY.md` P6), and
 //! `--frames N` quits after N presented frames. `--headless` draws the
 //! `--frames N` frames off-screen with no window, each waited on, and is
 //! the session the clock's ceilings bound (`render::clock`, item 4161). `--silhouette` scores the
@@ -92,6 +92,7 @@ mod marks;
 mod minimap;
 mod oil;
 mod opening;
+mod optionswin;
 mod overlay;
 mod pace;
 mod particle;
@@ -587,6 +588,8 @@ struct App {
     question_focus: Option<window::modal::Answer>,
     /// The game menu's words, items and focus (item 5697, §162).
     game_menu: gamemenu::GameMenu,
+    /// The Options window and what it holds (item 5735, §162.5).
+    options: optionswin::OptionsWin,
     /// Whether the last present stepped under the clock: a resume rebases
     /// it, so a pause or the page is never caught up.
     running: bool,

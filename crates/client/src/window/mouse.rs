@@ -78,6 +78,11 @@ impl App {
         self.cursor = at;
         self.feel.cursor_inside = true;
         self.input.hover = Some(self.cursor);
+        if self.options.open
+            && let Some(size) = self.size()
+        {
+            self.options.slide(size, at.0);
+        }
         // A move under a modal window is that window's (items 5505, 5517).
         if self.page.is_none() && self.modal().is_none() {
             let tick = frame::left::graphic_tick(self.now_ms());
@@ -200,6 +205,7 @@ impl App {
             match modal {
                 Modal::End => self.end_mouse(left, down, (x, y)),
                 Modal::Menu => self.menu_mouse(left, down, (x, y)),
+                Modal::Options => self.options_mouse(left, down, (x, y)),
                 Modal::Diplomacy if left && down => {
                     self.diplomacy_press((x, y));
                     self.screen_press = self.modal() != Some(modal);

@@ -634,6 +634,11 @@ fn the_game_menu_is_walked_and_pressed_by_the_keys() {
                 assert_eq!(menu_state(&d), (false, None, None, false), "{what}, no");
                 assert_eq!(resigned(&d), 0, "{what}, no");
             }
+            if item == Item::Options {
+                assert_eq!(modal_name(&d), "Options", "{what}");
+                d.key(named(NamedKey::Escape));
+                assert_eq!(modal_name(&d), "-", "{what}, shut");
+            }
             // The next Load has a frame to go back over.
             if item == Item::Save {
                 frames_in(&mut d, 500);
@@ -833,7 +838,8 @@ fn the_game_menu_s_items_are_its_state_s() {
                     "{of:?} {id}"
                 );
                 // Game Stats' window is not built: nothing stands after it.
-                assert_eq!(d.app.modal().is_some(), question.is_some(), "{of:?} {id}");
+                let opens = question.is_some() || id == 1;
+                assert_eq!(d.app.modal().is_some(), opens, "{of:?} {id}");
             }
         }
         let cmds = d.app.issued.iter().flat_map(|(_, _, c)| c);
@@ -1186,6 +1192,7 @@ fn top(d: &Driver) -> char {
         Some(Modal::Diplomacy) => 'D',
         Some(Modal::Chat) => 'C',
         Some(Modal::Menu) => 'M',
+        Some(Modal::Options) => 'O',
         Some(Modal::Quit) => match d.app.question_focus {
             Some(Answer::Yes) => 'Y',
             Some(Answer::No) => 'N',
@@ -1208,7 +1215,7 @@ fn all_shut(d: &mut Driver) {
     i.selection.clear();
     i.building = false;
     d.app.diplomacy = diplomacy::Diplomacy::default();
-    d.app.end.open = false;
+    (d.app.end.open, d.app.options.open) = (false, false);
     (d.app.issued, d.app.minted) = (Vec::new(), Vec::new());
     d.app.menu_pressed.clear();
 }
@@ -1430,6 +1437,8 @@ fn a_window_over_it_has_the_keys() {
 fn stood(d: &Driver) -> char {
     match top(d) {
         'M' if d.app.game_menu.focus == Some(0) => 'R',
+        // The runs stop short of the loop that opens the Options window.
+        'O' => '.',
         c => c,
     }
 }
@@ -1765,4 +1774,358 @@ fn a_fifth_window_does_not_open() {
         ],
     );
     all_agree(ran, 60);
+}
+
+/// Which window is modal, by its name, or `-`.
+fn modal_name(d: &Driver) -> String {
+    let of = d.app.modal();
+    of.map_or("-".into(), |m| format!("{m:?}"))
+}
+
+/// **F11 opens the Options window and the game stands under it** (item
+/// 5735, `docs/CLIENT_INPUT.md` §162.5). The rows are
+/// `pass-1243/runner-5/opts1.py`'s on run1923b's and run1629's packets: F11
+/// alone of 380 keys sets `show_optionswin`, or the menu's Options; an armed
+/// pick is dropped; nothing under the menu, ctrl Q's question or the chat
+/// line; no frame runs under it, in a solo game or a playback, and one does
+/// at the next pass once it shuts. **Red first** on the base, where F11
+/// opened nothing; with the opening alone stubbed out, 19 of the 27 rows.
+#[test]
+fn f11_opens_the_options_and_the_game_stands() {
+    let Some(mut d) = game() else {
+        return;
+    };
+    let mut parted: Vec<String> = Vec::new();
+    let mut rows = 0;
+    let mut row = |what: String, ours: String, want: &str| {
+        rows += 1;
+        if ours != want {
+            parted.push(format!("{what}: {ours}, for {want}"));
+        }
+    };
+    for playback in [false, true] {
+        let of = if playback { "a playback" } else { "solo" };
+        if playback {
+            d.app.view_playback().expect("the game's own file plays");
+            assert!(d.app.playing_back());
+            frames_in(&mut d, 1_000);
+        }
+        for shut in [NamedKey::Escape, NamedKey::Enter] {
+            all_shut(&mut d);
+            d.app.input.garrisoning = true;
+            d.key(named(NamedKey::F11));
+            row(format!("{of}: F11"), modal_name(&d), "Options");
+            row(
+                format!("{of}: F11, the pick armed"),
+                d.app.input.garrisoning.to_string(),
+                "false",
+            );
+            let ran = frames_in(&mut d, 1_000);
+            row(format!("{of}: its frames"), ran.to_string(), "0");
+            d.key(named(shut));
+            row(format!("{of}: {shut:?}"), modal_name(&d), "-");
+            let on = frames_in(&mut d, 1_000) > 0;
+            row(format!("{of}: after {shut:?}"), on.to_string(), "true");
+        }
+        all_shut(&mut d);
+        d.key(named(NamedKey::F10));
+        d.key(named(NamedKey::ArrowDown));
+        d.key(named(NamedKey::Enter));
+        row(format!("{of}: the menu's item"), modal_name(&d), "Options");
+    }
+    // F11 whole and alone.
+    let mods = |shift, ctrl, alt| input::Mods { shift, ctrl, alt };
+    all_shut(&mut d);
+    let letters = ('a'..='z').chain('0'..='9').map(|c| ch(&c.to_string()));
+    let functions = [
+        NamedKey::F1,
+        NamedKey::F2,
+        NamedKey::F5,
+        NamedKey::F9,
+        NamedKey::F10,
+        NamedKey::F11,
+        NamedKey::F12,
+        NamedKey::Tab,
+        NamedKey::Space,
+        NamedKey::Enter,
+        NamedKey::Escape,
+    ];
+    let keys: Vec<Key> = letters.chain(functions.map(named)).collect();
+    let mut opens = Vec::new();
+    for n in 0..8 {
+        let with = mods(n & 1 != 0, n & 2 != 0, n & 4 != 0);
+        for key in &keys {
+            // Alt S and alt L write and read a file.
+            if n >= 4 && (*key == ch("s") || *key == ch("l")) {
+                continue;
+            }
+            press(&mut d, key, with);
+            if modal_name(&d) == "Options" {
+                opens.push(format!("{n} {key:?}"));
+            }
+            all_shut(&mut d);
+            d.app.input.selection.clear();
+        }
+    }
+    row(
+        "the keys that open it".into(),
+        opens.join(", "),
+        "0 Named(F11)",
+    );
+    // Under another window it is that window's.
+    for (under, key) in [("Menu", NamedKey::F10), ("Chat", NamedKey::Enter)] {
+        d.key(named(key));
+        d.key(named(NamedKey::F11));
+        row(format!("under {under}"), modal_name(&d), under);
+        all_shut(&mut d);
+    }
+    // A diplomacy screen has the key (`item-5735/f11_modal.py`, both
+    // screens, each modal).
+    d.key(named(NamedKey::F9));
+    d.key(named(NamedKey::F11));
+    row("under the overview".into(), modal_name(&d), "Diplomacy");
+    all_shut(&mut d);
+    d.ctrl_q();
+    d.key(named(NamedKey::F11));
+    row("under the question".into(), modal_name(&d), "Quit");
+    let n = parted.len();
+    assert!(parted.is_empty(), "{n} of {rows} rows part: {parted:#?}");
+}
+
+/// The middle of the Options window's `spot` on the screen, its tab open.
+fn option_at(d: &Driver, spot: optionswin::Spot) -> (i32, i32) {
+    let size = d.app.size().expect("the driver has a size");
+    let all = d.app.options.spots(size);
+    let (_, r) = all.into_iter().find(|s| s.0 == spot).expect("laid");
+    (r.x + r.w / 2, r.y + r.h / 2)
+}
+
+/// The control's place in the window by its name and id.
+fn option(d: &Driver, name: &str, id: i32) -> usize {
+    let mut all = d.app.options.controls.iter();
+    all.position(|c| c.name == name && c.id == id)
+        .unwrap_or_else(|| panic!("{name} {id} is not laid"))
+}
+
+/// A control set by the mouse alone, on its own tab: a box clicked, a
+/// slider pressed where its caret stands at `value`.
+fn set_option(d: &mut Driver, name: &str, id: i32, value: i32) {
+    use optionswin::{Kind, Spot};
+    let n = option(d, name, id);
+    let c = d.app.options.controls[n].clone();
+    let (x, y) = option_at(d, Spot::Tab(c.tab));
+    d.click(MouseButton::Left, x, y);
+    let (mut x, y) = option_at(d, Spot::Control(n));
+    if let Kind::Slider { min, max, caret } = c.kind {
+        x += caret / 2 - c.at.w / 2 + (c.at.w - caret) / (max - min) * (value - min);
+    }
+    d.click(MouseButton::Left, x, y);
+    assert_eq!(d.app.options.controls[n].value, value, "{name} {id}");
+}
+
+/// The window opened on a fresh profile, a tab's controls all off or 0 as
+/// the run posed them.
+fn options_posed(d: &mut Driver, off: optionswin::Tab) {
+    all_shut(d);
+    d.app.input.prefs = rondata::prefs::Prefs::FRESH;
+    d.app.options.staged = None;
+    d.app.options.profile = optionswin::Profile::default();
+    d.key(named(NamedKey::F11));
+    assert_eq!(modal_name(d), "Options");
+    let all = d.app.options.controls.iter_mut();
+    all.filter(|c| c.tab == off).for_each(|c| c.value = 0);
+}
+
+fn press_option(d: &mut Driver, button: optionswin::Button) {
+    let (x, y) = option_at(d, optionswin::Spot::Button(button));
+    d.click(MouseButton::Left, x, y);
+}
+
+/// The orders the window sent.
+fn sent(d: &mut Driver) -> Vec<rondata::commands::Command> {
+    let all = std::mem::take(&mut d.app.issued);
+    all.into_iter().flat_map(|(_, _, c)| c).collect()
+}
+
+/// **OK sends the leader's options** (item 5735, `docs/ORDERS.md` §42.5):
+/// the two tabs' 31 controls, each set by the mouse alone over a tab
+/// otherwise off, and OK. The columns are `opts2-run1629.txt`'s (the same
+/// on run1923b): `peasants`, `peasants_wait`, `buildings`, the mask and its
+/// `flags` word in the `0x49`, and the profile's bits, its Game tab's from
+/// `0x1e201015` and its Control tab's from `0x1f0e5055`. The speed's order
+/// goes first. **Red** with the opening stubbed out, and on all 37 rows with
+/// one bit of the mask moved.
+#[test]
+fn the_options_window_s_ok_sends_the_leader_s_options() {
+    use optionswin::{Button, Tab};
+    use rondata::commands::{Command, encode};
+    type Row = (&'static str, i32, i32, [i32; 3], u8, u32);
+    const GAME: [Row; 31] = [
+        ("game_speed", -1, 1, [0, 0, 0], 0, 0),
+        ("game_speed", -1, 3, [0, 0, 0], 0, 0),
+        ("diff_level", -1, 1, [0, 0, 0], 0, 0),
+        ("diff_level", -1, 3, [0, 0, 0], 0, 0),
+        ("message_detail", -1, 1, [0, 0, 0], 0, 0),
+        ("message_detail", -1, 3, [0, 0, 0], 0, 0),
+        ("message_duration", -1, 1, [0, 0, 0], 0, 0),
+        ("message_duration", -1, 3, [0, 0, 0], 0, 0),
+        ("auto_peasants", 3, 1, [3, 0, 0], 0, 0),
+        ("auto_peasants", 2, 1, [2, 0, 0], 0, 0),
+        ("auto_peasants", 0, 1, [0, 0, 0], 0, 0),
+        ("auto_peasants", 1, 1, [1, 0, 0], 0, 0),
+        ("auto_peasants_timing", -1, 1, [0, 1, 0], 0, 0),
+        ("auto_peasants_timing", -1, 3, [0, 3, 0], 0, 0),
+        ("building_stances", 0, 1, [0, 0, 0], 0, 0),
+        ("building_stances", 1, 1, [0, 0, 1], 0, 0),
+        ("building_stances", 2, 1, [0, 0, 2], 0, 0),
+        ("building_stances", 3, 1, [0, 0, 3], 0, 0),
+        ("building_stances", 4, 1, [0, 0, 4], 0, 0),
+        ("building_stances", 5, 1, [0, 0, 5], 0, 0),
+        ("advanced_menu", -1, 1, [0, 0, 0], 0, 0x2),
+        ("friend_foe_color", -1, 1, [0, 0, 0], 0, 0x100),
+        ("auto_transport", -1, 1, [0, 0, 0], 0x02, 0x4000),
+        ("craft_as_group", -1, 1, [0, 0, 0], 0x01, 0x8000),
+        ("research_progress_bars", -1, 1, [0, 0, 0], 0, 0x40),
+        ("names_on_zoom_out", -1, 1, [0, 0, 0], 0, 0x4_0000),
+        ("start_paused", -1, 1, [0, 0, 0], 0, 0x1_0000),
+        ("auto_deploy", -1, 1, [0, 0, 0], 0x08, 0x8_0000),
+        ("auto_all_clear", -1, 1, [0, 0, 0], 0x20, 0x80_0000),
+        ("always_combine", -1, 1, [0, 0, 0], 0, 0x2_0000),
+        ("record_games", -1, 1, [0, 0, 0], 0, 0x100_0000),
+    ];
+    // Under the Control tab's rows the Game tab is as it opened.
+    const FRESH: [i32; 3] = [0, 2, 0];
+    const CONTROL: [Row; 6] = [
+        ("left_click_interface", -1, 1, FRESH, 0x0a, 0x400),
+        ("one_click_garrison", -1, 1, FRESH, 0x0a, 0x200),
+        ("right_click_execute", -1, 1, FRESH, 0x0a, 0x20),
+        ("drag_military", -1, 1, FRESH, 0x0a, 0x20_0000),
+        ("scroll_speed", -1, 1, FRESH, 0x0a, 0),
+        ("scroll_speed", -1, 3, FRESH, 0x0a, 0),
+    ];
+    let Some(mut d) = game() else {
+        return;
+    };
+    // The leader's order as the package has it.
+    let wire = |[peasants, wait, buildings]: [i32; 3], mask: u8| {
+        let flags = if mask & 0x20 != 0 { 0 } else { 2 };
+        let words = [
+            0,
+            peasants,
+            wait,
+            buildings,
+            0x20,
+            4,
+            flags,
+            i32::from(mask),
+        ];
+        let mut b = vec![0x49];
+        b.extend(words.iter().flat_map(|w| w.to_le_bytes()));
+        b
+    };
+    let (mut parted, mut rows) = (Vec::new(), 0);
+    let game_tab = GAME.iter().map(|r| (Tab::Game, 0x1e20_1015, r));
+    let control = CONTROL.iter().map(|r| (Tab::Control, 0x1f0e_5055, r));
+    for (tab, base, &(name, id, value, words, mask, bit)) in game_tab.chain(control) {
+        rows += 1;
+        options_posed(&mut d, tab);
+        let stood = i32::from(d.app.world.speed);
+        set_option(&mut d, name, id, value);
+        press_option(&mut d, Button::Ok);
+        assert_eq!(modal_name(&d), "-", "{name}: OK left the window");
+        let cmds = sent(&mut d);
+        let took = d.app.world.speed;
+        // The next row's package is another turn's.
+        assert!(frames_in(&mut d, 500) > 0, "{name}: no turn after OK");
+        let speed = match name {
+            "game_speed" => value,
+            _ if tab == Tab::Game => 0,
+            _ => stood,
+        };
+        let bytes = cmds.get(1).map(|c| encode(std::slice::from_ref(c)));
+        let p = d.app.options.profile;
+        let of = |n: &str, off: i32| if name == n { value } else { off };
+        let (length, scroll, detail) = match tab {
+            Tab::Game => (of("message_duration", 0), 6, of("message_detail", 0)),
+            _ => (p.message_length, of("scroll_speed", 0), d.app.verbosity),
+        };
+        let ours = (
+            cmds.len() == 2 && cmds[0] == (Command::SpeedSet { speed }),
+            i32::from(took) == speed,
+            bytes == Some(wire(words, mask)),
+            d.app.input.prefs.prefs == base | bit,
+            (p.message_length, p.scroll_speed, d.app.verbosity) == (length, scroll, detail),
+        );
+        if ours != (true, true, true, true, true) {
+            parted.push(format!("{name} {id} = {value}: {ours:?} {cmds:x?}"));
+        }
+    }
+    let n = parted.len();
+    assert!(parted.is_empty(), "{n} of {rows} rows part: {parted:#?}");
+
+    // The order's own frame writes the leader's record, not the window.
+    options_posed(&mut d, Tab::Control);
+    set_option(&mut d, "auto_peasants", 3, 1);
+    press_option(&mut d, Button::Ok);
+    let idle = |d: &Driver| d.app.world.runner.sim().roster.leader_options[0].peasants;
+    assert_ne!(idle(&d), 3, "OK wrote the simulation");
+    frames_in(&mut d, 1_000);
+    assert_eq!(idle(&d), 3, "the order did not reach the leader");
+
+    // It opens on what was sent, Cancel sends nothing and keeps nothing,
+    // and Reset sends the profile's defaults with the window still up.
+    all_shut(&mut d);
+    d.key(named(NamedKey::F11));
+    let set = |d: &Driver, id| d.app.options.controls[option(d, "auto_peasants", id)].value;
+    assert_eq!((set(&d, 3), set(&d, 0)), (1, 0));
+    set_option(&mut d, "auto_peasants", 2, 1);
+    press_option(&mut d, Button::Cancel);
+    assert_eq!((modal_name(&d), sent(&mut d).len()), ("-".into(), 0));
+    d.key(named(NamedKey::F11));
+    assert_eq!((set(&d, 3), set(&d, 2)), (1, 0));
+    press_option(&mut d, Button::Reset);
+    assert_eq!((modal_name(&d), set(&d, 0)), ("Options".into(), 1));
+    let fresh = rondata::prefs::Prefs::FRESH;
+    assert_eq!(sent(&mut d), [fresh.issue_leader_option(0)]);
+    assert_eq!(frames_in(&mut d, 500), 0, "the game went on under Reset");
+}
+
+/// **The two tabs are laid as the install lays them, 31 controls**, and
+/// the difficulty's writes nothing (item 5735; DECISIONS 220 §5): the
+/// original writes it into the running game with no command, which waits
+/// for a word. Set to each of its six and OK pressed, the orders, the
+/// profile and the simulation's own difficulty are what they were.
+#[test]
+fn the_options_window_s_difficulty_is_laid_and_writes_nothing() {
+    use optionswin::{Button, Tab};
+    let Some(mut d) = game() else {
+        return;
+    };
+    let laid = |d: &Driver, tab| {
+        let all = d.app.options.controls.iter();
+        all.filter(|c| c.tab == tab).count()
+    };
+    assert_eq!((laid(&d, Tab::Game), laid(&d, Tab::Control)), (26, 5));
+    // The window is centred; three places worked by hand from the layout.
+    let corner = |d: &Driver, name: &str, id| {
+        let at = d.app.options.controls[option(d, name, id)].at;
+        (at.x, at.y)
+    };
+    assert_eq!(corner(&d, "building_stances", 5), (75, 343));
+    assert_eq!(corner(&d, "game_speed", -1), (502, 233));
+    assert_eq!(corner(&d, "drag_military", -1), (343, 269));
+    let whole = |d: &mut Driver, level: Option<i32>| {
+        options_posed(d, Tab::Control);
+        if let Some(v) = level {
+            set_option(d, "diff_level", -1, v);
+        }
+        press_option(d, Button::Ok);
+        let difficulty = d.app.world.runner.sim().ai.lobby.difficulty;
+        let (prefs, profile) = (d.app.input.prefs, d.app.options.profile);
+        (sent(d), difficulty, prefs, profile)
+    };
+    let untouched = whole(&mut d, None);
+    for v in 0..=5 {
+        assert_eq!(whole(&mut d, Some(v)), untouched, "the slider at {v}");
+    }
 }
