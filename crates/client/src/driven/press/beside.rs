@@ -943,6 +943,8 @@ impl Stage {
             }
         }
         (p.ages, p.tribe) = (n(0), n(1) as _);
+        // The nation's powers are its own: `has_tribe_bonus` reads this alone.
+        p.power = usize::try_from(n(1)).ok();
         sim.tables.setup.starting_age = n(3) as _;
         sim.tables.setup.ending = n(4) as _;
     }

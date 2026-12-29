@@ -1894,4 +1894,274 @@ mod tests {
         assert_eq!(opened(100), [(2, Rule::Refinery)], "an orphan pays");
         assert_eq!(opened(0), [], "no oil income");
     }
+
+    /// The sweep page's game at its start, with the install it was built on;
+    /// `None` where the machine has neither.
+    fn a_page() -> Option<(crate::load::Loaded, crate::recgame::RecGame)> {
+        let home = std::env::var("HOME").unwrap_or_default();
+        let recordings = std::path::PathBuf::from(home).join("ron-golden/recordings");
+        let page = crate::testenv::experiment(&recordings, "item5383-v080-start254.rcx");
+        let (page, inst) = (page?, crate::testenv::install()?);
+        let loaded = crate::load::load(&inst).unwrap();
+        let page = crate::recgame::read(&page.to_string_lossy()).expect("the sweep page");
+        Some((loaded, page))
+    }
+
+    /// `line` typed to leaders `bits` by slot 0, as a file holds it.
+    fn typed(bits: i32, line: &str) -> Vec<Order> {
+        let chat = Command::Chat {
+            bits,
+            taunt: 0,
+            taunt_num: 0,
+            text: line.to_string(),
+        };
+        vec![(1, 0, vec![chat])]
+    }
+
+    /// Playback's own act on such a line, `CommandPackage::process_chat`'s.
+    fn obey(built: &mut crate::diff::Built, sent: &[Order]) {
+        let mut stream = crate::input::Stream::pump_empty();
+        for o in sent {
+            stream.push(o);
+        }
+        stream.apply(1, built);
+    }
+
+    /// Slots 0 and 1 allied Spaniards on every level and age, each with a
+    /// Dock, a unit with the transport bit, and the other's bit in its byte.
+    fn two_spaniards(
+        loaded: &crate::load::Loaded,
+        page: &crate::recgame::RecGame,
+    ) -> crate::diff::Built {
+        let mut built = crate::checksum::playback::recording_start(loaded, page);
+        for who in 0..2u8 {
+            let w = usize::from(who);
+            let s = &mut built.sim;
+            s.set_tribe(who, sim::ids::tribe::SPANISH as i64);
+            (s.leaders.allied[w][1 - w], s.ai.lobby.pop_limit) = (true, 200);
+            obey(&mut built, &typed(1, &format!("CHEAT library 7 {who}")));
+            let s = &mut built.sim;
+            let dock = s
+                .tables
+                .build_types
+                .iter()
+                .position(|b| b.ident == Ident::Dock);
+            let at = s
+                .cities
+                .cities
+                .iter()
+                .find(|c| c.owner == who)
+                .expect("a city")
+                .pos;
+            let b = s.setup().init_build(who, dock.expect("a Dock"), at, false);
+            s.setup().activate(b, false, false);
+            s.check_transport(who);
+            s.leaders.spanish_map[w] = true;
+            s.ai.ai[w].census.ally_mask |= 1 << (1 - w);
+            let u = s.units.iter().position(|u| u.owner == who && u.alive());
+            s.units[u.expect("a unit")].auto_transport = true;
+        }
+        built
+    }
+
+    /// The rules a line is typed for that `s` has entered between two states:
+    /// what playback's act on it took from each seat.
+    fn taken_by(was: &sim::Sim, is: &sim::Sim) -> Vec<(Rule, usize)> {
+        let none = sim::ai::transport::TransportType::None;
+        let mut out = Vec::new();
+        for w in 0..2usize {
+            let mask = |s: &sim::Sim| s.ai.ai[w].census.ally_mask >> (1 - w) & 1 != 0;
+            let level = |s: &sim::Sim| s.tech[w].military_level();
+            let up = |s: &sim::Sim| s.ai.transport[w].level() != none;
+            let had = [
+                (Rule::Typed, mask(was) && !mask(is)),
+                (Rule::Cap, level(was) > level(is)),
+                (Rule::Transport, up(was) && !up(is)),
+                (
+                    Rule::Mapped,
+                    was.leaders.spanish_map[w] && !is.leaders.spanish_map[w],
+                ),
+            ];
+            out.extend(had.iter().filter(|h| h.1).map(|h| (h.0, w)));
+        }
+        out.sort_unstable();
+        out
+    }
+
+    /// **A typed line is read as playback reads it** (item 5750, reader c's C4
+    /// of the pass of 2026-12-29, morning): on two Spaniards with every level,
+    /// the rules the watchers open on a line are the ones the state enters
+    /// when playback obeys it (`golden::typed_cheat`, `type_level_cheat`), in
+    /// each of its forms, its six words and its bits. A line nobody obeys
+    /// opens nothing.
+    #[test]
+    fn a_typed_line_is_read_as_playback_reads_it() {
+        let Some((loaded, page)) = a_page() else {
+            return;
+        };
+        let lines = [
+            (1, "CHEAT science 1 0"),
+            (1, "CHEAT science 1 1"),
+            (1, "CHEAT science 1"),
+            (1, "cheat Science 1 who=1"),
+            (1, "CHEAT science who=1 1"),
+            (1, "CHEAT  science  1  1"),
+            (2, "CHEAT science 0 1"),
+            (1, "CHEAT military 0 1"),
+            (1, "CHEAT civic 2 1"),
+            (1, "CHEAT commerce 2"),
+            (1, "CHEAT age 2 1"),
+            (1, "CHEAT library 3 1"),
+            (1, "CHEAT library 0"),
+            (1, "CHEAT science 7 1"),
+            (1, "CHEAT science -1 1"),
+            (-1, "CHEAT science 1 1"),
+            (0, "CHEAT science 1 1"),
+            (1, "CHEAT science"),
+            (1, "CHEAT resource 500"),
+            (1, "science 1 1"),
+        ];
+        let mut parted = Vec::new();
+        let mut entered = std::collections::BTreeSet::new();
+        for (bits, line) in lines {
+            let mut built = two_spaniards(&loaded, &page);
+            let (was, sent) = (built.sim.clone(), typed(bits, line));
+            let mut gate = Gate::of(Term::Sited);
+            gate.see_typed(1, &was, &sent);
+            gate.see_floor(1, &was, &sent);
+            gate.see_mapped(1, &was, &sent);
+            obey(&mut built, &sent);
+            let want: Vec<Rule> = taken_by(&was, &built.sim).iter().map(|t| t.0).collect();
+            entered.extend(want.iter().copied());
+            let mut got: Vec<Rule> = gate.beside.iter().map(|o| o.1).collect();
+            got.sort_unstable();
+            println!("LINE {bits} {line}: {want:?}");
+            if got != want {
+                parted.push(format!(
+                    "{bits} {line:?}: opens {got:?}, playback {want:?}"
+                ));
+            }
+        }
+        let all = [Rule::Typed, Rule::Cap, Rule::Transport, Rule::Mapped];
+        assert!(
+            all.iter().all(|r| entered.contains(r)),
+            "entered: {entered:?}"
+        );
+        assert!(parted.is_empty(), "{}", parted.join("\n"));
+    }
+
+    /// **The map's gate opens on a Spaniard who loses Electronics itself**
+    /// (item 5750, reader c's C3; `Leader::fix_tech_flags@006d2480:33`): what is
+    /// asked is what is held behind the loss. A line that keeps it is the control.
+    #[test]
+    fn a_spaniard_who_loses_electronics_opens_the_map_s_gate() {
+        let Some((loaded, page)) = a_page() else {
+            return;
+        };
+        let mut parted = Vec::new();
+        for (line, keeps) in [("CHEAT library 0 1", false), ("CHEAT military 6 1", true)] {
+            let mut built = two_spaniards(&loaded, &page);
+            let tree = &built.sim.tables.tech_tree;
+            let map = tree.roles.explore_map_preq.expect("Electronics");
+            built.sim.tech[1].tech[map] = true;
+            let (was, sent) = (built.sim.clone(), typed(1, line));
+            let mut gate = Gate::of(Term::Sited);
+            gate.see_mapped(1, &was, &sent);
+            obey(&mut built, &sent);
+            assert_eq!(built.sim.tech[1].tech[map], keeps, "{line}");
+            let lost = was.tech[1].tech != built.sim.tech[1].tech;
+            assert!(lost, "{line}: something is lost");
+            let open = gate.beside.iter().any(|o| o.1 == Rule::Mapped);
+            if open == keeps {
+                parted.push(format!("{line}: Electronics kept {keeps}, open {open}"));
+            }
+        }
+        assert!(parted.is_empty(), "{}", parted.join("\n"));
+    }
+
+    /// **A taken number is seen at any seat, with no package** (item 5750,
+    /// reader c's C5; `Unit::check_fuel@005e9be0`, `UnitData::home_base@00609dc0`):
+    /// a unit's air order whose home is dead, and whose number a live object of
+    /// the owner's holds. Each of the three air orders, two seats, a building's
+    /// number and a unit's; shut while the home stands and while nobody holds
+    /// the number. Once a holder.
+    #[test]
+    fn a_taken_number_is_seen_from_any_seat() {
+        use sim::combat::Obj;
+        use sim::orders::{AirAttackGroundOrder, AirPatrolOrder, CRUISING_ALT, StrafeOrder};
+        let Some((loaded, page)) = a_page() else {
+            return;
+        };
+        let built = crate::checksum::playback::recording_start(&loaded, &page);
+        let mut parted = Vec::new();
+        for who in [0u8, 1] {
+            for (kind, afloat) in [(0, false), (1, false), (2, false), (0, true)] {
+                let mut s = built.sim.clone();
+                let own = s.cities.cities.iter().find(|c| c.owner == who);
+                let at = own.expect("a city").pos;
+                let unit = |i| s.tables.unit_types.iter().position(|t| t.type_index == i);
+                let [fighter, carrier] = [291, 0x15f].map(|i| unit(i).expect("a type"));
+                let build = |i| s.tables.build_types.iter().position(|b| b.ident == i);
+                let [base, farm] = [Ident::Airbase, Ident::Farm].map(|i| build(i).expect("a type"));
+                let mut lay = |s: &mut sim::Sim, first: bool| match (afloat, first) {
+                    (true, _) => Obj::Unit(s.setup().init_unit(who, carrier, at)),
+                    (_, true) => Obj::Building(s.setup().init_build(who, base, at, false)),
+                    (_, false) => Obj::Building(s.setup().init_build(who, farm, at, false)),
+                };
+                let home = lay(&mut s, true);
+                let plane = s.setup().init_unit(who, fighter, at);
+                let (cruising_alt, sharp_turn, returning) = (CRUISING_ALT, 0, false);
+                let body = match kind {
+                    0 => Body::AirPatrol(AirPatrolOrder::over(at, Some(home))),
+                    1 => Body::Strafe(StrafeOrder {
+                        target: None,
+                        mandatory: false,
+                        home: Some(home),
+                        cruising_alt,
+                        sharp_turn,
+                        returning,
+                        at: None,
+                        cleared_uid: None,
+                    }),
+                    _ => Body::AirAttackGround(AirAttackGroundOrder {
+                        at,
+                        home: Some(home),
+                        cruising_alt,
+                        sharp_turn,
+                        returning,
+                    }),
+                };
+                s.units[plane].orders.clear();
+                let order = sim::orders::Order { flags: 0, body };
+                s.units[plane].orders.push_back(order);
+                assert!(s.units[plane].on_map && s.is_plane(plane));
+                let mut gate = Gate::of(Term::Sited);
+                gate.see_rehomed(1, &s, &[]);
+                let o = match home {
+                    Obj::Building(b) => {
+                        s.buildings[b].alive = false;
+                        s.buildings[b].index
+                    }
+                    Obj::Unit(u) => {
+                        (s.units[u].closed_with_hits, s.units[u].health) = (true, 0);
+                        s.units[u].index
+                    }
+                };
+                gate.see_rehomed(2, &s, &[]);
+                match lay(&mut s, false) {
+                    Obj::Building(b) => s.buildings[b].index = o,
+                    Obj::Unit(u) => s.units[u].index = o,
+                }
+                gate.see_rehomed(3, &s, &[]);
+                gate.see_rehomed(4, &s, &[]);
+                let at: Vec<i32> = gate.beside.iter().map(|b| b.0).collect();
+                if at != [3] {
+                    parted.push(format!(
+                        "seat {who}, order {kind}, afloat {afloat}: opens on {at:?}"
+                    ));
+                }
+            }
+        }
+        assert!(parted.is_empty(), "{}", parted.join("\n"));
+    }
 }
