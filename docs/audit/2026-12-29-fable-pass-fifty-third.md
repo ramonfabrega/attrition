@@ -8,7 +8,10 @@ runners, two builders, a drafter, a drive's writer) and one fork of its
 own row, and took one game of the original, run3073. `pass-1244/` below is
 `~/Library/Caches/attrition/pass-1244/`, outside both archives. The pass
 before it is `2026-12-28-fable-pass-fifty-second.md`. Decisions in entry
-221.*
+221. **The pass did not gate its own commit**: its row stood at 492
+thousand tokens when it asked, past the 450 the gate refuses (exit 94),
+and the tip went ungated to a fresh `commander` row, which gates it
+whole before anything is pushed.*
 
 ## For Ramon
 
@@ -164,6 +167,9 @@ as 5760 to 5762) and Part 2's fifteen; Part 3 places each of 121 findings.
 - Two things the drive's stills show and nobody read: another seat's
   dark Market draws its two cells blank, and a technology the seat
   holds reads "(LOCKED)" on its card.
+- The gate: refused from this row at 492 thousand tokens. The loop asks
+  a pass for its context after its acts and before each fork or take
+  (`python3 tools/ctx.py`); this one asked at its gate.
 - The pass's own faults, beside the packet: it named a runner as one of
   the tranche's and that runner's report was written over (rebuilt from
   its author's transcript); a runner's emulator stood twenty minutes
