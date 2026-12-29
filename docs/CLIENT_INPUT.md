@@ -297,7 +297,8 @@ and nobody inside are pokes. Archers beside him or shift change no number; ctrl 
   without, its pointer 26, or 9 damaged; the pointer over every other finished building is 9 damaged, else 0; the presses are the
   Citizen's. **That is one Citizen and one Scholar. The rule is two counts** (`execute_at_cursor` :1011 to :1018; run, reader F's F3 of the
   pass of 2026-12-28, evening, `pass-1243/reader-f/two_citizens.py`, 56 rows): with more Citizens than Scholars the pointer is the table's above, but 0 over a
-  whole University. Built (item 5732): as found two Citizens and a Scholar parted on 7 of 14 targets in either order (a University with room and full, both whole; a Camp with room, whole and
+  whole University. Built (item 5732): as found two Citizens and a Scholar parted on 7 of 14 targets (a target is a building's type, its room and its damage: 14 pointers of the 42 rows, the other 14 one Citizen's
+  beside two Scholars; the booking's six were the reader's words and not his print), in either order (a University with room and full, both whole; a Camp with room, whole and
   damaged, and full; a Farm with nobody and with somebody), now 0.
 - **A Scholar with no Citizen** (item 5732; `COUNT_WORKERS`' arm, :1290 to :1370, behind the gatherers' and ahead of the air's; run, `pass-1243/runner-5/scholar2.tsv`,
   run1857b seat 0, room, damage and the site posed): over his own **finished University**, full or damaged too, the pointer is 26 and the press `gather`. A full one
@@ -5753,7 +5754,7 @@ and the ground; `c1.tsv`, the garrison's 65; `pass-1243/reader-f/armed.txt`, 18 
 - Ours arms no Guard (30), Follow (40), Flee (37) or Air patrol (8); the four numbers are run at the arming alone (`e1.tsv`).
 
 **Ours**: `cursor::armed` and `input::garrison_refuses`, ahead of every arm of `chosen`. The cells that part, **97 of 98 → 0**
-(`an_armed_option_keeps_its_pointer`); the one alike was a plane's airstrike over an enemy, 10 by its press too. Seen red again: a site taken for one that never refuses parted 1.
+(`an_armed_option_keeps_its_pointer`; a cell is an armed option over one thing, 33 of `e4.tsv` and the garrison's 65); the one alike was a plane's airstrike over an enemy, 10 by its press too. Seen red again: a site taken for one that never refuses parted 1.
 **What is not established**: the numbers while the left button drags a spot.
 
 ## 43. The building cycles, and Home on nothing (item 5309)
@@ -14033,7 +14034,7 @@ overview, the menu's 24); `ctrl_q_s_no_gives_the_menu_back` (§81.6); `the_windo
 the keys. Run under both ways of hiding the console (`item-5734/deep2.py`, 144 rows, none stopped: reader F's 72 and the `~`'s). `App::full` counts the windows that stand, and `App::ask`, `App::menu_go`,
 F9 and the chat's Enter open nothing at four. A window that stands already is refused as well (`item-5734/refused.py`: the menu asked again under three others), but a key that shuts one still shuts it: F9 the
 overview, shift Enter the chat box. `driven::modal::a_fifth_window_does_not_open`: **42 of its 48 rows of a fifth
-parted, none now**, and its 12 of four in a live game agreed as found. The six that agreed are a letter, Space and Enter with the chat box the fifth: ours opens that line in the screen under it.
+parted, none now** (a row is one opening, one chain of keys and one way of hiding the console; by Escape alone, reader F's print, 21 of 24, where 24 was booked), and its 12 of four in a live game agreed as found. The six that agreed are a letter, Space and Enter with the chat box the fifth: ours opens that line in the screen under it.
 
 **What is not established, or is ours.**
 
@@ -16611,7 +16612,8 @@ outside, whose `group` names both. **A dead one beside a live one** gives the li
 
 **Built.** `Input::right_refused`, at the head of `Input::event`: ahead of `empties`, so the line stands. It asks §153.4's
 `Input::can_activate`, which the study's pointer (§6.1) asks too. `a_right_click_on_a_group_inside_sends_nothing`: **245 of the
-308 refused cells wrong as found, 0 now**: 96 sent an order, 108 dropped the pick, and 41 emptied the line alone. The 96 are the
+308 refused cells wrong as found, 0 now** (a cell is one release of the right button, and the 308 are this run's: 210 clicks and 72 drags on the main view and 26 on the minimap, **123 on a packet's own state and 185 on a
+group poked into it**, by `inside_up`, the live bit or an emptied list; the booking's 172 was a reading): 96 sent an order, 108 dropped the pick, and 41 emptied the line alone. The 96 are the
 64 the reading counted (the ground, the drags, the minimap) and the 32 over a building or an enemy, every one of which sent
 something. 217 cells let through beside them do as the original's, as found and now, four of them (an enemy under the reveal, which the packet
 does not see and the stage does) by an order sent and not by which. **A Scholar inside beside a plane** may now study, as the plane
@@ -17299,7 +17301,8 @@ a type with no garrison limit that holds somebody (a Farm), arms no pick in ours
 | `TRANSPORT` (14) | `+0x68 & 0x800000` | ~~the first selected has it, of any type, in either order~~ **the group's leader has it** (`find_leader@0070ccb0`, the first captain of the least form category): the soldier beside a Citizen or a General, in any order (reader G's G4, run). Ours: the first selected |
 
 The half is of all those selected, of any type. Ours: `slots::lit`, `slots::draw`. Held by
-`a_repeating_airbase_s_cell_is_orange`, on the drawn texels: **~~164~~ 158 of 164 patterns of 27 selections** (`driven/press/lit.tsv`), 94 of them lit. The other six are three of `TRANSPORT`'s rows (`0x36`, `0x32`, `0x104`, each before `0x8b`), which pin ours' answer: the test is wrong there, and an item mends it.
+`a_repeating_airbase_s_cell_is_orange`, on the drawn texels: **~~164~~ 158 of 164 patterns of 27 selections** (`driven/press/lit.tsv`), 94 of them lit: a pattern is the members' bits over one
+selection of one of the three options, not a cell of a bar. The other six are three of `TRANSPORT`'s rows (`0x36`, `0x32`, `0x104`, each before `0x8b`), which pin ours' answer: the test is wrong there, and an item mends it.
 
 **Every option of the bar has a card.** Five had none: `SCRAMBLE` (43), `BACK TO WORK` (30), `EJECT ALL` (31), `BOMBARD GROUND` (34) and the rally pick's `CLEAR RALLY POINT` (52). Held by
 `every_option_has_its_card`, 28 options. The five's words are the original's (`Options::describe@00724460`, run).
