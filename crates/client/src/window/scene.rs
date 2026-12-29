@@ -614,6 +614,17 @@ pub(crate) fn still_window(
 impl App {
     /// The frame's overlay triangles, with nothing open.
     pub(crate) fn overlay_drawn(&mut self) -> (Vec<[f32; 3]>, Vec<[f32; 3]>) {
+        self.frame_built().overlay
+    }
+
+    /// The frame's bands under its buildings, by their colours.
+    pub(crate) fn bands_drawn(&mut self) -> Vec<[f32; 3]> {
+        let layers = self.frame_built().underlay;
+        layers.into_iter().flat_map(|l| l.col).collect()
+    }
+
+    /// The frame as the window's own builder makes it.
+    fn frame_built(&mut self) -> Built {
         let size = self.size().expect("a size");
         let size = (size.0 as u32, size.1 as u32);
         let live = LiveOverlay {
@@ -626,7 +637,7 @@ impl App {
             why: None,
         };
         let (world, input) = (&mut self.world, Some(&self.input));
-        build_live(world, &self.camera, size, 0.0, input, Some(live)).overlay
+        build_live(world, &self.camera, size, 0.0, input, Some(live))
     }
 }
 
@@ -641,14 +652,12 @@ impl App {
         gpu: &gpu::Gpu,
         target: Option<&wgpu::TextureView>,
         size: (u32, u32),
-        now: u64,
     ) -> Option<Vec<u8>> {
         if let Some(page) = &self.page {
             return draw_page(gpu, target, page, size);
         }
         // The minimap's press starts no stroke, and its follow may stand
         // under one of the main view's (item 5505, §115.2).
-        self.input.flash.now = now;
         let marquee = playfeel::Marquee::active(self.left_down, self.cursor);
         let diplomacy = self.diplomacy_lines();
         let why = self.end_line().map(String::from);

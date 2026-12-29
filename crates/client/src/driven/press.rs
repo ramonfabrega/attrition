@@ -1556,6 +1556,7 @@ mod building_attack;
 mod building_cursor;
 mod map_pick;
 mod marks;
+mod refused;
 mod resource;
 mod right_pick;
 mod silo;

@@ -367,7 +367,10 @@ impl App {
             // An option's, whose common block empties the line (§155.4).
             self.input.feedback.clear();
             if !self.diplomacy.open {
-                self.diplomacy.open();
+                // Over four windows it does not open (item 5734, §122.6).
+                if !self.full() {
+                    self.diplomacy.open();
+                }
             } else if self.diplomacy.whom.is_none() {
                 self.diplomacy.close();
             }
@@ -387,6 +390,9 @@ impl App {
             return self.input(input::Event::Key(b));
         }
         match key {
+            // The chat box, a fifth window, does not open (item 5734, §122.6):
+            // one that stands took its key above.
+            Key::Named(NamedKey::Enter) if self.full() => {}
             Key::Named(NamedKey::Enter) => self.input(input::Event::Enter),
             // The pause key (item 4252, `docs/CLIENT_INPUT.md` §13): an
             // order, not the viewer's Space. F3 is a hot key (§116.4).

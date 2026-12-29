@@ -290,12 +290,11 @@ pub fn frame(app: &mut App) -> Result<(Vec<u8>, (u32, u32)), String> {
     app.deliver(Delivered::Redraw);
     let (w, h) = app.size().ok_or("no size: the client is not seated")?;
     let size = (w.max(1) as u32, h.max(1) as u32);
-    let now = app.now_ms();
     let gpu = app
         .off
         .take()
         .ok_or("no device: the client is not seated")?;
-    let rgba = app.compose(&gpu, None, size, now);
+    let rgba = app.compose(&gpu, None, size);
     app.off = Some(gpu);
     let rgba = rgba.ok_or("the frame did not read back")?;
     if rgba.len() != (size.0 * size.1 * 4) as usize {

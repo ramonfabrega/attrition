@@ -2435,7 +2435,7 @@ targets by a Citizen, Archers, a Catapult, the last two together, a General). It
 | none admitted, one of them of `unit_flags & 0x1800` (a Citizen, Archers, a General): a site | 1644, "This unit type cannot be garrisoned in this kind of building." |
 | none admitted, none such (the Catapult), whether the Tower is open, full or a site | 1643, "This unit type is not allowed to garrison." |
 | a building whose limit is 0 (a Farm) | none; the sound alone |
-| a Helicopter's selection over an Airbase, whose limit is 0 | **no refusal**: `garrison`, sound 0x13c and a green flash (E3, below) |
+| a Helicopter's selection over an Airbase, whose limit is 0 | **no refusal**: `garrison`, sound 0x13c and a green flash (below) |
 
 At peace, at war, on a unit or on the ground it is silent and stands. **The count is the picks told: 0 of 28 as found → 28 of 28**, 23
 with a line and 5 the sound alone; whole, order, sound, line and what stands, the cells are 37 of 65 → 65
@@ -2443,10 +2443,16 @@ with a line and 5 the sound alone; whole, order, sound, line and what stands, th
 answers `NoRoom` where it answers no order. The mask is `Garrison::fortify`, asked of the walk. Run beside the table
 (`~/Library/Caches/attrition/item-5703/beyond.py`): a group of buildings spends the pick in silence, as ours does.
 
-**Two arms of the pick ours lacks** (reader E's E3 and E4, the pass of 2026-12-28, evening; run, `pass-1243/reader-e/e3.py`, on run2393's packet; the ledger's A-27):
-the pick flashes the building green whether it is refused or not, where its limit is not 0, and ours flashes nothing (the 65 cells compare the order, the sound, the line and
-what stands, and not the flash); and a group with a type of the Helicopter's line (`0x136`) orders `garrison` on an Airbase, one's own, an ally's or a site, past the limit of
-0, where ours refuses with the sound (§23.5's second arm; both types poked in the run).
+**Refused or not, the pick flashes the building green** where its limit is not 0, behind the sound; with a limit of 0 a refusal flashes
+nothing (item 5729; run, `pass-1243/reader-e/e3.txt` and `runner-4/refused.tsv`). Built: 14 of the 20 refused picks parted → 0
+(`driven::press::refused::a_refused_press_flashes_what_it_names`).
+
+**A Helicopter's garrison pick on an Airbase is an order** (`COUNT_TYPE 0x136`, past the limit of 0; item 5729): `garrison(o, who, 2)`,
+sound 0x13c, the Airbase green, the pick spent; one's own, a site or an ally's, a Citizen beside it or not. **Run on run1164's own three
+Helicopters and three Airbases with no type poked** (`~/Library/Caches/attrition/item-5729/heli.py`, `heli.txt`), 9 of 9, one of the
+three aboard, and the three together and one with a Citizen; the site and the ally's with both types poked (`e3.txt`). A Citizen alone there has the sound
+alone, as has a Helicopter at a Farm, a University or a silo; at a city or a Tower it is 1643. Built, 5 of 5 of the run's orders parted → 0
+(`a_helicopter_s_garrison_pick_on_an_airbase_orders`). Ours asks for the Airbase's own type, where the original asks its line.
 
 **Not established**: when the GARRISON button shows is still the slot's own buildings' alone (5682b). The entry itself was not run in
 the original on an ally's. **A group left empty under the armed pick** leaves it standing in the original, in silence (run,
@@ -13386,7 +13392,8 @@ diplomacy screen's buttons still act at the press (5497b).
 
 **Answered, not run**: the button's repeat timer, the tip's text (`HelpBoxWin::on_button_move@0083f1b0`), the host's
 clock. The rectangles are poked from the element's `POSITIONING`. A right click on a button stopped the rig and is not
-a row. **A second button held over it is** (reader F's F2, the pass of 2026-12-28, evening; `pass-1243/reader-f/end_chords.py`, 4 of 4): §162.5.
+a row. **A second button held over it is** (reader F's F2, the pass of 2026-12-28, evening; `pass-1243/reader-f/end_chords.py`, 4 of 4), and
+**built** (item 5734): §162.5.
 
 ### 117.5 View Playback: built by item 5524, §142
 
@@ -13948,7 +13955,7 @@ again under the question, whose release quits (item 5575). A key the console for
 (`pass-1242/reader-d/end_over.py`, `under_q.py`) and here (`~/Library/Caches/attrition/item-5712/pairs.py`, the same machine with 13 other
 openings, 312 rows, none stopped).* The chat box, the overview, the menu, ctrl Q's question and the end window stand in the order they
 opened, two deep and three, whichever they are~~.~~, **and four at most**: `Window::set_modal@00a55460` refuses a fifth, which opens nothing (reader F's F1, the pass of 2026-12-28,
-evening; run, `pass-1243/reader-f/deep.py`, 24 of 72 rows). Ours has no ceiling (the ledger's A-27). Every opening of the runs needs the `~` console. The last has every key. As it shuts, the one under it has them and its focus: the end
+evening; run, `pass-1243/reader-f/deep.py`, 24 of 72 rows). ~~Ours has no ceiling (the ledger's A-27).~~ Every opening of the runs needs the `~` console. The last has every key. As it shuts, the one under it has them and its focus: the end
 window's Examine Map, the menu's Return to Game, the question's yes, the chat box's edit box. The `~` that hides the console types
 its character in the chat box only where no window is over that.
 
@@ -13967,11 +13974,21 @@ sent and the items pressed: `a_window_over_the_end_window_has_the_keys`, **72 of
 overview, the menu's 24); `ctrl_q_s_no_gives_the_menu_back` (§81.6); `the_windows_stand_in_the_order_they_opened`, nine openings of
 `pairs.py`, 114 of 216, none now.
 
+**The ceiling, built** (item 5734, 2026-12-28). Over the end window, four are asked by their keys and the last is refused, whichever it is; the three that opened stand as they did, and the topmost keeps
+the keys. Run under both ways of hiding the console (`item-5734/deep2.py`, 144 rows, none stopped: reader F's 72 and the `~`'s). `App::full` counts the windows that stand, and `App::ask`, `App::menu_go`,
+F9 and the chat's Enter open nothing at four. A window that stands already is refused as well (`item-5734/refused.py`: the menu asked again under three others), but a key that shuts one still shuts it: F9 the
+overview, shift Enter the chat box. `driven::modal::a_fifth_window_does_not_open`: **42 of its 48 rows of a fifth
+parted, none now**, and its 12 of four in a live game agreed as found. The six that agreed are a letter, Space and Enter with the chat box the fifth: ours opens that line in the screen under it.
+
 **What is not established, or is ours.**
+
+- **A refused overview leaves the original in its mode with no screen**: `Options::set_mode(19)` runs ahead of the refusal (`refused.py`), so by §129.1 its solo game steps on under the four windows. Ours refuses the
+  whole of it: a fault of the original's, reached through the `~` console alone, and not copied.
+- A declaration's question is counted among the four, being the one `Popup`, and is not refused as the fifth; the rename box is counted as the chat's line is, and is not refused. Neither is run.
 
 - The menu over the end window is posed: in a decided game F10 opens the end window again (§117.2), and the run's game is live.
 - F10 from the console with the menu standing under another window stacks the original's one menu twice (`menu > question > menu`, run);
-  ours has it once, the last, so what is under it at the end is one window short.
+  ours has it once, the last, so what is under it at the end is one window short, and the ceiling, which counts it twice there (`menu > question > menu > chat box`, F9 refused), counts it once in ours.
 - A chat box opened over an open screen: ours has one line (§122.5), so `overview, chat` was run and is not compared; nor is a
   screen's `issue_chat('')` (§156.4).
 - A chat box or the menu over a declaration's question: not run, and ours gives the question the keys.
@@ -16207,7 +16224,7 @@ one found and `COUNT_ATTACK` not 0 (:3284 to :3323) answers by the relation. Not
 | a Barracks, a Senate | `gather_point`: 0 on a unit, 2 on a building | 0, 1 (the Senate not run) | the same as at the left |
 | **a Missile Silo with a Bunker** | **`gather_point`**: 0, 2 | 0, 1 | 0, 1 |
 | a Farm, a University, a Missile Silo, a Woodcutter's camp | nothing | nothing (a Farm's alone run) | nothing |
-| an Airbase **with planes aboard**, a Bunker beside it or not | **`flight`** in a plane's reach, **no order** past it (a red ping) | no order, `tell_no_war` | **`flight`** |
+| an Airbase **with planes aboard**, a Bunker beside it or not | **`flight`** in a plane's reach, **no order** past it (red, and 689: §155.4) | no order, `tell_no_war` | **`flight`** |
 | an Airbase with nobody inside, a Bunker beside it or not | `gather_point`: 0, 2 | 0, 1 | 0, 1 |
 
 **The Airbase's arm** (item 5662; run, reader E's E6 and the tables `run1164-seat1-{airfar,buildings,own-press,named}*.tsv`):
@@ -16257,7 +16274,7 @@ the target, `+0x81` its slot); `rondata::input::group_attack` lists units alone,
 - ~~**The cursor over an enemy with such a selection.**~~ Run whole and built: §151 (item 5659).
 - ~~An Airbase's right press.~~ Built, §148.1 (item 5662). **Not run**: a Carrier of one's own under the pointer
   (ours sends `0xa`), and a unit and a building under one pixel. ~~An ally's Airbase, and a silo with a missile inside.~~ Both run,
-  the silo's press built: §160 (item 5678). The red ping and its line are not shown.
+  the silo's press built: §160 (item 5678). ~~The red ping and its line are not shown.~~ They are (item 5729, §155.4).
 - ~~**An unfinished building**: `COUNT_GATHER_POINT` asks `is_active` first and `COUNT_ATTACK` does not. Read, not run.~~ **Neither asks it**: an
   unfinished city takes a gather point (run, the pass of 2026-12-27, evening: four of the packets' own, `pass-1241/runner-13/d2.py`; read again at
   the address, `GroupData::count@00711720` :367 to :441). ~~Ours asks that it be finished and sends nothing.~~ Built (item 5705):
@@ -16267,8 +16284,8 @@ the target, `+0x81` its slot); `rondata::input::group_attack` lists units alone,
   packets' own, nine types, none (`d2.py`). Count: 9 of 9 taking types silent → 0
   (`building_attack::an_unfinished_city_takes_a_gather_point`, 50 cells). A site as the target of the press was not run.
 - The Terracotta Army and the Kremlin: read in the count, on no packet run.
-- ~~`tell_no_war`'s line is not shown for a building's own attack.~~ It is (item 5705, §155.4). **No ping is**: the original pings the
-  named object red ahead of the sound and the line (run, `d1.tsv`); a refusal orders nothing, and ours pings from an order alone.
+- ~~`tell_no_war`'s line is not shown for a building's own attack.~~ It is (item 5705, §155.4), and the named
+  object flashes red as the original's does (run, `d1.tsv`, `refused.tsv`; item 5729).
 
 ## 149. The score list under Territory, an Economic game and a Tech Race, and a leader who left (item 5648, ledger A-20)
 
@@ -16638,6 +16655,24 @@ mountain, 698 oil. Each comes with `S_INVALID_ORDER` (0x40), ahead of the gather
 **A press on one's own building that takes nobody** (item 5715, §6.1; run): 692 with its name for a full Farm, Camp, Mine, Well or
 Platform, and 693 for a Citizen at a whole University, each with `S_INVALID_ORDER` and a red flash. The Repair pick there is silent.
 
+**A building's right press that orders nothing** (item 5729; run, `pass-1243/runner-4/refused.tsv`), each with `S_INVALID_ORDER` and a red flash
+of the object named:
+
+| the press | the line |
+|---|---|
+| a building's own attack at peace | 687, `tell_no_war`'s |
+| a loaded Airbase, or a loaded silo, a Tower beside it or not, on an enemy's past its reach (the reach answered no) | 689, "You do not have the range to reach this target." |
+| a city among the selected, on a University of its slot's own | 690, "To gain Knowledge you must build Scholars at your University. …" |
+| a building that takes a gather point, on itself or on another of the selection, `prefs & 0x202` clear | 691, "Right-Clicking to garrison inside same building only works if you turn on Advanced Options." |
+| a silo with nobody inside | nothing: no flash, no sound |
+
+The silo's is run on run1164's silo 2020 with a V2 and with a Nuclear Missile posed inside, 24 of 24 cells past the reach and at peace
+(`~/Library/Caches/attrition/item-5729/silo_far.txt`). **An attack-ground pick refused by peace marks its ground all the same**: the attack's
+waypoint on the minimap, the standing flash ended, the pick spent (run, `pass-1243/reader-f/ground.txt`, 3 of 3). The missile shield's
+refusal marks it too, read (`picked_spot@00721c40`, one label with the silo's own at peace).
+**The count**: 55 presses the original refuses, by the flash, the sound, the line and nothing sent, 38 parted → 0, and the ground's 3 → 0
+(`driven::press::refused`). `a_drawn_frame_holds_the_flash` reads the flash off the frame the window builds, by its clock.
+
 **Ours**: `frame/feedback.rs` (the state, the words, the layout), `Input::say`, `Input::tell_no_war`, `Input::empties`, drawn by
 `frame::feedback_layers` under every panel. The sentences are read from the install at run time. **The presses of ours that tell no
 war**: a right press by a selection that attacks on what is at peace, and the Attack pick (one line of the original's, `:2668`); a
@@ -16657,7 +16692,7 @@ a right click that empties nothing.
 - ~~**A building's own attack at peace** (`:3308`, read) is silent in ours (5685a).~~ Run (`pass-1241/runner-13/d1.tsv`, 32 of 32 cells:
   a Tower, a Fort, a city, a Barracks with a Tower and an unfinished Tower, on a unit and a city, at peace or allied one way either way,
   the Tower unseen under the reveal too) and built (item 5705): no order, 0x40, the line. 38 cells silent → 0
-  (`driven::press::building_attack`; the six more are the other three selections under the reveal). **The red ping is not built.**
+  (`driven::press::building_attack`; the six more are the other three selections under the reveal). The red flash is item 5729's, §155.4.
 - **The mini library open puts the original's line 55 px lower** (y 100, run). Ours opens no such window.
 - **The instruction line** (`add_instructions@007e9850`): the same box, no shadow, no clock; it and a feedback line empty each other.
   Ours for TRANSFER's and DISEMBARK's picks (item 5718, §32.16) and no other. Not ours is the copy a modal diplomacy screen's help box takes (run1923b).
@@ -16665,12 +16700,13 @@ a right click that empties nothing.
   whose option did none of these empties the original's and leaves ours.
 - **The glyphs' pixels** are the hinter's of the plate's face (§6.14 of `docs/RENDERER.md`); no photograph shows the line. The size at a
   1024 screen is 14 by `fonts.xml` (read); ours writes 16 at every width.
-- **The silo's arm of the ground pick** plays the invalid sound a second time and pings (`picked_spot@00721c40`, read); ours plays one.
+- **The silo's arm of the ground pick** plays the invalid sound a second time (`picked_spot@00721c40`, read); ours plays one. The missile
+  shield's refusal there plays it too, with a message of its own (read); ours marks the ground and is silent.
 - Ours names the diplomacy key F9, which it does not let the person rebind; the original writes 688, with no key, where none is bound.
 - **`tell_no_war` has eight call sites, and two are unbuilt** (read, the pass of 2026-12-27, evening): a craft refused on a target at peace
   (`GroupOut::validate_spell@007095e0` :580) and the console's own missile on the turn it is handled (`Group::action_air_attack_ground@00703d80` :336).
-- **The order's own voice follows a refused ground attack** by other than silos: `picked_spot` does not read the refusal, so the green ping and
-  the attack's two sounds come behind the line (read, the same pass); ours plays the one sound.
+- **The order's own voice follows a refused ground attack** by other than silos: `picked_spot` does not read the refusal, so the
+  attack's 0x13b comes behind the line (run, `ground.txt`); ours plays the one sound. The waypoint is built (item 5729).
 - The rest of `add_feedback`'s 128 calls, in 53 functions.
 
 ## 156. The keys under a diplomacy screen, the game menu and a declaration's question (item 5669)
@@ -17204,7 +17240,7 @@ cursor both: red first, **104 wrong as found**, 0 now. And the full Airbase's ce
   unit first (`View::ally_under`). Read, not run.
 - **An empty Airbase beside another building with somebody inside** (a garrisoned Tower): `COUNT_WHO_INSIDE` counts any member's, so
   the ally's arm would answer `0x1e`. Read, not run; ours −1.
-- The red ping past the reach and its line are not shown, as in §148.1; `tell_no_war`'s is (§155.4).
+- ~~The red ping past the reach and its line are not shown.~~ They are (item 5729, §155.4).
 - `Group::action_flight`'s `can_nuke`, which ours does not ask, is `get_units(0x13b) != 0`: true of any slot that holds the missile
   sent, so it refuses nothing here (read).
 
@@ -17343,7 +17379,12 @@ menu raised from the console, and each question's yes: one `resign` and the end 
   presses Return to Game. A right press held under a whole left click does not stop it.
   **A second button takes the hold, it does not drop it** (reader F's F2, the pass of 2026-12-28, evening; run, `pass-1243/reader-f/twobtn.py`, seven items of seven): a right or middle press writes the same
   `internal_capture` (`Window::on_r_button_down@00a54b40`) and the left release asks only whether the window under it holds (`Window::on_l_button_up@00a54d40`). So left down, right down, left up on
-  the item acts, and so does a right press with a left release over it; right down here, then a left click two rows on, does nothing, where ours acts. Ours drops the hold (the ledger's A-27).
+  the item acts, and so does a right press with a left release over it; right down here, then a left click two rows on, does nothing. ~~Ours drops the hold (the ledger's A-27).~~
+  **Built, and run eight chains further** (item 5734, 2026-12-28; `item-5734/more.py`, run1923b's packet, 56 rows, none stopped, `Sleep` answered as `mouse_capture.py` answers it). The rule is one:
+  a press holds what is under it unless a hold stands, whichever the button; any button's release ends the hold; the left one's, over the item that holds, is the click. So the middle button is as the
+  right one, 21 rows; a press off the menu or on its title holds the menu itself, and a left click on an item under it does nothing, 14; and a right or middle release ends a left press's hold, 21, the
+  seventh chain among them (left, right, right up, left up), which stopped reader F's rig in `Button::on_up`: nothing acts, in the original and in ours. `window::modal::clicked` is the rule for both windows.
+  `driven::modal::a_second_button_takes_the_hold`: **46 of the 46 booked rows parted** (six chains of the seven items, four of the end window's) **and 35 of the 56, none now**.
   Built as `App::menu_mouse` beside the end window's `end_mouse`, both on one `clicked`. The rig answers the menu's width and the buttons'
   right edge is poked, so a row's middle alone is claimed.
   `driven::modal::a_menu_s_item_acts_as_the_button_lets_go` holds the 188 rows by the step. **As found 49 of the 88 parted, 20 by what was

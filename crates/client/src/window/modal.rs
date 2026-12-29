@@ -22,15 +22,25 @@ pub(crate) enum Modal {
     Diplomacy,
 }
 
-/// **A mouse button on a window's own buttons** (items 5497 and 5713,
-/// §117.4, §162.5): a left press holds the button under it
-/// (`Window::internal_capture`), and the release over that same button is
-/// its click, which is answered. Any other button's press or release drops
-/// the hold, **which is ours alone**: the original's takes it (§162.5, the
-/// ledger's A-27). `over` is what a left button is over, `None` for the rest.
-fn clicked<T: Copy + PartialEq>(held: &mut Option<T>, over: Option<T>, down: bool) -> Option<T> {
-    let was = std::mem::replace(held, over.filter(|_| down));
-    over.filter(|_| !down && was == over)
+/// **A mouse button on a window's own buttons** (items 5497, 5713 and
+/// 5734, §117.4, §162.5; run): `Window::internal_capture` is one field,
+/// whichever button's press took it. A press holds what is under it, the
+/// window itself off its buttons, unless a hold stands, which is given the
+/// press and stays. Any button's release ends the hold, and the left one's,
+/// over the button that holds, is its click, which is answered. `over` is
+/// the window's button under the pointer.
+fn clicked<T: Copy + PartialEq>(
+    held: &mut Option<Option<T>>,
+    over: Option<T>,
+    left: bool,
+    down: bool,
+) -> Option<T> {
+    if down {
+        held.get_or_insert(over);
+        return None;
+    }
+    let was = held.take();
+    over.filter(|_| left && was == Some(over))
 }
 
 /// A question's two buttons, `Popup`'s, and so its answers.
@@ -165,8 +175,12 @@ impl App {
     }
 
     /// **`MainMenu::go@00599e20`**: the game menu laid for the game's state
-    /// and opened (item 5713, §162.6).
+    /// and opened (item 5713, §162.6), or nothing over four windows
+    /// ([`Self::full`]).
     pub(crate) fn menu_go(&mut self) {
+        if self.full() {
+            return;
+        }
         self.read_reveal();
         self.game_menu.open(gamemenu::State {
             playback: self.playing_back(),
@@ -204,11 +218,8 @@ impl App {
 
     /// A mouse button on the open end window ([`clicked`]).
     pub(super) fn end_mouse(&mut self, left: bool, down: bool, at: (i32, i32)) {
-        let over = self
-            .size()
-            .and_then(|size| endwin::hit(size, at.0, at.1))
-            .filter(|_| left);
-        if let Some(b) = clicked(&mut self.end.held, over, down)
+        let over = self.size().and_then(|size| endwin::hit(size, at.0, at.1));
+        if let Some(b) = clicked(&mut self.end.held, over, left, down)
             && let Some(act) = self.end.press(b)
         {
             self.end_act(act);
@@ -216,14 +227,11 @@ impl App {
     }
 
     /// A mouse button on the open game menu ([`clicked`]; item 5713,
-    /// §162.5, run): the item acts as the button lets go over it. The
+    /// §162.5, run): the item acts as the left button lets go over it. The
     /// pointer moves no focus.
     pub(super) fn menu_mouse(&mut self, left: bool, down: bool, at: (i32, i32)) {
-        let over = self
-            .size()
-            .and_then(|size| self.game_menu.hit(size, at))
-            .filter(|_| left);
-        if let Some(item) = clicked(&mut self.game_menu.held, over, down) {
+        let over = self.size().and_then(|size| self.game_menu.hit(size, at));
+        if let Some(item) = clicked(&mut self.game_menu.held, over, left, down) {
             self.menu_item(item);
         }
     }
@@ -403,6 +411,15 @@ impl App {
         self.windows.push(window);
     }
 
+    /// **Whether the stack holds its four** (item 5734, §122.6; run):
+    /// `Window::set_modal@00a55460` :29 then refuses the next, one that
+    /// stands already too, and it opens nothing. A declaration's question,
+    /// the one `Popup`, is a window of the four.
+    pub(super) fn full(&self) -> bool {
+        let stand = Self::WINDOWS.into_iter().filter(|&m| self.stands(m));
+        stand.count() + usize::from(self.diplomacy.confirm.is_some()) >= 4
+    }
+
     /// Whether a window is open, modal or under another.
     fn stands(&self, window: Modal) -> bool {
         match window {
@@ -420,8 +437,12 @@ impl App {
     /// (item 5684, §81.6), the menu too (item 5712): its own Quit Game and
     /// Resign Game shut it ahead of the asking ([`Self::menu_item`]). The
     /// one `Popup` is ctrl Q's and the menu's Quit Game's, or `resigning`,
-    /// its Resign Game's (item 5697, §162).
+    /// its Resign Game's (item 5697, §162). Over four it is not asked
+    /// ([`Self::full`]).
     pub(super) fn ask(&mut self, resigning: bool) {
+        if self.full() {
+            return;
+        }
         self.input.quitting = true;
         self.resigning = resigning;
         // `Window::set_modal`'s `set_focus`, the first button's.

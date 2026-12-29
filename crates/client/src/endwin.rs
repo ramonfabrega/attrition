@@ -153,8 +153,9 @@ pub struct EndWin {
     /// `Window::focus` while the window is open: the button Space clicks.
     /// `None` once a capture has taken a key ([`EndWin::captured_key`]).
     pub focus: Option<Button>,
-    /// The button a left press went down on, until a release (§117.4).
-    pub held: Option<Button>,
+    /// What a press went down on, whichever mouse button's, until a release
+    /// (§117.4, §162.5): a button, or `Some(None)` the window off them.
+    pub held: Option<Option<Button>>,
     /// Which buttons are enabled, so the focus can rest on them, in
     /// [`Button::ALL`]'s order.
     focusable: [bool; 4],

@@ -1564,8 +1564,10 @@ pub fn renames(scene: &Scene, player: u8, selection: &[ObjId]) -> Option<i16> {
 /// `GroupOut::issue_garrison@0070a9b0(ox, whom, QUEUE_NEW)`. An ally's
 /// building is asked as one's own (item 5682, §23.6). A refusal is its
 /// reason (item 5703); a selection with no unit has none, and the original
-/// is silent on it. Ours: the arm's second form, for a selection holding
-/// type `0x136`, is not read.
+/// is silent on it: a figure inside a building is no unit here, a craft of
+/// the air is (`Group::can_activate`). Past a limit of 0, an Airbase, a site
+/// too, takes a selection with a Helicopter in it (`COUNT_TYPE 0x136`, item
+/// 5729; run).
 pub fn garrisons(
     view: &View,
     player: u8,
@@ -1580,20 +1582,32 @@ pub fn garrisons(
             .filter_map(of)
             .filter(|u| u.owner == player)
     };
-    if units().next().is_none() {
+    let order = Command::Garrison {
+        ox: i32::from(b.id.o),
+        whom: i32::from(b.id.who),
+        queued: QUEUE_NEW,
+    };
+    // The selection's craft, aboard or in the air, by whether they are Helicopters.
+    let craft = |sim: &sim::Sim, id: &ObjId| {
+        let u = view.unit_index(*id).filter(|_| id.who == player)?;
+        (sim.units[u].alive() && sim.unit_is_air(u)).then(|| sim.unit_cycle_is(u, HELICOPTER))
+    };
+    let craft = || {
+        (view.sim.into_iter()).flat_map(|sim| selection.iter().filter_map(move |id| craft(sim, id)))
+    };
+    if units().next().is_none() && craft().next().is_none() {
         return Err(None);
     }
     if b.garrison_limit == 0 {
-        return Err(Some(NoRoom::HoldsNone));
+        let lands = is_of_type(b, sim::ids::ty::AIRBASE as i32) && craft().any(|h| h);
+        return if lands {
+            Ok(order)
+        } else {
+            Err(Some(NoRoom::HoldsNone))
+        };
     }
     match units().find(|u| b.active && view.admits(u, b)) {
-        Some(first) if b.inside + first.garrison_cost <= b.garrison_limit => {
-            Ok(Command::Garrison {
-                ox: i32::from(b.id.o),
-                whom: i32::from(b.id.who),
-                queued: QUEUE_NEW,
-            })
-        }
+        Some(first) if b.inside + first.garrison_cost <= b.garrison_limit => Ok(order),
         Some(_) => Err(Some(NoRoom::Full)),
         None if units().any(|u| view.fortifies(u.id)) => Err(Some(NoRoom::NotHere)),
         None => Err(Some(NoRoom::Never)),
@@ -6552,12 +6566,16 @@ impl Input {
                 })
             }
         });
+        // Refused or not, `ping_dest` marks the ground (item 5729, §155.4).
+        let marked = crate::marks::Mark::Ground((at.x, at.y), crate::marks::ATTACK_WAYPOINT);
         if silo && owner.is_some_and(|o| sim.missile_defense_held(o)) {
+            self.mark(marked);
             return None;
         }
         if owner.is_some_and(|o| sim.is_peace(who, o)) {
             // `issue_attack_ground@0070ae60`'s, and the silo arm's own.
             self.tell_no_war(view);
+            self.mark(marked);
             return None;
         }
         let group = self.group(view)?;
@@ -6778,8 +6796,11 @@ impl Input {
     /// inside. The three keys go out as the order's own words.
     ///
     /// - An object of a slot that is no ally: `flight` with `ATTACK` at war
-    ///   and in a plane's reach; at war past it a red ping, at peace
-    ///   [`Self::tell_no_war`], and no order either way (ours shows no ping).
+    ///   and in a plane's reach; at war past it [`Said::NoReach`], at peace
+    ///   [`Self::tell_no_war`], the object red and no order either way (item
+    ///   5729).
+    ///
+    /// [`Said::NoReach`]: crate::frame::feedback::Said::NoReach
     /// - An ally's object, or one's own: `flight` with `ATTACK`, but with
     ///   `MOVE_TO` at another Airbase or a silo of one's own ([`Self::flies_home`]).
     /// - Nothing: `launch_patrol` to the ground, with the dispatch's queue.
@@ -6797,10 +6818,12 @@ impl Input {
         let target = match view.no_ally(self.eyes(), x, y) {
             Some((id, war)) if war && sim.planes_reach(held, id) => Some(id),
             Some((id, war)) => {
-                if !war {
+                if war {
+                    self.say(&crate::frame::feedback::Said::NoReach);
+                } else {
                     self.tell_no_war(view);
-                    self.mark_red(id);
                 }
+                self.mark_red(id);
                 return None;
             }
             None => view.ally_under(self.eyes(), x, y),
@@ -7422,10 +7445,22 @@ impl Input {
             };
             self.garrisoning = false;
             return Some(match garrisons(view, self.player, &self.selection, b) {
-                Ok(cmd) => self.group(view).map(|g| (frame, play, vec![g, cmd])),
+                Ok(cmd) => {
+                    if b.garrison_limit == 0 {
+                        // The Helicopter's arm alone has the sound of its own.
+                        let sounds = &mut self.feedback.sounds;
+                        sounds.push(crate::frame::feedback::GARRISON_ORDER_ACK);
+                    }
+                    self.group(view).map(|g| (frame, play, vec![g, cmd]))
+                }
                 Err(why) => {
                     if let Some(why) = why {
                         self.say(&crate::frame::feedback::Said::Garrison(why));
+                        // Refused, the building flashes green all the same
+                        // (item 5729, §23.6).
+                        if why != crate::frame::feedback::NoRoom::HoldsNone {
+                            self.mark_green(b.id);
+                        }
                     }
                     None
                 }
@@ -9052,8 +9087,8 @@ impl Input {
                     // The attack arm stands ahead of the gather point's
                     // (:3284, item 5647, §148), and asks no `is_seen`: what
                     // the search named is attacked, and one at peace ends
-                    // the press in `tell_no_war` (item 5705, §155.4; its red
-                    // ping ours does not show). An Airbase or a Missile Silo in the selection
+                    // the press in `tell_no_war` (item 5705, §155.4) and flashes
+                    // red (item 5729). An Airbase or a Missile Silo in the selection
                     // sends the press down the air's arms first, where the
                     // search is made again over the allies alone (:3214).
                     // With anybody inside either, one that is no ally ends
@@ -9076,6 +9111,7 @@ impl Input {
                     {
                         if !war {
                             self.tell_no_war(view);
+                            self.mark_red(id);
                             return None;
                         }
                         let cmd = Command::Attack {
@@ -9095,7 +9131,8 @@ impl Input {
                     // is ctrl or shift (item 4293, §33.1). Refused: an
                     // active University of one's own for a city, and a
                     // building of the selection under the profile's
-                    // `prefs & 0x202` clear.
+                    // `prefs & 0x202` clear, each with its line and a red
+                    // flash (item 5729, §155.4).
                     if !view.takes_gather_point(&self.selection) {
                         return None;
                     }
@@ -9111,9 +9148,13 @@ impl Input {
                                 && id.who == self.player
                                 && view.selects_city(&self.selection)
                             {
+                                self.say(&crate::frame::feedback::Said::Scholars);
+                                self.mark_red(id);
                                 return None;
                             }
                             if self.selection.contains(&id) && self.prefs.prefs & 0x202 == 0 {
+                                self.say(&crate::frame::feedback::Said::Inside);
+                                self.mark_red(id);
                                 return None;
                             }
                             self.mark_green(id);
