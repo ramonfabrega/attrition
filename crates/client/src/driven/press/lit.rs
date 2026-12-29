@@ -6,7 +6,6 @@ use frame::slots::Slot;
 const AIRBASE: i32 = 0x1bf;
 const BARRACKS: i32 = 0x1ab;
 const SILO: i32 = 0x208;
-const SIZE: (i32, i32) = (1920, 1080);
 
 /// `ORANGE`, over `WHITE`'s 255.
 const ORANGE: [u32; 3] = [255, 160, 0];
