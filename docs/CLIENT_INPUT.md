@@ -4774,7 +4774,8 @@ sound and whether it stands: **0 of 73 → 73** (45 and 28; `TRANSFER_PICKS`, `D
 `COUNT_PEASANTS` counts such a transport (`do_repair` arms on it, and not on one of Archers), so V, the pages' keys and a page's own
 building answer on it too.
 
-**Ours, not the original's**: the cards' titles, REPEAT, RECALL, RETURN, AIRSTRIKE, TRANSFER and DISEMBARK, as §32.7's labels are.
+**Ours, not the original's**: the cards' titles, REPEAT, RECALL, RETURN, AIRSTRIKE, TRANSFER and DISEMBARK, as §32.7's labels are. **REPEAT, EXPLORE and TRANSPORT
+are lit orange while they are on**, a new Carrier's REPEAT from its birth: §158.6 (item 5741).
 
 **What is not established**: ~~TRANSFER's pick on an Airbase; what the original does with a site laid under a transport's page (the pick
 armed, and the packet's ground refused the site); a Citizen behind another first passenger;~~ (run, the pass of 2026-12-28, `pass-1242/runner-7`: one's own Airbase takes
@@ -17166,6 +17167,26 @@ a type with no garrison limit that holds somebody (a Farm), arms no pick in ours
 - ~~`make_options`' flag of its own building (slot `+0x180`, :116), which greys the second loop's adds, is not read; it was 0 in the 1,389.~~ It is `is_neutralized`, `return 0` for
   every building (`docs/RECGAME.md` §283).
 - An ally's group, a scenario's, and four members but by the counts.
+
+### 158.6 An option that is on is lit orange, and every option has a card (item 5741)
+
+**Run** on run1164's packet from slot 1's seat, the bits and the types poked (`pass-1242/runner-5/d2.py`; three and four members and mixed types, `item-5741/d2.py` and `mix.py`):
+`IFaceOptions::setup_button@00817010` writes a button's colour, `WHITE` or `ORANGE`, (255, 160, 0), and `IFaceButton::on_redraw@007fc730` lays the picture and the overlay under it, a greyed cell's too at half.
+
+| option | its bit | lit where |
+|---|---|---|
+| `REPEAT` (44) | an Airbase's `+0x60 & 0x80`; a unit's `+0x68 & 0x200000` | **at least half of those selected have it**: one of two, two of three, two of four |
+| `EXPLORE` (33) | `+0x68 & 0x100` | the same |
+| `TRANSPORT` (14) | `+0x68 & 0x800000` | **the first selected has it**, whatever the others' and whatever the types: a soldier and a General, a Citizen or a Catapult, in both orders |
+
+The half is of all those selected: a Bomber or a Citizen beside a soldier counts in both numbers, and so does a soldier beside a Carrier. Ours: `slots::lit`, `slots::draw`. Held by
+`a_repeating_airbase_s_cell_is_orange`, on the texels of the drawn window: **164 of 164 patterns of 27 selections** (`driven/press/lit.tsv`), 94 of them lit; as found 70 and 0.
+
+**Every option of the bar has a card.** Five had none: `SCRAMBLE` (43), `BACK TO WORK` (30), `EJECT ALL` (31), `BOMBARD GROUND` (34) and the rally pick's `CLEAR RALLY POINT` (52). Held by
+`every_option_has_its_card`, 28 options. The titles' words are the original's for these five (`Options::describe@00724460`, run: `cards.txt`, `cards2.txt`), its case and what follows them not.
+
+**What is not established**: the first member's rule on a selection a click makes, whose order is ours; a member dead or aboard in the half; the colour by a photograph. Not ours: the original's card says
+"Repeat Orders: ON" and gives each option its help, `AIR/AIRREPEAT` (5741a); a garrisoned unit's button has no card (5741b).
 
 ## 159. A camp's room is its gatherers at work, and alt alone shows the main cursor (item 5677)
 

@@ -273,6 +273,7 @@ fn build_live(
         }
         let line = frame::clock_line(world);
         let slots = hud.map_or_else(Vec::new, |input| frame::laid_slots(world, input));
+        let on = hud.map_or_else(Vec::new, |input| frame::lit_options(world, input));
         let sales = hud.map_or_else(Vec::new, |input| {
             frame::bar_sales(world, input.player, &slots)
         });
@@ -283,7 +284,7 @@ fn build_live(
         if let Some(input) = hud.filter(|input| input.bar_closed) {
             let shown = frame::panels(world, input);
             let left = (shown.options || shown.library)
-                .then(|| f.left_shown(shown.building, line.as_deref(), &slots, &sales));
+                .then(|| f.left_shown(shown.building, line.as_deref(), &slots, &on, &sales));
             minimap.extend(f.closed_layers(screen, left, figures, caption.as_deref()));
         } else {
             minimap.extend(f.layers(
@@ -291,6 +292,7 @@ fn build_live(
                 hud.is_some_and(|input| frame::panels(world, input).building),
                 line.as_deref(),
                 &slots,
+                &on,
                 &sales,
                 figures,
                 panel,
@@ -494,6 +496,7 @@ pub(crate) fn still_minimap(
             let mut input = input::Input::new(world::CONSOLE);
             input.selection = selection.to_vec();
             let slots = frame::laid_slots(world, &input);
+            let on = frame::lit_options(world, &input);
             let sales = frame::bar_sales(world, world::CONSOLE, &slots);
             let figures = frame::cap_figures(world, world::CONSOLE, input.strip);
             let panel = frame::selected_panel(world, selection);
@@ -503,6 +506,7 @@ pub(crate) fn still_minimap(
                 frame::panels(world, &input).building,
                 line.as_deref(),
                 &slots,
+                &on,
                 &sales,
                 figures,
                 panel,

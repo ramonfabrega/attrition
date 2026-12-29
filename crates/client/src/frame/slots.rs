@@ -1633,6 +1633,39 @@ impl SlotArt {
     }
 }
 
+/// `ORANGE@00c8d1c4`, over `WHITE`'s 255.
+const ORANGE: [u32; 3] = [255, 160, 0];
+
+/// **The options of `sel` that are on** (item 5741, `docs/CLIENT_INPUT.md`
+/// §158.6), whose buttons `IFaceOptions::setup_button@00817010` colours
+/// `ORANGE`: `REPEAT` (an Airbase's or a unit's repeat bit) and `EXPLORE`
+/// where at least half of the members have theirs, whatever their types;
+/// `TRANSPORT` where the first member has its own.
+pub fn lit(sim: &sim::Sim, sel: &[sim::observe::ObjId]) -> Vec<i32> {
+    let unit = |id: &sim::observe::ObjId| {
+        let this = |u: &sim::Unit| u.alive() && u.owner == id.who && u.index == id.o;
+        sim.units.iter().position(this)
+    };
+    let repeats = |id: &sim::observe::ObjId| match sim.building_by_o(id.who, id.o) {
+        Some(b) => sim.buildings[b].repeat_air,
+        None => unit(id).is_some_and(|u| sim.unit_repeats_air(u)),
+    };
+    let explores = |id: &sim::observe::ObjId| unit(id).is_some_and(|u| sim.units[u].auto_explore);
+    let transports = |u: usize| sim.units[u].auto_transport;
+    let half = |on: usize| on > 0 && 2 * on >= sel.len();
+    let mut out = Vec::new();
+    if half(sel.iter().filter(|&id| repeats(id)).count()) {
+        out.push(OPTION_REPEAT);
+    }
+    if half(sel.iter().filter(|&id| explores(id)).count()) {
+        out.push(crate::input::OPTION_AUTO_EXPLORE);
+    }
+    if sel.first().and_then(unit).is_some_and(transports) {
+        out.push(crate::input::OPTION_TRANSPORT);
+    }
+    out
+}
+
 /// `c·k / 255`, rounded half up.
 fn scale(c: u8, k: u32) -> u8 {
     ((u32::from(c) * k + 127) / 255) as u8
@@ -1641,13 +1674,14 @@ fn scale(c: u8, k: u32) -> u8 {
 /// **The slots drawn** into `win`, the composed left window: each slot's
 /// picture 1:1 at its button's corner (`spans`, row-major, `cols` wide),
 /// at colour `0xff` or `0x80` when disabled, then the overlay at `0x80`
-/// or `0x40`.
+/// or `0x40`; both under [`ORANGE`] for an option of `on` ([`lit`]).
 pub fn draw(
     win: &mut crate::selection::Texels,
     spans: &[super::left::Span],
     cols: i32,
     art: &SlotArt,
     slots: &[Slot],
+    on: &[i32],
 ) {
     // Item 4961: a sale is `IFaceMarket::on_button_redraw`'s
     // ([`super::market::draw`]) when the Market's art loads.
@@ -1664,6 +1698,11 @@ pub fn draw(
         };
         let disabled = s.disable != 0;
         let (kp, ko) = if disabled { (0x80, 0x40) } else { (0xff, 0x80) };
+        let ink = if s.ty < 0 && on.contains(&s.option) {
+            ORANGE
+        } else {
+            [255; 3]
+        };
         for (layer, k) in [(art.picture(s), kp), (art.overlay(disabled), ko)] {
             let Some((page, (l, t, w, h))) = layer else {
                 continue;
@@ -1676,7 +1715,8 @@ pub fn draw(
                     }
                     let i = ((t + v) * page.width + l + u) * 4;
                     let c = &page.rgba[i..i + 4];
-                    let src = [scale(c[0], k), scale(c[1], k), scale(c[2], k), c[3]];
+                    let of = |i: usize| scale(c[i], k * ink[i] / 255);
+                    let src = [of(0), of(1), of(2), c[3]];
                     let j = (y as usize * win.w + x as usize) * 4;
                     super::left::over(&mut win.rgba[j..j + 4], src);
                 }

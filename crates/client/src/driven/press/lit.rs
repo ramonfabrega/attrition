@@ -18,6 +18,9 @@ impl Stage {
         let base = self.plain;
         let sim = self.d.app.world.runner.sim_mut_for_a_test();
         let at = sim.buildings[base].pos;
+        // The run's TRANSPORT was greyed throughout, the other two clear.
+        let level = &mut sim.ai.transport[0];
+        (level.civilian, level.military, level.scout) = (false, false, false);
         let mut ids = Vec::new();
         for (&ty, &on) in types.iter().zip(bits) {
             let o = if ty >= BUILD0 {
@@ -49,7 +52,8 @@ impl Stage {
         let (world, input) = (&self.d.app.world, &self.d.app.input);
         let f = frame::console_frame(world, 0).expect("the console's frame");
         let building = frame::panels(world, input).building;
-        f.left_shown(building, None, &frame::laid_slots(world, input), &[])
+        let on = frame::lit_options(world, input);
+        f.left_shown(building, None, &frame::laid_slots(world, input), &on, &[])
     }
 
     /// `option`'s cell and the texels of `win` its picture covers whole.
@@ -104,6 +108,8 @@ fn a_repeating_airbase_s_cell_is_orange() {
             s.turned(option, &types, &bits);
             let win = s.window();
             let (cell, got) = s.face(&win, option).expect("the cell laid");
+            let grey = option == input::OPTION_TRANSPORT;
+            assert_eq!(cell.disable != 0, grey, "{l}: greyed");
             if i == 0 {
                 assert_eq!(want, '0', "{l}: the control");
                 assert!(got.iter().any(|t| t[2] > 20), "{l}: a blue to lose");
@@ -133,10 +139,12 @@ fn a_repeating_airbase_s_cell_is_orange() {
 
 /// (the poses equal to the run's, those of them lit). As found every lit
 /// one was white.
-const LIT_CELLS: (usize, usize) = (0, 0);
+const LIT_CELLS: (usize, usize) = (164, 94);
 
 /// **Every option a bar lays has a card**: each typeless cell of the units,
 /// the buildings, somebody inside and none, and the rally pick, hovered.
+/// As found five had none: 30, 31, 34, 43 and 52. A panel's button beside
+/// the bar (the garrison's, 170) is no option of it, and is not asked.
 /// The control is an option that had its title before.
 #[test]
 fn every_option_has_its_card() {
@@ -147,7 +155,9 @@ fn every_option_has_its_card() {
     let mut hover = |s: &Stage| {
         let (world, input) = (&s.d.app.world, &s.d.app.input);
         let scene = world.runner.scene(Some(0));
-        for cell in s.cells().iter().filter(|c| c.slot.ty < 0) {
+        let laid = frame::laid_slots(world, input);
+        let own = |c: &&hud::Cell| c.slot.ty < 0 && laid.contains(&c.slot);
+        for cell in s.cells().iter().filter(own) {
             let tip = crate::playfeel::tooltip_for_hover(
                 Some(cell.rect.centre()),
                 std::slice::from_ref(cell),
