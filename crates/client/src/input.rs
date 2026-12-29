@@ -6498,21 +6498,14 @@ impl Input {
         }
     }
 
-    /// Whether a member is on the map (`COUNT_ON_MAP`): `can_activate
-    /// @00708290` asks it of the preview, and `Console::on_right_up` ahead of
-    /// the press (item 5732, §6.1; every other press is item 5739's).
-    pub(crate) fn on_map(&self, view: &View) -> bool {
-        let out = |id: &ObjId| view.scene.units.iter().any(|u| u.id == *id);
-        self.selection.iter().any(out)
-    }
-
     /// **`Group::can_activate@00708290(1, −1)`**, `picked_spot`'s head (item
-    /// 5730, `docs/CLIENT_INPUT.md` §153.4): the slot's own selection with a
-    /// member alive, a unit on the map or of the air
+    /// 5730, `docs/CLIENT_INPUT.md` §153.4), the right button's on both
+    /// views ([`Self::right_refused`]) and the preview's: the slot's own
+    /// selection with a member alive, a unit on the map or of the air
     /// ([`sim::Sim::unit_is_air`]). Without it an armed pick stands. Its
     /// `semaphore[0] & 0x40` is the callers'. Without a simulation the
     /// members are taken as on the map.
-    fn can_activate(&self, sim: Option<&sim::Sim>) -> bool {
+    pub(crate) fn can_activate(&self, sim: Option<&sim::Sim>) -> bool {
         let Some(sim) = sim else {
             return !self.selection.is_empty() && !self.foreign();
         };
@@ -8127,6 +8120,18 @@ impl Input {
         }
     }
 
+    /// **Whether `ev` is a right button's release the original refuses**
+    /// (item 5739, §153.5; run): `Console::on_right_up@007cd3c0` asks
+    /// `Group::can_activate(1, −1)` ahead of the click and of the drag, and
+    /// `WorldMap::on_right_up@008c7050` ahead of the pick. Refused, nothing
+    /// is sent, said or marked, and the pick, its page and the line stand.
+    fn right_refused(&self, ev: Event, view: &View) -> bool {
+        matches!(
+            ev,
+            Event::RightPress { .. } | Event::RightDrag { .. } | Event::MapRightPress { .. }
+        ) && !self.can_activate(view.sim)
+    }
+
     /// Whether `ev` empties the feedback line before it acts (item 5685,
     /// §155.4): a click of either button does, and the common block of
     /// `Options::exec@007188c0` (`:196`), which every option runs. The
@@ -8156,12 +8161,9 @@ impl Input {
     /// `Options::reset`, the panel's page with the pick, and no order. Under
     /// the profile's [`RIGHT_CLICK_EXECUTE`] it is the left's
     /// `picked_spot`, which leaves the page where it runs no `reset`: the
-    /// ping's arm, and a pick that stands. Another slot's selection fails
-    /// `can_activate`, and the pick stands.
+    /// ping's arm, and a pick that stands. A group that cannot act is
+    /// refused ahead of it ([`Self::right_refused`]).
     fn right_picked(&mut self, frame: i32, view: &View, at: (i32, i32)) -> Option<Order> {
-        if self.foreign() {
-            return None;
-        }
         if self.prefs.prefs & RIGHT_CLICK_EXECUTE == 0 {
             self.exec_no_option();
             self.page = None;
@@ -8278,6 +8280,12 @@ impl Input {
     }
 
     pub fn event(&mut self, frame: i32, ev: Event, view: &View) -> Option<Order> {
+        if self.right_refused(ev, view) {
+            if !matches!(ev, Event::MapRightPress { .. }) {
+                self.right_spent();
+            }
+            return None;
+        }
         if self.empties(ev) {
             self.feedback.clear();
         }
@@ -9316,9 +9324,7 @@ impl Input {
                 // The Scholars' University (item 5732, §6.1): at a full one
                 // `issue_gather` says so and orders nothing, and the sound and
                 // the green flash follow all the same.
-                if let Some((id, room)) = view.study(&self.selection, target)
-                    && self.on_map(view)
-                {
+                if let Some((id, room)) = view.study(&self.selection, target) {
                     if !room {
                         use crate::frame::feedback::{NoRoom, Said, UNIVERSITY_GATHER_ACK};
                         self.say(&Said::Garrison(NoRoom::Full));
@@ -9597,7 +9603,7 @@ impl Input {
                 }
                 // Any pick armed goes, and nothing is ordered (:71, :254;
                 // item 5585, §134): `Options::reset`, the panel's page too.
-                if self.armed() && !self.foreign() {
+                if self.armed() {
                     self.exec_no_option();
                     self.page = None;
                     return None;
@@ -13582,7 +13588,7 @@ pub(crate) mod tests {
     /// refuses. Red on the base: `move_to`, nothing, nothing.
     #[test]
     fn minted_a_plane_and_a_trader_drag_as_the_original() {
-        let Ok(r) = lobby() else {
+        let Ok(mut r) = lobby() else {
             println!("skipping: no lobby");
             return;
         };
@@ -13704,8 +13710,15 @@ pub(crate) mod tests {
         let Some(second) = second else {
             panic!("slot 0 holds one building at the lobby; the second end needs another");
         };
+        // The Caravan is the walk's too: one the simulation holds nowhere
+        // cannot act (item 5739).
+        let sim = r.sim_mut_for_a_test();
+        let ty = (caravan - rondata::load::BASE_UNITTYPES) as usize;
+        let u = sim.init_unit(0, ty, sim.units[0].pos);
+        let trader = sim.units[u].index;
         let mut walked = r.scene(Some(0));
         walked.units = scene.units.clone();
+        walked.units[1].id.o = trader;
         let far = Pos {
             x: at.x + 30_000,
             y: at.y,
@@ -13726,12 +13739,12 @@ pub(crate) mod tests {
         };
         let away = (press.0 + 200, press.1 + 200);
         assert_eq!(
-            drag(&v, 26, none, press, away),
+            drag(&v, trader, none, press, away),
             None,
             "its one city pairs with nothing: refused"
         );
         assert_eq!(
-            drag(&v, 26, none, press, release),
+            drag(&v, trader, none, press, release),
             None,
             "a release on a building that is no city finds no second end"
         );
@@ -13744,7 +13757,7 @@ pub(crate) mod tests {
             sim: Some(r.sim()),
             ..view(&c, &walked, &terrain)
         };
-        let got = drag(&v, 26, none, press, release).unwrap();
+        let got = drag(&v, trader, none, press, release).unwrap();
         assert_eq!(
             got.2[1],
             Command::Trade {

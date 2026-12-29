@@ -14943,7 +14943,7 @@ stands. The ping's arm (:17-27) starts the spline's drag: §138.3.
 
 **The right release.** `WorldMap::on_right_up@008c7050` :71 with any pick armed runs `Options::reset` and orders nothing. Reset
 sets the panel's standard mode too, so a build page shuts. It asks after the map's bound and `can_activate`, so off the map,
-or in a decided game, the pick stands.
+or in a decided game, the pick stands. So it does over a group inside a building (run and built: §153.5).
 
 ### 134.1 The run
 
@@ -16200,6 +16200,7 @@ holds the whole `prefs` word (`rondata::prefs`), so both arms are built; no page
 stands only until the pointer moves**: `Console::on_mouse_move@007cef20` :197 to :203 drops every pick but the ping (run, the
 pass of 2026-12-25, reader C's C7; the ledger's A-23). ~~Ours has no such arm.~~ Built, item 5666: §153.
 `right_click`'s own `left_click` (:57) is behind the `can_activate` that `on_right_up` :90 asked first, so no click reaches it.
+**With every member inside a building** the table does not hold: nothing in any row, and every pick stands (§153.5).
 
 ### 147.2 The drag
 
@@ -16537,9 +16538,8 @@ Ours keeps a dead member in `Input::selection` too, so the arm asks who is alive
 - **`Options::reset` also empties the message window's feedback and instruction lines** (read, the pass of 2026-12-25, evening,
   reader E's E4). ~~Ours draws neither, so whoever builds the lines clears them here (parked 5625a).~~ The feedback line is built and
   is emptied here (§155.4); the instruction line is not.
-- **The order of a dead one beside a live one** (§153.4), and **the right button's own `can_activate(1)`** over a group inside
-  (`on_right_up` :90, read, not run): ours asks there whose the group is and no more, and sends such a unit its `move_to`, or
-  drops its pick (ours run; parked 5730a).
+- ~~**The order of a dead one beside a live one** (§153.4), and **the right button's own `can_activate(1)`** over a group inside
+  (`on_right_up` :90, read, not run)~~: both run, and the second built: §153.5.
 
 ### 153.4 A click over a group that cannot act (item 5730)
 
@@ -16562,7 +16562,45 @@ played, and the pick stands. Only the ping goes by it; the attack on the ground 
 `right_click_execute` too (by reading). `driven::press::group_inside::a_pick_on_a_group_inside_stands`, through the window, the
 member garrisoned by the simulation for unit 18's rows: **the refused clicks that part, 29 of 37 as found → 0**, 10 of them an order the
 original does not send, and 13 of the 37 behind a move → 0. The 26 cells let through beside them stand as they did. DISEMBARK is
-behind the same question by reading; no run holds it. Ours sends the live one's order for a mixed group.
+behind the same question ~~by reading; no run holds it~~, run since: 24 of 24 (§153.5). Ours sends the live one's order for a
+mixed group, and so does the original (§153.5).
+
+### 153.5 The right button over a group that cannot act (item 5739)
+
+*2026-12-29. Run on the original by the pass (`~/Library/Caches/attrition/pass-1244/runner-1/`: `inside.py`, the main view, and
+`more.py`, the minimap; run2393's packet, seat 4, and run1164's, seat 1), each handler whole: `Console::down@007cd8f0` then
+`Console::on_right_up@007cd3c0`, and `WorldMap::on_right_up@008c7050`. Ours is pressed through the window over the same cells
+(`driven/press/group_inside_right.tsv`), red first.*
+
+**The release asks `Group::can_activate@00708290(1, −1)`** ahead of `right_click`, ahead of the drag's order and ahead of the
+minimap's pick. Where it answers 0 there is no order, sound, mark or text, and the pick, its page and the feedback line stand:
+
+| the group | click, no pick | click, a pick | click, a pick, `prefs & 0x20` | drag, any | minimap, any |
+|---|---|---|---|---|---|
+| every member inside a building, or inside and dead | nothing, 42 | nothing, stands, 80 | the same, 24 | nothing, what was armed stands, 50 | the same, 12 |
+| the dead alone | nothing, 11 | nothing, stands, 16 | the same, 6 | the same, 12 | the same, 8 |
+| none | nothing, 9 | nothing, stands, 16 | the same, 6 | the same, 10 | the same, 6 |
+
+**Let through**: a plane inside its Airbase, alone or beside a Scholar inside (its `patrol` or `flight`), and one inside beside one
+outside, whose `group` names both. **A dead one beside a live one** gives the live one's order alone, in either order.
+
+**Built.** `Input::right_refused`, at the head of `Input::event`: ahead of `empties`, so the line stands. It asks §153.4's
+`Input::can_activate`, which the study's pointer (§6.1) asks too. `a_right_click_on_a_group_inside_sends_nothing`: **245 of the
+308 refused cells wrong as found, 0 now**: 96 sent an order, 108 dropped the pick, and 41 emptied the line alone. The 96 are the
+64 the reading counted (the ground, the drags, the minimap) and the 32 over a building or an enemy, every one of which sent
+something. 217 cells let through beside them do as the original's, as found and now, four of them (an enemy under the reveal, which the packet
+does not see and the stage does) by an order sent and not by which. **A Scholar inside beside a plane** may now study, as the plane
+carries the question; by reading.
+
+**What is not established**
+
+- **The line** stood at the press on run2393's cells with no pick alone. Over an armed pick, on run1164 and on the minimap its
+  standing is read off the bytes the refusal moved, which are the click counters' and the press's stamp.
+- **Six let-through cells are not alike**: the minimap's pick under `prefs & 0x20` (§134.3), not built.
+- **Six are not compared**: run1164's Farm under `0x20`, refused by that map's own site. Nor are 17 of a dead captain beside
+  his follower, a group ours has none of on the stage.
+- **The minimap's refused left press marks the map** in the original (`MessageWin::add_event` ahead of `picked_spot`, 8 of 8) and
+  not in ours; whether the mark is drawn was not run.
 
 ## 154. A question unanswered as the game ends is answered yes (item 5667, `docs/CLIENT_FIDELITY.md` F38)
 

@@ -107,7 +107,7 @@ pub fn chosen(input: &Input, view: &View, px: i32, py: i32) -> i32 {
         return n;
     }
     // Ahead of the air's arms, as the press's (item 5732, §6.1).
-    if view.study(&input.selection, target).is_some() && input.on_map(view) {
+    if view.study(&input.selection, target).is_some() && input.can_activate(view.sim) {
         return STUDY.1;
     }
     if let Some(n) = air(input, view, target, (px, py)) {
