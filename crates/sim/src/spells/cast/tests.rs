@@ -1526,12 +1526,15 @@ fn a_second_informer_re_aims_the_first_spy() {
         let control = (vec![format!("CAST {near:?}")], vec!["MARCH".to_string()]);
         assert_eq!((held(&s, a), held(&s, b)), control, "cell {cell}");
         [s.units[a].mana_burn, s.units[b].mana_burn] = then;
+        s.units[a].spell_time = 12;
         let laid = inform(&mut s, &[a, b], far);
         let got = (laid, held(&s, a), held(&s, b));
         let want = (1, vec![format!("CAST {far:?}")], control.1);
         if got != want {
             parted.push(format!("cell {cell}: {got:?}, theirs {want:?}"));
         }
+        // `:579`-`:581`, read: another target restarts the clock.
+        assert_eq!(s.units[a].spell_time, 0, "cell {cell}: the clock");
     }
     let (mut s, [a, b], [near, _]) = two_spies();
     s.units[b].mana_burn = 200;
@@ -1544,6 +1547,7 @@ fn a_second_informer_re_aims_the_first_spy() {
     assert_eq!(s.group_action_spell(&g, informer, Some(near), at), 1);
     assert_eq!(s.group_find_leader(&g), Some(a), "the copy is the first's");
     let head = s.units[a].head_serial.0;
+    s.units[a].spell_time = 12;
     s.group_action_attack(&g, near, true, QueuePos::First, 1);
     // `spies.out`: the CAST at `&ac38` is one at `&adf8` after it.
     let copied = s.units[a].head_serial.0 != head || held(&s, b) != ["MARCH"];
@@ -1553,6 +1557,7 @@ fn a_second_informer_re_aims_the_first_spy() {
     if got != want {
         parted.push(format!("cell 4: {got:?}, theirs {want:?}"));
     }
+    assert_eq!(s.units[a].spell_time, 12, "the same target keeps the clock");
     assert!(parted.is_empty(), "{}", parted.join("\n"));
 }
 
