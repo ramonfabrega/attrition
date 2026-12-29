@@ -247,6 +247,7 @@ is append-only and amended in place, as it always was.
 - 218 standing — No booked number wrong and one sentence short of its causes, the forty-fifth's four terms each run, a gate that watched its own row alone, and a bound of two that counted a running gate's own (2026-12-28)
 - 219 standing — Ramon's word of 2026-12-28: the Options window and the tips' window come into scope as the original's, the game menu keeps no RETURN TO LOBBY, and the disk's two lines go to 30 and 245 (2026-12-28)
 - 220 standing — No booked number wrong, a mint that left a sweep file's rules in eight games and the three checks that now stand before a battery's games, the forty-sixth's four terms, and a rule whose two sides are on disk is an item (2026-12-28, evening)
+- 221 standing — No booked parity number wrong and two booked test counts that are, a take of the original can be odd and a leaf stands on two, the forty-seventh's four terms, and an archive a rig can no longer write (2026-12-29, morning)
 
 ## 1. Fidelity before divergence
 
@@ -27366,3 +27367,164 @@ for a press that hit no cell. **The disk**: 128 GB free; the archives
 are over their line by the twelve games played on the wrong files,
 kept as the only games on disk whose file disagrees with its lobby,
 and put to Ramon.
+
+## 221. No booked parity number wrong and two booked test counts that are, a take of the original can be odd and a leaf stands on two, the forty-seventh's four terms, and an archive a rig can no longer write (2026-12-29, morning)
+
+*The pass of 2026-12-29, morning, the `steer` row (7e877ac1) on Fable
+5.2, from 07:16 −05:00, off the tranche of 2026-12-28, evening
+(`commander` ba36dec4, Opus 5.6, twenty landings), drained whole at
+`fbcb3fc34` (`gate-drain-1244.log`). The record is
+`docs/audit/2026-12-29-fable-pass-fifty-third.md`. Ramon wrote nothing.*
+
+**§1. No booked parity number is wrong, and two booked test counts
+are.** Eight Opus readers read the twenty landings and a fork of the
+pass read each of their 42 code-changing findings again at both sites:
+39 ratified, 3 in part, none refused, five rows of the fork's own
+(`gates/pass-1244-ratify.md`). Parity stands at 376 of 376 on the
+original's own sums and the forty-sixth's eight rows stand as booked.
+Two counts a client landing booked do not: item 5735's Options test
+reads 37 of 37 and six of its rows assert the wrong answer, since the
+original's OK sends the speed only where it moved and saves only the
+tabs laid since the window opened, where ours sends both orders always
+(run; run1065's trace agrees); item 5741's 164 lit patterns are 158
+honest, three rows of its table pinning a cell lit by the first unit
+selected where the original asks the group's leader (run). Each is its
+item's to mend, 5759 and 5758. **Two rows 5738's walk table calls safe
+are not**: a Disband queued behind a unit the cap refuses never runs
+in ours, and a technology whose gain moves the first Library's queue
+under the walk is gained twice, or with two slots indexes past the
+queue (`queue.rs:1820`), a state a file of the shipped rules can meet
+(World Government with a taken city unassimilated, or a Civic level's
+sweep) and no scored game has. Item 5747, the queue's first, as entry
+220 §3 has it: a game ours cannot play to its end pins nothing. The
+three rules the tranche built from a reading were run and hold (the
+cancelled site's close, a Carrier's number taken again, the callers
+of a `come_out`), and the ledger row item 5744 struck as unable to
+part is struck rightly. The ledger reads 46 open, 27 of them the new
+section A-28; the inventory reads 6, 9, 19, 11, 4 over 49 rows, with
+F10 down to Divergent, F24 from Unverified to Divergent, and two new
+rows, the Options window and the tips' window, both Divergent.
+
+**§2. A take of the original can be odd, and a leaf stands on two.**
+Three takes are known in which the original, playing one file a second
+time, ended elsewhere: run2353, run2821 and run3062, three among the
+190 files played more than once. run3062's first difference is named
+to the field, a Freighter on guard at 18,981, with all 7,793,537
+random draws and every sum equal before it; the hypothesis, read in
+the listing and not run, is that `Unit::do_guard` reads the tile array
+194 bytes past its end when the spot is off the map's south edge, so a
+word of the heap picks the branch. The other two part on `units` alone
+for ten and twenty-two frames with no ranges on disk to name a field.
+195 of the 368 held-out rows stand on one take. **Ruled:**
+- **A leaf is seated where two takes of the original agree through
+  its first parting.** The second is the window take the leaf's print
+  asks for anyway, so the rule costs a refusal and no game.
+  `tools/brief.py` refuses a leaf's paragraph that names one take,
+  names the take to make, and calls two takes that part before the
+  leaf's state odd by both their names.
+- **A whole row on one take stands.** An odd take makes a parting
+  that is not ours'; it cannot make twelve lines agree to a game's
+  end.
+- The causes' three tests (a packet at 18,980 with the word poked
+  both ways; two short ranges takes of rows 130 and 29) are written
+  in `docs/ORACLE.md` and taken when a row asks. They name no score.
+
+**§3. The forty-seventh battery's four terms, each run in the
+original and, by reading, in none of ours.**
+- **a stance set by a `0x49` past frame 0** (ledger A-25): wider than
+  read, the option's byte staying on any combat unit whose trainer is
+  of another stance kind, a Helicopter or an anti-aircraft gun; a
+  person's own Helicopter attacks on +147 under one value and never
+  to +420 under another; `units`;
+- **a follow or a guard copied at an insert** (A-25): given again by
+  the number, to whoever holds it now; `units`;
+- **the Despot's plunder** (A-21): the captor's hero asked by the
+  city; `leaders`;
+- **a `come_out` at a plane in flight** (parked 5744a): the plane is
+  put on the ground where it flies; `guys`.
+The first three are the forty-sixth's reserves, which entry 220 §3
+put first. **Reserves for the forty-eighth**: a `garrison` or a
+`swarm_around` aimed at a unit, a `flight` home with soldiers and at a
+Silo, a `come_out` at a Scholar inside a University, a resigned
+seat's Scout, the stored ally byte, the leader's `craft_as_group`, a
+lobby of game rules 8 with a start above 0. **Struck as terms**: a
+move's last byte under a loaded helicopter (no helicopter type
+carries anybody in 221 packets) and a Fouché's bit (no shipped rule
+trains one). **Items and no terms**: a Disband's hits each frame,
+which wants single-float arithmetic and not a floor, and the two
+A-22 rows, which no file found opens. No lane builds a term or a
+reserve ahead of its pin, and the ledger's rows say so.
+
+**§4. An archive a rig can write was written.** A runner of the pass
+gave a packet's path to a rig whose one argument is its output, and
+run1629's packet, 918 MB with one link and no copy, became 28 KB of
+text. The same morning a runner named as one of the tranche's wrote
+over that runner's report, and a third left an emulator at 38 GB for
+twenty minutes after it had handed back. **Ruled:**
+- **A filed packet is read-only**, at its filing and after the
+  compressor, and `disk_inventory.py --check` fails on one that is
+  not. The pass made the 230 that stood so by hand.
+- **A reader and a runner write nothing under either archive**, give
+  a rig its output by a flag, read another's rig for its arguments
+  before running it, take a report's name that no file has, and end
+  their rigs before they hand back. The frames say so.
+- The packet is taken again as its own run, never into the old
+  run's directory, whose logs are whole, and is read against those
+  logs before a test reads it.
+
+**§5. The tools.** Nine mends of the loop's tools, each seen red
+first (`gates/pass-1244-builder-t.md`), and one of the pass's own:
+- a leaf's brief names `handlers::BEFORE`'s first witness beside
+  `SPENT`, and both to a title that names its rows (one lane gate red
+  and one stopped on it);
+- the refusal of an unrun item asks whose run: "ours, read" passes,
+  the original unrun still refuses (over 900 revisions of the queue
+  it newly passes item 5739's sentence alone);
+- a journal names a ledger row it does not take as `"<its title>"
+  stays RATIFIED`, and the booking reads that as no strike;
+- `disk.py --lanes --landed` takes a lane's `target/` on its
+  journal's quote of its lane gate, never on a push (a pushed bank
+  cost a live lane its build);
+- `book.py <item> --before-merge` names each lane at its gate whose
+  branch changes a file the merge changes (6 of 44 replayed merges,
+  the one that cost item 5738 a second gate of 48 minutes among them);
+- a battery's leaf tests stand in its own module under `// row <N>'s
+  leaves` and `held_out.rs` takes `SPENT`'s line alone (three lanes
+  of the forty-sixth met in that file at every merge);
+- `repin_held.py` finds a row's battery by the row and keeps no run
+  range for a battery whose rows are one (row 2087, scored on a later
+  take, had fallen to another battery's table);
+- a leaf on two takes, §2; a filed packet read-only, §4;
+- **a measure names the binary it ran**: the pass's own re-score of
+  the survey drafted its first 54 lobbies with this tree's
+  `target/release/client`, built a tranche before, since the lanes
+  and the gate build in their own trees; stopped, built, begun again,
+  and `survey.py rescore` now refuses a client older than the tree's
+  last commit to `crates/`.
+**The clock beside load is left as it is.** It read red beside the
+lanes and green alone at eight of eleven booking gates, one to five
+minutes a gate, and 39 minutes once, behind three lanes' scoring;
+a gate that does not wait measures nothing, and a lane's scoring
+beside a booking gate is already Neon's next.
+
+**§6. The measures.** No row is open; 263 held-out tests score as
+pinned and the drift re-pins nothing; 370 seam walks and no hook an
+open row alone enters; the rubric is unmoved in every cell; the suite
+is 3,723 tests and 9,404 s; 0 of the 52 open rows of the blind list
+are dead, 34 called and 18 pointed at alone, the three the tranche
+added among those. The tranche: twenty landings, 129.28 USD, 6.46 a
+landing (5.41 the tranche before), thirteen gates and none red, 539.8
+minutes of gate, eight lanes past 300 thousand tokens. **The survey,
+scored again: 270 of 366 whole**, 106 at the pass of 2026-12-20 and
+48 as found; of the 28 that part on state 0 or 1, 21 part on
+`leaders` alone, and no game parts earlier than as found. It is an
+instrument and no score. **The stills**: the eight cameras came out
+the last pass's to the byte and 7 of the last drive's 18 did not; a
+new drive, `tools/drives/windows.drive`, draws 28 of what the tranche
+changed, and three of them show what the readers found (a card drawn
+at help level 0, TRANSPORT lit by the Citizen, no flash for a craft
+let go). **The upload of the stills was refused by the auto-mode
+classifier and is Ramon's to allow.** **The disk**: 111 GB free at
+the acts' end; the archives read 141.1 GiB of 140, over by the twelve
+games played on the wrong files, still Ramon's; the project's line
+read over by the two builders' trees, which went at their merge.

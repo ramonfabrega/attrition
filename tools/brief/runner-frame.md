@@ -27,7 +27,8 @@ first. The decompile export is `~/ghidra-projects/decomp/` (one file a function;
 **The archives are read-only to you**: nothing is written under `~/ron-golden` or `~/ron-data`, a rig whose input is a packet
 takes its output's path by a flag and never by position, and a rig run again from another's directory is read first for
 what its arguments are (a runner of the pass of 2026-12-29 gave a packet's path to a rig whose one argument is its output,
-and run1629's packet, 918 MB on one link, was gone).
+and run1629's packet, 918 MB on one link, was gone). **Every process a rig of yours started is ended before you hand back**, checked by your own pids and said in your
+final message: a runner of the pass of 2026-12-29 handed back with an emulator running, 38 GB resident twenty minutes on.
 
 **The rules of a rig**: one process at a time, never a pool. A rig enters at the function the item names, or says
 which step it skipped. **A rig that stubs a callee lists what the stub would have called**, and a cell that stands

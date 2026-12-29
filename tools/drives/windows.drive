@@ -1,0 +1,198 @@
+# windows.drive (the pass of 2026-12-29, morning, docs/CLIENT_INPUT.md §162.5, §154.5, §154.6, §158.4,
+# §158.6, §23.6, §42.1, §66.4, §153.4, §153.5, §157.4): the client items of the evening tranche of
+# 2026-12-28. `marks.drive`'s page with the person a Greek: no Nubian, so his Market's sales are Coinage's.
+#
+# 01 - 03 the tips' window on frame 1; the next tip, the box cleared; Enter (item 5736).
+# 04 - 07 F11, a box and the help's slider moved; Control; Reset Defaults; OK (item 5735).
+# 08      the menu's Options by a left press, a right press, the left release: the hold (item 5734).
+# 09, 10  an Airbase's REPEAT lit; put out, under a unit's card (items 5741, 5742).
+# 11 - 13 the cards of a technology, an option that is on and a craft (item 5742); lit, 5741.
+# 14      the craft's at Help Message Detail 0; the level stands from here on.
+# 15, 16  a soldier's TRANSPORT put out; a Citizen joined to him, whose own is on (item 5741).
+# 17 - 19 a Helicopter's garrison pick on a city, refused; on its Airbase, green; dark (item 5729).
+# 20, 24, 28 one's own Market; William's at peace, no bar; his in a decided game (item 5731).
+# 21, 22  a plane's TRANSFER armed; let go on a Missile Silo, green (item 5732).
+# 23      a Caravan's right press on London, refused, and why (item 5716).
+# 25      Sabotage let go on London: the order goes, and ours flashes nothing (§32.10.6).
+# 26      a Move pick, a left and a right press, the Citizen inside a Tower: it stands (5730, 5739).
+# 27      a double's second press, still held: the type taken (item 5733).
+#
+# Not here: the pointer (no still draws one; the captions have its number); the stack of four and the
+# fifth refused (item 5734), which want the `~` console and so `--cheat-keys`; a Market before Coinage
+# (All Technologies holds it); an enemy's Market with one's own unit inside.
+#
+#   client --install <install> --lobby --frame 1 --no-audio --logs <empty dir> \
+#       --saves <dir> --drive tools/drives/windows.drive --drive-out <dir>
+focus on
+enter
+key Left
+key Left
+key Left
+key Left
+click left 400 93
+key Left
+key Left
+key Left
+click left 400 183
+click left 400 201
+click left 400 201
+click left 400 201
+click left 400 201
+click left 400 201
+click left 400 255
+click left 400 255
+click left 400 327
+key Left
+key Left
+key Left
+click left 400 939
+wheel -30
+click left 400 957
+wheel -60
+click left 400 651
+click left 400 831
+click left 400 615
+click left 400 993
+still 01-tip-on-frame-1
+click left 885 715
+click left 960 675
+still 02-next-tip
+key Enter
+tick 1000
+still 03-tip-shut
+key F11
+click left 674 318
+drag left 1082 603 1030 603
+still 04-options-changed
+click left 894 260
+still 05-options-control
+click left 630 260
+click left 958 768
+still 06-options-reset
+click left 691 768
+tick 1000
+still 07-options-ok
+key F10
+move 960 476
+press left
+press right
+release left
+release right
+still 08-a-second-button
+key Escape
+drag left 550 450 600 490
+click left 96 976
+click left 96 976
+click left 1450 780
+drag left 760 510 800 590
+click left 33 976
+click left 159 936
+click left 700 800
+drag left 720 350 780 400
+click left 96 976
+click left 159 976
+click left 1180 800
+drag left 440 540 490 580
+click left 96 976
+click left 33 976
+click left 500 970
+click left 400 560
+click left 520 944
+tick 60000
+click left 1451 780
+click left 33 956
+click left 159 956
+click left 697 788
+click left 33 936
+tick 45000
+click left 1451 780
+still 09-repeat-lit
+click left 96 1058
+move 33 956
+tick 600
+still 10-repeat-out-and-a-unit-s-card
+click left 1089 303
+move 63 1067
+tick 600
+still 11-card-of-a-technology
+click left 1330 539
+click left 33 1017
+move 33 1017
+tick 600
+still 12-card-of-an-option-on
+move 96 976
+tick 600
+still 13-card-of-a-craft
+click left 33 1017
+key F11
+drag left 1082 603 1030 603
+click left 691 768
+move 97 976
+tick 600
+still 14-the-card-at-level-0
+click left 1430 603
+click left 96 1017
+tick 300
+still 15-soldier-transport-off
+mods shift
+click left 304 618
+mods
+still 16-a-citizen-beside-him
+drag left 1390 730 1450 790
+key g
+click left 968 432
+tick 100
+still 17-helicopter-refused-at-a-city
+key g
+click left 1451 780
+tick 100
+still 18-its-airbase-lit
+tick 300
+still 19-the-same-dark
+click left 697 788
+still 20-ones-own-market
+click left 1451 780
+click right 1100 620
+tick 9000
+click left 1293 171
+click left 159 936
+move 1210 782
+still 21-transfer-armed
+click left 1210 782
+tick 100
+still 22-transfer-on-a-silo
+click left 591 854
+click left 405 965
+click right 478 624
+tick 100
+still 23-a-caravan-refused
+click left 478 419
+still 24-a-partner-s-market
+click left 520 944
+click left 1430 603
+click left 405 965
+click left 159 976
+click left 478 624
+tick 100
+still 25-a-craft-let-go
+click left 520 944
+click left 304 618
+key g
+click left 606 589
+tick 12000
+click left 33 936
+click left 1100 620
+click right 1100 620
+tick 100
+still 26-a-pick-inside
+key Escape
+click left 418 478
+press left
+still 27-the-second-press-held
+release left
+resign
+tick 200
+key Escape
+click left 405 965
+click left 478 419
+still 28-his-market-once-decided

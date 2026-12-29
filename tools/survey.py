@@ -681,6 +681,25 @@ def rescore_one(old, g, out, build, survey=None, draft=run_draft, score=run_scor
     return row
 
 
+def stale_client(build, crates_ct=None):
+    """Why `build`'s release client may not draft a rescore, or None: it is
+    missing, or older than the tree's last commit to `crates/`. The rescore
+    drafts every lobby with it, and the integration tree's is built by nobody
+    between passes: at the pass of 2026-12-29, morning, it was twenty landings
+    behind the examples that scored (DECISIONS 221 §5)."""
+    client = Path(build) / 'target/release/client'
+    if not client.exists():
+        return f'no client at {client}: zsh tools/check.sh build --release -p client'
+    if crates_ct is None:
+        r = subprocess.run(['git', 'log', '-1', '--format=%ct', '--', 'crates'], cwd=build,
+                           capture_output=True, text=True)
+        crates_ct = int(r.stdout.strip() or 0)
+    if client.stat().st_mtime < crates_ct:
+        return (f'{client} is older than the last commit to crates/ by '
+                f'{int(crates_ct - client.stat().st_mtime)} s: zsh tools/check.sh build --release -p client')
+    return None
+
+
 def rescore(out, build, jobs=6, survey=None, draft=run_draft, score=run_score, rev=''):
     """Every row of the survey's table not yet in `<out>/rescore.tsv`, `jobs` at once."""
     from concurrent.futures import ThreadPoolExecutor
@@ -928,6 +947,7 @@ def main(argv=None):
     p = sub.add_parser('window'); p.add_argument('id')
     p = sub.add_parser('rescore'); p.add_argument('--out', required=True); p.add_argument('--jobs', type=int, default=6)
     p.add_argument('--audit-n', type=int, default=292); p.add_argument('--report', action='store_true')
+    p.add_argument('--stale-client', metavar='WHY', help='rescore with a client older than the tree, and say why')
     a = ap.parse_args(argv)
     if a.cmd == 'rescore':
         # Writes under `--out` alone: the survey's directory is read, never touched.
@@ -935,6 +955,12 @@ def main(argv=None):
             print(rescore_report(read_tsv(Path(a.out) / 'rescore.tsv'), a.audit_n,
                                  [r['id'] for r in read_tsv(SURVEY / 'survey.tsv')]))
             return 0
+        why = stale_client(INTEGRATION)
+        if why and not a.stale_client:
+            print(f'survey: refused: {why} (or --stale-client "<why>")', file=sys.stderr)
+            return 2
+        if why:
+            print(f'survey: a stale client, by word: {a.stale_client} ({why})', file=sys.stderr)
         rev = subprocess.run(['git', 'rev-parse', '--short=9', 'HEAD'], cwd=INTEGRATION,
                              capture_output=True, text=True).stdout.strip()
         rescore(a.out, INTEGRATION, a.jobs, rev=rev)

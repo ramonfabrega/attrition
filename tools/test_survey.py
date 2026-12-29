@@ -223,6 +223,34 @@ class Lock(unittest.TestCase):
             self.assertEqual(path.read_text(), 'id\tverdict\ns001\twhole\n')
 
 
+class StaleClient(unittest.TestCase):
+    """The rescore drafts each lobby with the tree's own `target/release/client`
+    (the pass of 2026-12-29, morning, DECISIONS 221 §5: the integration tree's
+    was a tranche old, twenty landings behind the examples that scored)."""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.build = Path(self.tmp.name)
+        (self.build / 'target/release').mkdir(parents=True)
+        self.client = self.build / 'target/release/client'
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def test_a_client_older_than_the_last_commit_to_crates_is_refused(self):
+        self.client.write_text('x')
+        os.utime(self.client, (1000, 1000))
+        why = survey.stale_client(self.build, crates_ct=2000)
+        self.assertIn('older than', why)
+        self.assertIn('check.sh build --release -p client', why)
+
+    def test_a_client_built_since_passes_and_a_missing_one_is_refused(self):
+        self.assertIn('no client', survey.stale_client(self.build, crates_ct=2000))
+        self.client.write_text('x')
+        os.utime(self.client, (3000, 3000))
+        self.assertIsNone(survey.stale_client(self.build, crates_ct=2000))
+
+
 class Rescore(unittest.TestCase):
     """The rescore verb on a fixture survey: it writes under --out alone,
     deletes no trace, carries a whole game whose trace is gone, keeps a page

@@ -35,7 +35,7 @@ impl Sim {
     /// SEAM: the Scholar's arm (`:24` to `:75`; it is no merchant's). A
     /// unit of type index `0x34` or `0x35` inside a University (`is(0x1a4)`)
     /// of its own owner's sets the leader's `0x2000000` bit and hands its
-    /// first figure's clock and animation (`cur_time` and `cur_anim`,
+    /// first figure's clock and animation (the guy's cur_time and cur_anim,
     /// `+0x74` and `+0x9c` of `guys[0]`) down the Scholars behind it in the
     /// chain before it leaves: run, `docs/RECGAME.md` §115. This crate does
     /// not carry it; such a unit leaves without it.

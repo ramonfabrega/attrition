@@ -19,7 +19,8 @@ PATH="$HOME/.cargo/bin:/opt/homebrew/bin:$HOME/.local/bin:$HOME/.bun/bin:$PATH"`
 **The archives are read-only to you**: nothing is written under `~/ron-golden` or `~/ron-data`, a rig whose input is a packet
 takes its output's path by a flag and never by position, and a rig run again from another's directory is read first for
 what its arguments are (a runner of the pass of 2026-12-29 gave a packet's path to a rig whose one argument is its output,
-and run1629's packet, 918 MB on one link, was gone).
+and run1629's packet, 918 MB on one link, was gone). **Every process a rig of yours started is ended before you hand back**, checked by your own pids and said in your
+final message: a runner of the pass of 2026-12-29 handed back with an emulator running, 38 GB resident twenty minutes on.
 
 **What you wait on is a pid or a log's line**, by `zsh tools/wait_on.sh --pid <pid>` or `--line <file> <regex>`, never a
 name in a `pgrep -f` loop: it matches another waiter's shell, two builders of the pass of 2026-12-25 stood forty hours on

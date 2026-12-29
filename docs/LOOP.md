@@ -331,7 +331,8 @@ parks the arm; the booking strikes no ledger row for it. **A lane strikes
 the ledger row it builds in the ledger's own file and quotes the row's
 title in its journal; the driver strikes none, and `book.py` refuses a
 booking whose journal says BUILT what the ledger holds open** (218 §5;
-`--strikes-differ` waives it). **A mint may be cut
+`--strikes-differ` waives it; a journal that names a row it does not
+take says `"<its title>" stays RATIFIED`, 221 §5). **A mint may be cut
 on a landing not yet merged, and its predictions are walked again on the
 merged tree** (214 §10). **A sweep's own write names the port's function
 that makes it** (214 §5; `sweep_guard`, `tools/sweep_standins.py`): a lane
@@ -377,7 +378,9 @@ authority.
    spawn and no `ccc update` between the merge and its booking commit**:
    the tree is red in that window. **A row's sibling is not booked while that row's lane is at its
    gate, where the two touch one file** (220 §6): the base moves under the gate and the lane gates
-   again; the booking waits for the gate's exit. **`book.py --message` prints the driver's context,
+   again; the booking waits for the gate's exit, **and `book.py <item> --before-merge` is asked ahead of
+   `ccc merge`: it names each lane at its gate whose branch changes a file this one changes** (221 §5;
+   6 of 44 replayed merges; `--under-a-gate "<why>"` books it). **`book.py --message` prints the driver's context,
    and at 400 k that the clear is owed before another lane is merged** (220 §6); a gate's line for a
    note is `gates.py --minutes <log>`.
 4. **The spawn that refills the lane, cut off that commit**: `python3
@@ -564,7 +567,9 @@ to do by hand; each is a line of the log the driver reads beside `gate exit
   the merged and clean builder trees) and `disk.py --lanes` before any
   (the `target/` of merged, clean lane trees), **and `disk.py --lanes
   --landed` at each landing held behind a gate**, which takes a landed,
-  unmerged lane's `target/`: five lane trees and two gates read 89 GB
+  unmerged lane's `target/`, landed by its journal's quote of its lane
+  gate and never by a push (221 §5: a pushed bank cost a live lane its
+  build): five lane trees and two gates read 89 GB
   under a floor of 100, and three landings gave 13, 19 and 10 GiB back
   (the tranche of 2026-12-28, DECISIONS 218 §6). The log's `Disk:` lines say
   what went and what is free, `LOW` under 30 GB, **and `Host top:` beside
@@ -824,6 +829,35 @@ past its trigger (`a_battery_past_its_trigger_has_its_successor_in_the_queue`).
   filed run** (DECISIONS 191 §1; `tools/queueledger.py` refuses): whoever
   takes a run files it, a pass as a lane, and a run not yet taken is said
   so where it is named (`run2509 reserved`).
+
+## A leaf's takes, a battery's file and the archives
+
+What the pass of 2026-12-29, morning, ruled (DECISIONS 221), kept apart
+because "The lanes" and the passes' section stand at their bound.
+
+- **A leaf is seated where two takes of the original agree through its
+  first parting, the row's scored take and the window its print needs,
+  both named in its paragraph** (221 §2: three takes among 190 files
+  played twice are odd; `takes_agree.py <a> <b> --through <state>`;
+  `brief.py` refuses without, `--one-take "<why>"` seats it). Two that
+  part before the leaf's state: one is odd, and a third whole take
+  decides. A whole row on one take stands.
+- **From the forty-seventh a leaf's tests stand in the battery's own
+  module under `// row <N>'s leaves`, laid at the declaration, and
+  `held_out.rs` takes `SPENT`'s line alone** (221 §5: three lanes of one
+  battery met in that file at every merge).
+- **A filed packet is read-only** (221 §4): at its filing and after the
+  compressor, and `disk_inventory.py --check` fails on one that is not. A
+  refusal to open one for writing is the rig's argument wrong, never a
+  mode to change.
+- **An agent's name and its report's path are ones no file has; it writes
+  nothing under either archive, gives a rig its output by a flag, and
+  ends its rigs before it hands back** (221 §4: a packet written over, a
+  report written over and an emulator left at 38 GB in one morning; the
+  frames under `tools/brief/` hold the sentences).
+- **A measure names the binary it ran**: `survey.py rescore` drafts with
+  the tree's own `target/release/client` and refuses one older than the
+  tree's last commit to `crates/` (221 §5).
 
 ## Ratification, and the passes
 

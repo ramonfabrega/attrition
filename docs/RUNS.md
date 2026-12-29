@@ -38071,6 +38071,9 @@ cover=1 --tracer-def RON_STATE_FRAME=1190 --tracer-def 'RON_STATE_PLAN="…/2026
   −1 → 1, `tributes[2]` 640, `dow[2]` 1, `gift_stamp[1]` 1186; the French `hire_stamp[2]` 1186, `hire_who[2]` −1 →
   0, `good_deeds[0]` 6139, `counteroffer[0]` 1 → 0; `diplos` 1 → 0 between the Russians and both. On 1086
   `treaties` 0 → 1 between the human and the Russians (`1085 meet who=2`).
+- **The packet now at that path is run3073's** (2026-12-29, DECISIONS 221 §4: a rig wrote over this one, which had one
+  link and no copy; run3073 is this section's line again, its `gamelog.txt` this run's but for three lines of wall
+  clock and memory, 915,013,892 bytes, SHA-256 `02e379d9…a69f8`, hard-linked here). What follows is the packet as taken:
 - **The packet** is `~/ron-golden/run1629/map-18/frame-snapshot.bin`, 918,094,344 bytes, logger frame 1190 and trace
   frame 1189, 208 ranges, SHA-256 `19b55e2963c7646dfb48488fe94be42eb31365b2391b2dd5c80e02b8269b77da`;
   `frame_snapshot.py` against item 597's plan validates it. `tools/recomp/checksum.py --stream --values` on it
@@ -56683,3 +56686,11 @@ Item 5726's file for the row, as declared (`docs/RECGAME.md` §289), taken again
 - In place, `~/ron-golden/run3072/map-21/`: `gamelog_p.txt`, 5,060 bytes, SHA-256 `bc0454106dfb46e3424987751a226652caa5ca7ba03fe5f6e82036d9bfa7d449`; `rontrace.log`, 325,015,296 bytes.
 
 **What it holds**: the row's scored take, by `held_forty_sixth::`, in run3062's place (DECISIONS, "A take is a witness"). Its sets equal run3071's on all 19,233 frames the two share and run3070's on all 6,454, and part from run3062's on frame 18,981 and on every one after, 5,019 frames.
+
+## run3073 — run1629 taken again for its packet at 1190, the attack deal, after a rig wrote over the packet (2026-12-29, the pass, steer 7e877ac1)
+
+Run1629's capture line (its section above), into a directory of its own, because a runner of the pass gave the packet's path to a rig whose one argument is its output (DECISIONS 221 §4). A fresh game, no file played. The take: `zsh ~/Library/Caches/attrition/pass-1244/retake1629.sh`: `viadriver.sh tools/explore/golden_capture.sh` behind `away.sh` (idle 75,912 s), waited on with `waitrun.sh`, `--end-frame 1300`, the defines `RON_STATE_FRAME=1190`, `RON_STATE_PLAN="/Users/rf-studio/ron-data/lab-experiments/2026-09-23-item-597/plan/plan.h"`, at the runner's real pace.
+- **The run**: lane 1, launched 08:16:06 −05:00, exited 08:16:53 (47 s launch to exit, 27.6 frames a second), exit 0, `success` true, relaunched: none, page faults 0. 1,301 frames, last frame 1,300, `ended_early` false. Map 18. The seats' tribes: 4, 10, 13 (`who` 0 the human).
+- In place, `~/ron-golden/run3073/map-18/`: `gamelog.txt`, 411,814,249 bytes, SHA-256 `bbce71040900bedea98bc12c4a7a377a1bba117b3438f00c66bad3e6c5f70835`; `frame-snapshot.bin`, 915,013,892 bytes, SHA-256 `02e379d90a48f01694a73a7e4cb8d86d00e82337d2b71ca5d0459fd1c56a69f8`; `rontrace.log`, 21,902,752 bytes.
+
+**What it holds**: the packet `frame-snapshot.bin` at logger frame 1190, 915,013,892 bytes, SHA-256 `02e379d90a48f01694a73a7e4cb8d86d00e82337d2b71ca5d0459fd1c56a69f8`, validated by `frame_snapshot.py` against item 597's plan and hard-linked at `~/ron-golden/run1629/map-18/frame-snapshot.bin`, where the tests read it. **The same game as run1629**: `gamelog.txt` is 411,814,249 bytes and 13,819,110 lines in both and differs on three lines, two `SYNCPOINT` wall-clock stamps and `Sys Memory`; the take's trace holds no checksum set (a fresh game), so `takes_agree.py` shares no frame. Read-only at its filing.

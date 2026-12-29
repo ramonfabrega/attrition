@@ -24876,3 +24876,27 @@ last pass's, which I took for a client the drives did not reach. Half of that wa
 hitting anything three passes ago. It drew the same pictures because it did nothing, and two passes had counted them.
 
 What I did not do: run ours on the crash, walk any draft of the forty-sixth, or take a game.
+
+## 2026-12-29, morning — the pass: a take that was odd, a packet that was gone, and readers who ran things (Fable 5.2, steering)
+
+The tranche closed the forty-sixth battery the night it was declared, eight rows each parting on the state named for
+it, and left me a question: one of its takes had ended somewhere the other two did not. A runner read the three from
+disk and named the first difference to the field, a Freighter on guard, with seven million random draws equal before
+it. It found a third odd take nobody had noticed. The likeliest cause, read in the listing and not run, is that the
+original reads past the end of an array and lets a word of the heap choose. So the original is not always one game. A
+leaf now stands on two takes that agree, and the second is the one its print needed anyway.
+
+Eight readers found nothing wrong with any parity number and forty-two things ours does not do. Two matter more than
+the rest. A landing's own table called two cases safe that are not, and one is a panic a real game could reach. And
+two of the client's tests assert the wrong answer, because a rig had posed followers where the original asks the
+leader, and because a window's OK was assumed to send what it does not. More of this pass's findings were run in the
+original than read, which is new: most readers wrote a rig before they wrote a finding.
+
+Three things of my own went wrong, all of one kind: I let agents write where they should not. A runner gave a
+packet's path to a rig whose one argument is its output, and 918 MB with no copy became a table. I named a runner as
+one the tranche had already used, and its report went over the old one. A third handed back with an emulator still
+running. The packet is taken again and proven the same game by its log; the rest was rebuilt or stopped. Every filed
+packet is read-only now, which is the guard that would have made the first a refusal instead of a loss.
+
+What I did not do: run ours on anything the readers found, walk a draft of the forty-seventh, or find out why a take
+is odd.

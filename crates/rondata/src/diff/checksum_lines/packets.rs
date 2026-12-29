@@ -1255,6 +1255,12 @@ held_melees! {
 /// why)` (`docs/CHECKSUM.md` §23.1).
 pub(super) const NOT_HELD: &[(&str, i64, &str)] = &[
     (
+        "run3073",
+        1190,
+        "run1629's packet taken again after a rig wrote over it (the pass of 2026-12-29, morning, \
+         DECISIONS 221 §4): one file with run1629's, which `run1629_take_packet` walks",
+    ),
+    (
         "run1100",
         5408,
         "run1090's lobby with `100 ally 1` and `5404 explore all` staged; no word walks it",
@@ -2001,7 +2007,8 @@ pub(super) const TAKES_HELD: &[(&str, i64, &str, i64)] = &[
 // Item 5595: run2924's at 4528 named, not held, (205, …, 95).
 // Item 5598's photograph: run2925's at 4528 named, not held, (206, …, 96).
 // Item 5605's photographs: run2939's and run2940's at 1200 named, not held, (208, …, 98).
-const CENSUS: (usize, usize, usize, usize, usize, usize, usize) = (208, 87, 7, 12, 1, 3, 98);
+// The pass of 2026-12-29, morning: run3073's at 1190, run1629's taken again, named, not held, (209, …, 99).
+const CENSUS: (usize, usize, usize, usize, usize, usize, usize) = (209, 87, 7, 12, 1, 3, 99);
 
 /// Every held packet's `(run, logger frame, game, the length its walk is
 /// whole to)`: a word's, a chapter's and the minted one.
