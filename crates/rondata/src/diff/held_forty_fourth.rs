@@ -589,14 +589,17 @@ const FORTY_FOURTH_GATES: [&[i32]; 8] = [
 /// [`Gate`](super::held_gates::Gate)'s `beside`: every watcher is shown every
 /// file since item 5709 (`docs/RECGAME.md` §284.1). Row 2066 parted on the first
 /// of its own, 10,265, which the declaration's one watcher a row passed over.
+/// Behind the war its gate declares, a computer passes over slot 0 at war with it
+/// too, on rows 2066 and 2067: the forty-third's rule, built (item 5687), which no
+/// pin read until item 5726 took the file's name out of the watcher.
 #[cfg(test)]
 const FORTY_FOURTH_OTHERS: [&[(i32, super::held_gates::Rule)]; 8] = {
-    use super::held_gates::Rule::{Ahead, Razed};
+    use super::held_gates::Rule::{Ahead, Leads, Razed};
     [
         &[(12427, Razed), (14492, Razed), (18728, Razed)], // row 2064
         &[(14520, Razed), (16942, Razed)],                 // row 2065
-        &[(10265, Ahead)],                                 // row 2066
-        &[],                                               // row 2067
+        &[(10265, Ahead), (23424, Leads), (23936, Leads)], // row 2066
+        &[(23296, Leads), (23424, Leads), (23936, Leads)], // row 2067
         &[],                                               // row 2068
         &[],                                               // row 2069
         &[],                                               // row 2070
