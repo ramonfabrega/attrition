@@ -192,10 +192,16 @@ fn a_right_click_asks_what_the_other_leader_is() {
     );
 }
 
-/// Whether the last click said no war's first line, with `S_INVALID_ORDER`
-/// once and ahead of nothing else; a line of another text is a failure.
+/// Whether the last click said no war's first line, as [`told_of`].
 pub(super) fn told(s: &mut Stage) -> bool {
-    use crate::frame::feedback::{INVALID_ORDER, NoWar, Said};
+    use crate::frame::feedback::{NoWar, Said};
+    told_of(s, &Said::NoWar(NoWar::Declare))
+}
+
+/// Whether the last click said `said`, with `S_INVALID_ORDER` once and ahead
+/// of nothing else; a line of another text is a failure.
+pub(super) fn told_of(s: &mut Stage, said: &crate::frame::feedback::Said) -> bool {
+    use crate::frame::feedback::INVALID_ORDER;
     let a = &mut s.d.app;
     let heard = std::mem::take(&mut a.refusals);
     let line = std::mem::take(&mut a.input.feedback.text);
@@ -203,7 +209,7 @@ pub(super) fn told(s: &mut Stage) -> bool {
         assert!(heard.is_empty(), "{heard:?} with no line");
         return false;
     }
-    let want = a.input.feedback.words.text(&Said::NoWar(NoWar::Declare));
+    let want = a.input.feedback.words.text(said);
     assert_eq!((Some(line), heard), (want, vec![INVALID_ORDER]));
     true
 }

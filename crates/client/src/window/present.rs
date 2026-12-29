@@ -143,7 +143,6 @@ impl App {
     /// The present's drawn half, on the window's surface; `t` is when its
     /// event arrived, the frame span's start.
     pub(crate) fn present(&mut self, el: &ActiveEventLoop, t: Instant) {
-        let now = self.now_ms();
         let Some((window, surface, gpu)) = self.window.take() else {
             return;
         };
@@ -156,13 +155,13 @@ impl App {
         if let Some(texture) = texture {
             let view = texture.texture.create_view(&Default::default());
             let size = (s.width, s.height);
-            self.compose(&gpu, Some(&view), size, now);
+            self.compose(&gpu, Some(&view), size);
             // Ctrl alt S's shot (item 5376, §75): the frame drawn again
             // off-screen and written, the flag toggled back.
             if self.shot_owed && self.page.is_none() {
                 self.shot_owed = false;
                 match self
-                    .compose(&gpu, None, size, now)
+                    .compose(&gpu, None, size)
                     .map(|p| write_screenshot(&self.args.screenshots, &p, size))
                 {
                     Some(Ok(path)) => println!("SCREENSHOT {}", path.display()),

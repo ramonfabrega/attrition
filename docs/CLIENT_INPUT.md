@@ -2435,7 +2435,7 @@ targets by a Citizen, Archers, a Catapult, the last two together, a General). It
 | none admitted, one of them of `unit_flags & 0x1800` (a Citizen, Archers, a General): a site | 1644, "This unit type cannot be garrisoned in this kind of building." |
 | none admitted, none such (the Catapult), whether the Tower is open, full or a site | 1643, "This unit type is not allowed to garrison." |
 | a building whose limit is 0 (a Farm) | none; the sound alone |
-| a Helicopter's selection over an Airbase, whose limit is 0 | **no refusal**: `garrison`, sound 0x13c and a green flash (E3, below) |
+| a Helicopter's selection over an Airbase, whose limit is 0 | **no refusal**: `garrison`, sound 0x13c and a green flash (below) |
 
 At peace, at war, on a unit or on the ground it is silent and stands. **The count is the picks told: 0 of 28 as found → 28 of 28**, 23
 with a line and 5 the sound alone; whole, order, sound, line and what stands, the cells are 37 of 65 → 65
@@ -2443,10 +2443,16 @@ with a line and 5 the sound alone; whole, order, sound, line and what stands, th
 answers `NoRoom` where it answers no order. The mask is `Garrison::fortify`, asked of the walk. Run beside the table
 (`~/Library/Caches/attrition/item-5703/beyond.py`): a group of buildings spends the pick in silence, as ours does.
 
-**Two arms of the pick ours lacks** (reader E's E3 and E4, the pass of 2026-12-28, evening; run, `pass-1243/reader-e/e3.py`, on run2393's packet; the ledger's A-27):
-the pick flashes the building green whether it is refused or not, where its limit is not 0, and ours flashes nothing (the 65 cells compare the order, the sound, the line and
-what stands, and not the flash); and a group with a type of the Helicopter's line (`0x136`) orders `garrison` on an Airbase, one's own, an ally's or a site, past the limit of
-0, where ours refuses with the sound (§23.5's second arm; both types poked in the run).
+**Refused or not, the pick flashes the building green** where its limit is not 0, behind the sound; with a limit of 0 a refusal flashes
+nothing (item 5729; run, `pass-1243/reader-e/e3.txt` and `runner-4/refused.tsv`). Built: 14 of the 20 refused picks parted → 0
+(`driven::press::refused::a_refused_press_flashes_what_it_names`).
+
+**A Helicopter's garrison pick on an Airbase is an order** (`COUNT_TYPE 0x136`, past the limit of 0; item 5729): `garrison(o, who, 2)`,
+sound 0x13c, the Airbase green, the pick spent; one's own, a site or an ally's, a Citizen beside it or not. **Run on run1164's own three
+Helicopters and three Airbases with no type poked** (`~/Library/Caches/attrition/item-5729/heli.py`, `heli.txt`), 9 of 9, one of the
+three aboard, and the three together and one with a Citizen; the site and the ally's with both types poked (`e3.txt`). A Citizen alone there has the sound
+alone, as has a Helicopter at a Farm, a University or a silo; at a city or a Tower it is 1643. Built, 5 of 5 of the run's orders parted → 0
+(`a_helicopter_s_garrison_pick_on_an_airbase_orders`). Ours asks for the Airbase's own type, where the original asks its line.
 
 **Not established**: when the GARRISON button shows is still the slot's own buildings' alone (5682b). The entry itself was not run in
 the original on an ally's. **A group left empty under the armed pick** leaves it standing in the original, in silence (run,
@@ -16207,7 +16213,7 @@ one found and `COUNT_ATTACK` not 0 (:3284 to :3323) answers by the relation. Not
 | a Barracks, a Senate | `gather_point`: 0 on a unit, 2 on a building | 0, 1 (the Senate not run) | the same as at the left |
 | **a Missile Silo with a Bunker** | **`gather_point`**: 0, 2 | 0, 1 | 0, 1 |
 | a Farm, a University, a Missile Silo, a Woodcutter's camp | nothing | nothing (a Farm's alone run) | nothing |
-| an Airbase **with planes aboard**, a Bunker beside it or not | **`flight`** in a plane's reach, **no order** past it (a red ping) | no order, `tell_no_war` | **`flight`** |
+| an Airbase **with planes aboard**, a Bunker beside it or not | **`flight`** in a plane's reach, **no order** past it (red, and 689: §155.4) | no order, `tell_no_war` | **`flight`** |
 | an Airbase with nobody inside, a Bunker beside it or not | `gather_point`: 0, 2 | 0, 1 | 0, 1 |
 
 **The Airbase's arm** (item 5662; run, reader E's E6 and the tables `run1164-seat1-{airfar,buildings,own-press,named}*.tsv`):
@@ -16257,7 +16263,7 @@ the target, `+0x81` its slot); `rondata::input::group_attack` lists units alone,
 - ~~**The cursor over an enemy with such a selection.**~~ Run whole and built: §151 (item 5659).
 - ~~An Airbase's right press.~~ Built, §148.1 (item 5662). **Not run**: a Carrier of one's own under the pointer
   (ours sends `0xa`), and a unit and a building under one pixel. ~~An ally's Airbase, and a silo with a missile inside.~~ Both run,
-  the silo's press built: §160 (item 5678). The red ping and its line are not shown.
+  the silo's press built: §160 (item 5678). ~~The red ping and its line are not shown.~~ They are (item 5729, §155.4).
 - ~~**An unfinished building**: `COUNT_GATHER_POINT` asks `is_active` first and `COUNT_ATTACK` does not. Read, not run.~~ **Neither asks it**: an
   unfinished city takes a gather point (run, the pass of 2026-12-27, evening: four of the packets' own, `pass-1241/runner-13/d2.py`; read again at
   the address, `GroupData::count@00711720` :367 to :441). ~~Ours asks that it be finished and sends nothing.~~ Built (item 5705):
@@ -16267,8 +16273,8 @@ the target, `+0x81` its slot); `rondata::input::group_attack` lists units alone,
   packets' own, nine types, none (`d2.py`). Count: 9 of 9 taking types silent → 0
   (`building_attack::an_unfinished_city_takes_a_gather_point`, 50 cells). A site as the target of the press was not run.
 - The Terracotta Army and the Kremlin: read in the count, on no packet run.
-- ~~`tell_no_war`'s line is not shown for a building's own attack.~~ It is (item 5705, §155.4). **No ping is**: the original pings the
-  named object red ahead of the sound and the line (run, `d1.tsv`); a refusal orders nothing, and ours pings from an order alone.
+- ~~`tell_no_war`'s line is not shown for a building's own attack.~~ It is (item 5705, §155.4), and the named
+  object flashes red as the original's does (run, `d1.tsv`, `refused.tsv`; item 5729).
 
 ## 149. The score list under Territory, an Economic game and a Tech Race, and a leader who left (item 5648, ledger A-20)
 
@@ -16638,6 +16644,24 @@ mountain, 698 oil. Each comes with `S_INVALID_ORDER` (0x40), ahead of the gather
 **A press on one's own building that takes nobody** (item 5715, §6.1; run): 692 with its name for a full Farm, Camp, Mine, Well or
 Platform, and 693 for a Citizen at a whole University, each with `S_INVALID_ORDER` and a red flash. The Repair pick there is silent.
 
+**A building's right press that orders nothing** (item 5729; run, `pass-1243/runner-4/refused.tsv`), each with `S_INVALID_ORDER` and a red flash
+of the object named:
+
+| the press | the line |
+|---|---|
+| a building's own attack at peace | 687, `tell_no_war`'s |
+| a loaded Airbase, or a loaded silo, a Tower beside it or not, on an enemy's past its reach (the reach answered no) | 689, "You do not have the range to reach this target." |
+| a city among the selected, on a University of its slot's own | 690, "To gain Knowledge you must build Scholars at your University. …" |
+| a building that takes a gather point, on itself or on another of the selection, `prefs & 0x202` clear | 691, "Right-Clicking to garrison inside same building only works if you turn on Advanced Options." |
+| a silo with nobody inside | nothing: no flash, no sound |
+
+The silo's is run on run1164's silo 2020 with a V2 and with a Nuclear Missile posed inside, 24 of 24 cells past the reach and at peace
+(`~/Library/Caches/attrition/item-5729/silo_far.txt`). **An attack-ground pick refused by peace marks its ground all the same**: the attack's
+waypoint on the minimap, the standing flash ended, the pick spent (run, `pass-1243/reader-f/ground.txt`, 3 of 3). The missile shield's
+refusal marks it too, read (`picked_spot@00721c40`, one label with the silo's own at peace).
+**The count**: 55 presses the original refuses, by the flash, the sound, the line and nothing sent, 38 parted → 0, and the ground's 3 → 0
+(`driven::press::refused`). `a_drawn_frame_holds_the_flash` reads the flash off the frame the window builds, by its clock.
+
 **Ours**: `frame/feedback.rs` (the state, the words, the layout), `Input::say`, `Input::tell_no_war`, `Input::empties`, drawn by
 `frame::feedback_layers` under every panel. The sentences are read from the install at run time. **The presses of ours that tell no
 war**: a right press by a selection that attacks on what is at peace, and the Attack pick (one line of the original's, `:2668`); a
@@ -16657,7 +16681,7 @@ a right click that empties nothing.
 - ~~**A building's own attack at peace** (`:3308`, read) is silent in ours (5685a).~~ Run (`pass-1241/runner-13/d1.tsv`, 32 of 32 cells:
   a Tower, a Fort, a city, a Barracks with a Tower and an unfinished Tower, on a unit and a city, at peace or allied one way either way,
   the Tower unseen under the reveal too) and built (item 5705): no order, 0x40, the line. 38 cells silent → 0
-  (`driven::press::building_attack`; the six more are the other three selections under the reveal). **The red ping is not built.**
+  (`driven::press::building_attack`; the six more are the other three selections under the reveal). The red flash is item 5729's, §155.4.
 - **The mini library open puts the original's line 55 px lower** (y 100, run). Ours opens no such window.
 - **The instruction line** (`add_instructions@007e9850`): the same box, no shadow, no clock; it and a feedback line empty each other.
   Ours for TRANSFER's and DISEMBARK's picks (item 5718, §32.16) and no other. Not ours is the copy a modal diplomacy screen's help box takes (run1923b).
@@ -16665,12 +16689,13 @@ a right click that empties nothing.
   whose option did none of these empties the original's and leaves ours.
 - **The glyphs' pixels** are the hinter's of the plate's face (§6.14 of `docs/RENDERER.md`); no photograph shows the line. The size at a
   1024 screen is 14 by `fonts.xml` (read); ours writes 16 at every width.
-- **The silo's arm of the ground pick** plays the invalid sound a second time and pings (`picked_spot@00721c40`, read); ours plays one.
+- **The silo's arm of the ground pick** plays the invalid sound a second time (`picked_spot@00721c40`, read); ours plays one. The missile
+  shield's refusal there plays it too, with a message of its own (read); ours marks the ground and is silent.
 - Ours names the diplomacy key F9, which it does not let the person rebind; the original writes 688, with no key, where none is bound.
 - **`tell_no_war` has eight call sites, and two are unbuilt** (read, the pass of 2026-12-27, evening): a craft refused on a target at peace
   (`GroupOut::validate_spell@007095e0` :580) and the console's own missile on the turn it is handled (`Group::action_air_attack_ground@00703d80` :336).
-- **The order's own voice follows a refused ground attack** by other than silos: `picked_spot` does not read the refusal, so the green ping and
-  the attack's two sounds come behind the line (read, the same pass); ours plays the one sound.
+- **The order's own voice follows a refused ground attack** by other than silos: `picked_spot` does not read the refusal, so the
+  attack's 0x13b comes behind the line (run, `ground.txt`); ours plays the one sound. The waypoint is built (item 5729).
 - The rest of `add_feedback`'s 128 calls, in 53 functions.
 
 ## 156. The keys under a diplomacy screen, the game menu and a declaration's question (item 5669)
@@ -17204,7 +17229,7 @@ cursor both: red first, **104 wrong as found**, 0 now. And the full Airbase's ce
   unit first (`View::ally_under`). Read, not run.
 - **An empty Airbase beside another building with somebody inside** (a garrisoned Tower): `COUNT_WHO_INSIDE` counts any member's, so
   the ally's arm would answer `0x1e`. Read, not run; ours −1.
-- The red ping past the reach and its line are not shown, as in §148.1; `tell_no_war`'s is (§155.4).
+- ~~The red ping past the reach and its line are not shown.~~ They are (item 5729, §155.4).
 - `Group::action_flight`'s `can_nuke`, which ours does not ask, is `get_units(0x13b) != 0`: true of any slot that holds the missile
   sent, so it refuses nothing here (read).
 

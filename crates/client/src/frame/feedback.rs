@@ -49,11 +49,12 @@ pub const OUT: (i32, i32) = (8, 4);
 /// **`translated_strings.xml`'s slots** of the lines (`loc_str_array`, 20
 /// bytes an entry), in [`Words`]' order: no war's four, the full camp's, the
 /// camps' five, the repair's two, the garrison pick's three, TRANSFER's and
-/// DISEMBARK's instructions, the University's to a Citizen, and a refused
-/// trade's four.
-pub const SLOTS: [usize; 22] = [
+/// DISEMBARK's instructions, the University's to a Citizen, a refused
+/// trade's four, and a building's press past its planes' reach, on a
+/// University and on itself.
+pub const SLOTS: [usize; 25] = [
     687, 1218, 1217, 1216, 692, 695, 696, 697, 699, 698, 2954, 694, 1645, 1644, 1643, 2989, 2990,
-    693, 683, 684, 685, 686,
+    693, 683, 684, 685, 686, 689, 690, 691,
 ];
 
 /// The key that opens the diplomacy screen, which the first line names.
@@ -94,6 +95,13 @@ pub enum Said {
     /// A trader's press refused (`Console::verify_trade@007c4fa0`; item 5716,
     /// §157.4), with the name of the technology another's city wants.
     NoTrade(NoTrade, String),
+    /// A loaded Airbase's or silo's press on an enemy past its reach (item
+    /// 5729, §155.4).
+    NoReach,
+    /// A city's press on a University of its slot's own.
+    Scholars,
+    /// A building's press on itself, or on another of the selection.
+    Inside,
 }
 
 impl Said {
@@ -189,6 +197,9 @@ impl Words {
             Said::NoTrade(NoTrade::Unlearned, tech) => Some(line(19)?.replace("$TECHNAME0", tech)),
             Said::NoTrade(NoTrade::NoneMine, _) => line(20),
             Said::NoTrade(NoTrade::Full, _) => line(21),
+            Said::NoReach => line(22),
+            Said::Scholars => line(23),
+            Said::Inside => line(24),
         }
     }
 
