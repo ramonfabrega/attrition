@@ -297,13 +297,19 @@ and nobody inside are pokes. Archers beside him or shift change no number; ctrl 
   without, its pointer 26, or 9 damaged; the pointer over every other finished building is 9 damaged, else 0; the presses are the
   Citizen's. **That is one Citizen and one Scholar. The rule is two counts** (`execute_at_cursor` :1011 to :1018; run, reader F's F3 of the
   pass of 2026-12-28, evening, `pass-1243/reader-f/two_citizens.py`, 56 rows): with more Citizens than Scholars the pointer is the table's above, but 0 over a
-  whole University. Ours asks whether a Scholar is there, so two Citizens and a Scholar part on 7 of 14 targets (a University with room and full, both whole; a Camp with room, whole and
-  damaged, and full; a Farm with nobody and with somebody; the ledger's A-27).
+  whole University. Built (item 5732): as found two Citizens and a Scholar parted on 7 of 14 targets in either order (a University with room and full, both whole; a Camp with room, whole and
+  damaged, and full; a Farm with nobody and with somebody), now 0.
+- **A Scholar with no Citizen** (item 5732; `COUNT_WORKERS`' arm, :1290 to :1370, behind the gatherers' and ahead of the air's; run, `pass-1243/runner-5/scholar2.tsv`,
+  run1857b seat 0, room, damage and the site posed): over his own **finished University**, full or damaged too, the pointer is 26 and the press `gather`. A full one
+  sends no order: slot 1645's line, 0x40 then 0xab, and a **green** flash. Archers beside him or another Scholar change nothing; alt, the press alone; ctrl, the move.
+  Over a site, an ally's, a Farm or a Camp he walks. **Inside a building** he shows −1 (`COUNT_ON_MAP`) and a right
+  click sends nothing (`Console::on_right_up`'s `can_activate(1)`, item 5739's run; `scholar2.tsv`'s presses for him are the dispatch's, called below that test).
 
 **Ours**: `cursor::citizen` and the press's arm. As found → now, of the 92: the pointer 79 → 0, the press 17 → 0; with the Platform's
-eight and the Scholar's fourteen, **114 of 114 each** (`a_citizen_s_pointer_over_a_building`, `a_university_takes_no_citizen`).
-**Not built**: a Scholar alone, who gathers at a University with room, damaged too, and is told slot 1645's line at a full one (run,
-`scholar.tsv`); ours walks him there. **Not run**: an ally's building with a Scholar beside the Citizen, taken as a Citizen's.
+eight, the Scholar's fourteen and those again by two Scholars and by two Citizens, **156 of 156 each** (`a_citizen_s_pointer_over_a_building`,
+`a_university_takes_no_citizen`). `View::study` is the Scholars' arm: of 53 cells, the pointer 17 → 0, the press 19 → 0 (`a_scholar_studies_at_his_university`). An ally's University with a Scholar beside the Citizen is the Citizen's (run, `scholar2.tsv`), as ours.
+**What is not established**: ~~a Scholar alone~~ (built); 
+a Militia that was a Scholar, whom `COUNT_CAN_BE_SCHOLARS` counts (read) and ours does not; the gather's own sound, 0xab here, where ours has one for every gather.
 
 ### 6.2 The third script
 
@@ -2456,7 +2462,7 @@ alone, as has a Helicopter at a Farm, a University or a silo; at a city or a Tow
 
 **Not established**: when the GARRISON button shows is still the slot's own buildings' alone (5682b). The entry itself was not run in
 the original on an ally's. A group left empty, dead or inside a building under the armed pick leaves it standing, in silence
-(§153.4, item 5730). The armed pick's pointer, 7 over what would do and `0x36` over what would not, is run and not ours, as every pick's but two (§32.16).
+(§153.4, item 5730). The armed pick's pointer, 7 over what would do and `0x36` over what would not, is §42.1's (item 5732).
 
 ## 24. A building's infinite queue: the buildmask (item 4276)
 
@@ -4752,18 +4758,17 @@ In the order they are added (`input::sea_and_air_adds`, a craft's cell first, `s
 
 **The two picks** (item 5718; run, `pass-1242/runner-7/options.py`, 110 cells on run1164 and run1655, seat 1). `air_sea_picks.rs` presses
 the cell and lets the pick go on the run's 73 cells of the selections that hold one, each held to its order, the pointer, the line, the
-sound and whether it stands: **0 of 73 → 73** (45 and 28; `TRANSFER_PICKS`, `DISEMBARK_PICKS`).
+sound and whether it stands: **0 of 73 → 73** (45 and 28; `TRANSFER_PICKS`, `DISEMBARK_PICKS`), and the Silo's four, 0 → 4 (item 5732).
 
 | | armed by | pointer, line | the pick |
 |---|---|---|---|
-| TRANSFER | the Fighter's, the Bomber's or the Helicopter's line among units, aboard or flying | 11, 2989 | one's own building under it, an Airbase, full or unfinished too, **or a Missile Silo (`0x208`), which ours refuses**: `flight(o, who, 0, 0, 0, MOVE_TO)`, `GARRISON_ORDER_ACK` (0x13c), spent, shift or not. Anything else, an ally's Airbase too: nothing, and it stands |
+| TRANSFER | the Fighter's, the Bomber's or the Helicopter's line among units, aboard or flying | 11, 2989 | one's own building under it, an Airbase, full or unfinished too, or a Missile Silo (`0x208`): `flight(o, who, 0, 0, 0, MOVE_TO)`, `GARRISON_ORDER_ACK` (0x13c), spent, shift or not. Anything else, an ally's Airbase too: nothing, and it stands |
 | DISEMBARK | any units | 29, 2990 | wherever it falls: `group`, `set_transport(1)`, an empty `group`, `move_to(x, y, MOVE_TO)`, form and width −1, `disembark` 1, queued 2, shift 1, alt 0; `DISEMBARK_ACK` (0xae) and no voice; spent, shift or not |
 
-- **TRANSFER asks `ObjectData::can_carry@00646c40`**, 1 for an Airbase, for `0x15f` and for `0x208` (reader F's F4, the pass of 2026-12-28, evening; run on run1164's own three Silos,
-  `pass-1243/reader-f/silo2.py`, 12 of 12). The run's cell and the test's row named a silo are of type `0x1be`, which is the Redoubt: the label was wrong and the cell stands. What the plane
-  then does at a Silo is not run (the ledger's A-27).
-- The pointer stands with the pick: `on_mouse_move@007cef20` :169 asks the dispatch only with none armed (read). **So it is with every pick** (run for three, F8 of the same pass,
-  `pass-1243/reader-f/armed.py`): Repair 9, Move 40 and Patrol 8 over each of six buildings; read, Guard 30, Follow 40, Gather 1, Attack ground 5, Airstrike 10, Air patrol 8, Garrison 7. Ours answers for these two alone. The search is
+- **TRANSFER asks `ObjectData::can_carry@00646c40`**, 1 for an Airbase, for `0x15f` and for `0x208` (run on run1164's own three Silos,
+  `pass-1243/reader-f/silo2.py`, 12 of 12; built, item 5732). The first run's "silo", `0x1be`, is the Redoubt, and it stands there. What the plane
+  then does at a Silo is not run (5732a).
+- The pointer stands with the pick, as every pick's does (§42.1). The search is
   `SEARCH_FRIENDLY` over buildings, and the Airbase is asked for `TRANSFER_ACK`, its own voice (`picked_spot@00721c40`, read).
 - **The line is `add_instructions`' for these two picks alone**: the feedback line's box with no shadow and no clock (§155.5).
 - **By name**: a Helicopter arms TRANSFER and a warship DISEMBARK, and neither has the cell. The run's 22 cells of them are not pressed.
@@ -5718,6 +5723,31 @@ an enemy as the press's `Hit::Enemy` takes it, with no `is_enemy` test; the look
 **Not established**: ~~the gatherers' resource arms~~ (answered in §44: the type is the Woodcutter, not a Lumber
 Mill), ~~a building selection's gather arm~~ (−1, run: §151), one's own gather buildings, and the spy, craft, transport and air arms. Each shows −1 here. No capture:
 the counts read the executable's bytes, not a played pointer.
+
+### 42.1 An armed pick's pointer is its own (item 5732)
+
+`Options::exec@0072c4b0`'s arm sets the number once, and `on_mouse_move@007cef20` :169 asks the dispatch only with `selecting_spot` 0, so it stands
+over whatever the pointer is on. **Run**: `~/Library/Caches/attrition/pass-1241/runner-13/e4.tsv`, 33 cells of eleven arms over an enemy, one's own city
+and the ground; `c1.tsv`, the garrison's 65; `pass-1243/reader-f/armed.txt`, 18 over six buildings; `item-5732/carrier.txt`.
+
+| armed | the number |
+|---|---|
+| a site; Repair; Patrol; Move; Attack; Attack ground | 16; 9; 8; 40; 35; 5 |
+| Airstrike, and **Attack on Aircraft Carriers alone** (one with a Citizen 35) | 10 |
+| the gather point; the ping, **with nothing selected too** | 1; 6 |
+| TRANSFER; DISEMBARK (§32.16) | 11; 29 |
+| Bribe; Counterintelligence; the Informer; Sabotage; the Sniper | 31; 33; 59; 12; 4 |
+| garrison | 7, or `0x36` over a building that would refuse |
+
+- **The garrison's alone looks** (:206 to :334), at any slot's building and at no unit: `0x36` over one of no ally's, one of limit 0, a full one, and one that no living
+  member both may enter and fits in. An Airbase under a Helicopter is 7 (read). **It does not ask whether the building is finished**: a site shows 7 to a Citizen,
+  whose click then says why it takes nobody, and `0x36` to a Catapult at a Tower's.
+- A Paradrop's is 4 and not its own `0xd`: `do_spell@0071d7a0` asks the row's `from` first, −1 in the packet (`item-5732/crafts.txt`; the branch read).
+- Ours arms no Guard (30), Follow (40), Flee (37) or Air patrol (8); the four numbers are run at the arming alone (`e1.tsv`).
+
+**Ours**: `cursor::armed` and `input::garrison_refuses`, ahead of every arm of `chosen`. The cells that part, **97 of 98 → 0**
+(`an_armed_option_keeps_its_pointer`); the one alike was a plane's airstrike over an enemy, 10 by its press too. Seen red again: a site taken for one that never refuses parted 1.
+**What is not established**: the numbers while the left button drags a spot.
 
 ## 43. The building cycles, and Home on nothing (item 5309)
 

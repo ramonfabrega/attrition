@@ -1614,6 +1614,49 @@ pub fn garrisons(
     }
 }
 
+/// **Whether the building under a garrison pick would refuse it**, by the
+/// pointer's own look (`Console::on_mouse_move@007cef20` :206 to :334; run,
+/// item 5732, `docs/CLIENT_INPUT.md` §42): any slot's building the seat sees.
+/// One of no ally's does. Any other does too, unless it is an Airbase under a
+/// Helicopter or some living member's type may enter it and that member fits,
+/// whichever stands first. A site is asked as a finished one is, and the click
+/// then says why it takes nobody ([`garrisons`]).
+pub fn garrison_refuses(view: &View, input: &Input, (px, py): (i32, i32)) -> bool {
+    let Some(b) = view.building_near(input.eyes(), px, py, |_| true) else {
+        return false;
+    };
+    if view.stance(input.player, b.id.who) != Stance::Ally {
+        return true;
+    }
+    let of = |sim: &sim::Sim| sim.building_by_o(b.id.who, b.id.o);
+    let Some((sim, at)) = view.sim.and_then(|sim| Some((sim, of(sim)?))) else {
+        return false;
+    };
+    let members = || {
+        let member = |id: &ObjId| sim.unit_by_o(id.who, id.o);
+        input.selection.iter().filter_map(member)
+    };
+    let lands = is_of_type(b, sim::ids::ty::AIRBASE as i32)
+        && members().any(|u| sim.unit_cycle_is(u, HELICOPTER));
+    if lands {
+        return false;
+    }
+    let (inside, limit) = (sim.num_inside(at), sim.garrison_limit(at));
+    let fits = |u: usize| {
+        let unit = &sim.units[u];
+        let (Some(ut), Some(bt)) = (unit.ty, sim.buildings[at].ty) else {
+            return false;
+        };
+        let cost = if unit.decoy {
+            0
+        } else {
+            sim.tables.unit_types[ut].price.pop
+        };
+        sim.can_garrison(ut, bt) && inside + cost <= limit
+    };
+    limit == 0 || inside >= limit || !members().any(fits)
+}
+
 /// **The `rename_city` a closed popup sends** (item 4268): `on_modal_end`'s
 /// case 6 trims the spaces at both ends and sends nothing for a line left
 /// empty; `CommandManager::issue_rename_city@009411d0` writes the console's
@@ -3253,19 +3296,54 @@ impl View<'_> {
     /// Ours: the arm's other half, a member that can cast `CIVILIANSPELL`
     /// (`0x293`), is not read.
     pub fn gathers(&self, selection: &[ObjId]) -> bool {
-        self.scene
-            .units
-            .iter()
-            .any(|u| matches!(u.type_index, 0x32 | 0x33) && selection.contains(&u.id))
+        self.gatherers(selection) != 0
     }
 
-    /// A member is a Scholar: with one beside the Citizen a University
-    /// gathers as a camp does (run, item 5715, §6.1).
-    pub fn studies(&self, selection: &[ObjId]) -> bool {
-        self.scene
-            .units
-            .iter()
-            .any(|u| u.type_index == SCHOLAR && selection.contains(&u.id))
+    /// The same count whole, which the pointer holds against
+    /// [`Self::scholars`] (item 5732, §6.1).
+    pub fn gatherers(&self, selection: &[ObjId]) -> usize {
+        let peasant = |u: &&sim::observe::UnitScene| {
+            matches!(u.type_index, 0x32 | 0x33) && selection.contains(&u.id)
+        };
+        self.scene.units.iter().filter(peasant).count()
+    }
+
+    /// `GroupData::count(COUNT_CAN_BE_SCHOLARS)`: the members that are
+    /// Scholars, inside a building or out. With one beside the
+    /// Citizen a University gathers as a camp does (run, item 5715, §6.1).
+    /// Ours: the original counts a Militia that was a Scholar too (read).
+    pub fn scholars(&self, selection: &[ObjId]) -> usize {
+        let Some(sim) = self.sim else {
+            let units = self.scene.units.iter();
+            return units
+                .filter(|u| u.type_index == SCHOLAR && selection.contains(&u.id))
+                .count();
+        };
+        let ty = (SCHOLAR - rondata::load::BASE_UNITTYPES) as usize;
+        let is = |id: &&ObjId| {
+            let u = sim.unit_by_o(id.who, id.o);
+            u.is_some_and(|u| sim.units[u].ty == Some(ty))
+        };
+        selection.iter().filter(is).count()
+    }
+
+    /// **The Scholars' arm** (`execute_at_cursor@007c6630` :1290 to :1370,
+    /// `COUNT_WORKERS` with no Citizen; run, item 5732, §6.1): one's own
+    /// finished University under the press, and whether it has room. It stands
+    /// behind the gatherers' arms and ahead of the air's.
+    pub fn study(&self, selection: &[ObjId], target: Option<Hit>) -> Option<(ObjId, bool)> {
+        let Some(Hit::Own {
+            id,
+            active: true,
+            room,
+            ..
+        }) = target
+        else {
+            return None;
+        };
+        let here = self.building(id).is_some_and(|b| b.university);
+        (here && !self.gathers(selection) && self.scholars(selection) != 0)
+            .then_some((id, room == Some(true)))
     }
 
     /// The building `id` names.
@@ -6420,6 +6498,14 @@ impl Input {
         }
     }
 
+    /// Whether a member is on the map (`COUNT_ON_MAP`): `can_activate
+    /// @00708290` asks it of the preview, and `Console::on_right_up` ahead of
+    /// the press (item 5732, §6.1; every other press is item 5739's).
+    pub(crate) fn on_map(&self, view: &View) -> bool {
+        let out = |id: &ObjId| view.scene.units.iter().any(|u| u.id == *id);
+        self.selection.iter().any(out)
+    }
+
     /// **`Group::can_activate@00708290(1, −1)`**, `picked_spot`'s head (item
     /// 5730, `docs/CLIENT_INPUT.md` §153.4): the slot's own selection with a
     /// member alive, a unit on the map or of the air
@@ -6444,13 +6530,15 @@ impl Input {
 
     /// **`picked_spot`'s `OPTION_TRANSFER` arm** (item 5718, §32.16): the
     /// building of one's own under the pick (`find_target(SEARCH_FRIENDLY,
-    /// buildings)`), when it `can_carry(AIR)`, an Airbase, full or unfinished
-    /// too (and a Missile Silo, which ours refuses, the ledger's A-27): the pick spent whatever is held, and `flight` with `MOVE_TO`, its
-    /// key words 0. Any other, or none: nothing, and the pick stands. The
-    /// Airbase is asked for a voice (`S_TRANSFER_ACK`), and none has one.
+    /// buildings)`), when it `can_carry(AIR)`, an Airbase or a Missile Silo
+    /// (`ObjectData::can_carry@00646c40`; item 5732), full or unfinished too:
+    /// the pick spent whatever is held, and `flight` with `MOVE_TO`, its key
+    /// words 0. Any other, or none: nothing, and the pick stands. The building
+    /// is asked for a voice (`S_TRANSFER_ACK`), and none has one.
     fn picked_transfer(&mut self, frame: i32, view: &View, (x, y): (i32, i32)) -> Option<Order> {
         let b = view.building_near(self.eyes(), x, y, |who| who == self.player)?;
-        if !is_of_type(b, sim::ids::ty::AIRBASE as i32) {
+        let carries = [sim::ids::ty::AIRBASE as i32, MISSILE_SILO];
+        if !carries.iter().any(|&ty| is_of_type(b, ty)) {
             return None;
         }
         self.picking = None;
@@ -9225,6 +9313,25 @@ impl Input {
                         .flatten()
                         .map(|g| (frame, play, vec![g, cmd]));
                 }
+                // The Scholars' University (item 5732, §6.1): at a full one
+                // `issue_gather` says so and orders nothing, and the sound and
+                // the green flash follow all the same.
+                if let Some((id, room)) = view.study(&self.selection, target)
+                    && self.on_map(view)
+                {
+                    if !room {
+                        use crate::frame::feedback::{NoRoom, Said, UNIVERSITY_GATHER_ACK};
+                        self.say(&Said::Garrison(NoRoom::Full));
+                        self.feedback.sounds.push(UNIVERSITY_GATHER_ACK);
+                        self.mark_green(id);
+                        return None;
+                    }
+                    let cmd = Command::Gather {
+                        ox: i32::from(id.o),
+                        queued: self.dispatch_queue(),
+                    };
+                    return Some((frame, play, vec![self.group(view)?, cmd]));
+                }
                 // The air's two arms, ahead of the spy's and of the attack's
                 // (item 5695, §157.4): an Airbase the first member may land at,
                 // then a plane's flight or patrol.
@@ -9292,7 +9399,7 @@ impl Input {
                         damaged,
                         ..
                     }) if view.building(id).is_some_and(|b| b.university)
-                        && !view.studies(&self.selection) =>
+                        && view.scholars(&self.selection) == 0 =>
                     {
                         Some(Hit::Own {
                             id,
