@@ -18914,7 +18914,10 @@ fn a_gain_that_moves_the_queue_is_unqueued_where_it_went() {
     };
     // G0, the control: a gain that moves nothing.
     let m = stage(1, &|m| vec![(m.plain, CLOCK_OUT), (m.world, 5_000)]);
-    assert_eq!((m.queue(m.a), m.queue(m.b)), (vec![], vec![(m.world, 5_000)]));
+    assert_eq!(
+        (m.queue(m.a), m.queue(m.b)),
+        (vec![], vec![(m.world, 5_000)])
+    );
     assert_eq!((m.held(m.plain), m.held(m.world)), ((true, 0), (false, 1)));
 
     // G1: World Government at slot 0, a technology behind it.
@@ -18939,7 +18942,10 @@ fn a_gain_that_moves_the_queue_is_unqueued_where_it_went() {
     // its clock into the array that was left, and the live copy waits.
     let m = stage(2, &|m| vec![(m.plain, 5_000), (m.world, CLOCK_OUT)]);
     assert_eq!((m.held(m.world), m.held(m.plain)), ((true, 0), (false, 1)));
-    assert_eq!((m.queue(m.a), m.queue(m.b)), (vec![(m.plain, 5_000)], vec![]));
+    assert_eq!(
+        (m.queue(m.a), m.queue(m.b)),
+        (vec![(m.plain, 5_000)], vec![])
+    );
     assert_eq!(m.raw(m.a), [(m.plain, 5_000), (m.world, 0)]);
     assert_eq!(m.raw(m.b), [(m.plain, 5_100), (m.world, CLOCK_OUT)]);
 
@@ -18949,6 +18955,31 @@ fn a_gain_that_moves_the_queue_is_unqueued_where_it_went() {
     assert_eq!((m.queue(m.a), m.queue(m.b)), (vec![], vec![]));
     assert_eq!(m.raw(m.a), [(m.plain, 0), (m.world, 0)]);
     assert_eq!(m.raw(m.b), [(m.plain, CLOCK_OUT), (m.world, CLOCK_OUT)]);
+
+    // G5 and G6, this item's own cells (`gates/item-5747/more.out`): a
+    // Disband at slot 0, running, then done. It razes the Library it was
+    // read on, and the copy goes on to raze the other.
+    let m = stage(2, &|m| vec![(RAZE, 300), (m.world, CLOCK_OUT)]);
+    assert_eq!((m.queue(m.a), m.queue(m.b)), (vec![(RAZE, 300)], vec![]));
+    assert_eq!(m.raw(m.b), [(RAZE, 400), (m.world, CLOCK_OUT)]);
+    assert_eq!((m.held(m.world), m.disbands()), ((true, 0), 1));
+    let m = stage(2, &|m| vec![(RAZE, CLOCK_OUT), (m.world, CLOCK_OUT)]);
+    assert!(m.sim.buildings[m.a].alive && !m.sim.buildings[m.b].alive);
+    assert_eq!(
+        (m.queue(m.a), m.queue(m.b)),
+        (vec![(RAZE, CLOCK_OUT)], vec![])
+    );
+    assert_eq!((m.held(m.world), m.disbands()), ((true, 0), 1));
+
+    // G7: the taken Library's own Disband is written over, and its 1 stays.
+    let mut m = MovedQueue::new();
+    let (a, b, plain) = (m.a, m.b, m.plain);
+    m.take(a);
+    m.lay(a, &[(RAZE, 300)]);
+    m.lay(b, &[(m.world, CLOCK_OUT), (plain, 5_000)]);
+    m.run(b);
+    assert_eq!((m.queue(a), m.queue(b)), (vec![(plain, 5_000)], vec![]));
+    assert_eq!((m.held(m.world), m.disbands()), ((true, 0), 1));
 
     // C1: a Civic level, whose sweep joins a Library that stood in no city.
     let mut m = MovedQueue::new();
@@ -19050,6 +19081,24 @@ fn a_closing_city_hands_on_its_library_s_queue() {
     assert_eq!(close(&mut m, a), [5, 7], "K3: the price comes back");
     assert_eq!((m.queue(a), m.queue(b)), (vec![], vec![]));
     assert_eq!(m.held(plain), (false, 0));
+
+    // K4 and K5, this item's own cells (`gates/item-5747/more.out`): the
+    // second city closes over its Library's own Disband, which is laid over
+    // the first Library's technologies, or over its Disband. The counts of
+    // what was there stand.
+    let mut m = MovedQueue::new();
+    m.lay(a, &[(plain, 5_000), (m.civic, 100)]);
+    m.lay(b, &[(RAZE, 300)]);
+    assert_eq!(close(&mut m, b), [0, 0], "K4");
+    assert_eq!((m.queue(a), m.queue(b)), (vec![(RAZE, 300)], vec![]));
+    assert_eq!((m.held(plain), m.held(m.civic)), ((false, 1), (false, 1)));
+    assert_eq!(m.disbands(), 1);
+    let mut m = MovedQueue::new();
+    m.lay(a, &[(RAZE, 900)]);
+    m.lay(b, &[(RAZE, 300)]);
+    assert_eq!(close(&mut m, b), [0, 0], "K5");
+    assert_eq!((m.queue(a), m.queue(b)), (vec![(RAZE, 300)], vec![]));
+    assert_eq!(m.disbands(), 2);
 }
 
 /// **A Disband behind a technology on the first of two Libraries moves to
