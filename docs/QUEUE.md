@@ -72,24 +72,6 @@ its Carrier's `unit_masks` 0x100000, her step 60 to 30, and under 0x600 keeps it
 hangar, patrols over it (`transfer.py`; `air/deck.rs:71`). Struck: a Helicopter's exit, which no order stages. Owed: a test of
 `runner-3/car.py`'s cell c. Red first: `a_plane_coming_home_slows_its_carrier`. Its count is the rules ours lacks, 5 → 0.
 
-5765. **The tips' window is built: its focus walks, its controls stand in their art** (an input item, scoped; CLIENT_INPUT §162.5,
-amended in place; a client seat; the build of item 5751's measure; park 5736b). Measured by item 5751 on the original
-(`crates/client/src/tips_walk_run1629.tsv`; `item-5751/tipmouse.py`, two packets): 23 of 109 rows part in ours, 12 of 80 keys and
-11 of 29 of the mouse, for want of a focus; the mouse moves none and a scroll bar's arrows are no stops. Drawn in the original
-(`pass-1244/runner-6/tipdraw.py`, the places `gates/pass-1244-runner-6.md` §3): none of the five controls is in its art in ours.
-The build is the journal's "The next word", steps 1 and 2, the focus first and a commit behind it. The border's left side is
-`edges[3]` and its right `edges[1]` (read, `IFaceRenderManager::draw_border@0051d260`). The two sounds stay out, and 5751a's
-press on the bar. Its count is `TIPS_WALK_PARTED`, 23 → 0, and the controls in their art, 0 of 5 → 5.
-
-5753. **A card's line is the one drawn: what the press does, its hot key, a craft's cost, nothing at help level 0** (an input
-item, scoped; CLIENT_INPUT §154.5, §154.6; a client seat; F24; parks 5741b, 5742a, 5742b). Run on run1164
-(`pass-1244/runner-5/tech.py`, `train.py`, `hover_b.py`, `hover_c.py`, `reader-h/hover.py`): "Click to research Science Level 5
-(Electricity)", "Click to create Bazooka", a technology by the start age's `alternate_name`; cells 170, 64, 166 and 167 have
-theirs ("Bazooka (Garrisoned Inside): Click to eject this unit."); then "(Cost: 1000 Craft) (Hotkey: B)"; at level 0 no line.
-Ours, read: the file's name and "(LOCKED)" (`crates/client/src/playfeel.rs:521`, `:534`), no card for the four (`cards.rs:54`), no
-suffix, no level (`:495`). Red first: `a_typed_button_s_card_is_the_original_s`, `every_panel_button_has_its_card`. Its count is
-the cards that part, ours read: typed 105 of 105, the four's 36 of 36, suffixes 5 of 7, level 0 7 of 7 → 0.
-
 5754. **An armed option says what to click, on the feedback line** (an input item, scoped; CLIENT_INPUT §42, §155.5; a client
 seat; F46). Run (`pass-1241/runner-13/e1.py` to `e3.py`; `pass-1244/runner-5/armed_lines.py` for the crafts, their caster
 answered): each arming writes the line of `MessageWin::add_instructions@007e9850`, texts 2969 to 2992, 3015 and 3016 (repair 2987,
@@ -97,15 +79,6 @@ move 2979, patrol 2983), and a craft its own (Pilfer "Left-click on the enemy ci
 item 5685's box and place; any pick's click empties it, spent or not, and a right click, any option, a cleared selection. Ours,
 read: TRANSFER's and DISEMBARK's alone (`crates/client/src/frame/feedback.rs:211`). Red first:
 `an_armed_option_says_what_to_click`. Its count is the texts of the other options ours arms, 0 of 15 → 15.
-
-5755. **A Market with no sales says why: no Coinage, or a nuclear embargo** (an input item, scoped; RENDERER §6.28, CLIENT_INPUT
-§145.6; a client seat; F45; park 5710b). Run on run1164's Market (`pass-1244/runner-6/sales.py`, `mktext.py`; the packet's own
-embargo, 3,218 frames, and posed ones): under one the eight sales and the two labels are hidden and the window writes "Nuclear
-Embargo: 03:34", centred and wrapped, the labels' face; without Coinage it writes "Need Commerce Level 2 To Buy/Sell Resources",
-embargo or not; another's infiltrated Market too. A sale held by the mouse is grey with a red price, 8 of 8. Ours, read: the eight
-laid live under an embargo (`crates/client/src/frame/slots.rs:238`), nothing written, no held look (`frame/market.rs:210`);
-`Sim::nuke_embargo` stands. Red first: `a_market_says_why_it_does_not_sell`. Its count is the sales laid under an embargo, 8 → 0
-(ours read), and the lines, 0 of 2 → 2.
 
 5756. **A trade given by the drag or on the minimap is heard, a refused one says why, and the minimap marks its cities** (an input
 item, scoped; CLIENT_INPUT §74, §77.10, §157.4; a client seat; F10, F26; a row of A-27). Run on run2393
