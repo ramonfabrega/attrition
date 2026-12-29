@@ -2165,6 +2165,21 @@ def battery_rows(tree):
     return out
 
 
+def row_partings(tree):
+    """`{row: (its scored take, the first state it parts on)}` of every open
+    row a take has scored, off the entries [`battery_rows`] reads: as moved,
+    else as found."""
+    out = {}
+    for _, rows, module in battery_scores(tree):
+        keyed = re.findall(r'(?m)^    // (run\w+): row (\d+)\n    (?:Some\(|None,)', tree.read(HELD_OUT_RS.replace(
+            'held_out.rs', f'{module}.rs')))
+        for (run, n), pin in zip(keyed, rows) if len(keyed) == len(rows) else ():
+            first = [at[0] for _, at in (pin['moved'] or pin['found'])['first']] if pin and not row_whole(pin) else []
+            if first:
+                out[int(n)] = (run, min(first))
+    return out
+
+
 def tuple_lines(text, name, entry):
     """`(the line `entry` stands on, the last line of the entries closed at
     an item)` in the tuple `name` of `release_gate.py`'s text, from 1; None

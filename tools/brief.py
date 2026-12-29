@@ -38,6 +38,11 @@ original was never run on is run before its item is seated, by whoever mints it.
 paragraph says `not run` or `none run` of anything but ours alone, or "the first act is which", "runs" or "names" (item 5567,
 seated unrun on 2026-12-25 on those words), a refusal, unless `--unrun "<why>"` is given, which it prints.
 
+**It seats a row's leaf on two takes of the original** (the pass of 2026-12-29): for each open row the
+item's title names, its paragraph names the row's scored take and another of the same file that agree
+through the row's first parting on the tree (`takes_agree.through`), or it refuses and says which take
+to make; `--one-take "<why>"` seats it, and prints the reason.
+
 Why (the nineteenth pass, 2026-09-29): a brief was the previous brief,
 copied from the job's scratch directory and edited, and it had grown from
 4,700 characters to 11,000 in ten days. `tools/explore/test_brief.py`.
@@ -793,6 +798,59 @@ def titled_rows(item_text):
     return out
 
 
+WINDOW = 250  # a window's states past its parting (`tools/pass_takes.sh`)
+
+
+def runs_said(text):
+    """`{'run3062', …}` a paragraph names, a span (`run3055 to run3062`) whole."""
+    spans = re.findall(r'\bruns? ?(\d{3,4}) to (?:run ?)?(\d{3,4})\b', text)
+    return {f'run{n}' for n in run_numbers(text)} | {f'run{n}' for a, b in spans for n in range(int(a), int(b) + 1)}
+
+
+def two_takes(item, items, partings, roots, why=''):
+    """The brief's lines on a row's leaf: the item's paragraph names two takes
+    of the original that agree through the row's first parting, its scored
+    take one of them, or this refuses (the pass of 2026-12-29). Row 2087's
+    second leaf, 18,982, was the odd take's own (run3062); three files of 190
+    played twice have one. `partings` is `book.row_partings`: a row whole, or
+    in no battery, asks nothing."""
+    import takes_agree
+    text = ' '.join(items[item].split())
+    said, refused, agreed = runs_said(text), [], []
+    rows = [n for n in sorted(titled_rows(items[item])) if n in partings]
+    held = list(takes_agree.receipts(roots)) if rows else []
+    for row in rows:
+        run, state = partings[row]
+        sha, rcx = next(((s, name) for d, s, name in held if d.name == run), (None, "the row's file"))
+        others = sorted({d.name for d, s, _ in held if s == sha and d.name != run}) if sha else []
+        verdict = {o: takes_agree.through(run, o, state, roots) for o in others}
+        good = [o for o in others if verdict[o][0] == 'agree']
+        named = [o for o in good if o in said]
+        if named and run in said:
+            agreed.append(f'row {row}, {run} and {named[0]} agree through state {state:,}')
+            continue
+        odd = [f'{o} part on state {verdict[o][1]:,}' for o in others if verdict[o][0] == 'part']
+        if good:
+            refused.append(f'row {row} parts on state {state} and its paragraph does not say its witnesses: name both, '
+                           f'{run} and {good[0]}, which agree through it')
+        elif odd:
+            refused.append(f"row {row} parts on state {state} and one of its takes is odd: {run} and {' and '.join(odd)}. "
+                           f'A third take of {rcx} decides, whole, and the row is scored on one of the two that agree')
+        else:
+            refused.append(f'row {row} parts on state {state} and one take of the original is its witness, {run}'
+                           + ('' if sha else ' (no receipt of it is on this machine)')
+                           + f'. Make the second, the window its print needs: {rcx}, --end-frame {state + WINDOW}, every '
+                             f"line's ranges from four states before (RNG_FROM={max(state - 4, 0)}), a line of `takes.tsv` for "
+                             f'`tools/pass_takes.sh`; then `takes_agree.py {run} <it> --through {state}`, and name both')
+    if refused and not why.strip():
+        raise ValueError(f'item {item}: ' + '; '.join(refused) + '. A leaf is seated where two takes of the original agree '
+                         'through its first parting, or say why not with --one-take "<why>"')
+    out = [f"**The leaf's two takes**: {'; '.join(agreed)} (`tools/takes_agree.py --through`).", ''] if agreed else []
+    if refused:
+        out += [f'**Seated on one take of the original**, and why: {why.strip()}. What it wants: {"; ".join(refused)}.', '']
+    return out
+
+
 # Item 5725's lane was told by the driver to leave the lists to the booking,
 # and its fifth gate stopped at `offline` on them (2026-12-28).
 CLOSE_IS_THE_LANE_S = ("**The close is the lane's and never the booking's**: a word that leaves these lists to the driver "
@@ -923,7 +981,7 @@ def driver_address(ref=''):
 
 def compose(item, kind, *, queue, frame, base, model, runs, sections: list, read, note, tests=(),
             park=None, seams=None, briefs=None, filed=(), ledger=None, loop=None, price=None,
-            no_seams=False, driver_ref='', unrun='', close=None):
+            no_seams=False, driver_ref='', unrun='', close=None, leaf=None):
     if kind not in KINDS:
         raise ValueError(f'no such kind of brief: {kind}; one of {sorted(KINDS)}')
     reserved_once(item, runs, note, briefs, filed)
@@ -931,7 +989,7 @@ def compose(item, kind, *, queue, frame, base, model, runs, sections: list, read
     items = open_items_text(queue)
     if item not in items:
         raise ValueError(f'docs/QUEUE.md books no item {item}; its open items are {sorted(items)}')
-    seated = unrun_lines(item, items[item], unrun)
+    seated = unrun_lines(item, items[item], unrun) + (leaf(items) if leaf is not None else [])
     tests = [t for t in (tests or ()) if t]
     rows = row_filters(items[item], queue)
     tests = filters(kind, tests + [t for t in rows if t not in tests], row=bool(rows))
@@ -1107,6 +1165,8 @@ def arguments(argv):
                     help=f'compose with more than {READING_CEILING:,} tokens of named reading; the reason is printed in the brief')
     ap.add_argument('--unrun', default='', metavar='WHY',
                     help='seat an item whose paragraph says it was not run (DECISIONS 212 §3); the reason is printed in the brief')
+    ap.add_argument('--one-take', default='', metavar='WHY',
+                    help="seat a row's leaf that two takes of the original do not witness; the reason is printed in the brief")
     return ap.parse_args(item_first(argv))
 
 
@@ -1154,6 +1214,14 @@ def main():
         except book.Refused as e:
             print(f"brief.py: what a battery's close and its first leaf owe is not read: {e}", file=sys.stderr)
             return []
+    def leaf(items):
+        import takes_agree
+        try:
+            partings = book.row_partings(book.Tree())
+        except book.Refused as e:
+            print(f"brief.py: the open rows' partings are not read, and no leaf is asked for its takes: {e}", file=sys.stderr)
+            return []
+        return two_takes(args.item, items, partings, takes_agree.ROOTS, args.one_take)
     base = subprocess.run(['git', 'rev-parse', '--short=8', 'HEAD'], cwd=ROOT,
                           capture_output=True, text=True, check=True).stdout.strip()
     note = args.note_file.read_text() if args.note_file else ''
@@ -1167,7 +1235,7 @@ def main():
                        seams=None if args.no_seams else run_seams, no_seams=args.no_seams,
                        driver_ref=args.driver_ref, unrun=args.unrun, briefs=briefs,
                        filed=filed_runs((ROOT / 'docs/RUNS.md').read_text()),
-                       close=close, ledger=readings.desk, loop=lambda: loop_notes(tranche_journals()),
+                       close=close, leaf=leaf, ledger=readings.desk, loop=lambda: loop_notes(tranche_journals()),
                        price=lambda text: reading_lines(*reading(args.kind, args.read, text, note),
                                                         over=args.reading_over.strip()))
     except ValueError as e:

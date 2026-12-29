@@ -1262,6 +1262,84 @@ class ALeafStandsUnderItsRowsLine(unittest.TestCase):
         self.assertIn('fn row_2089_s_unit', got.stdout)
 
 
+class ALeafWantsTwoTakes(unittest.TestCase):
+    """Row 2087's "second leaf" on 18,982 (2026-12-29) was run3062's own: two other takes of the file agreed past
+    it, and it was caught only because its window was printed before the leaf was minted. The takes are fixtures."""
+
+    def setUp(self):
+        import tempfile
+        sys.path.insert(0, str(ROOT / 'tools'))
+        import test_takes_agree as fixture
+        self.fixture = fixture
+        root = tempfile.TemporaryDirectory()
+        self.addCleanup(root.cleanup)
+        self.root = root.name
+        self.take('run3062')
+
+    def take(self, run, change=None, last=60, sha='aa'):
+        self.fixture.take(self.root, run, sha, self.fixture.game(range(-1, last), change=change), rcx='att-row2062.rcx')
+
+    def ask(self, words, why='', at=31):
+        """Item 1133, of rows 2062 and 2063, row 2062 alone parted, on state `at` of its scored take, run3062."""
+        text = {1133: f'1133. **It is counted: rows 2062 and 2063** (a rules item). {words}'}
+        return '\n'.join(brief.two_takes(1133, text, {2062: ('run3062', at), 2056: ('run3070', 5)}, [self.root], why))
+
+    def refused(self, words, **kw):
+        with self.assertRaises(ValueError) as e:
+            self.ask(words, **kw)
+        return str(e.exception)
+
+    def test_one_take_alone_is_refused_with_the_take_to_make(self):
+        said = self.refused('It parts on 31 (run3062).')
+        for part in ('row 2062', 'state 31', 'one take of the original', 'run3062', 'att-row2062.rcx', '--end-frame 281',
+                     'RNG_FROM=27', '--one-take "<why>"'):
+            self.assertIn(part, said)
+        text = self.ask('It parts on 31.', why='the lane is full')
+        self.assertIn('Seated on one take', text)
+        self.assertIn('the lane is full', text)
+        self.refused('It parts on 31.', why=' ')
+
+    def test_two_that_agree_through_the_parting_seat_it(self):
+        self.take('run3063', last=35)
+        self.assertIn('run3062 and run3063 agree through state 31', self.ask('Takes: run3062, and run3063 its window.'))
+        # The paragraph names both: a take on disk it does not name is said and seats nothing.
+        self.assertIn('name both, run3062 and run3063', self.refused('It parts on 31 (run3062).'))
+
+    def test_a_window_that_stops_short_or_another_file_s_take_is_no_second(self):
+        self.take('run3063', last=20)
+        self.take('run3064', sha='bb')
+        said = self.refused('Takes: run3062, run3063 and run3064.')
+        self.assertIn('--end-frame 281', said)
+
+    def test_two_that_part_by_the_parting_are_refused_as_odd_with_both_names(self):
+        self.take('run3063', change=(30, 0, 7))
+        said = self.refused('Takes: run3062 and run3063.')
+        for part in ('odd', 'run3062', 'run3063', 'part on state 31', 'third take'):
+            self.assertIn(part, said)
+        self.assertIn('agree through state 30', self.ask('Takes: run3062 and run3063.', at=30))
+        # Named as a span, too.
+        self.assertIn('agree through state 30', self.ask('Takes: run3062 to run3063.', at=30))
+        # A third decides, and the scored take is one of the two that agree.
+        self.take('run3064')
+        self.assertIn('run3062 and run3064 agree', self.ask('Takes: run3062, run3063 and run3064.'))
+
+    def test_an_item_of_no_open_row_asks_nothing(self):
+        self.assertEqual(brief.two_takes(1131, {1131: '1131. **The seam table**'}, {2062: ('run3062', 31)}, [self.root]), [])
+
+    def test_the_tree_s_partings_are_its_open_rows(self):
+        import book
+        import subprocess
+        if subprocess.run(['git', 'cat-file', '-e', 'ee99994b^{commit}'], cwd=brief.ROOT, capture_output=True).returncode:
+            self.skipTest('the tranche of 2026-12-29 is not in this clone')
+        got = book.row_partings(book.Tree(rev='ee99994b'))
+        self.assertEqual({r: got[r] for r in (2080, 2086, 2087)},
+                         {2080: ('run3055', 5880), 2086: ('run3061', 6803), 2087: ('run3062', 6203)})
+        self.assertNotIn(2072, got)
+
+    def test_the_command_takes_the_reason(self):
+        self.assertEqual(brief.arguments(['1133', '--kind', 'residue', '--one-take', 'why']).one_take, 'why')
+
+
 class ABriefSaysALedgerRowIsStruckInTheFile(unittest.TestCase):
     """Lanes 5635 and 5693 wrote in their journals that a row of the
     readings' ledger was struck and left the ledger as it was; the driver

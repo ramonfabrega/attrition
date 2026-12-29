@@ -141,6 +141,27 @@ class OnDisk(unittest.TestCase):
                 self.assertEqual(takes_agree.of("run9", [root], out=io.StringIO()), 2)
             self.assertIn("run9: no receipt", err.getvalue())
 
+    def test_through_a_state_reads_a_window_beside_a_whole_take(self):
+        # State N is frame N - 1: state 0 is the start's frame, -1. A window's sums run from the start too.
+        with tempfile.TemporaryDirectory() as root:
+            take(root, "run1", "aa", game(range(-1, 60)))
+            take(root, "run2", "aa", game(range(-1, 40)))
+            take(root, "run3", "aa", game(range(-1, 60), change=(12, 7, 1)))
+            ask = lambda other, state: takes_agree.through("run1", other, state, [root])
+            self.assertEqual(ask("run2", 40), ("agree", 40))
+            self.assertEqual(ask("run2", 41), ("short", 40))
+            self.assertEqual(ask("run3", 12), ("agree", 12))
+            self.assertEqual(ask("run3", 13), ("part", 13))
+            self.assertEqual(ask("run3", 50), ("part", 13))
+            self.assertEqual(ask("run9", 5), ("missing", None))
+            for argv, code, words in ((["run1", "run2", "--through", "40"], 0, "agree through state 40"),
+                                      (["run1", "run2", "--through", "50"], 2, "hold no shared state past 40"),
+                                      (["run1", "run3", "--through", "50"], 1, "PART on state 13")):
+                out = io.StringIO()
+                with redirect_stdout(out):
+                    self.assertEqual(takes_agree.main([*argv, "--root", root]), code, argv)
+                self.assertIn(words, out.getvalue())
+
     def test_a_take_with_no_sums_is_said_and_not_read(self):
         with tempfile.TemporaryDirectory() as root:
             bare = take(root, "run4", "aa", b"", with_sums=False)
