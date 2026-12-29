@@ -22926,3 +22926,45 @@ Behind it `Unit::check_fuel@005e9be0` asks the holder whether it is finished (vs
 - **A number a *unit* holds**: a Carrier sunk with its planes out and the next unit born on its number. The table's last row is read and was run by nobody.
 - An order of type `0x19` at the head hands the question to the one behind it: still a seam, no plane here holds one.
 - The next Airbase finished while a plane of the old one still flies: run with the flags poked, held by a unit test; whether a scored row enters it was not asked.
+
+## 291. Reserved for the next item on the parity track
+
+A stub the pass lands so two rows' sections never touch adjacent lines
+(DECISIONS 184 §5): the booking assigns it by number in the queue's own
+words and edits nothing here; the item's worker renames the heading and
+writes the section in the stub's place.
+
+## 292. Reserved for the next item on the parity track
+
+A stub the pass lands so two rows' sections never touch adjacent lines
+(DECISIONS 184 §5): the booking assigns it by number in the queue's own
+words and edits nothing here; the item's worker renames the heading and
+writes the section in the stub's place.
+
+## 293. Reserved for the next item on the parity track
+
+A stub the pass lands so two rows' sections never touch adjacent lines
+(DECISIONS 184 §5): the booking assigns it by number in the queue's own
+words and edits nothing here; the item's worker renames the heading and
+writes the section in the stub's place.
+
+## 294. Reserved for the next item on the parity track
+
+A stub the pass lands so two rows' sections never touch adjacent lines
+(DECISIONS 184 §5): the booking assigns it by number in the queue's own
+words and edits nothing here; the item's worker renames the heading and
+writes the section in the stub's place.
+
+## 295. Reserved for the next item on the parity track
+
+A stub the pass lands so two rows' sections never touch adjacent lines
+(DECISIONS 184 §5): the booking assigns it by number in the queue's own
+words and edits nothing here; the item's worker renames the heading and
+writes the section in the stub's place.
+
+## 296. Reserved for the next item on the parity track
+
+A stub the pass lands so two rows' sections never touch adjacent lines
+(DECISIONS 184 §5): the booking assigns it by number in the queue's own
+words and edits nothing here; the item's worker renames the heading and
+writes the section in the stub's place.
