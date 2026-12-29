@@ -154,8 +154,10 @@ pub struct GameMenu {
     /// the first; a key the `~` console captures clears it, and nothing
     /// sets it again until the menu opens anew (run).
     pub focus: Option<usize>,
-    /// The item a left press went down on (`Window::internal_capture`).
-    pub held: Option<Item>,
+    /// What a press went down on, whichever mouse button's
+    /// (`Window::internal_capture`): an item, or `Some(None)` the menu off
+    /// them.
+    pub held: Option<Option<Item>>,
 }
 
 impl GameMenu {

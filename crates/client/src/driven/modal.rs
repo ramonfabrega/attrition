@@ -1048,6 +1048,103 @@ fn a_menu_s_item_acts_as_the_button_lets_go() {
     assert!(said.is_empty(), "{}", said.join("\n"));
 }
 
+/// The game menu's two-button chains, each run on its seven items
+/// (`docs/CLIENT_INPUT.md` §162.5): the steps, and who acts at the end, the
+/// item `i`, the one two rows on `q` or none `-`. `L`, `R` and `M` a
+/// button, `+` down and `-` up; `i` the item, `q` two rows on, `o` off the
+/// menu, `t` its title. The first six are `pass-1243/reader-f/twobtn.py`'s,
+/// the last eight `item-5734/more.py`'s.
+const ORIGINAL_MENU_BUTTONS: [(&str, char); 14] = [
+    ("L+i R+i L-i", 'i'),
+    ("L+i R+i L-i R-i", 'i'),
+    ("R+i L-i", 'i'),
+    ("L+i R+q L-i", 'i'),
+    ("R+i L+q L-q", '-'),
+    ("R+i L+q L-i", 'i'),
+    ("L+i M+i L-i", 'i'),
+    ("M+i L-i", 'i'),
+    ("M+i L+q L-q", '-'),
+    ("R+o L+i L-i", '-'),
+    ("R+t L+i L-i", '-'),
+    ("L+i M-i L-i", '-'),
+    ("L+i R-o L-i", '-'),
+    ("L+i R+i R-i L-i", '-'),
+];
+
+/// The end window's (`pass-1243/reader-f/end_chords.py` on run1164's
+/// packet), in `ORIGINAL_END_MOUSE`'s form.
+const ORIGINAL_END_BUTTONS: &str = "\
+L+x R+x L-x=00x ; L+q R+q L-q=00q ; L+p R+p L-p=00p ; L+x R+o L-x=00x";
+
+/// **A second mouse button takes the hold a button has** (item 5734,
+/// `docs/CLIENT_INPUT.md` §117.4, §162.5; F38, F47): the hold is one field,
+/// `Window::internal_capture`, whichever button's press took it; a press
+/// while it stands leaves it where it is, any release clears it, and the
+/// left release acts over what holds. The rows are the original's own
+/// handlers run on run1923b's packet, the menu's seven items, and on
+/// run1164's, the end window's buttons. **Red first**: 46 of the 46 booked
+/// and 35 of the item's 56, all but the chains a release ends.
+#[test]
+fn a_second_button_takes_the_hold() {
+    let Some((end, end_parted)) = super::endwin::end_mouse_rows(ORIGINAL_END_BUTTONS) else {
+        return;
+    };
+    let saves = std::env::temp_dir().join(format!("attrition-5734-{}", std::process::id()));
+    let arg = saves.to_str().expect("a UTF-8 temp path");
+    let mut d = Driver::game_with(&["--saves", arg]).expect("the install that opened the first");
+    d.tick(0);
+    frames_in(&mut d, 1_000);
+    // The booked chains' rows, then the item's own.
+    let (mut rows, mut parted) = ([end, 0], [end_parted, Vec::new()]);
+    for n in 0..7 {
+        for (at, (chain, who)) in ORIGINAL_MENU_BUTTONS.into_iter().enumerate() {
+            let of = usize::from(at >= 6);
+            rows[of] += 1;
+            // No file for Load Game: it says so, and this game stands.
+            let _ = std::fs::remove_dir_all(&saves);
+            menu_in(&mut d, Of::Ordinary);
+            let items = laid(&d);
+            let (item, two_on) = (&items[n], &items[(n + 2) % items.len()]);
+            for step in chain.split(' ') {
+                let (what, to) = step.split_at(2);
+                let (x, y) = match to {
+                    "i" => item.1,
+                    "q" => two_on.1,
+                    "t" => (item.1.0, items[0].1.1 - 42),
+                    _ => (20, 20),
+                };
+                d.move_to(x, y);
+                let button = match &what[..1] {
+                    "L" => MouseButton::Left,
+                    "R" => MouseButton::Right,
+                    _ => MouseButton::Middle,
+                };
+                if what.ends_with('+') {
+                    d.press(button);
+                } else {
+                    d.release(button);
+                }
+            }
+            let theirs = match who {
+                'i' => vec![item.0],
+                'q' => vec![two_on.0],
+                _ => vec![],
+            };
+            let ours: Vec<i32> = d.app.menu_pressed.iter().map(|i| i.id()).collect();
+            if ours != theirs {
+                parted[of].push(format!(
+                    "{}, {chain}: ours {ours:?}, the original's {theirs:?}",
+                    item.0
+                ));
+            }
+        }
+    }
+    let _ = std::fs::remove_dir_all(&saves);
+    assert_eq!(rows, [46, 56]);
+    let n = parted.each_ref().map(Vec::len);
+    assert_eq!(n, [0, 0], "of {rows:?} rows part: {parted:#?}");
+}
+
 /// The key a run's row names, pressed with its modifiers.
 fn press_named(d: &mut Driver, name: &str) {
     let (shift, rest) = name.strip_prefix("s-").map_or((false, name), |r| (true, r));
