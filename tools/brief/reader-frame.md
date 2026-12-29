@@ -16,6 +16,11 @@ the host right now), no launch of the game, the app or wine, no subagents. `git 
 reading files, and a python tool that answers in seconds are yours. Put `export
 PATH="$HOME/.cargo/bin:/opt/homebrew/bin:$HOME/.local/bin:$HOME/.bun/bin:$PATH"` at the head of every Bash call.
 
+**The archives are read-only to you**: nothing is written under `~/ron-golden` or `~/ron-data`, a rig whose input is a packet
+takes its output's path by a flag and never by position, and a rig run again from another's directory is read first for
+what its arguments are (a runner of the pass of 2026-12-29 gave a packet's path to a rig whose one argument is its output,
+and run1629's packet, 918 MB on one link, was gone).
+
 **What you wait on is a pid or a log's line**, by `zsh tools/wait_on.sh --pid <pid>` or `--line <file> <regex>`, never a
 name in a `pgrep -f` loop: it matches another waiter's shell, two builders of the pass of 2026-12-25 stood forty hours on
 each other, and `tools/killguard.py` refuses it. **A subagent that ends its turn on a wait has handed back; it waits
@@ -40,8 +45,9 @@ the code:
   the claim read at the address.
 Do not restate what the journal says. A finding is something the journal does not say, or says wrongly.
 
-**The report**: `~/Library/Caches/attrition/gates/pass-<nnnn>-reader-<your letter>.md`, created at once with its
-title, and **appended as each finding is settled**, never written at the end (a dropped connection keeps what is on
+**The report**: `~/Library/Caches/attrition/gates/pass-<nnnn>-reader-<your letter>.md`, a name no file already has (`ls`
+the path first, and say so to the pass where one stands: a runner of the pass of 2026-12-29 wrote over the tranche's own
+runner's), created at once with its title, and **appended as each finding is settled**, never written at the end (a dropped connection keeps what is on
 disk). Each finding: an id (`A1`, `A2`, …); one of `BLOCKS` (a booked score, pin, declared row or row state is wrong
 as written), `FIX-AFTER` (wrong or untested, moves no booked number), `UNSETTLED` (say what would settle it) or
 `NOTE`; your confidence in per cent; ours as `file:line`; the original as `Name@address :line`; the counterexample or
