@@ -7685,17 +7685,34 @@ false`, `right: true`. With 380 ms put back for one run, the driven test went re
 
 `playfeel::host_pairs` is §66.2's test. `DoubleClick::down` and `DoubleClick::up` take every press and release
 the window sees, whatever then takes it (`App::on_mouse`, before the page and the menu). They keep the held
-buttons for the `wParam`. A left press's answer waits in `take_left` for the release that makes it an
-`Event::Press` or, let go a pixel off, an `Event::Click`. There the second press selects by §66.6, whatever the
-first press was over. `DOUBLE_CLICK_MS` is 500 and `DOUBLE_CLICK_RECT` is (4, 4).
+buttons for the `wParam`. `DOUBLE_CLICK_MS` is 500 and `DOUBLE_CLICK_RECT` is (4, 4).
+
+**The double acts at its second press, and a release inside 250 ms of it does nothing** (item 5733; **42 of 42
+rows on run1164 and run2393, 20 as found**, and the state after the press alone 42, 24 as found). The original's side is run:
+`Console::on_left_down`, `on_left_double_click`, `on_mouse_move` and `on_left_up`, whole and in the window's order
+(`pass-1243/runner-5/dbldrag.py`; the group and the pick posed; `double_run1164_run2393.tsv`).
+
+| the second press | at the press | let go at 100 or 249 ms | let go from 250 ms |
+|---|---|---|---|
+| on a unit, still / a drag | the type | the type stands | the single click's squad / the box in the type's place |
+| on a unit, shift, a drag | the type joins | it stands | the box beside it |
+| on nothing, still / a drag | the group stands | it stands | cleared / the box |
+| under a Move pick, still, one pixel off or a drag | nothing | nothing sent, the pick stands | the pick's order |
+
+- **The bound** is `tick − suppress_click_start_tick < half_double_click_time`. A dropped release ends the stroke and
+  clears the feedback line.
+- **Beside another hold** (`item-5733/near.py`, run1164): an armed ping's double sends its ping from 250 ms and nothing
+  sooner; under a held right button whose drag the left press cycles, the double takes the type all the same and its
+  release nothing; a right press inside the double ends the hold, and a release at 100 ms is then the single click's.
+- **Built** as `App::console_double`, after `App::console_down` whatever that did, and the test at the head of
+  `App::console_left_up`, after the return on `dragging` 2; `App::suppress_click` is the tick, and either button's press
+  on the main view clears it. A double on another window (a cell, the minimap) is that window's second press, as it was.
 
 **Ours, not the original's:**
 
 - The constants are the oracle prefix's. The original reads the host's settings, so a person who has changed
   theirs gets their own.
-- Ours acts on the double at the release, and the original at the press. Theirs then suppresses the release's
-  click inside 250 ms. A second press held longer than that ends, in theirs, with the release's single click.
-  Ours keeps the type.
+- ~~Ours acts on the double at the release, and the original at the press.~~ At the press in both, item 5733, above.
 - The hwnd identity has no counterpart: ours is one window.
 
 ### 66.5 Confidence, and what is not established
@@ -7763,17 +7780,18 @@ nothing, five under the Move and the rally pick. Read, and each borne out by a r
 Through the window a second click 100 ms after a Move pick's ground keeps the group, and under shift orders nothing more; 500 ms after it
 clears the group, or orders again (`driven::a_double_after_a_move_pick_orders_once_and_keeps_the_group`).
 
-**Ours, not the original's**: the double acts at the release (§66.4). The original drops that release only inside half the double's time,
-250 ms: a second press held longer ends, in theirs, in the single click's work, the pick's order or the clear, and in ours in nothing. A second press let
-go as a drag inside it is dropped whole in theirs, and in ours it is the drag it is. Both are read (`Console::on_left_up@007cde90` :126 to :136), neither run.
+**The release** is §66.4's: dropped inside 250 ms of the second press, and from there a single press's work, the box, the
+clear or the pick's order (item 5733).
 
-**Run, and ours parts** (reader E's E8, `off.py`): **the picked object passes the screen test as the rest do**, asked at its captain's own x and y and
+**Run, and ours parts** (reader E's E8, `off.py`; parked 5733a): **the picked object passes the screen test as the rest do**, asked at its captain's own x and y and
 the terrain's height there; no follower's point is asked. With the answer "off the screen" nobody is taken. Ours always takes the picked one, and asks
 the object's own height.
 
 **Not established**:
 
 - the press under the reveal on an object the fog hides: ours' pick does not read the reveal (§93.3), and the rows pose the pick;
+- a double whose first press armed the pick (not run). In ours a cell's second press is the cell's, and a pick armed by a key between the two is an
+  armed pick: the double does nothing and its release inside 250 ms leaves it standing;
 - alt's group select (`ak2.py`, run and not built, §60.5).
 
 ## 67. The 114 entries with no option, by what `exec_keymap` does with each (item 5358, `docs/PLAY.md` P21)

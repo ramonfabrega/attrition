@@ -56,6 +56,8 @@ fn client_controls_against_the_installed_image() {
                     }
                     d.app.bare.as_mut().unwrap().ms = 0;
                     d.move_to(500, 500);
+                    // Each row is a single press (item 5733).
+                    d.app.double_click.reset();
                     d.press(b);
                     d.app.bare.as_mut().unwrap().ms = tick as u64 * 66;
                     d.move_to(500 + dx, 500 + dy);

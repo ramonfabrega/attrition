@@ -78,10 +78,15 @@ impl App {
         true
     }
 
+    /// Whether a left press on the main view opens the ping's line.
+    pub(super) fn ping_opens(&self) -> bool {
+        self.ping_armed() && self.dragging != 4
+    }
+
     /// `Console::down@007cd8f0` :40-:62, the main view's: `dragging` 4,
     /// whatever it was.
     pub(super) fn ping_view_down(&mut self, at: (i32, i32)) -> bool {
-        if !self.ping_armed() || self.dragging == 4 {
+        if !self.ping_opens() {
             return false;
         }
         let extent = self.world_extent();

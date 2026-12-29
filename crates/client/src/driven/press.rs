@@ -1556,6 +1556,7 @@ mod beside;
 mod building_attack;
 mod building_cursor;
 mod cards;
+mod double;
 mod group_inside;
 mod lit;
 mod map_pick;

@@ -42,6 +42,9 @@ fn stroke(
         }
     }
     for k in 0..presses {
+        // Apart in time: a double would select what is under it as well
+        // (item 5733, §66.4).
+        d.app.double_click.reset();
         d.press(MouseButton::Left);
         if !(hold_last && k + 1 == presses) {
             d.release(MouseButton::Left);
