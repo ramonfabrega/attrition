@@ -248,6 +248,7 @@ is append-only and amended in place, as it always was.
 - 219 standing — Ramon's word of 2026-12-28: the Options window and the tips' window come into scope as the original's, the game menu keeps no RETURN TO LOBBY, and the disk's two lines go to 30 and 245 (2026-12-28)
 - 220 standing — No booked number wrong, a mint that left a sweep file's rules in eight games and the three checks that now stand before a battery's games, the forty-sixth's four terms, and a rule whose two sides are on disk is an item (2026-12-28, evening)
 - 221 standing — No booked parity number wrong and two booked test counts that are, a take of the original can be odd and a leaf stands on two, the forty-seventh's four terms, and an archive a rig can no longer write (2026-12-29, morning)
+- 222 standing — General work pauses and the next pass's one subject is the test system (2026-12-29, afternoon)
 
 ## 1. Fidelity before divergence
 
@@ -27528,3 +27529,27 @@ classifier and is Ramon's to allow.** **The disk**: 111 GB free at
 the acts' end; the archives read 141.1 GiB of 140, over by the twelve
 games played on the wrong files, still Ramon's; the project's line
 read over by the two builders' trees, which went at their merge.
+
+## 222. General work pauses and the next pass's one subject is the test system (2026-12-29, afternoon)
+
+*Ramon, first typed in lore's session at 12:42 −05:00 and relayed by
+lore, then confirmed on the `commander` row (6de4a6e9): "im acking lore
+msg yes lets focus on steer / making tests fast... since thats the core
+improvement... no rush , can wait until we land everything/gate etc".*
+
+- **The tranche is drained at ten landings** and hands over to `steer`,
+  whose subject is making the tests fast and keeping them fast. No lane
+  is refilled until that pass has ruled: item 5766, the forty-seventh's
+  declaration, stands minted and unseated.
+- **What Ramon has ruled**, in the words lore's note holds: every run is
+  on the Studio, no other box and no VM; general work may pause; "we
+  need a single walk/pass... cant be doing multiple", so a game is
+  walked once in a run; and the target is a gate shorter than the work
+  it gates, about ten minutes, toward one minute.
+- **What stays open and is Ramon's**: how many gates a landing has, and
+  whether a verdict may be kept by its binary's and its fixtures'
+  hashes, which `Cargo.toml` now forbids. Whether batteries are the
+  right instrument, and who builds it, Ramon asked and has not ruled.
+- The measurements, their method, what was not measured and eight
+  untested candidates are lore's note, which the pass's opener names.
+  This entry adopts none of them.
