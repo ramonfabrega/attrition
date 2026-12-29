@@ -22620,7 +22620,14 @@ and seed 12345. **Rows 2086 and 2087 seat a Spanish computer at 1** (nation 9): 
 
 | row | `TEAM_STYLE` | `MAP_STYLE` | `DIFFICULTY` | resources | start age | teams, by seat | slot 0 toward 1 to 7 | `sea_map` |
 |---|---|---|---|---|---|---|---|---|
-@LOBBIES@
+| 2080 | 0 | 6 Old World | 0 | 6 | 6 | 0 1 1 0 2 2 3 3 | ppapppp | 0 |
+| 2081 | 8 | 15 Warring States | 1 | 7 | 6 | 0 1 1 2 0 3 3 2 | pppappp | 2 |
+| 2082 | 0 | 20 Sea Power | 0 | 6 | 6 | 0 1 2 3 0 1 2 3 | pppappp | 3 |
+| 2083 | 0 | 8 Amazon Rainforest | 1 | 7 | 6 | 0 1 1 2 0 3 3 2 | pppappp | 0 |
+| 2084 | 8 | 19 East Meets West | 0 | 7 | 5 | 0 1 2 2 1 0 3 3 | ppppapp | 3 |
+| 2085 | 11 | 21 Nile Delta | 0 | 7 | 5 | 0 1 1 2 0 3 3 2 | pppappp | 3 |
+| 2086 | 8 | 10 Southwest Mesa | 0 | 6 | 5 | 0 1 1 2 0 3 3 2 | pppappp | 0 |
+| 2087 | 0 | 21 Nile Delta | 1 | 7 | 5 | 0 1 2 3 0 1 2 3 | pppappp | 3 |
 
 Eight deals of each term were walked: Recall opened on seven, the other three on all eight, a loaded hull on three of the byte's. No reserve was needed.
 
@@ -22628,18 +22635,33 @@ Eight deals of each term were walked: Recall opened on seven, the other three on
 
 | row | the gate opens in ours | the first parting expected |
 |---|---|---|
-@EXPECT@
+| 2080 | 5,879, an Airbase's site on the number, eight in all | `units` on 5,880: the original's plane goes home, ours keeps its patrol |
+| 2081 | 6,039, a Farm's site, and 9,633 | `units` on 6,040, the same |
+| 2082 | 3,064, two soldiers; a loaded hull from 11,153, 17 in all | `units` on 3,065: the order's flags 0x25 for 0x5 |
+| 2083 | 2,464, two soldiers | `units` on 2,465, the same |
+| 2084 | 2,464, a soldier's captain with one order | `units` and `guys` on 2,465: the original moves the squad |
+| 2085 | 2,464, an idle Citizen | `units` and `guys` on 2,465, the same |
+| 2086 | 6,802: Science 4 to 3, one type lost | `leaders` on 6,803: `leader_flags` 0x1000 |
+| 2087 | 6,202: Science 4 to 3, six types lost | `leaders` on 6,203, the same |
 
 - **Row 2082 has a second leaf**: a person's loaded hull with the byte, which no packet holds. The soldiers' flag parts first, so the hull's landing is read behind the first rule's build.
 - **Rows 2086 and 2087 have one too**: a computer that has lost a level, which no scored game holds; rows 2076 and 2077 took slot 0's own.
 - **A Recall's planes die where no Airbase stands**: `units`, `deaths`, `guys` and `leaders` are expected one state behind the first parting on rows 2080 and 2081.
-@GAPS@
+- **No row has a second leaf by a gap** (`--features seam-count`, on 24,000 frames): the eight enter `bird_stands`, `land_slot_zero`, `supply_wagon_gate`,
+  `americans_barracks`, `attacker_shot_redoubt`, `final_loc_attack` and `sideways_at_building`, the seven the forty-fourth's whole games enter, and no other.
 
 ### 289.5 The predictions
 
 | row | packages beyond the building human's | ours' end |
 |---|---|---|
-@ENDS@
+| 2080 | 746 | not over at 24,000, nobody defeated |
+| 2081 | 818 | the same |
+| 2082 | 726 | the same |
+| 2083 | 803 | the same |
+| 2084 | 855 | the same |
+| 2085 | 864 | the same |
+| 2086 | 716 | the same |
+| 2087 | 831 | the same |
 
 Each kind's arm is `FORTY_SIXTH_ARMS`, and the gates are `FORTY_SIXTH_GATES`, read off each file played back. The files are `item5726-row<RRRR>-24000.rcx`; each header is
 byte for byte the one its page writes, and its rules section and random-game blob are its own lobby's (§285), asked at the mint and of the file.
