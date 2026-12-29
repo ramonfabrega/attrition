@@ -52,7 +52,7 @@ profile's `scroll_speed` (`player_profile` `+0x68`) poked 0 to 12, 13 and
 -1, the clock's step 4 to 268 ms, right held (and down, and the left edge,
 at two steps); then the camera's `zoom_level` 0 to 6 at 16 ms; then
 `panning` 1; then the console's `dragging` 0 to 7 with `MiscAccess::options`'
-`+0x24` 0 and 1. Its rows are `speed ms key level panning dragging option dx
+`selecting_spot` (`+0x24`) 0 and 1. Its rows are `speed ms key level panning dragging option dx
 dy`, the last two `loc_x`'s and `loc_y`'s change.
 """
 import os
@@ -70,8 +70,8 @@ KEYSTATE = 0xAF0
 PANNING, FOLLOW, LAST_SCROLL, SCROLL_CLOCK, LOC, LOCK, CAMERA_SIZE = 0x2A0, 0x2B4, 0x2E8, 0x2EC, 0x304, 0x35C, 0x370
 # `Camera::zoom_level`, and `scroll_speed` in `player_profile`.
 ZOOM_LEVEL, SCROLL_SPEED = 0x294, 0x68
-# `RenderWindow::mouse_to_xy_plane`, and the word of `MiscAccess::options`
-# that `8442d8` compares with 0.
+# `RenderWindow::mouse_to_xy_plane`, and `Options::selecting_spot`, which
+# `8442d8` compares with 0.
 MOUSE_TO_XY_PLANE, OPTION = 0x7F16A0, 0x24
 DRAGGING = 0x2DC
 SCREEN = 0x360

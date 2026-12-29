@@ -31,7 +31,8 @@ const STATES: [&str; 5] = [
 // [6, 10, 15, 12, 4] → [6, 9, 19, 11, 4] at the pass of 2026-12-29, morning (DECISIONS 221): F10 down from Provisional
 // (a refused trade's drag speaks, run), F24 from Unverified (the hover line as drawn, run), and F48, the Options window,
 // and F49, the tips' window, two new rows and Divergent; F16 stays Verified, F22, F26 and F45 to F47 Divergent.
-const COUNTS: [usize; 5] = [6, 9, 19, 11, 4];
+// [6, 9, 19, 11, 4] → [6, 10, 18, 11, 4] at item 5752: F11, the pan's rate, up to Provisional on the original's own run.
+const COUNTS: [usize; 5] = [6, 10, 18, 11, 4];
 
 fn inventory(text: &str) -> Result<[usize; 5], String> {
     let mut counts = [0; 5];
