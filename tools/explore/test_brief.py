@@ -1394,7 +1394,8 @@ class TheWeekIsReadBeforeABrief(unittest.TestCase):
     def reading(pct):
         import datetime
         import json
-        now = datetime.datetime.now(datetime.timezone.utc)
+        # Whole seconds: `20.999998` holds the item's number (item 5750).
+        now = datetime.datetime.now(datetime.timezone.utc).replace(microsecond=0)
         def iso(hours):
             return (now + datetime.timedelta(hours=hours)).isoformat().replace('+00:00', 'Z')
         return "cat <<'EOF'\n" + json.dumps({'windows': [{

@@ -2006,6 +2006,11 @@ mod tests {
             s.set_tribe(who, sim::ids::tribe::SPANISH as i64);
             (s.leaders.allied[w][1 - w], s.ai.lobby.pop_limit) = (true, 200);
             obey(&mut built, &typed(1, &format!("CHEAT library 7 {who}")));
+            // Slot 0 holds no Electronics, nor what hangs on it: its map is the
+            // nation's bit alone.
+            let map = built.sim.tables.tech_tree.roles.explore_map_preq;
+            built.sim.tech[w].tech[map.expect("Electronics")] = who == 1;
+            obey(&mut built, &typed(1, &format!("CHEAT civic 7 {who}")));
             let s = &mut built.sim;
             let dock = s
                 .tables
@@ -2024,9 +2029,6 @@ mod tests {
             s.check_transport(who);
             s.leaders.spanish_map[w] = true;
             s.ai.ai[w].census.ally_mask |= 1 << (1 - w);
-            // Slot 0 holds no Electronics, so its map hangs on the nation's bit.
-            let map = s.tables.tech_tree.roles.explore_map_preq;
-            s.tech[w].tech[map.expect("Electronics")] = who == 1;
             // Slot 1's units have none: the leader's three bits go all the same.
             for u in s.units.iter_mut().filter(|u| u.owner == who) {
                 u.auto_transport = who == 0;
@@ -2086,7 +2088,7 @@ mod tests {
             (1, "CHEAT library 3 1"),
             (1, "CHEAT library 0"),
             (1, "CHEAT science 7 1"),
-            (1, "CHEAT science 7"),
+            (1, "CHEAT civic 7"),
             (1, "CHEAT science -1 1"),
             (-1, "CHEAT science 1 1"),
             (0, "CHEAT science 1 1"),
