@@ -1072,10 +1072,11 @@ fn a_transfer_minted_sends_the_plane_to_the_other_airbase() {
 }
 
 /// **DISEMBARK's package on the game** (item 5718, §32.16): the loaded hull
-/// takes the `move_to` to the point. Its `disembark` byte is dropped, a seam
-/// (`docs/ORDERS.md`, the order's `0x20`): the game is the same with it 0.
+/// takes the `move_to` to the point, and its `disembark` byte marks the order
+/// (item 5744, `docs/RECGAME.md` §115): flags 0x25 for the byte 1 and 0x5 for
+/// 0, the original's own on nine hulls (`pass-1243/runner-2/hull1.py`).
 #[test]
-fn a_disembark_minted_moves_the_hull_and_its_last_byte_is_a_seam() {
+fn a_disembark_minted_moves_the_hull_and_its_last_byte_marks_the_order() {
     let Some(mut s) = stage() else {
         return;
     };
@@ -1104,7 +1105,12 @@ fn a_disembark_minted_moves_the_hull_and_its_last_byte_is_a_seam() {
     let u = &built.sim.units[hull];
     let orders: Vec<u8> = u.orders.iter().map(|o| o.index()).collect();
     assert_eq!(orders, [sim::ids::order::MOVE_TO]);
-    assert_eq!(digest(&built), digest(&sent(0).0), "the seam");
+    let flags = |b: &Built| -> Vec<u8> {
+        let held = &b.sim.units[hull].orders;
+        held.iter().map(|o| o.flags).collect()
+    };
+    assert_eq!(flags(&built), [0x25]);
+    assert_eq!(flags(&sent(0).0), [0x5]);
 }
 
 #[test]

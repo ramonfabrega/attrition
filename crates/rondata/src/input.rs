@@ -188,7 +188,9 @@ pub(crate) fn listed_unit(built: &Built, who: i32, o: i16) -> Option<usize> {
 /// `CommandPackage::process_move_to@009497c0` hands to `action_move_near`
 /// whole (item 4904, `docs/RECGAME.md` §9.5): an issuer line sends −1, and
 /// a player's ground press the `drag_form`/`drag_form_mod` its last right
-/// press wrote. SEAMS, each with what it leaves out: `disembark` is 0; the
+/// press wrote. `disembark` is the command's last byte, non-zero the flag
+/// 0x20 of every order given (item 5744, `docs/RECGAME.md` §115).
+/// SEAMS, each with what it leaves out: the
 /// `num = 0` replay of the previous selection is the caller's; and
 /// `UnitData::play` (`+0xb6`), which `process_group` sets to the issuing
 /// player on every member, is the caller's: [`Stream`]'s `group` arm and
@@ -208,6 +210,7 @@ pub fn group_move_to(
     orders: i32,
     form: i32,
     width: i32,
+    disembark: bool,
 ) -> usize {
     let player = who as sim::Player;
     let mut g = sim::groups::group::Group::stack(player);
@@ -264,6 +267,7 @@ pub fn group_move_to(
         true,
         form,
         width,
+        disembark,
     );
     g.list.len()
 }
@@ -2218,7 +2222,7 @@ impl Stream {
                 queued,
                 form,
                 width,
-                ..
+                disembark,
             } => group_move_to(
                 built,
                 it.who,
@@ -2230,6 +2234,7 @@ impl Stream {
                 i32::from(*orders),
                 i32::from(*form),
                 i32::from(*width),
+                *disembark != 0,
             ),
             Command::QueueUp { unit, num } => group_queue_up(built, it.who, &objects, *unit, *num),
             Command::Build {
@@ -3022,7 +3027,7 @@ mod tests {
         let to = sim::Pos::new(15360, 31200);
         for (objects, moved) in [([bo, uo], 0), ([uo, bo], 1)] {
             let mut built = bare_built(sim.clone());
-            let n = group_move_to(&mut built, 0, &objects, to, 0, false, 0, 1, -1, -1);
+            let n = group_move_to(&mut built, 0, &objects, to, 0, false, 0, 1, -1, -1, false);
             assert_eq!(n, moved, "{objects:?}");
             assert_eq!(built.sim.units[unit].orders.is_empty(), moved == 0);
         }
@@ -3049,7 +3054,7 @@ mod tests {
         assert_eq!(sim.unit_by_o(0, dead), None);
         let mut marched = bare_built(sim);
         let to = sim::Pos::new(15360, 31200);
-        let n = group_move_to(&mut marched, 0, &[uo], to, 0, false, 2, 1, -1, -1);
+        let n = group_move_to(&mut marched, 0, &[uo], to, 0, false, 2, 1, -1, -1, false);
         assert_eq!(n, 1);
         // The member's group's `order_num` and `form`, and its orders' indices.
         let read = |built: &Built| {
@@ -3084,6 +3089,77 @@ mod tests {
             assert_eq!(give(&mut built, 0, &[uo], ox, whom, queued), 1, "{cell}");
             assert_eq!(&read(&built), want, "{cell}");
         }
+    }
+
+    /// **A `move_to` whose last byte is 1 marks every order it gives** (item
+    /// 5744, `docs/RECGAME.md` §115): `Group::action_move_near@00704990`
+    /// hands `disembark` to each member's order as flag 0x20, a soldier's on
+    /// dry land too. The cells are the original's own on three packets
+    /// (`pass-1243/runner-2/land.py`), a squad of six, one of two and one of
+    /// three at `queued` 2, 1 and 0: 0x25 on what the package gives, 0x5 with
+    /// the byte 0, and 0x5 on the orders an insert copies behind it. Each cell
+    /// is asked of a group's `GROUP_MOVE` and of a lone unit's `MOVE_TO`.
+    ///
+    /// Made to fail on the base, where the byte was dropped: 0 of 11.
+    #[test]
+    fn a_move_to_s_last_byte_marks_every_order() {
+        let mut sim = sim::Sim::new(sim::Tuning::RON, sim::World::new(60, 60), 2);
+        let ids: Vec<i16> = (0..6)
+            .map(|k| {
+                let at = sim::Pos::new(14040 + 480 * i32::from(k), 31224);
+                let mut unit = sim::Unit::new(0, 10 + k, at, 50);
+                unit.on_map = true;
+                let u = sim.setup().add_unit(unit);
+                sim.units[u].index
+            })
+            .collect();
+        let go = |x: i32, queued: i8, disembark: i8| Command::MoveTo {
+            to_x: x,
+            to_y: 36024,
+            set_angle: 0,
+            angle: 0,
+            orders: 1,
+            queued,
+            form: -1,
+            width: -1,
+            disembark,
+        };
+        let (mut marked, mut wrong) = (0, Vec::new());
+        for (n, queued) in [(6, 2), (2, 1), (3, 0), (1, 2), (1, 1), (1, 0)] {
+            for byte in [0, 1] {
+                let mut built = bare_built(sim.clone());
+                let mut stream = Stream::pump_empty();
+                let mut send = |x, queued, byte| {
+                    let group = Command::Group {
+                        who: 0,
+                        objects: ids[..n].to_vec(),
+                    };
+                    stream.push(&(1, 0, vec![group, go(x, queued, byte)]));
+                };
+                // The march the second package queues behind or stands ahead of.
+                if queued != 2 {
+                    send(20040, 2, 0);
+                }
+                send(26040, queued, byte);
+                stream.apply(1, &mut built);
+                let new = if byte == 1 { 0x25 } else { 0x5 };
+                let want = match queued {
+                    2 => vec![new],
+                    1 => vec![0x5, new],
+                    _ => vec![new, 0x5],
+                };
+                for u in &built.sim.units[..n] {
+                    let got: Vec<u8> = u.orders.iter().map(|o| o.flags).collect();
+                    marked += usize::from(n > 1 && byte == 1 && got == want);
+                    if got != want {
+                        let cell = format!("{n} units, queued {queued}, byte {byte}");
+                        wrong.push(format!("{cell}: {got:x?}, theirs {want:x?}"));
+                    }
+                }
+            }
+        }
+        assert!(wrong.is_empty(), "{marked} of 11:\n{}", wrong.join("\n"));
+        assert_eq!(marked, 11);
     }
 
     /// **An `eject_all` on another slot's building is carried out by the

@@ -6895,6 +6895,7 @@ fn a_move_s_own_form_and_width_stand_and_only_9_or_minus_1_take_the_group_s() {
             true,
             form,
             width,
+            false,
         );
         assert_eq!(
             s.gstate(&g).map(|st| st.form),

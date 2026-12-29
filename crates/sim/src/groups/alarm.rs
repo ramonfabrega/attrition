@@ -312,7 +312,9 @@ impl Sim {
                 let at = self.buildings[b].pos;
                 self.add_cast_order_on(u, spell::CAST_CIVILIAN, None, at, QueuePos::First, true);
             }
-            if !self.come_out(u) {
+            // A unit still listed was not let out (its captain, already out,
+            // answers for it): the original asks it again for ever.
+            if !self.come_out(u) || self.buildings[b].garrison.get(i) == Some(&u) {
                 return;
             }
         }
@@ -503,6 +505,7 @@ impl Sim {
                 false,
                 -1,
                 -1,
+                false,
             );
         }
     }

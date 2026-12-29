@@ -537,7 +537,7 @@ impl Sim {
         pathed: bool,
     ) {
         self.add_move_facing_order_grouped(
-            u, to, kind, pos, action, angle, facing, pathed, None, None,
+            u, to, kind, pos, action, angle, facing, pathed, None, None, false,
         );
     }
 
@@ -547,6 +547,11 @@ impl Sim {
     /// §6.6 step 6). It writes the angle a second time, into
     /// `group_angle`, which is why the two are equal on every record run31
     /// holds; `pathed` is 1 from both.
+    ///
+    /// `disembark` is `param_11` of the one and `param_17` of the other, the
+    /// order's `0x20` ([`flag::DISEMBARK`]): `action_move_near`'s last
+    /// argument alone, a player's `move_to` byte (item 5744, `docs/RECGAME.md`
+    /// §115). Every other caller of either in the export passes 0.
     #[allow(clippy::too_many_arguments)]
     pub fn add_move_facing_order_grouped(
         &mut self,
@@ -560,6 +565,7 @@ impl Sim {
         pathed: bool,
         group: Option<GroupMove>,
         orig: Option<Pos>,
+        disembark: bool,
     ) {
         let mode = i32::from(match kind {
             MoveKind::MoveTo => index::MOVE_TO,
@@ -576,9 +582,7 @@ impl Sim {
             MoveBits {
                 pathed,
                 action,
-                // SEAM: the disembark argument (`param_11`, the order's
-                // `0x20`) — no caller in this crate passes it.
-                disembark: false,
+                disembark,
             },
             |sim| {
                 // `add_group_move_order@005e4710` has no attack to keep.

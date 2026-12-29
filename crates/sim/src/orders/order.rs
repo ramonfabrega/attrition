@@ -167,7 +167,13 @@ pub mod flag {
     pub const FIGHT_REENTRY: u8 = 0x10;
     /// `add_move_facing_order@005e55c0`'s `param_11` and
     /// `add_group_move_order`'s `param_17` (`docs/ORDERS.md` §4.3: the
-    /// group move's "disembark" argument). Nothing in this crate sets it.
+    /// group move's "disembark" argument): the last byte of a player's
+    /// `move_to` (item 5744, `docs/RECGAME.md` §115), read by the path's
+    /// `avoid_land` between two regions
+    /// (`crate::movement::astar_view::avoid_steps`).
+    ///
+    /// SEAM: its other reader, `move_step@005faf30:333` and `:387`: a
+    /// helicopter with somebody inside puts them out where its walk ends.
     pub const DISEMBARK: u8 = 0x20;
     /// **An attack-ground order has fired** (`docs/ORDERS.md` §1.3).
     /// `Unit::do_attack_ground@005f1410` sets it on the shot, and while

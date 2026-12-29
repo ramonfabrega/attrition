@@ -314,7 +314,7 @@ impl Sim {
         kind: MoveKind,
         action: bool,
     ) {
-        self.group_action_move_formed(g, to, queue, set_angle, angle, kind, action, -1, -1);
+        self.group_action_move_formed(g, to, queue, set_angle, angle, kind, action, -1, -1, false);
     }
 
     /// `Group::action_move_to@0070fba0` → `action_move_near@00704990` (§6),
@@ -339,8 +339,11 @@ impl Sim {
         action: bool,
         form: i32,
         width: i32,
+        disembark: bool,
     ) {
-        self.group_action_move_near(g, to, 0, queue, set_angle, angle, kind, action, form, width);
+        self.group_action_move_near(
+            g, to, 0, queue, set_angle, angle, kind, action, form, width, disembark,
+        );
     }
 
     /// `Group::action_move_near@00704990` with its third argument, the
@@ -349,6 +352,10 @@ impl Sim {
     /// player or the computer issues passes 0 through `action_move_to`;
     /// `Group::action_gather@00700b90`'s tail passes `0xc0` (item 5071,
     /// `docs/RECGAME.md` §26.5). The recursions carry it whole.
+    ///
+    /// `disembark` is its last argument, the flag `0x20` of every order the
+    /// loop gives (item 5744, `docs/RECGAME.md` §115). The orders an insert
+    /// gives again take 0 (`finish_insert@0070e620`).
     #[allow(clippy::too_many_arguments)]
     pub fn group_action_move_near(
         &mut self,
@@ -362,6 +369,7 @@ impl Sim {
         action: bool,
         form: i32,
         width: i32,
+        disembark: bool,
     ) {
         if !self.group_is_on_map(g) || g.list.is_empty() {
             return;
@@ -376,6 +384,7 @@ impl Sim {
             for part in [first, second] {
                 self.push_move_part(
                     g, part, to, tolerance, queue, set_angle, angle, kind, action, form, width,
+                    disembark,
                 );
             }
             if let Some(p) = g.pushed {
@@ -448,6 +457,7 @@ impl Sim {
                 action,
                 form,
                 width,
+                disembark,
             );
             let now = match Self::seat_of_group(g) {
                 Some(seat) if !stack => Group {
@@ -922,6 +932,7 @@ impl Sim {
                     true,
                     Some(gm),
                     Some(to),
+                    disembark,
                 );
             } else {
                 // `705f61`–`705f9b`: the plain arm hands
@@ -939,6 +950,7 @@ impl Sim {
                     true,
                     None,
                     Some(to),
+                    disembark,
                 );
             }
             // **Either arm takes the builder's mark off** (`705fe3`: `andl
@@ -1025,6 +1037,7 @@ impl Sim {
         action: bool,
         form: i32,
         width: i32,
+        disembark: bool,
     ) {
         // The parent's `facing` is read **behind** each push (`:195`, `:199`):
         // the push kills the half out of the parent, and a parent killed
@@ -1066,6 +1079,7 @@ impl Sim {
                 }
                 self.group_action_move_near(
                     &units, to, tolerance, queue, set_angle, angle, kind, action, form, width,
+                    disembark,
                 );
             }
             None => {}
