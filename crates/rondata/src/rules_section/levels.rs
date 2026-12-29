@@ -154,4 +154,6 @@ fn a_file_of_barbarians_takes_the_smaller_start() {
     };
     let got = words(&super::lent(&file, "rules.types.units"));
     assert_eq!(parts(barbarians, &got), None, "the file ours writes");
+    let off = parts(standard, &got).expect("the standard rules' levels part");
+    assert!(off.starts_with("244 levels and 0 ages"), "{off}");
 }

@@ -2932,6 +2932,51 @@ mod tests {
         }
     }
 
+    /// **A header that parts from its declaration is named** (item 5728): the
+    /// first battery's first file with one field moved, for a field the
+    /// lobby's sections do not hold, and with a byte of the constants' re-walk
+    /// moved, which our reader drops and the original reads last
+    /// (`Game::walk_rules_data@00589550`).
+    #[test]
+    fn a_header_off_its_declaration_is_named() {
+        use crate::diff::held_out::{BATTERIES, tests::paths};
+        use crate::recgame::{decompress, parse, write};
+        let b = &BATTERIES[0];
+        let (Some(inst), Some(path)) = (crate::testenv::install(), paths(b, 0).0) else {
+            return;
+        };
+        let loaded = crate::load::load(&inst).unwrap();
+        let raw = decompress(&path.to_string_lossy()).expect("the file");
+        let rec = parse(&raw, "the file").expect("the file");
+        let lent = crate::rules_section::lent_from_install(
+            &inst,
+            &loaded,
+            &crate::rules_section::setup_of(&rec),
+        );
+        let off = |raw: &[u8]| b.header_parts(0, raw, &mut |_| lent.clone());
+        assert_eq!(off(&raw), Vec::<String>::new());
+        type Move = fn(&mut crate::recgame::RecGame);
+        let moves: [(&str, Move); 7] = [
+            ("info_version: ", |r| r.info_version += 1),
+            ("checksum: ", |r| r.checksum[1] += 1),
+            ("flags: ", |r| r.flags ^= 2),
+            ("slot 1: ", |r| r.slots[1].caravan_frame += 1),
+            ("tail: ", |r| r.tail.dropdown_id += 1),
+            ("start_frame: ", |r| r.start_frame += 1),
+            ("graphic_tick: ", |r| r.graphic_tick += 1),
+        ];
+        for (name, by) in moves {
+            let mut moved = rec.clone();
+            by(&mut moved);
+            let off = off(&write(&moved));
+            assert!(off.len() == 2 && off[0].starts_with(name), "{name}{off:?}");
+        }
+        let mut rewalk = raw.clone();
+        rewalk[rec.spans.constants.1 - 4] ^= 1;
+        let off = off(&rewalk);
+        assert!(off.len() == 1 && off[0].starts_with("at Some("), "{off:?}");
+    }
+
     /// The recordings a mint wrote beside the batteries' own rows: item
     /// 5266's, and item 5594's two whose rows item 5607 minted again.
     const MINTED_BESIDE: [&str; 3] = [
