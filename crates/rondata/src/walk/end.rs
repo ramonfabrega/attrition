@@ -24,6 +24,9 @@ impl Rider for End {
         let over = at.over.then(|| at.frame.to_string());
         self.lines
             .push(format!("over | {}", over.as_deref().unwrap_or("never")));
+        // What `Built`'s own drop asks of a test's walk (`docs/COMBAT.md` §46.3).
+        self.lines
+            .push(format!("ground | {}", s.trace.ground_inexact));
         for (j, e) in l.endgame.iter().enumerate().take(8) {
             if e.won {
                 self.lines.push(format!("won | {j} | {}", e.victory_type));

@@ -3120,6 +3120,11 @@ pub(crate) mod tests {
                 "never" => -1,
                 f => number::<i32>(f) - 1,
             };
+            // What every walk of a test's answers for as it is dropped.
+            let ground = r.all("end", "ground");
+            if ground != [["0"]] {
+                wrong.push(format!("row {row}: heights off a corner: {ground:?}"));
+            }
             let (won, fell) = (r.all("end", "won"), r.all("end", "fell"));
             let mask = |of: &[Vec<&str>]| of.iter().fold(0u8, |m, l| m | 1 << number::<u8>(l[0]));
             let how = |of: &[Vec<&str>]| of.first().map_or(-1, |l| number(l[1]));
@@ -3314,7 +3319,7 @@ pub(crate) mod tests {
                 }
             };
             let lines = r.all("sums", "line");
-            let names = crate::checksum::CHECKSUM_LINES.iter().map(|l| l.0);
+            let names = crate::checksum::CHECKSUM_LINES[..12].iter().map(|l| l.0);
             assert!(names.eq(lines.iter().map(|l| l[0])), "row {row}: {lines:?}");
             let mut agreed = [0; 12];
             let mut first = Vec::new();

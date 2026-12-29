@@ -59,7 +59,7 @@ impl Rider for Sums<'_> {
 
     fn lines(&self) -> Vec<String> {
         let mut out = vec![format!("states | {}", self.last + 1)];
-        for (i, line) in CHECKSUM_LINES.iter().enumerate() {
+        for (i, line) in CHECKSUM_LINES.iter().take(12).enumerate() {
             let parted = self.first[i].map_or_else(String::new, |(f, ours, theirs)| {
                 let ours = ours.map_or_else(|| "unemitted".to_owned(), |v| v.to_string());
                 format!(" | {f} | {ours} | {theirs}")

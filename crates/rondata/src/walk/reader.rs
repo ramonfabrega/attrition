@@ -3,7 +3,7 @@
 //! a row on trust and never plays a game itself.
 //!
 //! The walker is `target/<profile>/walk`, beside the test's own executable, and it
-//! must be no older than any source it was built from, by Cargo's own dep-info:
+//! must be no older than any source it was built from, by rustc's own dep-info:
 //! `cargo test --lib` builds the tests and not the walker, and a row off a walker
 //! of yesterday's rules would be green on today's.
 //!
@@ -79,30 +79,52 @@ impl Row {
 /// What to say of a walker that cannot be asked.
 const BUILD: &str = "build it: zsh tools/check.sh build --release -p rondata --bin walk";
 
-/// The first source `dep_info` names that is newer than `walker`, or gone.
-fn newer(walker: &Path, dep_info: &str) -> Option<String> {
+/// The crates the walker is linked from, as `crates/` names them.
+const CRATES: [&str; 4] = ["fixed", "render", "rondata", "sim"];
+
+/// The sources of `krate`'s library, off the newest dep-info of one in `deps`.
+/// rustc writes `<krate>-<hash>.d` beside each output, and a test's own, which
+/// lists the pins, is of no `.rlib`. Paths stand from the workspace's root.
+fn sources(deps: &Path, krate: &str) -> Result<Vec<String>, String> {
+    let list = std::fs::read_dir(deps).map_err(|e| format!("{}: {e}", deps.display()))?;
+    let rlib = |path: PathBuf| {
+        let name = path.file_name()?.to_str()?;
+        let hash = name.strip_suffix(".d")?.strip_prefix(krate)?;
+        let hash = hash.strip_prefix('-')?;
+        let text = std::fs::read_to_string(&path).ok()?;
+        let of = format!("lib{krate}-{hash}.rlib: ");
+        let line = text.lines().find_map(|l| Some(l.split_once(&of)?.1))?;
+        let since = path.metadata().and_then(|m| m.modified()).ok()?;
+        Some((since, line.to_owned()))
+    };
+    let newest = list.flatten().filter_map(|e| rlib(e.path())).max();
+    let (_, line) = newest.ok_or_else(|| format!("no library of {krate}'s; {BUILD}"))?;
+    // A space inside a path is written `\\ `.
+    let line = line.replace("\\ ", "\0");
+    Ok(line.split(' ').map(|s| s.replace('\0', " ")).collect())
+}
+
+/// The first of `sources` that is newer than `walker`. One that is gone is no
+/// source now: whatever named it changed too.
+fn newer(walker: &Path, root: &Path, mut sources: impl Iterator<Item = String>) -> Option<String> {
     let changed = |p: &Path| std::fs::metadata(p).and_then(|m| m.modified()).ok();
     let built = changed(walker);
-    let line = dep_info.lines().next().unwrap_or_default();
-    let sources = line.split_once(": ").map_or("", |l| l.1);
-    // A space inside a path is written `\ `.
-    let sources = sources.replace("\\ ", "\0");
-    let mut sources = sources.split(' ').map(|s| s.replace('\0', " "));
-    let old = |s: &String| changed(Path::new(s)).is_none_or(|at| Some(at) > built);
-    match line.is_empty() {
-        true => Some("its dep-info, which is empty".to_owned()),
-        false => sources.find(old),
-    }
+    sources.find(|s| changed(&root.join(s)).is_some_and(|at| Some(at) > built))
 }
 
 /// The walker of this tree's sources.
 fn walker() -> Result<PathBuf, String> {
     let me = std::env::current_exe().map_err(|e| e.to_string())?;
-    let dir = me.parent().and_then(Path::parent);
-    let walker = dir.ok_or("the test has no target directory")?.join("walk");
-    let deps = std::fs::read_to_string(walker.with_extension("d"));
-    let deps = deps.map_err(|e| format!("no walker at {}: {e}; {BUILD}", walker.display()))?;
-    match newer(&walker, &deps) {
+    let deps = me.parent().ok_or("the test has no directory")?;
+    let walker = deps.with_file_name("walk");
+    if !walker.is_file() {
+        return Err(format!("no walker at {}; {BUILD}", walker.display()));
+    }
+    let of: Result<Vec<_>, _> = CRATES.iter().map(|c| sources(deps, c)).collect();
+    let own = "crates/rondata/src/bin/walk.rs".to_owned();
+    let all = of?.into_iter().flatten().chain([own]);
+    let root = Path::new(concat!(env!("CARGO_MANIFEST_DIR"), "/../.."));
+    match newer(&walker, root, all) {
         Some(source) => Err(format!("the walker is older than {source}; {BUILD}")),
         None => Ok(walker),
     }
@@ -234,30 +256,61 @@ mod tests {
         assert_eq!(refused(&red, HEAD), "red the walk panicked: x");
     }
 
-    /// **A walker older than a source of its own is refused**, and so is one whose
-    /// source is gone; a source it does not name says nothing of it.
+    /// **A walker older than a source of its own is refused**, and the sources are
+    /// a library's own: not a test's of the same crate, nor an older library's.
     #[test]
     fn a_walker_older_than_its_source_is_refused() {
         let dir = std::env::temp_dir().join(format!("walker-5767-{}", std::process::id()));
         std::fs::create_dir_all(&dir).expect("a directory");
-        let at = |name: &str, seconds: u64| {
+        let at = |name: &str, seconds: u64, text: &str| {
             let path = dir.join(name);
-            let file = File::create(&path).expect("a file");
+            std::fs::write(&path, text).expect("a file");
             let when = std::time::UNIX_EPOCH + std::time::Duration::from_secs(seconds);
+            let file = File::options().write(true).open(&path).expect("the file");
             file.set_modified(when).expect("its time");
-            path.display().to_string()
         };
-        let (walker, old, new) = (at("walk", 10), at("a b.rs", 9), at("new.rs", 11));
-        let line = |s: &str| format!("{walker}: {}\n", s.replace("a b", "a\\ b"));
-        let of = |s: &str| newer(Path::new(&walker), &line(s));
-        let got = (
-            of(&old),
-            of(&format!("{old} {new}")),
-            of(&format!("{old} /gone.rs")),
-            newer(Path::new(&walker), "").is_some(),
+        at("walk", 10, "");
+        at("a b.rs", 9, "");
+        at("pins.rs", 11, "");
+        at("x-1.d", 1, "t/libx-1.rlib: gone.rs\n");
+        at(
+            "x-2.d",
+            2,
+            "t/x-2.d: a.rs\n\nt/libx-2.rlib: a\\ b.rs c.rs\n",
         );
+        at("x-3.d", 3, "t/x-3: a\\ b.rs pins.rs\n");
+        let of = sources(&dir, "x").expect("a library");
+        let old = |of: &[&str]| {
+            let of = of.iter().map(|s| (*s).to_owned());
+            newer(&dir.join("walk"), &dir, of)
+        };
+        let got = (old(&["a b.rs", "c.rs"]), old(&["a b.rs", "pins.rs"]));
+        let none = sources(&dir, "y").is_err();
         std::fs::remove_dir_all(&dir).expect("removed");
-        let want = (None, Some(new), Some("/gone.rs".to_owned()), true);
-        assert_eq!(got, want);
+        assert_eq!(of, ["a b.rs", "c.rs"]);
+        assert_eq!(got, (None, Some("pins.rs".to_owned())));
+        assert!(none);
+    }
+
+    /// [`CRATES`] is what `crates/rondata` reaches by path, itself among them.
+    #[test]
+    fn the_walker_s_crates_are_its_manifest_s() {
+        let crates = Path::new(concat!(env!("CARGO_MANIFEST_DIR"), "/.."));
+        let mut found = vec!["rondata".to_owned()];
+        let mut next = 0;
+        while let Some(name) = found.get(next).cloned() {
+            let text = std::fs::read_to_string(crates.join(&name).join("Cargo.toml"));
+            let text = text.expect("a manifest");
+            let own = text.split("[dev-dependencies]").next().unwrap_or_default();
+            for part in own.split("path = \"../").skip(1) {
+                let krate = part.split('"').next().expect("a name").to_owned();
+                if !found.contains(&krate) {
+                    found.push(krate);
+                }
+            }
+            next += 1;
+        }
+        found.sort_unstable();
+        assert_eq!(found, CRATES);
     }
 }
