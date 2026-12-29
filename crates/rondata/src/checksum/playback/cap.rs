@@ -77,3 +77,41 @@ fn a_nomad_start_leaves_every_cap_zero() {
     };
     assert!(lines.is_empty(), "{lines:?}");
 }
+
+/// Recording `id` against its take, every line on every state to `last`, the
+/// take's end, and whether ours ends there with it.
+fn whole(id: &str, map: &str, last: i32, ends: bool) {
+    let Some(install) = crate::testenv::install_root() else {
+        return;
+    };
+    let survey = std::path::PathBuf::from(std::env::var_os("HOME").unwrap_or_default())
+        .join("ron-survey/1223");
+    let game = crate::testenv::experiment(&survey.join("recordings"), &format!("{id}-24000.rcx"));
+    let log = crate::testenv::experiment(&survey.join("takes").join(id).join(map), "rontrace.log");
+    let (Some(game), Some(log)) = (game, log) else {
+        eprintln!("skipping: {id}'s recording or its take is missing");
+        return;
+    };
+    let s = super::diagnose_capture(install.as_ref(), &game, &log, last, None).unwrap();
+    assert_eq!(s.first, [None; 12], "{id}");
+    assert_eq!(s.agreed, [last as u32 + 1; 12], "{id}");
+    assert_eq!(s.over, ends.then_some(last + 1), "{id}");
+}
+
+/// **Four of the survey's games are whole on the cap alone** (item 5727): each
+/// parted on state 0 and on most lines behind it, and with the cap built
+/// agrees on all twelve lines to the state the original ends it on, where ours
+/// ends too.
+#[test]
+fn four_games_under_a_limit_or_nomad_are_whole() {
+    whole("s168", "map-0", 1631, true);
+    whole("s189", "map-18", 9000, true);
+    whole("s226", "map-15", 4509, true);
+    whole("s030", "map-21", 4111, true);
+}
+
+/// And s196, five seats under 150, on its 24,001 states.
+#[test]
+fn s196_under_a_limit_of_150_is_whole() {
+    whole("s196", "map-20", 24000, false);
+}
