@@ -86,6 +86,12 @@ else
   cargo test -q "${PROFILE[@]}" -p sim --lib docs_guard
 fi
 cargo test -q "${PROFILE[@]}" -p sim --lib no_float
+# The census of the liveness and slot reads (the pass of 2026-12-28, evening):
+# a new caller of `Unit::alive` owes a row in `core/sibling_reads/alive.rs`,
+# and only the sim's debug library asked, at the gate's guard step, which
+# `--pregate` leaves out: item 5725's first gate was red on it. About a second
+# on the library just built.
+cargo test -q "${PROFILE[@]}" -p sim --lib core::sibling_reads
 # The blind list (Loop 3449, the fiftieth pass): `blind::` reads every
 # `name@address` citation under docs/, a journal's included, and 3442's
 # booking gate was red on it alone — its journal, written after its lane

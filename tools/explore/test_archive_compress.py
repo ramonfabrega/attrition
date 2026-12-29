@@ -9,6 +9,9 @@ mended (DECISIONS 156 §6; the pass of 2026-11-23, third: four trace logs).
 
 (b) to (d) make the state for real and need `afsctool`; without it they skip.
 
+(f) a compressor that hangs is stopped at its bound, its tree scanned and mended, the next tree compressed, and the run
+exits 3 (the pass of 2026-12-28, evening: 30 minutes at 0 % CPU on a 36 MB tree that had printed `100%`).
+
 (e) a run whose own output is a file under a tree it would compress is
 refused before anything is compressed (the pass of 2026-11-25, second).
 """
@@ -78,6 +81,56 @@ class ItsOwnOutput(unittest.TestCase):
         self.assertIn('refused', done.stderr)
         self.assertIn('tree/run.log', done.stderr)
         self.assertEqual((self.tmp / 'tree/run.log').read_text(), '')
+
+
+class ACompressorThatHangs(unittest.TestCase):
+    def setUp(self):
+        self.tmp = Path(tempfile.mkdtemp(prefix='attrition-archive-compress-')).resolve()
+        self.addCleanup(shutil.rmtree, self.tmp, True)
+        (self.tmp / 'bin').mkdir()
+        # Stands for the hang seen: the last print, then a wait nothing ends. The tree `quick` is done at once.
+        tool = self.tmp / 'bin/afsctool'
+        tool.write_text(f'#!/bin/sh\nfor tree; do :; done\necho "$tree" >> {self.tmp}/calls\nprintf " 100%%"\n'
+                        'case "$tree" in *quick) exit 0;; esac\nexec sleep 30\n')
+        tool.chmod(0o755)
+        for name in ('hung', 'quick'):
+            (self.tmp / name).mkdir()
+
+    def run_tool(self, *trees):
+        code = ('import sys; sys.path.insert(0, sys.argv[1]); import archive_compress as ac; ac.FLOOR_S = 1; '
+                'sys.exit(ac.main(sys.argv[2:]))')
+        done = subprocess.run([sys.executable, '-c', code, str(ROOT / 'tools'), *map(str, trees)], timeout=20,
+                              capture_output=True, text=True,
+                              env=dict(os.environ, PATH=f'{self.tmp}/bin:{os.environ["PATH"]}'))
+        return done.returncode, done.stdout + done.stderr
+
+    def test_it_is_stopped_and_the_next_tree_is_compressed(self):
+        code, said = self.run_tool(self.tmp / 'hung', self.tmp / 'quick')
+        self.assertEqual(code, 3, said)
+        self.assertEqual((self.tmp / 'calls').read_text().split(), [str(self.tmp / 'hung'), str(self.tmp / 'quick')])
+        line = [l for l in said.split('\n') if l.startswith('timed out: ')]
+        self.assertEqual(len(line), 1, said)
+        self.assertIn(f'{self.tmp}/hung', line[0])
+        self.assertIn('scan: 0 damaged, 0 standing', said)
+        self.assertEqual(self.run_tool(self.tmp / 'quick')[0], 0)
+
+    @unittest.skipUnless(HAVE, 'no afsctool')
+    def test_what_it_left_damaged_is_mended(self):
+        p = self.tmp / 'hung/take.log'
+        p.write_bytes(body(3))
+        ac.compress([self.tmp / 'hung'], quiet=True)
+        os.chflags(p, os.lstat(p).st_flags & ~ac.UF_COMPRESSED)
+        self.assertEqual(os.lstat(p).st_size, 0)
+        code, said = self.run_tool(self.tmp / 'hung')
+        self.assertEqual(code, 3, said)
+        self.assertIn('mended', said)
+        self.assertEqual(p.read_bytes(), body(3))
+
+    def test_the_bound_grows_with_what_is_not_compressed_yet(self):
+        self.assertEqual(ac.bound(self.tmp / 'hung'), ac.FLOOR_S)
+        with open(self.tmp / 'hung/raw', 'wb') as f:
+            f.truncate(40 * ac.RAW_BYTES_A_SECOND)
+        self.assertEqual(ac.bound(self.tmp / 'hung'), ac.FLOOR_S + 40)
 
 
 @unittest.skipUnless(HAVE, 'no afsctool')

@@ -4,6 +4,7 @@
     python3 tools/gates.py                       # $CLAUDE_JOB_DIR/tmp/gate-*.log
     python3 tools/gates.py ~/.claude/jobs/<commander>/tmp --since gate-a5d76b6b.log
     python3 tools/gates.py gate-*.log --json
+    python3 tools/gates.py --minutes gate-5718.log    # the gate's own `Gate minutes:` line, to quote
 
 One row a log: whole or scoped (and whether the scope widened to every
 timed test), the minutes between the log's own `Gate start:` line and its
@@ -139,11 +140,12 @@ def row(path):
     # when it began (`Gate start: <epoch> …`); a log without one is as long
     # as its steps (`Gate minutes:`, the last), and one with neither — a
     # killed gate's — falls back on the birth.
-    step_minutes = {}
+    step_minutes, minutes_line = {}, None
     index, timing = last.get('minutes', (-1, ''))
     if index >= block_start:
         # minutes_line appends the list of unstarted steps to the time
         # of the last step that ran, including one that failed.
+        minutes_line = lines[index]
         for part in timing.partition('; not reached:')[0].split(', '):
             name, _, value = part.rpartition(' ')
             if name and re.fullmatch(r'\d+(?:\.\d+)?', value):
@@ -161,7 +163,7 @@ def row(path):
                fixture_requests=None, missing_fixtures=None, fixture_coverage=None, fixture_sha256=None,
                started=datetime.datetime.fromtimestamp(begun or st.st_mtime).strftime('%H:%M'),
                ended=datetime.datetime.fromtimestamp(st.st_mtime).strftime('%H:%M'), minutes=minutes,
-               scope=scope, steps=None, release_min=step_minutes.get('release'),
+               scope=scope, steps=None, minutes_line=minutes_line, release_min=step_minutes.get('release'),
                clock_min=step_minutes.get('clock'), admission_s=None, leases=None, longest_s=None,
                load_start=None, load_end=None, cores=None, creations_rate=None, creations_counter=None,
                creations_storm=False, verdict='no receipt', failed=[])
@@ -379,6 +381,9 @@ def main(argv=None):
     ap.add_argument('paths', nargs='*', help='gate logs, or a directory of gate-*.log')
     ap.add_argument('--since', help='keep only logs written after this one (a name or a path)')
     ap.add_argument('--json', action='store_true')
+    ap.add_argument('--minutes', action='store_true',
+                    help="print each log's own `Gate minutes:` line and nothing else, never a `[mock gate]` one of the "
+                         "tools' tests; exit 1 where a log has none")
     ap.add_argument('--last-green', action='store_true',
                     help='print the commits the green booking and whole gates ran on, newest gate first')
     ap.add_argument('--ungated', action='store_true',
@@ -401,6 +406,13 @@ def main(argv=None):
         logs = [l for l in logs if l.stat().st_mtime > since.stat().st_mtime]
     logs.sort(key=lambda l: l.stat().st_mtime)
     table = rows(logs)
+    if args.minutes:
+        for r in table:
+            if r['minutes_line']:
+                print((f"{r['name']}: " if len(table) > 1 else '') + r['minutes_line'])
+            else:
+                print(f"gates.py: {r['name']}: no `Gate minutes:` line of its own ({r['verdict']})", file=sys.stderr)
+        return 0 if table and all(r['minutes_line'] for r in table) else 1
     if args.last_green:
         shas = last_green(table)
         sys.stdout.write(''.join(s + '\n' for s in shas))

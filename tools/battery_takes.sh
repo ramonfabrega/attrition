@@ -32,12 +32,22 @@
 # the chain wait for that log's `== after dedup` line: the compressor and
 # the fold never run beside a take (DECISIONS 158 §5).
 #
-# Exit 0: every pair filed and compressed. 2: the usage, a pair it cannot
-# read among them, before any launch. 5: no tracer-defs. 7: a run's
-# directory stands already. 8: the disk under its floor. 9: a launch printed
-# no log. Otherwise the failed waiter's own exit. The chain stops at the
-# first take that fails: a permission-shaped failure is a question, never a
-# retry.
+# **Every pair's file is held to its own lobby before the first launch** (the
+# pass of 2026-12-28, evening): the forty-fifth's eight carried another
+# lobby's unit levels, and twelve games were played on them before a score
+# showed it (item 5722). The one reader of a header's rules is that item's
+# test, `a_held_file_s_unit_levels_are_its_lobby_s`, handed the files in
+# `RON_HELD_FILES`: two seconds behind the release build of `rondata`'s tests,
+# which the score of these takes needs anyway. Its print is
+# `<out dir>/files-run<first run>.log`.
+#
+# Exit 0: every pair filed and compressed. Before any launch: 2, the usage, a
+# pair it cannot read among them; 5, no tracer-defs; 6, a pair's game file is
+# not there; 10, a file is not its lobby's, or the check did not read them
+# all. 7: a run's directory stands already. 8: the disk under its floor. 9: a
+# launch printed no log. Otherwise the failed waiter's own exit. The chain
+# stops at the first take that fails: a permission-shaped failure is a
+# question, never a retry.
 set -u
 cd "$(dirname "$0")/.."
 export PATH="$HOME/.cargo/bin:$HOME/.bun/bin:/opt/homebrew/bin:$HOME/.local/bin:$PATH"
@@ -53,6 +63,24 @@ done
 out="${out:A}"
 export RON_INSTALL="${RON_INSTALL:-$(git rev-parse --path-format=absolute --git-common-dir | sed 's|/\.git$||')/game}"
 [[ -s "$out/tracer-defs" ]] || { print "NO TRACER DEFS: $out/tracer-defs is missing"; exit 5 }
+held=()
+for pair in "$@"; do
+  part=(${(s.:.)pair})
+  rcx=$HOME/ron-golden/recordings/${part[3]:-$stem}-row$part[2]-24000.rcx
+  [[ -f "$rcx" ]] || { print "NO GAME FILE: $rcx"; exit 6 }
+  held+=("$rcx")
+done
+check=$out/files-run${1%%:*}.log
+RON_HELD_FILES="${(F)held}" zsh tools/check.sh test -q --release -p rondata --lib \
+  diff::held_orders::tests::a_held_file_s_unit_levels_are_its_lobby_s -- --exact --nocapture > "$check" 2>&1
+rc=$?
+read_of=$(sed -n 's/^RULES \([0-9]*\) files .*/\1/p' "$check" | tail -1)
+if (( rc )) || [[ "${read_of:-0}" != "$#held" ]]; then
+  print "FILES REFUSED: the check of the files against their lobbies exits $rc, read ${read_of:-0} of $#held; no game is launched on them ($check)"
+  grep -E '\.rcx: |^error' "$check" | cut -c1-400
+  exit 10
+fi
+print "files held to their lobbies: $read_of of $#held"
 defs=(${(f)"$(cat "$out/tracer-defs")"})
 tdefs=(); for d in $defs; do tdefs+=(--tracer-def $d); done
 
@@ -67,7 +95,6 @@ export RON_AWAY_SECONDS="$away"
 for pair in "$@"; do
   part=(${(s.:.)pair}); run=$part[1]; r3=$part[2]
   rcx=$HOME/ron-golden/recordings/${part[3]:-$stem}-row$r3-24000.rcx; tag=$tagstem-row$r3-24000
-  [[ -f "$rcx" ]] || { print "NO GAME FILE: $rcx"; exit 6 }
   [[ -d $HOME/ron-golden/run$run ]] && { print "run$run exists"; exit 7 }
   free=$(df -g ~ | tail -1 | awk '{print $4}')
   (( free < ${RON_FLOOR_GB:-110} )) && { print "DISK STOP before run$run: $free GB free $(date '+%T')"; exit 8 }

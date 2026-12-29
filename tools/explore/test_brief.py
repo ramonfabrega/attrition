@@ -1103,6 +1103,31 @@ class ARowsBriefSaysWhatItsBatterysCloseOwes(unittest.TestCase):
         self.assertEqual(self.close(1133, {2056}), '')
         self.assertEqual(self.asked, [])
 
+    def test_the_forty_fifth_s_last_rows_as_they_stood_before_5725(self):
+        """Item 5725's lane was told by the driver to leave the two lists to the booking, whose word its brief quoted
+        ("a booking carries it"), and its fifth gate stopped at the offline step on them (2026-12-28)."""
+        import book
+        import subprocess
+        for rev, item, want in (('223cf9c39', 5725, ['the last open of `held_forty_fifth`']),
+                                ('4df12eb11', 5725, ['2073 (item 5723)', '2075 (item 5723)', '2077 (item 5724)']),
+                                ('4df12eb11', 5723, ['your rows 2076 (item 5724)'])):
+            if subprocess.run(['git', 'cat-file', '-e', f'{rev}^{{commit}}'], cwd=brief.ROOT, capture_output=True).returncode:
+                self.skipTest('the tranche of 2026-12-28 is not in this clone')
+            tree = book.Tree(rev=rev)
+            said = '\n'.join(brief.close_lines(item, brief.open_items_text(tree.read('docs/QUEUE.md')),
+                                               book.battery_rows(tree), lambda whole: book.kept_closed(tree, whole)))
+            for part in want + ['tools/release_gate.py', "'held_forty_fifth' off TIER1_KEPT_HELD_OUT_MODULES",
+                                "'diff::held_forty_fifth::tests::' on TIER1_CLOSED_HELD_OUT_PREFIXES",
+                                "never the booking's", 'tools/explore/test_book.py']:
+                self.assertIn(part, said, (rev, item))
+            for part in ('a booking carries it', '--also', 'no item'):
+                self.assertNotIn(part, said, (rev, item))
+
+    def test_a_title_s_run_of_rows_is_read_whole(self):
+        for title, rows in (('rows 2072 to 2075', {2072, 2073, 2074, 2075}), ('rows 12, 14 to 16 and 20', {12, 14, 15, 16, 20}),
+                            ('row 2066 to 23,589', {2066}), ('rows 2064 and 2065', {2064, 2065})):
+            self.assertEqual(brief.titled_rows(f'9. **A rule: {title}** (a rules item)'), rows, title)
+
     def test_the_brief_carries_it(self):
         text = brief.compose(1133, 'residue', queue=CLOSE_QUEUE, frame=brief.FRAME.read_text(), base='abc1234',
                              model='Opus 5.6', runs=[], sections=[], read=[], note='', tests=['floors::'],

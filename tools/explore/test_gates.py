@@ -6,6 +6,7 @@ it graduates. Red first: there was no such tool.
 """
 import datetime
 import os
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -245,6 +246,29 @@ class TheTable(unittest.TestCase):
         self.assertEqual(gates._scope(['Gate pid: 1', 'Booking gate scoped to abc1234: every timed test — a merge']),
                          'scoped, widened')
         self.assertEqual(gates._scope(['Gate pid: 1', 'Gate steps: 9']), 'whole')
+
+    def test_the_gate_s_own_minutes_line_and_no_mock_gate_s(self):
+        """gate-5718.log, cut: the driver's grep pasted its 31 `[mock gate]` lines into the note (2026-12-28)."""
+        mock_line = ('[mock gate] Gate minutes: pins 0.0, offline 0.0, clippy 0.0, fmt 0.0, survey 0.0, guard 0.0, '
+                     'merge pins 0.0, release 0.0; not reached: clock\n')
+        real = ('Gate minutes: pins 0.0, offline 3.6, clippy 1.5, fmt 0.1, survey 0.1, guard 2.9, merge pins 0.5, '
+                'release 49.9, clock 0.2\n')
+        head = ('Gate tree: /w/gate at 4df12eb1154e0c1b30fe116af44529fb5d099306\n'
+                'Gate start: 1798489594 2026-12-28 15:26:34 -0500\n')
+        offline = 'Offline tests: 1929 ran in 215.10s with 6 workers, 6 skipped\n'
+        steps = 'Gate steps: 9 of 9 ran (pins, offline, clippy, fmt, survey, guard, merge pins, release, clock)\n'
+        with tempfile.TemporaryDirectory() as d:
+            whole, cut = Path(d) / 'gate-5718.log', Path(d) / 'gate-5719.log'
+            # The unlabelled one ahead of `Offline tests:` is an older fixture's (gate-5297's kind).
+            whole.write_text(head + mock_line * 3 + 'Gate minutes: release 99.9\n' + offline + mock_line + real + steps
+                             + 'gate exit 0\n')
+            cut.write_text(head + mock_line * 2)
+            tool = [sys.executable, str(ROOT / 'tools/gates.py'), '--minutes']
+            one = subprocess.run([*tool, str(whole)], capture_output=True, text=True)
+            self.assertEqual((one.returncode, one.stdout), (0, real), one.stderr)
+            both = subprocess.run([*tool, str(whole), str(cut)], capture_output=True, text=True)
+            self.assertEqual((both.returncode, both.stdout), (1, 'gate-5718: ' + real))
+            self.assertIn('gate-5719: no `Gate minutes:` line of its own (unfinished)', both.stderr)
 
     def test_each_log_is_one_row_and_the_totals_are_summed(self):
         # The gate runs the tools' own tests, whose fixtures print receipt

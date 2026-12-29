@@ -761,13 +761,25 @@ def unrun_lines(item, text, why=''):
 
 
 TITLE = re.compile(r'\d+\. \*\*(.*?)\*\*')
-TITLE_ROWS = re.compile(r'\brows? (\d{2,4}(?:(?:, | and |, and )\d{2,4})*)', re.I)
+TITLE_ROWS = re.compile(r'\brows? (\d{2,4}\b(?:(?:, | and |, and | to )\d{2,4}\b(?!,\d))*)', re.I)
 
 
 def titled_rows(item_text):
-    """The rows an item's title names (`rows 2062 and 2063`)."""
-    title = TITLE.match(' '.join(item_text.split()))
-    return {int(n) for run in TITLE_ROWS.findall(title.group(1) if title else '') for n in re.findall(r'\d+', run)}
+    """The rows an item's title names (`rows 2062 and 2063`, `rows 2072 to
+    2075`: item 5723's four read as one, and its siblings' briefs said "no
+    item" of three)."""
+    title, out = TITLE.match(' '.join(item_text.split())), set()
+    for run in TITLE_ROWS.findall(title.group(1) if title else ''):
+        for a, b in re.findall(r'(\d+)(?: to (\d+))?', run):
+            out |= set(range(int(a), int(b) + 1)) if b else {int(a)}
+    return out
+
+
+# Item 5725's lane was told by the driver to leave the lists to the booking,
+# and its fifth gate stopped at `offline` on them (2026-12-28).
+CLOSE_IS_THE_LANE_S = ("**The close is the lane's and never the booking's**: a word that leaves these lists to the driver "
+                       'is answered with this line. `python3 tools/explore/test_book.py` says in seconds, on your merged '
+                       "tree, whether it is owed; the queue's lines stay the driver's")
 
 
 def close_lines(item, items, batteries, owed):
@@ -793,7 +805,8 @@ def close_lines(item, items, batteries, owed):
         else:
             head = (f'**Your rows are the last open of `{module}`**: once they are whole the battery closes, and this is '
                     'yours to write before your first gate')
-        out += ['', "## The battery's close", '', f'{head} (the offline step is red until it is): ' + ' '.join(said) + '.']
+        out += ['', "## The battery's close", '', f'{head} (the offline step is red until it is): ' + ' '.join(said) + '. '
+                + CLOSE_IS_THE_LANE_S + '.']
     return out
 
 

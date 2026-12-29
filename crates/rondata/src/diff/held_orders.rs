@@ -2799,6 +2799,10 @@ mod tests {
     /// map style against the file's own lobby. The original plays a
     /// recording on the recording's rules, so a file that parts is a game no
     /// lobby could have started.
+    ///
+    /// `RON_HELD_FILES`, a path a line, is read in the batteries' place:
+    /// `tools/battery_takes.sh` hands it a chain's files before the first
+    /// launch, and counts the `RULES` line's files.
     #[test]
     fn a_held_file_s_unit_levels_are_its_lobby_s() {
         use crate::diff::held_out::{BATTERIES, tests::paths};
@@ -2808,10 +2812,13 @@ mod tests {
             return;
         };
         let loaded = crate::load::load(&inst).unwrap();
-        let files: Vec<_> = BATTERIES
-            .iter()
-            .flat_map(|b| (0..b.table.len()).filter_map(|k| paths(b, k).0))
-            .collect();
+        let files: Vec<_> = match std::env::var("RON_HELD_FILES") {
+            Ok(list) => list.lines().map(std::path::PathBuf::from).collect(),
+            Err(_) => BATTERIES
+                .iter()
+                .flat_map(|b| (0..b.table.len()).filter_map(|k| paths(b, k).0))
+                .collect(),
+        };
         let read = |p: &std::path::PathBuf| {
             crate::recgame::read(&p.to_string_lossy()).expect("a battery's file")
         };

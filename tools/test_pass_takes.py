@@ -259,7 +259,9 @@ class TheBatteryTakes(unittest.TestCase):
     its own under it. A battery's rows may be minted by two items (5607's
     2032 and 2033 beside 5594's other six), so a pair may carry its stem."""
 
-    def chain(self, *pairs, files=()):
+    HELD = 'diff::held_orders::tests::a_held_file_s_unit_levels_are_its_lobby_s'
+
+    def chain(self, *pairs, files=(), check='print "RULES $(print -r -- "$RON_HELD_FILES" | wc -l | tr -d " ") files in 1 lobbies, 0 part"'):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             for name in ('tools/gamelog', 'out', 'ron-golden/recordings'):
@@ -268,6 +270,8 @@ class TheBatteryTakes(unittest.TestCase):
             for name, body in (('away.sh', 'print 9999'), ('waitrun.sh', 'exit 0'),
                                ('viadriver.sh', f'rmdir "$TMPDIR"; print -r -- "$*" >> {root}/calls; print "log: /x.log"')):
                 (root / 'tools/gamelog' / name).write_text(body + '\n')
+            (root / 'tools/check.sh').write_text(
+                f'print -r -- "check.sh $*" >> {root}/calls; print -r -- "$RON_HELD_FILES" > {root}/held\n{check}\n')
             for name in ('gamelog/filerun.py', 'archive_compress.py'):
                 (root / 'tools' / name).write_text(
                     f'import sys\nopen({str(root / "calls")!r}, "a").write(" ".join({[name]!r} + sys.argv[1:]) + "\\n")\n')
@@ -278,6 +282,7 @@ class TheBatteryTakes(unittest.TestCase):
                                   env=dict(os.environ, HOME=str(root), RON_INSTALL='/none', RON_FLOOR_GB='0'),
                                   capture_output=True, text=True)
             calls = (root / 'calls').read_text().splitlines() if (root / 'calls').exists() else []
+            self.held = (root / 'held').read_text().split() if (root / 'held').exists() else []
             return done.returncode, done.stdout + done.stderr, calls
 
     def test_a_pair_s_own_stem_names_its_game_file_and_no_other_s(self):
@@ -296,6 +301,36 @@ class TheBatteryTakes(unittest.TestCase):
             code, said, calls = self.chain('2941:2031', pair, files=('item5594-row2031-24000.rcx',))
             self.assertEqual((code, calls), (2, []), (pair, said))
             self.assertIn(f'`{pair}`', said)
+
+    def test_the_files_are_held_to_their_lobbies_before_the_first_launch(self):
+        # The forty-fifth's eight files carried another lobby's unit levels, and twelve games were played on them
+        # before a runner said so (item 5722).
+        files = ('item5709-row2072-24000.rcx', 'item5722-row2073-24000.rcx')
+        pairs = ('3026:2072', '3027:2073:item5722')
+        said_wrong = 'item5709-row2072-24000.rcx: rules.types.units: 274 military_level words, 0 other bytes'
+        files = tuple(f.replace('item5709', 'item5594') for f in files)
+        code, said, calls = self.chain(*pairs, files=files)
+        self.assertEqual(code, 0, said)
+        self.assertIn(self.HELD, calls[0])
+        self.assertIn('--recording', calls[1])
+        self.assertEqual([Path(f).name for f in self.held], list(files))
+        for check, why in ((f'print "RULES 2 files in 1 lobbies, 1 part"; print "{said_wrong}"; exit 101', said_wrong),
+                           ('exit 0', 'read 0 of 2'),  # green and nothing read: no install, or the test renamed
+                           ('print "RULES 1 files in 1 lobbies, 0 part"', 'read 1 of 2')):
+            code, said, calls = self.chain(*pairs, files=files, check=check)
+            self.assertEqual((code, len(calls)), (10, 1), (check, said))
+            self.assertIn(why, said)
+
+    def test_a_file_that_is_not_there_stops_the_chain_before_the_first_launch(self):
+        code, said, calls = self.chain('2941:2031', '2942:2032', files=('item5594-row2031-24000.rcx',))
+        self.assertEqual((code, calls), (6, []), said)
+        self.assertIn('item5594-row2032-24000.rcx', said)
+
+    def test_the_check_it_names_stands_and_reads_the_files_it_is_handed(self):
+        text = (TOOLS.parent / 'crates/rondata/src/diff/held_orders.rs').read_text()
+        body = text.split(f'fn {self.HELD.rsplit("::", 1)[1]}(')[1].split('\n    }\n')[0]
+        for word in ('"RON_HELD_FILES"', '"RULES {} files in {} lobbies, {} part"'):
+            self.assertIn(word, body)
 
 
 if __name__ == '__main__':
