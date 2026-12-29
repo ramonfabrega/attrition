@@ -8019,12 +8019,27 @@ again first: the Informer, `DOUBLE_AGENT`, refuses an object its player
 has already infiltrated, and an Entrench is refused with no General of the
 group on the seat's or an ally's ground, `docs/RECGAME.md` §274):
 1. a craft carrying `m` (0x1000) — the Spy's three — goes to the one
-   member with the most `mana_left` among those that `is_castable`
-   (the head's lineage test: `FROM`/`FROM2`) and are not already casting
-   it;
-2. per member: `mana_left` plus a head cast's own `MANA`, capped at the
-   pool, must reach the craft's `MANA`; `can_pay_cost`;
-   `SpellTypeData::is_valid_target@006763c0`; not busy;
+   member with the most `mana_left` among those that are not casting it and
+   are `is_castable` (the head's lineage test: `FROM`/`FROM2`).
+   **`UnitData::is_casting@0060a530` asks no order**: it is `unit_masks &
+   0x2000` for the Ambush, `& 0x8000` for the Forced March and 0 for every
+   other craft (item 5740), so a Spy at an Informer is picked for a second
+   one, and is re-aimed, while a General in ambush is passed over. With
+   nobody to pick, every member is asked;
+2. per member: `mana_left` plus the `MANA` of the cast that is the unit's
+   **action**, capped at the pool, must reach the craft's `MANA`;
+   `can_pay_cost`; `SpellTypeData::is_valid_target@006763c0`; not busy. The
+   action (`UnitData::get_action`, asked twice at `:468` and `:475`) is the
+   first order that is no leg, so a caster on its way to a target has its
+   craft's mana back as one that stands there has (item 5740).
+   **The second call of `is_casting`** (`006fed45`, `:559`) refuses nobody:
+   a yes adds one to the refusals and one to the busy count (`006fed4e`,
+   `006fed4f`) and falls through to `is_busy` (`006fee3b`). The epilogue
+   reads the two only where no member took the order (`006fefe6`) and only
+   for the console's own player (`006feffb`), and past the target's, the
+   cost's and the mana's counts it plays `S_INVALID_ORDER`, with a line for a
+   pack or an unpack alone. A member the call says yes of has the order laid
+   unless `is_busy` stops it, so in the simulation the call does nothing;
 3. the target onto the unit — `cavarch_o`/`cavarch_who`/`cavarch_uid`
    (`+0xa2`/`+0xa8`/`+0xa6`), `spell_time` zeroed when it changes — and
    `Unit::add_cast_order@005e4a60(ox, whom, x, y, craft, queue, 1)`:
@@ -8078,8 +8093,10 @@ prints before the move it waits behind.
   into the pool as `process_group` does, the target resolved, then
   `Sim::group_action_spell`. The `@spell` issuer line of
   `crate::golden::Script` reaches it.
-- `crate::cast` holds `action_spell`'s default arm, the targeted half of
-  `do_cast`, `is_valid_target` and `get_range` as far as the Informer
+- `crate::groups::action_spell_view` holds `action_spell`'s default arm,
+  the walk its sweep runs against the original: `Sim::group_action_spell`
+  asks the refusals ahead of it and runs it over a `Sim` (`SimSpell`, item
+  5740). `crate::cast` holds the targeted half of `do_cast`, `is_valid_target` and `get_range` as far as the Informer
   reaches them, the Informer's cast and the mana's recovery.
   `Sim::do_cast` hands a targeted craft to it.
 - The craft row carries its range, mana and caster lineages; a unit type
@@ -8098,7 +8115,26 @@ directions):
   to 827, `cavarch_o`/`cavarch_who` throughout;
 - the Barracks' `infiltrated` from 795.
 
+**Run in the original, on two Spies** (item 5740; run1857b's packet, seat
+3, `mana_burn` poked, `~/Library/Caches/attrition/pass-1243/reader-a/spies.py`;
+the tests are `a_second_informer_re_aims_the_first_spy` and
+`a_walking_caster_gets_its_mana_back`):
+
+| cell | the burns | before | theirs, and ours now | ours before |
+|---|---|---|---|---|
+| 3: a second Informer, at b | 0, 200 | [cast a], [march] | [cast b], [march] | [cast a], [cast b] |
+| 8: the same, the first has paid | 500, 800 | [cast a], [march] | [cast b], [march] | refused |
+| 4: an `attack`, `ignore` 1, at the head | 0, 200 | [cast a], [march] | [a new cast a], [march] | [cast a], [cast a] |
+| 6: an Informer at b, a leg ahead of the first | 900 | [leg, cast a] | [cast b] | refused |
+
+Both sides refuse cell 6's Spy with no craft held, and both lay it with the
+cast at the head. `is_casting` itself is swept, 300 rows, and the walk
+2,000.
+
 **What is not established.**
+- **An Ambush pressed with one General in ambush** goes to the other: the
+  mask bit is swept and the pick is swept, and no packet has run the two
+  together.
 - **Every other craft's arms**: Bribe's and Counterintelligence's
   `is_valid_target` cases (refused here; run246 has both refuse a
   Barracks), `cast_bribe`, `cast_counterintel`, Bribe's territory
