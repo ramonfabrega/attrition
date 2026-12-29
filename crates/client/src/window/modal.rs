@@ -22,6 +22,8 @@ pub(crate) enum Modal {
     Diplomacy,
     /// `OptionsWin::exec@0082a6e0` (item 5735, §162.5).
     Options,
+    /// `IFaceTipWin::exec@008281b0` (item 5736, §162.5).
+    Tips,
 }
 
 /// **A mouse button on a window's own buttons** (items 5497, 5713 and
@@ -109,6 +111,7 @@ impl App {
         }
         self.input.menu = false;
         self.options.open = false;
+        self.tips.open = false;
         let unanswered = std::mem::take(&mut self.input.quitting);
         self.modal_holds_mouse();
         let viewer = Some(self.input.player);
@@ -316,9 +319,34 @@ impl App {
                 0x1b => self.options_button(optionswin::Button::Cancel),
                 _ => {}
             },
+            // `IFaceTipWin::on_key_click@008284d0` (run): the others are
+            // handed on, and ours do nothing.
+            Some(Modal::Tips) => {
+                if matches!(whole, 0x0d | 0x1b) {
+                    self.tips.press(tipwin::Spot::Close);
+                }
+            }
             _ => return false,
         }
         true
+    }
+
+    /// **`IFaceTipWin::exec`** (item 5736, §162.5): a solo game's start's,
+    /// or the menu's Show Tips'.
+    pub(crate) fn tips_go(&mut self) {
+        if self.full() || self.tips.open {
+            return;
+        }
+        self.tips.exec(&self.args.install);
+        self.opened_last(Modal::Tips);
+    }
+
+    /// A mouse button on the open tips' window ([`clicked`]).
+    pub(super) fn tips_mouse(&mut self, left: bool, down: bool, at: (i32, i32)) {
+        let over = self.size().and_then(|size| self.tips.hit(size, at));
+        if let Some(spot) = clicked(&mut self.tips.held, over, left, down) {
+            self.tips.press(spot);
+        }
     }
 
     /// **`OptionsWin::exec@0082a6e0`** (item 5735, §162.5): F11's or the
@@ -468,8 +496,9 @@ impl App {
     }
 
     /// The windows, the topmost first of two that opened at one key.
-    const WINDOWS: [Modal; 6] = [
+    const WINDOWS: [Modal; 7] = [
         Modal::End,
+        Modal::Tips,
         Modal::Options,
         Modal::Menu,
         Modal::Chat,
@@ -526,6 +555,7 @@ impl App {
             }
             Modal::Diplomacy => self.diplomacy.open,
             Modal::Options => self.options.open,
+            Modal::Tips => self.tips.open,
         }
     }
 
@@ -596,8 +626,7 @@ impl App {
 
     /// **An item of the game menu pressed** (item 5697, §162): the menu
     /// closes, then the item acts (`MainMenu::on_modal_end@0059a1a0`).
-    /// Game Stats and Show Tips open windows ours has not built, and say
-    /// so.
+    /// Game Stats opens a window ours has not built, and says so.
     fn menu_item(&mut self, item: gamemenu::Item) {
         use gamemenu::Item;
         #[cfg(test)]
@@ -606,7 +635,8 @@ impl App {
         match item {
             Item::Return => {}
             Item::Options => self.options_go(),
-            Item::Stats | Item::Tips => {
+            Item::Tips => self.tips_go(),
+            Item::Stats => {
                 println!("MENU item {}: its window is not built", item.id());
             }
             Item::Save => {
@@ -636,5 +666,6 @@ impl App {
         self.end.held = None;
         self.game_menu.held = None;
         self.options.held = None;
+        self.tips.held = None;
     }
 }

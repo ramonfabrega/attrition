@@ -513,7 +513,7 @@ impl OptionsWin {
 
 /// The layout's tags without their brackets, its comments left out: a
 /// control in a comment is no control.
-fn tags(mut xml: &str) -> Vec<&str> {
+pub(crate) fn tags(mut xml: &str) -> Vec<&str> {
     let mut out = Vec::new();
     while let Some(at) = xml.find('<') {
         xml = &xml[at + 1..];
@@ -530,7 +530,7 @@ fn tags(mut xml: &str) -> Vec<&str> {
 }
 
 /// An attribute's value, in either quote.
-fn attribute(tag: &str, key: &str) -> Option<String> {
+pub(crate) fn attribute(tag: &str, key: &str) -> Option<String> {
     let mut rest = tag;
     loop {
         let at = rest.find('=')?;

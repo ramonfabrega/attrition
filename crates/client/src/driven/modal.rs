@@ -634,8 +634,8 @@ fn the_game_menu_is_walked_and_pressed_by_the_keys() {
                 assert_eq!(menu_state(&d), (false, None, None, false), "{what}, no");
                 assert_eq!(resigned(&d), 0, "{what}, no");
             }
-            if item == Item::Options {
-                assert_eq!(modal_name(&d), "Options", "{what}");
+            if matches!(item, Item::Options | Item::Tips) {
+                assert_eq!(modal_name(&d), format!("{item:?}"), "{what}");
                 d.key(named(NamedKey::Escape));
                 assert_eq!(modal_name(&d), "-", "{what}, shut");
             }
@@ -838,7 +838,7 @@ fn the_game_menu_s_items_are_its_state_s() {
                     "{of:?} {id}"
                 );
                 // Game Stats' window is not built: nothing stands after it.
-                let opens = question.is_some() || id == 1;
+                let opens = question.is_some() || matches!(id, 1 | 6);
                 assert_eq!(d.app.modal().is_some(), opens, "{of:?} {id}");
             }
         }
@@ -1193,6 +1193,7 @@ fn top(d: &Driver) -> char {
         Some(Modal::Chat) => 'C',
         Some(Modal::Menu) => 'M',
         Some(Modal::Options) => 'O',
+        Some(Modal::Tips) => 'T',
         Some(Modal::Quit) => match d.app.question_focus {
             Some(Answer::Yes) => 'Y',
             Some(Answer::No) => 'N',
@@ -1216,6 +1217,7 @@ fn all_shut(d: &mut Driver) {
     i.building = false;
     d.app.diplomacy = diplomacy::Diplomacy::default();
     (d.app.end.open, d.app.options.open) = (false, false);
+    d.app.tips.open = false;
     (d.app.issued, d.app.minted) = (Vec::new(), Vec::new());
     d.app.menu_pressed.clear();
 }
@@ -1437,8 +1439,9 @@ fn a_window_over_it_has_the_keys() {
 fn stood(d: &Driver) -> char {
     match top(d) {
         'M' if d.app.game_menu.focus == Some(0) => 'R',
-        // The runs stop short of the loop that opens the Options window.
-        'O' => '.',
+        // The runs stop short of the loop that opens the Options window, and
+        // answer the tips' `exec`.
+        'O' | 'T' => '.',
         c => c,
     }
 }
@@ -2128,4 +2131,304 @@ fn the_options_window_s_difficulty_is_laid_and_writes_nothing() {
     for v in 0..=5 {
         assert_eq!(whole(&mut d, Some(v)), untouched, "the slider at {v}");
     }
+}
+
+/// **A solo game opens on a tip, and waits under it** (item 5736,
+/// `docs/CLIENT_INPUT.md` §162.5; DECISIONS 219 §1). The starts are
+/// `pass-1242/runner-6/r5697b.py`'s (`Game::run@00584590`'s five tests on
+/// two packets) that a game of ours can have, 6 of its 12: a solo game, a
+/// playback and a start revealed, each with the profile's `show_tips` 1 and
+/// 0. The other six are a network game's, a campaign's and
+/// `semaphore[1] & 8`'s. Show Tips opens it whatever the profile says.
+/// **Red first** on the base: nothing opened it.
+#[test]
+fn a_solo_game_opens_on_a_tip() {
+    let mut parted: Vec<String> = Vec::new();
+    let mut rows = 0;
+    let mut row = |what: String, ours: String, want: &str| {
+        rows += 1;
+        if ours != want {
+            parted.push(format!("{what}: {ours}, for {want}"));
+        }
+    };
+    for start in ["a solo game", "a playback", "a start revealed"] {
+        for show in [true, false] {
+            let Some(mut d) = Driver::page() else {
+                return;
+            };
+            if start == "a start revealed" {
+                d.app.world.fog = None;
+            }
+            d.app.tips.show = show && start != "a playback";
+            d.start();
+            if start == "a playback" {
+                d.tick(0);
+                frames_in(&mut d, 5_000);
+                d.app.tips.show = show;
+                d.app.view_playback().expect("the game's own file plays");
+                assert!(d.app.playing_back());
+            }
+            let of = format!("{start}, show_tips {}", i32::from(show));
+            let (opens, stands) = if show {
+                ("Tips", "true")
+            } else {
+                ("-", "false")
+            };
+            row(of.clone(), modal_name(&d), opens);
+            let at = d.app.bare.map_or(0, |b| b.ms);
+            d.tick(at + 1);
+            let stood = frames_in(&mut d, 1_000) == 0;
+            row(format!("{of}: the game waits"), stood.to_string(), stands);
+            d.key(named(NamedKey::Escape));
+            if !show {
+                // The empty selection's Escape is the menu's.
+                all_shut(&mut d);
+            }
+            row(format!("{of}: shut"), modal_name(&d), "-");
+            let on = frames_in(&mut d, 1_000) > 0;
+            row(format!("{of}: it goes on"), on.to_string(), "true");
+            all_shut(&mut d);
+            d.key(named(NamedKey::F10));
+            let (x, y) = d.menu_button(gamemenu::Item::Tips);
+            d.click(MouseButton::Left, x, y);
+            row(format!("{of}: Show Tips"), modal_name(&d), "Tips");
+        }
+    }
+    let n = parted.len();
+    assert!(parted.is_empty(), "{n} of {rows} rows part: {parted:#?}");
+}
+
+/// The middle of the tips' window's `spot` on the screen.
+fn tip_at(d: &Driver, spot: tipwin::Spot) -> (i32, i32) {
+    let size = d.app.size().expect("the driver has a size");
+    let all = d.app.tips.spots(size);
+    let &(_, _, r) = all.iter().find(|s| s.0 == spot).expect("laid");
+    (r.x + r.w / 2, r.y + r.h / 2)
+}
+
+/// `r5697b.py`'s 26 rows of the tips' window, the same on both packets: the
+/// key or the button (`!`, its box unchecked first), `tip_index` before and
+/// after, `show_tips` after, and whether the window is shut.
+const TIP_KEYS: [(&str, i32, i32, bool, bool); 26] = [
+    ("Enter", 0, 1, true, true),
+    ("Enter", 5, 6, true, true),
+    ("Enter", 76, 0, true, true),
+    ("Escape", 0, 1, true, true),
+    ("Escape", 5, 6, true, true),
+    ("Escape", 76, 0, true, true),
+    ("Space", 0, 0, true, false),
+    ("Space", 5, 5, true, false),
+    ("Space", 76, 76, true, false),
+    ("F10", 0, 0, true, false),
+    ("F10", 5, 5, true, false),
+    ("F10", 76, 76, true, false),
+    ("Left", 0, 0, true, false),
+    ("Left", 5, 5, true, false),
+    ("Left", 76, 76, true, false),
+    ("!Enter", 5, 6, false, true),
+    ("close", 0, 1, true, true),
+    ("close", 5, 6, true, true),
+    ("close", 76, 0, true, true),
+    ("prevtip", 0, 76, true, false),
+    ("prevtip", 5, 4, true, false),
+    ("prevtip", 76, 75, true, false),
+    ("nexttip", 0, 1, true, false),
+    ("nexttip", 5, 6, true, false),
+    ("nexttip", 76, 0, true, false),
+    ("!close", 5, 6, false, true),
+];
+
+/// **The tips' window's keys and buttons** (item 5736, `docs/CLIENT_INPUT.md`
+/// §162.5): [`TIP_KEYS`], the box and the buttons by the mouse alone, and
+/// nothing of them an order or an event of the game's.
+#[test]
+fn the_tips_window_s_keys_and_buttons_are_the_original_s() {
+    let Some(mut d) = game() else {
+        return;
+    };
+    let mut parted: Vec<String> = Vec::new();
+    for (what, from, to, shows, shut) in TIP_KEYS {
+        all_shut(&mut d);
+        (d.app.tips.show, d.app.tips.index) = (true, from);
+        d.app.tips_go();
+        assert_eq!(modal_name(&d), "Tips");
+        assert_eq!(d.app.tips.count(), 77, "the file's tips");
+        let fed = d.app.fed.len();
+        let name = what.trim_start_matches('!');
+        if name != what {
+            let (x, y) = tip_at(&d, tipwin::Spot::Show);
+            d.click(MouseButton::Left, x, y);
+            assert!(d.app.tips.show, "the box alone writes nothing");
+        }
+        match name {
+            "close" | "prevtip" | "nexttip" => {
+                let spot = match name {
+                    "close" => tipwin::Spot::Close,
+                    "prevtip" => tipwin::Spot::Previous,
+                    _ => tipwin::Spot::Next,
+                };
+                let (x, y) = tip_at(&d, spot);
+                d.click(MouseButton::Left, x, y);
+            }
+            key => press_named(&mut d, key),
+        }
+        let t = &d.app.tips;
+        let sent = d.app.issued.len() + d.app.minted.len() + d.app.fed.len() - fed;
+        let ours = (t.index, t.show, !t.open, sent);
+        if ours != (to, shows, shut, 0) {
+            parted.push(format!(
+                "{what} at {from}: {ours:?}, for {:?}",
+                (to, shows, shut, 0)
+            ));
+        }
+    }
+    let n = parted.len();
+    assert!(parted.is_empty(), "{n} of 26 rows part: {parted:#?}");
+}
+
+/// The letters in each of the 77 tips' first line entry, its marks counted
+/// (`pass-1243/runner-5/tips.py`: `IFaceTipWin::load_tip` whole on two
+/// packets), and the three bulleted ones of tip 73.
+const TIP_LETTERS: [usize; 77] = [
+    194, 180, 234, 407, 288, 254, 429, 337, 342, 143, 222, 180, 373, 548, 62, 234, 155, 369, 248,
+    155, 294, 279, 297, 253, 399, 200, 93, 112, 94, 234, 208, 235, 438, 279, 372, 366, 240, 134,
+    304, 422, 330, 223, 389, 188, 270, 63, 117, 166, 457, 217, 456, 98, 250, 200, 331, 284, 215,
+    408, 397, 94, 187, 586, 105, 172, 375, 247, 176, 442, 237, 212, 85, 101, 218, 188, 407, 201,
+    252,
+];
+const TIP_73: [usize; 3] = [58, 91, 83];
+
+/// The advances of `tip_size`'s face at 1280 wide and up, the 33 that 56
+/// packets hold (`pass-1243/runner-5/glyphs.txt`).
+const TIP_FACE: [(char, i32); 32] = [
+    (' ', 4),
+    ('(', 7),
+    (')', 7),
+    (',', 5),
+    ('.', 5),
+    ('9', 10),
+    ('=', 12),
+    ('A', 12),
+    ('C', 12),
+    ('S', 10),
+    ('\\', 8),
+    ('a', 9),
+    ('b', 10),
+    ('c', 8),
+    ('d', 10),
+    ('e', 9),
+    ('f', 6),
+    ('g', 9),
+    ('h', 10),
+    ('i', 5),
+    ('k', 10),
+    ('l', 5),
+    ('m', 16),
+    ('n', 11),
+    ('o', 10),
+    ('p', 10),
+    ('r', 7),
+    ('s', 8),
+    ('t', 6),
+    ('u', 10),
+    ('v', 9),
+    ('y', 9),
+];
+
+/// The words of tip `n` read straight off the file, a line entry each: the
+/// letters without their marks, and whether each is a `[ ]` run's.
+fn tip_in_the_file(xml: &str, n: usize) -> Vec<Vec<(char, bool)>> {
+    let tips = &xml[xml.find("<TIPS").expect("the section")..];
+    let entry = &tips[tips.find(&format!("\"T{n}\"")).expect("the entry")..];
+    let from = entry.find("<STRING>").expect("its string") + "<STRING>".len();
+    let text = &entry[from..entry.find("</STRING>").expect("its end")];
+    let mut lines = Vec::new();
+    for line in text.split("<BULLET/>") {
+        let line = line.replace("&quot;", "\"").replace("&apos;", "'");
+        let line = line.replace("&amp;", "&");
+        let mut green = false;
+        let mut out = Vec::new();
+        for c in line.trim().chars() {
+            match c {
+                '[' | ']' => green = c == '[',
+                '{' | '}' => {}
+                c => out.push((if c == '\n' { ' ' } else { c }, green)),
+            }
+        }
+        lines.push(out);
+    }
+    lines
+}
+
+/// **The 77 tips, shown as the original loads them** (item 5736): the count
+/// of each one's letters is the run's; the words in the window, turned to by
+/// Next, are the file's, in order, its marks not drawn, a `[ ]` run's alone
+/// green; each line fits the box in the original's face.
+#[test]
+fn the_77_tips_are_shown_as_the_original_loads_them() {
+    let Some(mut d) = game() else {
+        return;
+    };
+    let install = d.app.args.install.clone();
+    let help = rondata::help::Help::load(&install).expect("the help");
+    let xml = std::fs::read(install.join("Data/help.xml")).expect("the file");
+    let xml = String::from_utf8_lossy(&xml).replace("\r\n", "\n");
+    let face = crate::selection::PlateFace::load_face(&install, "georgia.ttf", 18, 17, 21)
+        .expect("the face");
+    let parts: Vec<_> = (TIP_FACE.iter())
+        .filter(|(c, w)| face.advance(*c) != Some(*w))
+        .collect();
+    assert!(parts.is_empty(), "the face's advances part: {parts:?}");
+    all_shut(&mut d);
+    (d.app.tips.show, d.app.tips.index) = (true, 0);
+    d.app.tips_go();
+    let (mut parted, mut tall, mut greens) = (Vec::new(), Vec::new(), 0);
+    for (n, first) in TIP_LETTERS.into_iter().enumerate() {
+        assert_eq!(d.app.tips.index, n as i32);
+        let entry = help.entry(&format!("TIPS/T{n}")).expect("the entry");
+        let bulleted = |l: &String| l.strip_prefix("• ").map_or(l.len(), str::len);
+        let letters: Vec<usize> = entry.iter().map(bulleted).collect();
+        let mut theirs = vec![first];
+        theirs.extend(TIP_73.into_iter().filter(|_| n == 73));
+        // The lines as shown, joined again at their breaks.
+        let mut shown: Vec<Vec<(char, bool)>> = Vec::new();
+        for line in &d.app.tips.lines {
+            let bullet = line[0].words == "•";
+            if bullet || shown.is_empty() {
+                shown.push(Vec::new());
+            }
+            let last = shown.last_mut().expect("one");
+            if !last.is_empty() {
+                last.push((' ', false));
+            }
+            for run in line.iter().skip(usize::from(bullet)) {
+                last.extend(run.words.chars().map(|c| (c, run.green)));
+                let end = run.x + face.text_width(&run.words).expect("its letters");
+                assert!(end <= 420, "tip {n}: a line {end} wide");
+            }
+        }
+        let file = tip_in_the_file(&xml, n);
+        greens += usize::from(file.iter().flatten().any(|l| l.1));
+        // A space has no ink.
+        let seen = |all: &[Vec<(char, bool)>]| -> Vec<Vec<(char, bool)>> {
+            let ink = |&(c, green): &(char, bool)| (c, green && c != ' ');
+            all.iter().map(|l| l.iter().map(ink).collect()).collect()
+        };
+        if letters != theirs || seen(&shown) != seen(&file) {
+            parted.push(format!("tip {n}: {letters:?}, for {theirs:?}"));
+        }
+        if d.app.tips.lines.len() * 21 > 230 {
+            tall.push((n, d.app.tips.lines.len()));
+        }
+        let (x, y) = tip_at(&d, tipwin::Spot::Next);
+        d.click(MouseButton::Left, x, y);
+    }
+    assert_eq!(
+        (d.app.tips.index, greens),
+        (0, 4),
+        "round, and the green ones"
+    );
+    println!("taller than the box: {tall:?}");
+    let n = parted.len();
+    assert!(parted.is_empty(), "{n} of 77 tips part: {parted:#?}");
 }
