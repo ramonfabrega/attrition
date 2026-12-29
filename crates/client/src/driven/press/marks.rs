@@ -221,7 +221,7 @@ impl Set {
         }
         let a = &mut self.s.d.app;
         a.input.flash = Default::default();
-        a.input.waypoint = None;
+        a.input.waypoints.clear();
         a.world.waypoints.clear();
     }
 

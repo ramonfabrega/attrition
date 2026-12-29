@@ -276,7 +276,7 @@ impl App {
             Some(rec) => rec.event(&mut self.input, screen, frame, ev, &view),
             None => hud::event(&mut self.input, screen, frame, ev, &view),
         };
-        self.take_waypoint();
+        self.take_waypoints();
         // What the press said comes ahead of the order's own voice (§155.4).
         for key in std::mem::take(&mut self.input.feedback.sounds) {
             #[cfg(test)]
@@ -310,24 +310,31 @@ impl App {
         }
     }
 
-    /// The press's waypoint, on the minimap in the seat's neon
-    /// (`Console::ping_dest@007cb3d0`, item 5717): one time, doober 1.
-    fn take_waypoint(&mut self) {
-        let Some(((x, y), ping)) = self.input.waypoint.take() else {
+    /// The press's points on the minimap: a waypoint in the seat's neon
+    /// (`Console::ping_dest@007cb3d0`, item 5717), an event white (item 5756);
+    /// one time, doober 1.
+    fn take_waypoints(&mut self) {
+        let taken = std::mem::take(&mut self.input.waypoints);
+        if taken.is_empty() {
             return;
-        };
+        }
         let stamp = self.world.graphic_tick as i32;
         let live = |e: &minimap::pings::Entry| minimap::pings::alive(e, stamp - e.stamp);
         self.world.waypoints.retain(live);
-        self.world.waypoints.push(minimap::pings::Entry {
+        let neon = minimap::pings::neon(self.input.player);
+        let entry = |((x, y), ping)| minimap::pings::Entry {
             x,
             y,
             ping,
             stamp,
             times: 1,
             doober: 1,
-            colour: minimap::pings::neon(self.input.player),
-        });
+            colour: match ping {
+                crate::marks::EVENT => minimap::pings::tint_word(sim::observe::alerts::Tint::White),
+                _ => neon,
+            },
+        };
+        self.world.waypoints.extend(taken.into_iter().map(entry));
     }
 
     /// The speed commands of `cmds` taken by the window's clock.

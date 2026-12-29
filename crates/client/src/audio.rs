@@ -1639,6 +1639,16 @@ mod tests {
         });
         assert_eq!(key_for_order(&landing), None);
         assert_eq!(voice_cat_for_order(&landing), None);
+        // Item 5756: a trade's sound is its press's own, `TRADE_ACK`.
+        let trade = order(Command::Trade {
+            ox: 2000,
+            whom: 0,
+            oxx: -1,
+            whose: -1,
+            queued: 2,
+        });
+        assert_eq!(key_for_order(&trade), None);
+        assert_eq!(voice_cat_for_order(&trade), None);
     }
 
     #[test]

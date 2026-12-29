@@ -194,6 +194,8 @@ struct Set {
     /// The seat's city and slot 1's, each with another of its owner's to
     /// trade with, and the record of each.
     cities: [(usize, Option<usize>); 2],
+    /// Those others: the seat's and slot 1's.
+    far: [usize; 2],
     trader: usize,
     archers: usize,
     friend: usize,
@@ -201,9 +203,15 @@ struct Set {
 }
 
 fn set() -> Option<Set> {
+    set_at(None)
+}
+
+/// The set about `at`, or about slot 1's building.
+fn set_at(at: Option<sim::Pos>) -> Option<Set> {
     let (mut s, foe, id) = beside()?;
     let sim = s.d.app.world.runner.sim_mut_for_a_test();
-    let at = sim.buildings[sim.building_by_o(id.who, id.o).expect("the building")].pos;
+    let theirs = sim.building_by_o(id.who, id.o).expect("the building");
+    let at = at.unwrap_or(sim.buildings[theirs].pos);
     let off = |x: i32, y: i32| sim::Pos::new(at.x + x * APART, at.y + y * APART);
     for words in [&mut sim.leaders.at_war, &mut sim.leaders.allied] {
         words.resize(3, vec![]);
@@ -219,8 +227,7 @@ fn set() -> Option<Set> {
     };
     let (mine, theirs) = (found(0, TOWER, -1, 0), found(1, TOWER, 1, 0));
     let built = [found(0, CITY, -1, 2), found(1, CITY, 1, 2)];
-    found(0, CITY, -8, 8);
-    found(1, CITY, 8, 8);
+    let far = [found(0, CITY, -8, 8), found(1, CITY, 8, 8)];
     let cities = built.map(|b| (b, sim.buildings[b].city));
     assert!(cities.iter().all(|c| c.1.is_some()), "founded: {cities:?}");
     let from = sim.units[0].pos;
@@ -235,6 +242,7 @@ fn set() -> Option<Set> {
         mine,
         theirs,
         cities,
+        far,
         trader,
         archers,
         friend,
@@ -522,5 +530,291 @@ fn a_caravan_beside_a_citizen_leaves_the_press_to_them() {
 fn a_caravan_s_press_under_the_keys_and_on_a_site() {
     if let Some(parted) = walk(MORE.map(|c| ("Caravan", CARAVAN, c))) {
         assert_eq!(parted, NONE_OF(MORE.len()));
+    }
+}
+
+/// Where a stroke is let go (item 5756).
+#[derive(Clone, Copy, Debug, PartialEq)]
+enum End {
+    At(On),
+    /// The other city of the seat's, or of slot 1's.
+    Far(usize),
+}
+use End::*;
+
+/// What a release gives: a trade of the first city, with the second where it
+/// is one, a refusal by its line's slot, or the move.
+#[derive(Clone, Copy, Debug, PartialEq)]
+enum Gives {
+    Trade(On, Option<End>),
+    No(usize),
+    Move,
+}
+use Gives::*;
+
+/// The run's name, the press, the release, how the pressed building stands,
+/// slot 1's relation, whether a route joins the first two cities, and what the
+/// main view's release and the minimap's give a Caravan alone. `None`: the
+/// rig's answered score named the release's city at the press.
+type Stroke = (&'static str, On, End, Is, i32, bool, Option<Gives>, Gives);
+
+const MARKET: i32 = 0x1b4;
+const ONE: Gives = Trade(MyCity, None);
+
+/// `~/Library/Caches/attrition/pass-1244/runner-5/trades.tsv`'s 15 pairs.
+#[rustfmt::skip]
+const STROKES: [Stroke; 15] = [
+    ("own city > ground", MyCity, At(Ground), Whole, ALLIED, false, Some(ONE), ONE),
+    ("own city > own city", MyCity, Far(0), Whole, ALLIED, false,
+        Some(Trade(MyCity, Some(Far(0)))), Trade(MyCity, Some(Far(0)))),
+    ("own city > itself", MyCity, At(MyCity), Whole, ALLIED, false, Some(ONE), ONE),
+    ("own city > ally city", MyCity, At(TheirCity), Whole, ALLIED, true, Some(No(686)), No(686)),
+    ("ally city > ground", TheirCity, At(Ground), Whole, ALLIED, false,
+        Some(Trade(TheirCity, None)), Trade(TheirCity, None)),
+    ("ally city > own city", TheirCity, At(MyCity), Whole, ALLIED, true, Some(No(686)), No(686)),
+    ("ally city > ally town", TheirCity, Far(1), Whole, ALLIED, false, Some(No(685)), No(685)),
+    ("peace city > ground", TheirCity, At(Ground), Whole, PEACE, false,
+        Some(Trade(TheirCity, None)), Trade(TheirCity, None)),
+    ("own city > enemy city", MyCity, At(TheirCity), Whole, WAR, false, Some(ONE), No(683)),
+    ("enemy city > ground", TheirCity, At(Ground), Whole, WAR, false, Some(Move), No(683)),
+    ("enemy city > own city", TheirCity, At(MyCity), Whole, WAR, false, None, No(683)),
+    ("ally's unfinished city > ground", TheirCity, At(Ground), Unfounded, ALLIED, false,
+        Some(No(686)), Move),
+    ("own Market > ground", Mine(MARKET), At(Ground), Whole, ALLIED, false, Some(Move), ONE),
+    ("own Tower > ground", Mine(TOWER), At(Ground), Whole, ALLIED, false, Some(Move), ONE),
+    ("ground > ground", Ground, At(Ground), Whole, ALLIED, false, Some(Move), Move),
+];
+
+/// What the releases of one road gave, by the run's columns.
+#[derive(Debug, Default, PartialEq)]
+struct Strokes {
+    refusals: usize,
+    trades: usize,
+    moves: usize,
+    /// Those whose order, sound, line or mark is not the original's.
+    parted: [usize; 3],
+}
+
+impl Set {
+    /// The object an end of a trade names, and where it stands.
+    fn end(&self, end: End) -> (ObjId, sim::Pos) {
+        let b = match end {
+            At(on) => self.building(on).expect("a building"),
+            Far(who) => self.far[who],
+        };
+        let b = &self.s.d.app.world.runner.sim().buildings[b];
+        let (who, o) = (b.owner, b.index);
+        (ObjId { who, o }, b.pos)
+    }
+
+    fn whole(&self, on: On) -> bool {
+        let sim = self.s.d.app.world.runner.sim();
+        self.building(on).is_none_or(|b| sim.buildings[b].active)
+    }
+
+    /// The pixel of an end, in the main view or on the minimap, whose ground
+    /// is a point no city is near.
+    fn pixel(&self, end: End, map: bool) -> (i32, i32) {
+        let a = &self.s.d.app;
+        if !map {
+            return match end {
+                At(on) => self.aim(on).1,
+                Far(_) => drawn(a, self.end(end).1),
+            };
+        }
+        let extent = a.map_extent().expect("the stage has a minimap");
+        let at = if end == At(Ground) {
+            let far = |p: &sim::Pos| {
+                let mut b = a.world.runner.sim().buildings.iter();
+                b.all(|b| (b.pos.x - p.x).abs().max((b.pos.y - p.y).abs()) > 0x1800)
+            };
+            let points = (1..16).flat_map(|x| (1..16).map(move |y| (x, y)));
+            let mut points =
+                points.map(|(x, y)| sim::Pos::new(extent.0 / 16 * x, extent.1 / 16 * y));
+            points.find(far).expect("open ground")
+        } else {
+            let mut at = self.end(end).1;
+            // The run's Tower stands nearer its city, and its ally's
+            // unfinished one past the search's circle of any other.
+            match end {
+                At(Mine(_)) => at.y += APART / 2,
+                At(on) if !self.whole(on) => at.x += 2 * APART,
+                _ => {}
+            }
+            at
+        };
+        let (x, y) = crate::minimap::to_screen(a.size().unwrap(), extent, at.x, at.y);
+        (x.floor() as i32, y.floor() as i32)
+    }
+
+    /// One route between the seat's city and slot 1's, or none.
+    fn route(&mut self, joined: bool) {
+        let [mine, theirs] = self.cities.map(|c| c.1);
+        let sim = self.s.d.app.world.runner.sim_mut_for_a_test();
+        let vans = &mut sim.economy.caravans[0];
+        vans.mark = usize::from(joined);
+        vans.slots[0] = sim::economy::caravan::Caravan {
+            alive: joined,
+            linked: joined,
+            city_a: mine,
+            city_b: theirs,
+            ..Default::default()
+        };
+    }
+
+    /// The stroke, and whether what it gave is the original's.
+    fn stroke(&mut self, map: bool, (_, from, to, ..): Stroke, gives: Gives) -> Result<(), String> {
+        let (down, up) = (self.pixel(At(from), map), self.pixel(to, map));
+        let a = &mut self.s.d.app;
+        a.world.waypoints.clear();
+        let n = a.minted.len();
+        self.s.d.move_to(down.0, down.1);
+        self.s.d.press(MouseButton::Right);
+        // Out past the slop, for a stroke that ends where it began.
+        for (x, y) in [(down.0 + 30, down.1), up] {
+            self.s.d.move_to(x, y);
+        }
+        self.s.d.release(MouseButton::Right);
+        let named = |on| self.end(At(on));
+        let (cmd, sounds, text, marked) = match gives {
+            Trade(first, second) => {
+                let (first, at) = named(first);
+                let second = second.map(|end| self.end(end));
+                let (oxx, whose) = match second {
+                    Some((id, _)) => (id.o.into(), id.who.into()),
+                    // The minimap's one city at both ends keeps its slot.
+                    None if map && to == At(from) => (-1, first.who.into()),
+                    None => (-1, -1),
+                };
+                let trade = Command::Trade {
+                    ox: first.o.into(),
+                    whom: first.who.into(),
+                    oxx,
+                    whose,
+                    queued: 2,
+                };
+                let ends = [Some((first, at)), second];
+                (Some(trade), vec!["TRADE_ACK"], "", ends)
+            }
+            No(slot) => (None, vec!["INVALID_TRADE"], &*self.texts[slot], [None; 2]),
+            Move => (None, vec![], "", [None; 2]),
+        };
+        let ends = marked.into_iter().flatten();
+        let white: Vec<_> = (ends.clone().filter(|_| map))
+            .map(|(_, at)| (at.x, at.y, -1, 1, 1, 0xffff_ffff_u32))
+            .collect();
+        let green = ends.last().filter(|_| !map);
+        let green = green.map(|(id, _)| (id, Colour::Green));
+        let a = &self.s.d.app;
+        let got: Vec<&[Command]> = a.minted[n..].iter().map(|o| &o.2[..]).collect();
+        let ordered = match (gives, &got[..]) {
+            (Move, [[Command::Group { .. }, Command::MoveTo { .. }]]) => true,
+            (No(_), []) => true,
+            (Trade(..), [[Command::Group { .. }, one]]) => Some(one) == cmd.as_ref(),
+            _ => false,
+        };
+        let marks: Vec<_> = (a.world.waypoints.iter())
+            .map(|e| (e.x, e.y, e.ping, e.times, e.doober, e.colour))
+            .collect();
+        // What a move marks is item 5717's and 5757's.
+        let marked = gives == Move || (marks == white && a.input.flash.lit() == green);
+        let heard = a.refusals == sounds;
+        let said = a.input.feedback.text == text;
+        if ordered && heard && said && marked {
+            return Ok(());
+        }
+        Err(format!(
+            "{got:?}, {:?}, {:?}, {marks:?}, {:?}",
+            a.refusals,
+            a.input.feedback.text,
+            a.input.flash.lit()
+        ))
+    }
+}
+
+/// The 15 pairs by one road under the run's three selections.
+fn strokes(map: bool) -> Option<Strokes> {
+    // The stage's own corner puts slot 1's city past the map's edge.
+    let mut set = set_at(Some(sim::Pos::new(23_040, 23_040)))?;
+    // The drag's search reads volumes, which a founded building has none of.
+    let ends = [Mine(TOWER), MyCity, TheirCity].map(At);
+    for end in ends.into_iter().chain([Far(0), Far(1)]) {
+        let id = set.end(end).0;
+        let keys = &mut set.s.d.app.input.buildings;
+        keys.insert(id, crate::input::BuildKey::Construction(3));
+    }
+    let mut count = Strokes::default();
+    for who in ["Caravan", "Caravan+Archers", "Archers+Caravan"] {
+        for stroke in STROKES {
+            let (name, on, to, is, relation, joined, drag, minimap) = stroke;
+            // The minimap asks the leader, who is the Archers.
+            let gives = match (map, who) {
+                (true, "Caravan") => minimap,
+                (true, _) => Move,
+                (false, _) => match drag {
+                    Some(gives) => gives,
+                    None => continue,
+                },
+            };
+            let beside = if who == "Caravan" { NoOne } else { Archers };
+            let posed = if to == At(TheirCity) { TheirCity } else { on };
+            set.pose(
+                CARAVAN,
+                beside,
+                (name, posed, is, relation, true, 0, Nothing),
+            );
+            set.route(joined);
+            let sim = set.s.d.app.world.runner.sim_mut_for_a_test();
+            for b in set.far {
+                sim.buildings[b].visible |= 1;
+                sim.buildings[b].ever_seen |= 1;
+            }
+            if who == "Archers+Caravan" {
+                set.s.d.app.input.selection.reverse();
+            }
+            let (kind, of) = match gives {
+                No(_) => (0, &mut count.refusals),
+                Trade(..) => (1, &mut count.trades),
+                Move => (2, &mut count.moves),
+            };
+            *of += 1;
+            if let Err(got) = set.stroke(map, stroke, gives) {
+                count.parted[kind] += 1;
+                println!("{who}, {name}: {got}, not {gives:?}");
+            }
+        }
+    }
+    let _ = std::fs::remove_dir_all(&set.s.saves);
+    println!("STROKES map {map}: {count:?}");
+    Some(count)
+}
+
+/// **A trade given by the drag is heard, and a refused one says why** (item
+/// 5756, §74): the run's pairs but the one its rig answered.
+#[test]
+fn a_dragged_trade_is_heard() {
+    if let Some(count) = strokes(false) {
+        let want = Strokes {
+            refusals: 12,
+            trades: 18,
+            moves: 12,
+            parted: [0; 3],
+        };
+        assert_eq!(count, want);
+    }
+}
+
+/// **A trade given on the minimap is heard and marks each city white, and a
+/// refused one says why** (item 5756, §77.10): the run's 45 releases.
+#[test]
+fn a_minimap_trade_marks_its_cities() {
+    if let Some(count) = strokes(true) {
+        let want = Strokes {
+            refusals: 6,
+            trades: 7,
+            moves: 32,
+            parted: [0; 3],
+        };
+        assert_eq!(count, want);
     }
 }
