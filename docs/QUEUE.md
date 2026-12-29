@@ -52,7 +52,7 @@ In dependency order; **the roster is Ramon's** (DECISIONS 116, 128 §4). An item
 parenthesis: a `structure` item (`docs/STRUCTURE.md` §1), a `render` item (`docs/RENDERER.md` §6), a `start` item
 (`docs/START.md` §5), an `input` item (`docs/CLIENT_INPUT.md`) or a rules item, and **whole** or scoped, which is what its
 lane's gate reads (DECISIONS 133 §2). A residue or chapter item books only when another track's frame needs one.
-**The lanes** (the standing rules are `docs/LOOP.md`, "The lanes" and "The chain"; this line's retired clauses are `docs/audit/2026-11-09-loop-retired-clauses.md`): **out: 5750 (parity), 5753 and 5765 (the client).** Parity's next is 5746's declaration, behind 5750's landing (`held_gates.rs`), then 5748; a term's and a reserve's ledger rows (A-25 the stance and the copied follow, A-21 the plunder, A-28's five) are built by no lane ahead of the pin. The client's next are ranked, a file family each: 5754 (behind 5753) to 5757, 5737, 5758, 5759. Drafts: `pass-1244/items-draft.md` Parts 1 and 2; each item's note is `handover/seat-1245/note-<N>.md`. **The capture lane is up and a row's item may take**; a stall before the window is sampled before it is relaunched (`docs/ORACLE.md`). **A booking is `book.py --message`, which makes the commit** (DECISIONS 209 §5), **behind `book.py <item> --before-merge`** (221 §5). **A fidelity item strikes ledger rows and leaves its row's state to the pass** (DECISIONS 206 §3). The fifth seat, the gate lane's, stands empty with no item, Ramon's (DECISIONS 198 §6).
+**The lanes** (the standing rules are `docs/LOOP.md`, "The lanes" and "The chain"; this line's retired clauses are `docs/audit/2026-11-09-loop-retired-clauses.md`): **out: 5746 (parity, whole), 5753 and 5765 (the client).** Parity's next is 5748, whole, behind 5746; a term's and a reserve's ledger rows (A-25 the stance and the copied follow, A-21 the plunder, A-28's five) are built by no lane ahead of the pin. The client's next are ranked, a file family each: 5754 (behind 5753) to 5757, 5737, 5758, 5759. Drafts: `pass-1244/items-draft.md` Parts 1 and 2; each item's note is `handover/seat-1245/note-<N>.md`. **The capture lane is up and a row's item may take**; a stall before the window is sampled before it is relaunched (`docs/ORACLE.md`). **A booking is `book.py --message`, which makes the commit** (DECISIONS 209 §5), **behind `book.py <item> --before-merge`** (221 §5). **A fidelity item strikes ledger rows and leaves its row's state to the pass** (DECISIONS 206 §3). The fifth seat, the gate lane's, stands empty with no item, Ramon's (DECISIONS 198 §6).
 
 5746. **Parity held out, forty-seventh, to be declared: a stance by a `0x49` past frame 0, a follow copied at an insert, the
 Despot's plunder, a `come_out` at a plane in flight** (a rules item, whole; RECGAME §256; a parity seat, its shape Ramon's until
@@ -71,15 +71,6 @@ its Carrier's `unit_masks` 0x100000, her step 60 to 30, and under 0x600 keeps it
 (`approach.py`, she posed, `halfstep.py`; neither, `air.rs:889`, `:2596`); a plane sent to a full base, or a holder that is no
 hangar, patrols over it (`transfer.py`; `air/deck.rs:71`). Struck: a Helicopter's exit, which no order stages. Owed: a test of
 `runner-3/car.py`'s cell c. Red first: `a_plane_coming_home_slows_its_carrier`. Its count is the rules ours lacks, 5 → 0.
-
-5750. **A watcher opens by the state its rule asks, and a test fails when what it reads is missing** (an instrument's item on
-`crates/rondata` and the client's stage, scoped; RECGAME §284.1, §289.1; a parity seat). Read, by readers c, e and f and the fork.
-The map's watcher shuts on a Spaniard who loses Electronics itself (`crates/rondata/src/diff/held_gates.rs:832`), a clause the
-original has not; a typed line is known by four words of six and in one form (`:897`), where playback takes `age`, `library`, no
-who and any case (`golden.rs:2221`); a taken number is seen at slot 0's `recall` alone (`:660`, `:1666`) and is entered with none,
-by any seat. The 371 and 368 files are printed and never asserted (`held_orders.rs:2925`). Bar cases set the tribe and leave its
-`power` (`crates/client/src/driven/press/beside.rs:945`). A caster's 500 back at the re-aim (run, `pass-1244/reader-e/opt.py`,
-cell D) is in no test. Red first: `a_typed_line_is_read_as_playback_reads_it`. Its count is the checks blind to their rule, 6 → 0.
 
 5765. **The tips' window is built: its focus walks, its controls stand in their art** (an input item, scoped; CLIENT_INPUT §162.5,
 amended in place; a client seat; the build of item 5751's measure; park 5736b). Measured by item 5751 on the original
