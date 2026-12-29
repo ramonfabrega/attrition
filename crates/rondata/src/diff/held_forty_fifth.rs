@@ -688,14 +688,14 @@ const FORTY_FIFTH_GATES: [&[i32]; 8] = [
 /// [`Gate`](super::held_gates::Gate)'s `beside`, every watcher shown every file.
 #[cfg(test)]
 const FORTY_FIFTH_OTHERS: [&[(i32, super::held_gates::Rule)]; 8] = {
-    use super::held_gates::Rule::Ahead;
+    use super::held_gates::Rule::{Ahead, Typed};
     [
         &[],               // row 2072
         &[],               // row 2073
         &[],               // row 2074
         &[],               // row 2075
         &[],               // row 2076
-        &[],               // row 2077
+        &[(12202, Typed)], // row 2077: Mathematics goes with Written Word
         &[],               // row 2078
         &[(10750, Ahead)], // row 2079
     ]
@@ -712,6 +712,22 @@ pub(crate) const FORTY_FIFTH_MLRS: [&[i32]; 8] = [
     &[], // row 2077
     &[], // row 2078
     &[], // row 2079
+];
+
+/// **Who each long patrol of a row names**, by its eighth shifted click: groups
+/// of soldiers alone, of planes alone, of both, and of nobody alive. The numbers
+/// are the mint's walk's, and since item 5723 built the rule others hold some of
+/// them by then (`docs/RECGAME.md` §286.4).
+#[cfg(test)]
+const FORTY_FIFTH_LONG: [[usize; 4]; 8] = [
+    [4, 0, 5, 0],   // row 2072
+    [0, 17, 13, 0], // row 2073
+    [0; 4],
+    [0; 4],
+    [0; 4],
+    [0; 4],
+    [0; 4],
+    [0; 4],
 ];
 
 /// The packages our stream does not act on, by kind, a row.
@@ -2935,10 +2951,8 @@ pub(crate) mod tests {
     }
 
     /// **Every order of a term is one the original takes, and a term keeps to its
-    /// row.** A long patrol is a round of eight shifted clicks and more, and the
-    /// row's first is of a group with no plane or of planes alone (a later round
-    /// names numbers other units hold by then, since item 5723 built the rule, and
-    /// is not asked: `docs/RECGAME.md` §286.4); the attack that spares Spies stands at the
+    /// row.** A long patrol is a round of eight shifted clicks and more, whomever it
+    /// names ([`FORTY_FIFTH_LONG`]); the attack that spares Spies stands at the
     /// queue's head, on a live enemy, and names two numbers, a Spy's and a captain's in the first round; a line is typed
     /// once; a Disband is at one finished Library in a second city of slot 0's own,
     /// or at one Farm in a city taken and not yet assimilated, by the package's own
@@ -2960,7 +2974,7 @@ pub(crate) mod tests {
             orders.retain(|o| !base.contains(o));
             let last = Some(FORTY_FIFTH_PREDICTED[k].0).filter(|&e| e >= 0);
             let last = last.unwrap_or(FORTY_FIFTH_FRAMES);
-            let mut n = [0; 7];
+            let (mut n, mut long) = ([0; 6], [0; 4]);
             let mut clicks = (0, 0);
             play(&loaded, &rec, last, |f, s| {
                 for (_, _, cmds) in orders.iter().filter(|o| o.0 == f) {
@@ -2983,16 +2997,17 @@ pub(crate) mod tests {
                                 true => (round, clicks.1 + 1),
                                 false => (round, 1),
                             };
-                            if clicks.1 == 8 && n[0] + n[1] == 0 {
+                            if clicks.1 == 8 {
                                 let live = objects.iter().filter_map(|&o| unit(o));
                                 let planes: Vec<bool> = live.map(|k| s.is_plane(k)).collect();
-                                let air = planes.contains(&true);
-                                assert!(!planes.is_empty(), "row {row}, {f}: nobody");
-                                assert!(
-                                    planes.iter().all(|&p| p == air),
-                                    "row {row}, {f}: planes and soldiers"
-                                );
-                                n[usize::from(air)] += 1;
+                                let kind = match (planes.contains(&false), planes.contains(&true)) {
+                                    (true, false) => 0,
+                                    (false, true) => 1,
+                                    (true, true) => 2,
+                                    (false, false) => 3,
+                                };
+                                long[kind] += 1;
+                                n[0] += 1;
                             }
                         }
                         [
@@ -3004,7 +3019,7 @@ pub(crate) mod tests {
                                 queued,
                             },
                         ] => {
-                            n[2] += 1;
+                            n[1] += 1;
                             assert_eq!(*queued, 0, "row {row}, {f}: not at the head");
                             let who = u8::try_from(*whom).expect("a leader");
                             assert!(s.is_enemy(0, who), "row {row}, {f}: {whom} no enemy");
@@ -3013,7 +3028,7 @@ pub(crate) mod tests {
                             assert_eq!(objects.len(), 2, "row {row}, {f}: {objects:?}");
                         }
                         [Command::Chat { text, bits, .. }] if text.starts_with("CHEAT") => {
-                            n[3] += 1;
+                            n[2] += 1;
                             let Term::Floored { at, line } = term else {
                                 panic!("row {row}, {f}: {text}");
                             };
@@ -3030,19 +3045,19 @@ pub(crate) mod tests {
                             let c = &s.cities.cities[s.buildings[b].city.expect("a city")];
                             match ident(b) {
                                 Ident::Library => {
-                                    n[4] += 1;
+                                    n[3] += 1;
                                     let own = c.owner == 0 && c.race == Some(0) && !c.capital;
                                     assert!(own, "row {row}, {f}: no second city of 0's own");
                                 }
                                 Ident::Farm => {
-                                    n[5] += 1;
+                                    n[4] += 1;
                                     assert!(s.building_unassimilated(b), "row {row}, {f}: its own");
                                 }
                                 other => panic!("row {row}, {f}: a Disband of a {other:?}"),
                             }
                         }
                         [Command::CheatAiToggle] => {
-                            n[6] += 1;
+                            n[5] += 1;
                             let Term::Taken { off, on } = term else {
                                 panic!("row {row}, {f}: the computers toggled");
                             };
@@ -3052,17 +3067,28 @@ pub(crate) mod tests {
                     }
                 }
             });
-            Some(n)
+            Some((n, long))
         };
+        let mut wrong = Vec::new();
         for (k, n) in eight_at_a_time(&rows, sent).into_iter().enumerate() {
-            let Some(n) = n else { continue };
-            println!("SENT {k} {n:?}: foot, air, spared, lines, Libraries, Farms, toggles");
+            let Some((n, long)) = n else { continue };
+            println!("SENT {k} {n:?}: long patrols, spared, lines, Libraries, Farms, toggles");
+            println!(
+                "LONG {k} {long:?}, // row {}: foot, air, both, nobody",
+                FORTY_FIFTH_ROWS[k]
+            );
+            if long != FORTY_FIFTH_LONG[k] {
+                wrong.push(format!(
+                    "row {}: long patrols {long:?}",
+                    FORTY_FIFTH_ROWS[k]
+                ));
+            }
             let own: &[usize] = match FORTY_FIFTH_BESIDE[k] {
-                Term::Patrolled { air } => &[[0], [1]][usize::from(air)],
-                Term::Spared => &[2],
-                Term::Floored { .. } => &[3],
-                Term::Shelved => &[4],
-                Term::Taken { .. } => &[5, 6],
+                Term::Patrolled { .. } => &[0],
+                Term::Spared => &[1],
+                Term::Floored { .. } => &[2],
+                Term::Shelved => &[3],
+                Term::Taken { .. } => &[4, 5],
                 other => panic!("{other:?} is an earlier battery's"),
             };
             for (t, &n) in n.iter().enumerate() {
@@ -3074,6 +3100,7 @@ pub(crate) mod tests {
                 );
             }
         }
+        assert!(wrong.is_empty(), "{}", wrong.join("\n"));
     }
 
     /// **The forty-fifth's games score as pinned**: each row's file against

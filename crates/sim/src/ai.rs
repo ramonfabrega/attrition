@@ -1141,6 +1141,11 @@ pub struct Lobby {
     /// every door a game starts by writes it here (`rondata::diff::start`,
     /// `diff::setup`); the identity is a scenario's.
     pub start_list: [usize; 8],
+    /// `POP_LIMIT`'s row, `pop_limits[info.pop_limit].data[0]`: 50, 75, 100,
+    /// 125, 150 or 200 as `rules.xml` ships. It bounds every leader's cap
+    /// ([`crate::Sim::recompute_pop_cap`]) and three fifths of it the
+    /// computer's civilians.
+    pub pop_limit: i32,
     /// `STARTING_RESOURCES`: the row; 8 is the unlimited-style lobby that
     /// skips the script and buys after every step.
     pub starting_resources: i32,
@@ -1245,6 +1250,7 @@ impl Default for Lobby {
             difficulty: 0,
             starting_town: 2,
             start_list: [0, 1, 2, 3, 4, 5, 6, 7],
+            pop_limit: crate::DEFAULT_POP_LIMIT,
             starting_resources: 1,
             starting_resources2: 1,
             starting_resources_row: (1, 1),

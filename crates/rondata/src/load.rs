@@ -146,6 +146,10 @@ pub struct Loaded {
     /// `GameInfo.popwin` indexes: the territory victory's share of the
     /// world's land, in percent (`GameDaemon::process_victory`).
     pub pop_wins: Vec<i32>,
+    /// rules.xml's `poplimits` category rows' `DATA` in file order, which
+    /// `GameInfo.pop_limit` indexes: the lobby's population limit
+    /// (`Leader::calc_pop_cap@006dc490:34`).
+    pub pop_limits: Vec<i32>,
     /// rules.xml's `scores` category rows' `DATA` in file order, which
     /// `GameInfo.score_goal` indexes: the score victory's goal.
     pub scores: Vec<i32>,
@@ -2534,6 +2538,7 @@ pub fn load_tables(
             })
             .unwrap_or_default(),
         pop_wins: category_data(rules, "popwins"),
+        pop_limits: category_data(rules, "poplimits"),
         scores: category_data(rules, "scores"),
         econ_wins: category_data(rules, "econwins"),
         time_limits: category_data(rules, "timelimits"),
@@ -3497,6 +3502,7 @@ mod tests {
             wonder_wins: vec![],
             starting_resources: vec![],
             pop_wins: vec![],
+            pop_limits: vec![],
             scores: vec![],
             econ_wins: vec![],
             time_limits: vec![],

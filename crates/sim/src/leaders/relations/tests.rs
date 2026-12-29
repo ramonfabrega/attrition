@@ -424,3 +424,44 @@ fn a_lost_level_leaves_the_cap() {
     sim.sync_pop_cities(1);
     assert_eq!(caps(&sim), [of[0], of[0]], "and a city of its own");
 }
+
+/// **A Granary technology that comes free computes the cap as its own gain does** (item 5727, `docs/RECGAME.md` §287):
+/// `gain_tech@006dcb60:1789` gains an Egyptian's by a whole `gain_tech`. Run in the original with the Military level
+/// taken first: run2365's Egyptian gains Laws of Nature, 125 to 25; its leader of tribe 15, the same gain, stays at 125.
+#[test]
+fn a_free_granary_technology_computes_the_cap() {
+    use crate::tech::{FreeRule, Gate, Kind, Line, Shape, TechTree, TypeDef};
+    let (mut sim, _) = three([8, 8, 8]);
+    let mut tree = TechTree::new();
+    let line = Line::Military;
+    for n in 0..3 {
+        tree.add(TypeDef::new("military", Kind::Epoch { line, level: n }));
+    }
+    let outer = tree.add(TypeDef::new("laws of nature", Kind::Final));
+    let granary = tree.add(TypeDef::new("crop rotation", Kind::Final).needs(0, outer));
+    tree.roles.granary_preq[1] = Some(granary);
+    tree.free_rules.push(FreeRule {
+        gate: Gate::Power(7),
+        enabled: 1,
+        candidates: vec![granary],
+        shape: Shape::PreqMatchUnowned,
+    });
+    sim.set_tech_tree(tree);
+    for w in 0..2 {
+        sim.tech[usize::from(w)].has_city = true;
+        sim.set_leader_epoch(w, 0, 3);
+        sim.set_leader_epoch(w, 0, 0);
+    }
+    sim.tech[0].power = Some(7);
+    sim.tech[1].power = Some(15);
+    let of = sim.tables.tuning.pop_cap;
+    let caps = |s: &Sim| [0, 1].map(|w: usize| s.roster.muster[w].cap);
+    assert_eq!(caps(&sim), [of[3], of[3]], "lost, and the cap stands");
+    sim.gain_tech(0, outer);
+    sim.gain_tech(1, outer);
+    assert_eq!(
+        [0, 1].map(|w: usize| sim.tech[w].tech[granary]),
+        [true, false]
+    );
+    assert_eq!(caps(&sim), [of[0], of[3]], "the Egyptian's came with it");
+}

@@ -658,7 +658,9 @@ impl Sim {
     /// `testb $0x8, 0x6da6(%esi)` reads it on every call ([`economy::PEACOCKS`]),
     /// so a recompute for any other cause sees the mask as it stands. The
     /// Colossus term is `has_wonder(0x20f)`, asked live on the same call
-    /// (`006dc490`'s last statement, item 3326, `docs/AI.md` §266).
+    /// (`006dc490`'s last statement, item 3326, `docs/AI.md` §266). The
+    /// lobby's population limit bounds what the level's row gives (`:75`,
+    /// item 5727).
     pub fn recompute_pop_cap(&mut self, who: Player) {
         let w = usize::from(who);
         let peacocks = 1u64 << (economy::PEACOCKS - economy::BASE_RARE);
@@ -670,6 +672,7 @@ impl Sim {
         // printed who=1's cap at 50 against this crate's 25 (run978,
         // `docs/AI.md` §276).
         let bantu = self.cities.nation.get(w).is_some_and(|n| n.bantu);
+        let limit = self.ai.lobby.pop_limit;
         let Some(m) = self.roster.muster.get_mut(w) else {
             return;
         };
@@ -679,12 +682,8 @@ impl Sim {
         // `:80`: `has_preq(VIRTUAL_REALITY_BONUS)` sets the cap to the
         // lobby's limit (item 5172).
         m.bonuses.virtual_reality = virtual_reality;
-        m.cap = crate::economy::cost::pop_cap(
-            &self.tables.tuning,
-            m.military_level,
-            m.limit,
-            &m.bonuses,
-        );
+        m.cap =
+            crate::economy::cost::pop_cap(&self.tables.tuning, m.military_level, limit, &m.bonuses);
     }
 
     /// `Unit::init@00612100` on one object number — the pass of

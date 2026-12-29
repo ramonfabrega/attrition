@@ -16704,7 +16704,7 @@ read~~ the mechanism is `train_time`'s Tech Cost term, built by item 5403 (§196
 
 `TECH_COST` 1, 5 and 7 are whole, and 3 is the base's. The values part at two states, 135 for 0 and 2 and 202 for 4, 6
 and 8. Every map (0 to 5 and 19), the Random start age, every speed, eight of the nine presets swept, every resource level, both
-reveals, every population limit (a quiet field: no cap meets one before Military 2, and ours reads none; the ledger's A-27), rush rule, cannon time, elimination, the victories but 10, every goal and computer
+reveals, every population limit (a quiet field: no cap meets one before Military 2; the limit is read since item 5727, §287), rush rule, cannon time, elimination, the victories but 10, every goal and computer
 nation 4 came whole.
 
 **Not established.** Why each of the seven parts: no leaf was read, and each is an item in the driver's mint
@@ -22457,6 +22457,12 @@ editor's and `ScenarioFuncSet::set_population_cap` left out):
 | a city founded, levelled, closed or taken | `City::init:185`, `City::check_upgrade:89`, `Build::finished:148`, `Build::activate:531`, `City::close:187` and `Build::close:209` for the owner, a site never activated too, `Cities::capture_city:1187` for the captor |
 | a Colossus finished or closed | `Build::activate:1795`, `Build::close:328` |
 
+**The cap is the smaller of the level's row and the lobby's limit** (item 5727): `calc_pop_cap:75` takes `pop_limits[info.pop_limit]`, 50, 75, 100, 125, 150 or 200, ahead of the Peacocks' tenth and the
+Colossus' fifty. The computer reads the same row for its civilians, three fifths of it (`Leader::create_units@006c40a0:1544`). The other readers of `pop_limits` in the simulation's own functions (`Build::do_queue`, `queue_up`,
+`Unit::process`, `Leader::end_process`, `Leaders::end_process_all`) choose the console's words, whether the cap or the lobby's limit stopped the train, and write no state.
+
+**A Nomad start leaves every cap 0**, whatever technology it opens with: `Leader::init@006e3930:623` writes it past every setup technology.
+
 **The value diff**, state 12,203, run3048 (row 2076) and run3052 (row 2077); the two sides agree on every range of 12,202:
 
 | record, field | the original | ours, before |
@@ -22477,6 +22483,10 @@ stops there. `pop_issues` counts that frame's visits of a train held at the cap 
 - `Sim::apply_gained` recomputes the cap where the Military level rose (`tech/gain.rs`), and `Sim::gain_tech` at a Granary bonus' technology, which ours had nowhere.
 - **`Sim::recompute_pop_cap` is one leader's.** Ours computed all eight at any leader's cause, which could not show while no cap was ever stale; it would have dropped
   slot 0's at the next city a computer founded. `Muster::cap_unset`, which kept a Nomad's 0 from it, is gone with it.
+- **The lobby's limit is one field, `sim::ai::Lobby::pop_limit`** (item 5727), off `rules.xml`'s `poplimits` by the header's `POP_LIMIT` (`rondata::diff::setup::lobby_of`), read by `recompute_pop_cap` and by
+  `create_units`. `Muster::limit`, which held 200 and had no writer, is gone.
+- `Sim::nomad_start` writes 0 at any Military level; `close_building` computes the owner's cap for a city's site closed unfinished; `Sim::gain_tech` asks the Granary bonus of every technology among the
+  events, not of the one handed in (item 5727).
 
 ### 287.3 What backs it, and what is not established
 
@@ -22487,16 +22497,33 @@ stops there. `pop_issues` counts that frame's visits of a train held at the cap 
   third), a Colossus closed and activated, a Military and the fourth Civic epoch. `City::init` stands on the call, the run dying behind it; `Build::activate` founding a city was entered in the capture alone.
 - **Run since, the Granary technologies' call** (`gran.py`, `nest.py`): Agriculture, Crop Rotation and Food Industry each compute the cap, twice, and seven others beside them do not.
   **The rule is wider than ours**: one that comes free inside another gain computes it too. An Egyptian whose Military level was taken (`Leader::set_epoch(0, 0)`, nothing poked) and who gains
-  LAWS_OF_NATURE or ELECTRONICS goes 125 → 25 and 150 → 25, a leader of another nation stays at 125. Ours asks the outer technology alone (`tech/gain.rs`, read) and leaves 125 and 150: below.
+  LAWS_OF_NATURE or ELECTRONICS goes 125 → 25 and 150 → 25, a leader of another nation stays at 125. ~~Ours asks the outer technology alone and leaves 125 and 150.~~ Built, item 5727
+  (`a_free_granary_technology_computes_the_cap`, red at its first run: 100 stood).
+- **Diff-backed, the lobby's limit and the Nomad start** (item 5727): the original's twelve sums on state 0 of six games of the survey (`~/ron-survey/1223`), each opening with every technology. `leaders` alone parted, and all
+  twelve agree since, 0 of 6 → 6 (`rondata::checksum::playback::cap`):
+
+| game | seats | limit | a seat's cap, the original | ours, before |
+|---|---|---|---|---|
+| s168 | 2 | 50 | 50 | 200 |
+| s189 | 2 | 100 | 100 | 200 |
+| s174 | 5 | 125 | 125 | 200 |
+| s196 | 5 | 150 | 150 | 200 |
+| s226 | 2 | 150 | 150 | 200 |
+| s030 | 7, Nomad | 200 | 0 | 200 |
+
+- **Five of the six are whole since, all twelve lines to the last state of the take, and ours ends the four the original ends on its state** (item 5727): s168 on 1,632 states, s189 on 9,001, s226 on 4,510, s030 on 4,112, s196 on 24,001.
+  With the item's rules taken back out of the same tree all five part on 0 and on nine to eleven of the twelve lines by their ends, so what they parted on was the cap. They hold neither the computer's three fifths nor the site's close:
+  each taken out alone leaves the five whole. s174 (125) agrees to 156 and parts `leaders` on 157, ours' byte sum 110 over, on a cause not read (item 5727's journal, 5727a).
+
+- **A reading, no take holds it**: a city's site closed unfinished (`Build::close:209`), held by `a_city_site_closed_unfinished_computes_the_cap` alone, red at its first run. The computer's three fifths is read at its line and
+  held by `the_lobby_s_limit_bounds_the_computer_s_civilians` alone.
 - **Which of it a row holds.** **Row 2076 holds one of them against a stale cap, the rare mask's change** (reader B's B3, the pass of 2026-12-28, evening; read off run3048's own ranges and ours'
   code): slot 5's `rare` loses a bit on 12,323 and slot 2's on 12,430, each a call of `calc_pop_cap` for its own leader, and leader 0's cap reads 75 to the last frame. A recompute
-  of every leader there would drop it on 12,324. The mutation, on `core/frame.rs:231`, is **not run**. ~~No row holds one of them.~~ Item 5724's journal, "it backs neither", is superseded
+  of every leader there would drop it on 12,324. ~~The mutation, on `core/frame.rs:231`, is not run.~~ Run since (item 5727): with every leader's cap computed there, the row's window parts on 12,324, on `leaders` alone there, by leader 0's `pop_cap`, and stays parted. ~~No row holds one of them.~~ Item 5724's journal, "it backs neither", is superseded
   for this cause. The two mutations it ran hold: row 2076 stays whole with every leader's cap computed at any *city's* event, for no seat's cities move in the window, and whole
   without the Granary call; those two are held by `a_lost_level_leaves_the_cap` alone. Row 2077's cap is never stale. The original's cap still reads 75 on 12,453, the window's last state; when it falls was not looked for.
 - The order of a level set's tail (the ledger's A-26 row on it) is not touched: no line of the two rows reaches it.
-- **What ours still parts on** (reader B, the same pass; read at both sites but where a run is named, each a row of the ledger's A-27): the lobby's population limit is not read, every cap is computed against 200; a Nomad start
-  that holds a Military level keeps its cap, where `Leader::init@006e3930:623` writes 0 for every leader (the original's own sums back both); a city's site closed unfinished computes no cap; a nation's free Granary
-  technology computes none (the original run, above). And the three bits `0x800`, `0x1000`, `0x2000` of `leader_flags`, which `fix_tech_flags:33`–`:61` writes from what is held, are read live in ours (A-25): a Spaniard's stands.
+- **What ours still parts on** (reader B, the same pass; read at both sites; ~~the lobby's limit, the Nomad start's cap, a site's close and a free Granary technology~~, built, item 5727): the three bits `0x800`, `0x1000`, `0x2000` of `leader_flags`, which `fix_tech_flags:33`–`:61` writes from what is held, are read live in ours (A-25): a Spaniard's stands.
 
 ## 288. A Library's own Disband leaves its count, one in a taken city is 25/16 as long, and a disbanded Farm's workers stop: rows 2078 and 2079 (item 5725)
 
@@ -22607,12 +22634,95 @@ Ours keeps the bit in two fields: `Movement::turned`, a shove's, and the facing 
 - `leader_flags & 0x200000` ends a city's "taken" a fourth way in `City::capture`; no writer of it was found.
 - Row 2079's arm table is ours' walk's, on a game equal to the original's on twelve sums: the original's by consequence, no take having logged an arm.
 
-## 289. Reserved for the next item on the parity track
+## 289. The forty-sixth: a Recall at a number taken again, a move's `disembark` byte, a `come_out` ashore, the Spanish map bit
 
-A stub the pass lands so two rows' sections never touch adjacent lines
-(DECISIONS 184 §5): the booking assigns it by number in the queue's own
-words and edits nothing here; the item's worker renames the heading and
-writes the section in the stub's place.
+*Item 5726, 2026-12-28: a declaration, its mint and its predictions. The battery is `diff::held_forty_sixth`; the rule is the fortieth's
+(`diff::held_orders`, §239) with one of four terms beside it (`diff::held_gates`). The original has played none of the eight: every end, frame and gate below is
+ours'. Each rule was run in the original before it was declared (DECISIONS 220 §2, §3; `gates/pass-1243-runner-{2,3}.md`), and none is built in ours.*
+
+### 289.1 The gates' own mends
+
+Three watchers of §284.1 asked less than their rule. No booked frame of a closed battery moved but row 2077's `_OTHERS`.
+
+- **The passing computer's asks the state and no file's name**: at war with slot 0 it is one rule, at peace the other. Rows 2066 and 2067 open the at-war rule too,
+  behind the war their own gate declares; it is built (item 5687), and both rows are whole.
+- **The typed line's opens where a line takes Mathematics from a seat that sees by an ally**, whichever level it names: row 2077's opens on 12,202.
+- **The Refinery's asks the rule's two clauses**: a finished Refinery stands in no city, and its owner's oil income is not 0. A posed city holds both; no file has opened it.
+- The forty-fifth's long patrols are four counts a row, of soldiers, planes, both and nobody, for the check that a patrol names one kind alone.
+
+### 289.2 The terms, and the gate of each
+
+| rows | the term | what is sent beside the fortieth's orders | the gate |
+|---|---|---|---|
+| 2080, 2081 | a Recall at a number taken again | with one Airbase standing: its `disband`; from 30 calls left, its planes up by `launch_patrol`; past the 30 frames a dead number is held, sites until one takes it; then `recall` at the number | the `recall` names a live building of slot 0's whose number is that of a plane's home, the plane out on the map and its own home dead (`Group::action_recall@006fa7e0`, `GroupData::member@0070f8f0`) |
+| 2082, 2083 | a move's `disembark` byte | from round 4, one a round: a `move_to` of up to three captains, last byte 1; and one of a hull at sea with a rider, to the nearest enemy city | such a `move_to` names a unit of slot 0's on the map (`Group::action_move_near@00704990`: the order's flag 0x20) |
+| 2084, 2085 | a `come_out` ashore | from round 4, one a round: a `come_out` with the unit's own `uid`, at a soldier's captain (2084) or a Citizen (2085) | it lands on a live unit of that `uid`, on the map, in no building and no hull (`CommandPackage::process_come_out@009465d0`) |
+| 2086, 2087 | the Spanish map bit | the line `CHEAT science 3 1` on 202 of the first round from 6,202 its gate stands on | the line's seat is Spanish and in play, loses a type, and holds no Electronics ahead of the line or behind it (`Leader::fix_tech_flags@006d2480`) |
+
+- **One Airbase stands**, since with a second the original keeps the number's and ours asks the nearest: a second face of the one rule.
+- **Never a plane, a hull or a rider is told to `come_out`**: their arms were not run.
+- **`science 3` leaves Written Word and Mathematics**, so neither the transport's bit nor the ally's byte moves with the map's.
+
+### 289.3 The lobbies
+
+Lobby `k` is row `HOME_ROW0 + k`, run `run3055 + k`. All eight are the sweep's base page on the Huge map (90 by 90) with eight seats, `VICTORY` 0, `REVEAL_MAP` 1, `ELIMINATION` 1
+and seed 12345. **Rows 2086 and 2087 seat a Spanish computer at 1** (nation 9): the first battery to move a seat's nation off the sweep page.
+
+| row | `TEAM_STYLE` | `MAP_STYLE` | `DIFFICULTY` | resources | start age | teams, by seat | slot 0 toward 1 to 7 | `sea_map` |
+|---|---|---|---|---|---|---|---|---|
+| 2080 | 0 | 6 Old World | 0 | 6 | 6 | 0 1 1 0 2 2 3 3 | ppapppp | 0 |
+| 2081 | 8 | 15 Warring States | 1 | 7 | 6 | 0 1 1 2 0 3 3 2 | pppappp | 2 |
+| 2082 | 0 | 20 Sea Power | 0 | 6 | 6 | 0 1 2 3 0 1 2 3 | pppappp | 3 |
+| 2083 | 0 | 8 Amazon Rainforest | 1 | 7 | 6 | 0 1 1 2 0 3 3 2 | pppappp | 0 |
+| 2084 | 8 | 19 East Meets West | 0 | 7 | 5 | 0 1 2 2 1 0 3 3 | ppppapp | 3 |
+| 2085 | 11 | 21 Nile Delta | 0 | 7 | 5 | 0 1 1 2 0 3 3 2 | pppappp | 3 |
+| 2086 | 8 | 10 Southwest Mesa | 0 | 6 | 5 | 0 1 1 2 0 3 3 2 | pppappp | 0 |
+| 2087 | 0 | 21 Nile Delta | 1 | 7 | 5 | 0 1 2 3 0 1 2 3 | pppappp | 3 |
+
+Eight deals of each term were walked: Recall opened on seven, the other three on all eight, a loaded hull on three of the byte's. No reserve was needed.
+
+### 289.4 What each is expected to part on, at ours' first chance
+
+| row | the gate opens in ours | the first parting expected |
+|---|---|---|
+| 2080 | 5,879, an Airbase's site on the number, eight in all | `units` on 5,880: the original's plane goes home, ours keeps its patrol |
+| 2081 | 6,039, a Farm's site, and 9,633 | `units` on 6,040, the same |
+| 2082 | 3,064, two soldiers; a loaded hull from 11,153, 17 in all | `units` on 3,065: the order's flags 0x25 for 0x5 |
+| 2083 | 2,464, two soldiers | `units` on 2,465, the same |
+| 2084 | 2,464, a soldier's captain with one order | `units` and `guys` on 2,465: the original moves the squad |
+| 2085 | 2,464, an idle Citizen | `units` and `guys` on 2,465, the same |
+| 2086 | 6,802: Science 4 to 3, one type lost | `leaders` on 6,803: `leader_flags` 0x1000 |
+| 2087 | 6,202: Science 4 to 3, six types lost | `leaders` on 6,203, the same |
+
+- **Row 2082 has a second leaf**: a person's loaded hull with the byte, which no packet holds. The soldiers' flag parts first, so the hull's landing is read behind the first rule's build.
+- **Rows 2086 and 2087 have one too**: a computer that has lost a level, which no scored game holds; rows 2076 and 2077 took slot 0's own.
+- **A Recall's planes die where no Airbase stands**: `units`, `deaths`, `guys` and `leaders` are expected one state behind the first parting on rows 2080 and 2081.
+- **No row has a second leaf by a gap** (`--features seam-count`, on 24,000 frames): the eight enter `bird_stands`, `land_slot_zero`, `supply_wagon_gate`,
+  `americans_barracks`, `attacker_shot_redoubt`, `final_loc_attack` and `sideways_at_building`, the seven the forty-fourth's whole games enter, and no other.
+
+### 289.5 The predictions
+
+| row | packages beyond the building human's | ours' end |
+|---|---|---|
+| 2080 | 746 | not over at 24,000, nobody defeated |
+| 2081 | 818 | the same |
+| 2082 | 726 | the same |
+| 2083 | 803 | the same |
+| 2084 | 855 | the same |
+| 2085 | 864 | the same |
+| 2086 | 716 | the same |
+| 2087 | 831 | the same |
+
+Each kind's arm is `FORTY_SIXTH_ARMS`, and the gates are `FORTY_SIXTH_GATES`, read off each file played back. The files are `item5726-row<RRRR>-24000.rcx`; each header is
+byte for byte the one its page writes, and its rules section and random-game blob are its own lobby's (§285), asked at the mint and of the file.
+
+### 289.6 What is not established
+
+- What the original does on any of the eight.
+- **The gates are ours' reading of the original's predicates.** One wrong in a clause would open here and stay shut there.
+- Behind its first opening a row goes on in a state the original does not have, since each rule's effect stays: the later openings are ours' alone.
+- **The store of the Spanish bit at a city founded is read and not run** (`Build::activate`), so when `leaders` agrees again on rows 2086 and 2087 is not foretold.
+- The Refinery's posed test lacks the city that takes the orphan in. The reserves were not walked: a `0x49` past frame 0, a copied follow, the Despot's plunder.
 
 ## 290. Reserved for the next item on the parity track
 

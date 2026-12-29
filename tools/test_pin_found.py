@@ -36,6 +36,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import pin_found  # noqa: E402
+import repin_held  # noqa: E402
 import twins  # noqa: E402
 
 DECLARED = '''pub(crate) const SCORES: [Option<super::held_out::FirstScore>; 2] = [
@@ -293,7 +294,9 @@ class PinFound(unittest.TestCase):
                 read[name] = (len(rows), sum(p is not None for _, p in rows.values()))
                 self.assertTrue(name in passed or not pin_found.together(rows), (path.name, name))  # (n)
         # Every row is read, or the sweep says nothing: 45 batteries at this writing, 195 rows parted as found.
-        self.assertEqual({name: n for name, (n, _) in read.items() if n != 8}, {})
+        # A battery declared and not yet taken whole is `repin_held.UNTAKEN`'s, and is short by that alone (item 5726).
+        short = {name for name, (n, _) in read.items() if n != 8}
+        self.assertEqual(short, set(repin_held.UNTAKEN))
         self.assertGreaterEqual(len(read), 45)
         self.assertGreaterEqual(sum(p for _, p in read.values()), 195)
 
