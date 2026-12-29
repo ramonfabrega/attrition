@@ -2132,9 +2132,15 @@ pub(crate) const FORTY_SIXTH_SCORES: [Option<super::held_out::FirstScore>; 8] = 
             first: &[("leaders", (6803, Some(1910736847), 1672841151))],
             over: None,
         },
-        moved: None,
+        // Item 5745: a technology lost takes the Spaniard's map bit; whole.
+        moved: Some(super::held_out::Score {
+            states: 24001,
+            agreed: [24001; 12],
+            first: &[],
+            over: None,
+        }),
     }),
-    // run3062: row 2087
+    // run3072: row 2087 (run3062 the take `found` scored; item 5745)
     Some(super::held_out::FirstScore {
         last: None,
         found: super::held_out::Score {
@@ -2157,7 +2163,18 @@ pub(crate) const FORTY_SIXTH_SCORES: [Option<super::held_out::FirstScore>; 8] = 
             ],
             over: None,
         },
-        moved: None,
+        // Item 5745 (`docs/RECGAME.md` §192): the same bit, back with the
+        // next city on 13,958. Past it 18,982 was the original against
+        // itself: run3072, a third take on run3062's own line, agrees with
+        // run3071 on every frame they share and parts from run3062 on frame
+        // 18,981 (units 2488618728 against 1242511281). Scored against
+        // run3072, every line whole.
+        moved: Some(super::held_out::Score {
+            states: 24001,
+            agreed: [24001; 12],
+            first: &[],
+            over: None,
+        }),
     }),
 ];
 
@@ -2170,7 +2187,7 @@ pub(crate) const FORTY_SIXTH: super::held_out::Battery = super::held_out::Batter
     label: FORTY_SIXTH_LABEL,
     item: 5726,
     run: 3055,
-    runs: &[],
+    runs: &[3055, 3056, 3057, 3058, 3059, 3060, 3061, 3072],
     items: &[],
     table: &HELD_OUT_FORTY_SIXTH,
     scores: &FORTY_SIXTH_SCORES,

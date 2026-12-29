@@ -16412,12 +16412,61 @@ is (0, 0).
 **Not established**: how many of the eight part as found, against the thirty-second's 3 of 8; whether row 129 is
 over in the original before its one march.
 
-## 192. Reserved for the next item on the parity track
+## 192. A Spaniard's map is a stored bit: a technology lost takes it, the next city gives it back (item 5745)
 
-A stub the pass lands so two rows' sections never touch adjacent lines
-(DECISIONS 184 §5): the booking assigns it by number in the queue's own
-words and edits nothing here; the item's worker renames the heading and
-writes the section in the stub's place.
+`leader_flags & 0x1000` answers `was_seen` for every cell. **Four writers, and no other** in the export (`| 0x1000`, `& 0xffffefff` on a leader):
+
+| writer | when | what |
+|---|---|---|
+| `Leader::init@006e3930:584`, `gain_tech@006dcb60:453` | Electronics held at the start, or gained | raised |
+| `Setup::build_empire@005abb80:34` | a leader's cities and units stand | raised under `has_tribe_bonus(9)` |
+| `Build::activate@00623e20:509` | any city comes to stand, founded or taken, the count raised first (`:503`) | raised under `has_tribe_bonus(9)` |
+| `Leader::fix_tech_flags@006d2480:33` | any technology lost (`lose_tech@006d2850`) | **written from Electronics alone**, the nation not asked |
+
+So a Spaniard without Electronics who loses one type loses the map, and sees by the fog until the next city.
+
+### 192.1 In ours
+
+`LeadersState::spanish_map` is the nation's half, stored. `Sim::raise_spanish_map` is the statement `build_empire` and `Build::activate` share; it is called at the
+city arm of `Sim::activate`, behind the count, and where a start names its nations (`set_tribe`). `Sim::fix_tech_flags` clears it. Electronics' half stays read
+live: every technology lost ends in `fix_tech_flags`, so held and the bit are one. `Sim::sees_every_cell_bit` answers the two, for `was_seen`, the fog's plane and
+the `leaders` line alike.
+
+A stored bit also outlives a Nomad's last city, where `has_tribe_bonus` no longer answers: read, held by a test, met by no take.
+
+### 192.2 Coverage
+
+**The two rows' first partings, 6,803 and 6,203 → whole** (`held_forty_sixth::`, run3061 and run3072):
+
+| row | the value on the word's state | `leaders`, as found | now |
+|---|---|---|---|
+| 2086 | leader 1's `leader_flags`, byte 1, on 6,803: ours 0x10, theirs 0x00 (run3069) | 6,803 | whole, all twelve lines on 24,001 states |
+| 2087 | the same byte on 6,203: ours 0x17, theirs 0x07 (run3070) | 6,203, and 11,228 states agreeing | the same |
+
+- **Diff-backed**: the fall at one type lost and at six, by both rows; **the store at a city founded**, which no run had reached: row 2087's `leaders` as found parted on
+  6,203, agreed again, and parted on 18,983 with the other lines, so its 11,228 agreeing states put the bit's return on 13,958. Ours raises it there with that leader's next city, or the
+  line would still part. Row 2086's leader founds none, and there the bit stays down to the end.
+- **Row 2087's second parting was the original against itself** (DECISIONS 183 §2, the second odd take on file). run3062 as found parted on 18,982 in `units`, `guys` and `world`, and
+  ours' sums there are the same with the bit built or not. run3071, the window on 18,978 to 19,232, agrees with ours; run3072, a third take whole to 24,000 on run3062's own line, agrees
+  with run3071 on all 19,233 frames they share and with run3070 on all 6,454; both part from run3062 on frame 18,981 (`units` 2488618728 against 1242511281). The row is scored against
+  run3072; run3062 keeps its section and scores nothing. **What a computer that has lost a level does agrees whole**: the leaf §289.4 named is none.
+- **Run in the original** (`pass-1242/runner-4/spanish.py`, `pass-1243/runner-3/found.py`; five packets' own Spaniards): the fall at one type lost, `was_seen` behind
+  it, a Farm finished leaving it down.
+- **Tests**: `a_spaniard_who_loses_a_level_loses_the_map` (Electronics held, nothing lost and another leader's loss its controls) and
+  `the_next_city_gives_a_spaniard_the_map_again` (a Farm, another leader's city, another nation's city, a Nomad's first and last).
+
+### 192.3 `0x800` beside it: right live, but for a Fouché
+
+The booking had the original wait for the next technology after a Space Program. **It does not**: `Build::activate:1965` raises `0x800` as the wonder finishes, and
+`Build::close@00628980:386`-`:392` clears it as an active one closes, unless `REVEAL_ENEMY_BONUS` is held or a Fouché stands (`+0x59e4`; §113's gate, built there for the
+resync alone). Ours reads the wonder live, which is the same answer. One state differs, a `SEAM` on `Sim::sees_every_cell`: a Space Program closed while its leader's
+Fouché stands leaves the bit up in the original after he dies too, until a technology is lost. It would take a stored bit of its own with four writers;
+`spanish_map` does not carry it, and no capture holds a Space Program closing beside a Fouché. Read, not run.
+
+### 192.4 What is not established
+
+- `0x800`'s one state above (parked 5745a).
+- Why run3062 parts from the two takes of its own file: one bad take, no cause read.
 
 ## 193. Row 129 of the thirty-third from 3,744: `come_out`'s enemy-unit arm (item 5381)
 
@@ -22139,8 +22188,8 @@ where a rider stays inside or, under a patrol or a strike, the plane stays behin
 **Diff-backed**: the twelve sums of both rows on every state, and every line of run3019 and run3020 on 12,203 to 12,212 and of run3024 on 18,157 to 18,410.
 **Run**: the ally byte with Mathematics lost, kept and never held, at `REVEAL_MAP` 0, 1 and 3 (`a_typed_level_cheat_is_obeyed`).
 
-- **The Spanish `0x1000`** falls at a loss without Electronics and stands until the next city; ours answers it live from the nation. No row has a Spanish leader that
-  loses a technology: the ledger's A-25 row stays open.
+- **The Spanish `0x1000`** falls at a loss without Electronics and stands until the next city; ~~ours answers it live from the nation. No row has a Spanish leader that
+  loses a technology: the ledger's A-25 row stays open~~ built, item 5745 (§192).
 - `max_age` at an age lost~~, and the kept flag of §282.2's control, are~~ is read, not run; the kept flag is run (§282.2).
 - A who by a player's name or colour is not read, and a networked game takes no cheat (`semaphore[0] & 4`): neither is asked in ours.
 - **Two readings of the typed line where ours differs** (reader B's B5; the two typed cheats on disk meet neither): the line is obeyed only where an addressed leader is seated, and ours
@@ -22793,7 +22842,7 @@ byte for byte the one its page writes, and its rules section and random-game blo
 - ~~What the original does on any of the eight.~~ Taken: §289.7.
 - **The gates are ours' reading of the original's predicates.** One wrong in a clause would open here and stay shut there.
 - Behind its first opening a row goes on in a state the original does not have, since each rule's effect stays: the later openings are ours' alone.
-- **The store of the Spanish bit at a city founded is read and not run** (`Build::activate`), so when `leaders` agrees again on rows 2086 and 2087 is not foretold.
+- ~~**The store of the Spanish bit at a city founded is read and not run** (`Build::activate`), so when `leaders` agrees again on rows 2086 and 2087 is not foretold.~~ Row 2087 holds it: the bit is back on 13,958 (§192.2).
 - The Refinery's posed test lacks the city that takes the orphan in. The reserves were not walked: a `0x49` past frame 0, a copied follow, the Despot's plunder.
 
 ### 289.7 The takes, as found
@@ -22817,8 +22866,9 @@ that scored them.*
 
 - **Row 2083 parts in `units` alone, and row 2086 in `leaders` alone**, to the last state: the byte on soldiers ashore and the bit of a leader who has seen
   the map move nothing else in those two games.
-- Row 2082's other lines part from 12,486, behind its first loaded hull (11,153, §289.4), and row 2087's `units` on 18,982. That either is its row's
-  declared second leaf is not established. ~~Row 2082's~~: the same leaf, the row whole behind the byte (§115).
+- Row 2082's other lines part from 12,486, behind its first loaded hull (11,153, §289.4), ~~and row 2087's `units` on 18,982. That either is its row's
+  declared second leaf is not established~~. Row 2082's: the same leaf, the row whole behind the byte (§115). Row 2087's was run3062 against the original's two
+  other takes (§192.2).
 - `world` parts with `units` on rows 2080, 2081, 2084 and 2085, where §289.4 named `units`, or `units` and `guys`: a unit that stands elsewhere is on
   another tile.
 

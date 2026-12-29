@@ -187,6 +187,7 @@ impl Sim {
                 forced_march: vec![false; players],
                 ambush: vec![false; players],
                 defeated: vec![false; players],
+                spanish_map: vec![false; players],
                 random_tribe: vec![false; players],
                 team: vec![8; players],
                 city_name: vec![0; players],
@@ -363,6 +364,7 @@ impl Sim {
         self.territory.reg_terr.push(Vec::new());
         self.territory.territory_high.push(0);
         self.leaders.defeated.push(false);
+        self.leaders.spanish_map.push(false);
         self.leaders.random_tribe.push(false);
         self.leaders.team.push(8);
         self.leaders

@@ -465,3 +465,52 @@ fn a_free_granary_technology_computes_the_cap() {
     );
     assert_eq!(caps(&sim), [of[0], of[3]], "the Egyptian's came with it");
 }
+
+/// **A Spaniard who loses a level loses the map** (item 5745, `docs/RECGAME.md` §192): `leader_flags & 0x1000` is a
+/// stored bit. `Leader::fix_tech_flags@006d2480` writes it from Electronics alone, so any technology lost takes the
+/// nation's; run on five packets' own Spaniards (`pass-1242/runner-4/spanish.py`, `pass-1243/runner-3/found.py`),
+/// where `was_seen` answers by the fog behind it.
+///
+/// The controls: one who holds Electronics, one who loses nothing, and another leader's loss.
+#[test]
+fn a_spaniard_who_loses_a_level_loses_the_map() {
+    use crate::cities::nations::power::SPANISH;
+    use crate::tech::{Kind, Line, TechTree, TypeDef};
+    let game = || {
+        let mut world = World::new(8, 8);
+        world.fill_region(
+            crate::world::Terrain::Land,
+            crate::Cell::new(0, 0),
+            crate::Cell::new(7, 7),
+        );
+        assert!(world.set_fog(vec![0; 8 * 8 * 4]));
+        let mut sim = Sim::new(Tuning::RON, world, 3);
+        let mut tree = TechTree::new();
+        for n in 0..4 {
+            let line = Line::Science;
+            tree.add(TypeDef::new("science", Kind::Epoch { line, level: n }));
+        }
+        let electronics = tree.add(TypeDef::new("electronics", Kind::Final));
+        tree.roles.explore_map_preq = Some(electronics);
+        sim.set_tech_tree(tree);
+        for w in [0, 1] {
+            sim.setup().set_tribe(w, SPANISH as i64);
+            sim.set_leader_epoch(w, 3, 4);
+        }
+        (sim, electronics)
+    };
+    let map = |s: &Sim| [0, 1, 2].map(|w| (s.sees_every_cell_bit(w), s.was_seen_fog(11, 11, w)));
+    let (yes, no) = ((true, true), (false, false));
+    let (mut sim, electronics) = game();
+    let mut holder = sim.clone();
+    assert_eq!(map(&sim), [yes, yes, no], "the setup's");
+    sim.set_leader_epoch(1, 3, 4);
+    assert_eq!(map(&sim), [yes, yes, no], "nothing lost");
+    holder.gain_tech(1, electronics);
+    holder.set_leader_epoch(1, 3, 3);
+    assert_eq!(map(&holder), [yes, yes, no], "Electronics held");
+    sim.set_leader_epoch(1, 3, 3);
+    assert_eq!(map(&sim), [yes, no, no], "a level lost");
+    sim.set_leader_epoch(1, 3, 4);
+    assert_eq!(map(&sim), [yes, no, no], "the level again, and no map");
+}

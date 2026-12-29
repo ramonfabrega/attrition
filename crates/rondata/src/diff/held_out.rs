@@ -22068,6 +22068,25 @@ pub(crate) mod tests {
         window_agrees(forty_sixth, 5, "run3068/map-21", 2463, 2715);
     }
 
+    /// **Row 2086's Spaniard loses the map with one technology** (item 5745,
+    /// `docs/RECGAME.md` §192): on 6,803 leader 1's `leader_flags` has lost
+    /// 0x1000, where ours kept it. Every line of run3069's ranges, 6,801 to
+    /// 7,052.
+    #[test]
+    fn row_2086_s_spaniard_loses_the_map_on_run3069_s_ranges() {
+        let forty_sixth = &super::super::held_forty_sixth::FORTY_SIXTH;
+        window_agrees(forty_sixth, 6, "run3069/map-10", 6801, 7052);
+    }
+
+    /// **Row 2087's Spaniard loses it with six** (item 5745,
+    /// `docs/RECGAME.md` §192): on 6,203, the same bit. Every line of
+    /// run3070's ranges, 6,201 to 6,452.
+    #[test]
+    fn row_2087_s_spaniard_loses_the_map_on_run3070_s_ranges() {
+        let forty_sixth = &super::super::held_forty_sixth::FORTY_SIXTH;
+        window_agrees(forty_sixth, 7, "run3070/map-21", 6201, 6452);
+    }
+
     /// Game `k` of battery `b` against the ranges take under `run`, every line
     /// on every state of `lo..=hi`, each with a set.
     fn window_agrees(b: &Battery, k: usize, run: &str, lo: i32, hi: i32) {
