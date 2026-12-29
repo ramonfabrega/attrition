@@ -266,7 +266,11 @@ impl Front {
     /// The head of `ask`'s row, off the files as they stand.
     fn head(&self, ask: &Ask) -> Result<String, String> {
         let take = match &ask.take {
-            Some(take) => format!("{:016x}", digest_file(take)?),
+            Some(take) => {
+                let bytes = crate::capture::read_bytes(take);
+                let bytes = bytes.map_err(|e| format!("{}: {e}", take.display()))?;
+                format!("{:016x}", digest(&bytes))
+            }
             None => "none".to_owned(),
         };
         Ok(format!(
