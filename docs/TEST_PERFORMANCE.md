@@ -2177,7 +2177,7 @@ the walker that build left leaves a row for each under the recorder and the budg
 - **The stride is the gate's word**, whatever the shell held, and each test process that reads rows is held to it. At a
   landing's a game is asked dense where its pin parts, where it has none, and where the branch moves its entry
   (`RON_WALK_DENSE`). A dense row answers a landing's ask on the states that asks for (`walk/reader.rs`,
-  `as_a_landing_s`), so a landing after a whole gate walks nothing at the same walker; a sampled one answers no dense ask.
+  `into_a_landing_s`), so a landing after a whole gate walks nothing at the same walker; a sampled one answers no dense ask.
 - A sampled row that parts is walked again dense, for the state it parts on.
 
 **Nothing made a walk dense, and nothing bounded the stride.** ~~Any width over 1 is legal; a green prints none~~: since

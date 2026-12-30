@@ -210,7 +210,7 @@ impl Row {
     /// inside one of its runs apart. A parting between two of them is not in it, as it
     /// is not in a landing's own row. Its runs go, and so do a parting's two values
     /// (`?`) where the dense row's first is another state's.
-    fn as_a_landing_s(mut self) -> Row {
+    fn into_a_landing_s(mut self) -> Row {
         self.stride = Stride::Landing;
         let states = self.all("sums", "states");
         let Some(states) = states.first().map(|s| number::<i32>(s[0])) else {
@@ -296,7 +296,7 @@ impl Row {
         let stride = stride.map_or(Ok(Stride::Dense), Stride::parse)?;
         let row = Row { stride, lines };
         Ok(if from_dense {
-            row.as_a_landing_s()
+            row.into_a_landing_s()
         } else {
             row
         })
