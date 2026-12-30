@@ -498,7 +498,8 @@ measurements and failures are retained in a fresh report directory. Assertions,
 fixture auditing, survey, offline checks, clippy, formatting and guards remain.
 Scoped/lane gates pass their unchanged exact skip list to this runner. New tests
 still run; manifests record selected, ignored and filtered names. `--combined`
-retains the original combined execution and identical selection.
+retains the original combined execution and identical selection. A whole gate is
+refused it: it has no walk step, so its log would read whole over rows it never compared (DECISIONS 226).
 
 Every cooperating worktree shares ~~`~/Library/Caches/attrition/resources-v1`:
 sixteen CPU slots and 32 GiB reserved RSS~~ `~/Library/Caches/attrition/resources-v3`:
@@ -2180,6 +2181,14 @@ the walker that build left leaves a row for each under the recorder and the budg
   (`RON_WALK_DENSE`). A dense row answers a landing's ask on the states that asks for (`walk/reader.rs`,
   `into_a_landing_s`), so a landing after a whole gate walks nothing at the same walker; a sampled one answers no dense ask.
 - A sampled row that parts is walked again dense, for the state it parts on.
+- **No row of a walk that ended red is the next gate's** (the pass of 2026-12-30, second; DECISIONS 226): on any of those
+  exits what the step put in place or walked again is set aside, `walks-red-<commit>-<pid>`. Before, a 102 and a 125 were
+  green at the next gate. A gate killed by `kill -9` ahead of its receipt still leaves what it had walked.
+- **The processes that read rows are counted** against `release_gate.row_readers` less those the gate leaves, and any
+  other number is 125; a game asked with no take, whose sums nobody scores, is named.
+- **Twenty-one old tests run in the whole gates alone** (`release_gate.WHOLE_GATES_ALONE`, each beside its readers): the
+  ends of the closed games, the ends and the arms of the thirty-ninth to the forty-fifth, the gates of the last three,
+  the orders of two. A lane whose own word names one runs it.
 
 **A row's key is what its walk read** (item 5777; `walk.rs`, `walk/reader.rs`; the readers' A3 to A6 and A9). Its head
 names the walker's executable, the install, the recording and the take by their bytes, and the ask by its text.

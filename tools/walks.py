@@ -19,7 +19,8 @@ every game into a directory of its own and holds each row to the one that
 stood; a landing's walks eight kept ones again, drawn by the commit's hash. A
 row that differs under one head says that the head misses an input, so no row
 beside it is to be trusted: all that stood are set aside and the gate is red
-(`DRIFT`).
+(`DRIFT`). **And no row of a walk that ended red is kept**: those the step left
+or walked again are set aside, or the next gate would be green on them.
 """
 import hashlib
 import itertools
@@ -51,6 +52,7 @@ TIMEOUT = 5400
 RESERVE_MIB, LIMIT_MIB = 4096, 16384
 
 ASKED = re.compile(r'\bASKS (\d+) of (\d+)$', re.M)  # after libtest's `test … ... `
+WALKED = re.compile(r'^(\S+) [\d.]+ s: ', re.M)  # `SAID` of one not kept.
 UNASKED = re.compile(r'\bUNASKED (.*)$', re.M)
 SAID = re.compile(r'^(\S+) (?:kept|[\d.]+ s: .*)$', re.M)
 STRIDE = re.compile(r'^WALK STRIDE (.*)$', re.M)
@@ -236,7 +238,7 @@ class Step:
         self.judged, self.stamp, self.tests = judged, stamp, list(tests) or [ASKS_TEST]
         self.dense = tuple(dense)
         self.records, self.cpu, self.wall, self.walked = [], 0.0, 0.0, 0
-        self.lines = []
+        self.lines, self.said_walked = [], set()
 
     def say(self, line):
         self.lines.append(line)
@@ -277,6 +279,9 @@ class Step:
                 raise Red(INFRASTRUCTURE, f'{name} is asked another stride than `{word}`')
         if open_rows:
             self.say(f"Walk: asked dense, a pin that moves, parts or is none: {len(open_rows)}: {', '.join(open_rows[:20])}")
+        bare = [name for name, asked in found.items() if '\ntake none\n' in asked]
+        if bare:
+            self.say(f"Walk: asked with no take, so no sums are scored: {len(bare)}: {', '.join(bare)}")
         self.batteries = int(said[2])
         for one in unasked:
             self.say(f'Walk: not asked: {one}')
@@ -308,6 +313,7 @@ class Step:
         code = self.execute(command, log, env)
         self.wall += time.monotonic() - began
         text = log.read_text(errors='replace')
+        self.said_walked |= set(WALKED.findall(text))
         if times := TIMES.search(text):
             self.cpu += float(times[2]) + float(times[3])
         if code:
@@ -342,15 +348,38 @@ class Step:
         if not asks:
             self.say(f'Walk: this machine has no recording of the batteries\' {self.batteries} games: nothing walked')
             return words(mode, self.rows, self.dense)
-        if mode == 'cold':
-            kept, checked = [], self.cold(asks)
-        else:
-            kept = self.walk(asks, self.rows, keep=True)
-            checked = self.again({name: asks[name] for name in drawn(kept, self.revision)})
-            self.parted(asks)
-        self.walked = len(asks) - len(kept)
-        self.receipt(mode, asks, kept, checked)
+        stood = self.standing(asks)
+        try:
+            if mode == 'cold':
+                kept, checked = [], self.cold(asks)
+            else:
+                kept = self.walk(asks, self.rows, keep=True)
+                checked = self.again({name: asks[name] for name in drawn(kept, self.revision)})
+                self.parted(asks)
+            self.walked = len(asks) - len(kept)
+            self.receipt(mode, asks, kept, checked)
+        except BaseException:
+            self.set_aside(asks, stood)
+            raise
         return words(mode, self.rows, self.dense)
+
+    def standing(self, asks):
+        """`{name: which file it is}` of the rows in place."""
+        stats = {name: self.rows / f'{name}.row' for name in asks}
+        stats = {name: path.stat() for name, path in stats.items() if path.is_file()}
+        return {name: (stat.st_ino, stat.st_mtime_ns) for name, stat in stats.items()}
+
+    def set_aside(self, asks, stood):
+        """After a red: every row this step put in place, and every one it walked
+        again, out of the next gate's reach. A row it kept unwalked stands."""
+        names = [name for name, which in self.standing(asks).items()
+                 if name in self.said_walked or stood.get(name) != which]
+        if names:
+            aside = self.beside('red')
+            aside.mkdir(exist_ok=True)
+            for name in names:
+                os.replace(self.rows / f'{name}.row', aside / f'{name}.row')
+            self.say(f'Walk: {len(names)} row(s) this walk left or walked again are set aside, for it ended red: {aside}')
 
     def cold(self, asks):
         """Every game walked into a directory of its own, held to the rows that
@@ -362,7 +391,7 @@ class Step:
         for name in asks:
             os.replace(fresh / f'{name}.row', self.rows / f'{name}.row')
         shutil.rmtree(fresh)
-        return f'{stood} rows stood and are what the cold walk says' if stood else 'no row stood to compare'
+        return f'{len(stood)} rows stood and are what the cold walk says' if stood else 'no row stood to compare'
 
     def again(self, asks):
         """The landing's kept rows drawn, walked again and held to what stands."""
@@ -370,9 +399,13 @@ class Step:
             return 'no row was kept, so none is walked again'
         fresh = self.beside('again')
         self.walk(asks, fresh)
-        self.hold(asks, fresh, 'walked again')
+        same = self.hold(asks, fresh, 'walked again')
         shutil.rmtree(fresh)
-        return f"{len(asks)} kept rows walked again and the same: {', '.join(asks)}"
+        others = [name for name in asks if name not in same]
+        if not same:
+            return f"no kept row walked again was compared, its head another: {', '.join(others)}"
+        return (f"{len(same)} kept rows walked again and the same: {', '.join(same)}"
+                + (f"; {len(others)} walked again and not compared, its head another: {', '.join(others)}" if others else ''))
 
     def parted(self, asks):
         """A sampled row that parts is walked again dense, for the state it parts
@@ -401,9 +434,10 @@ class Step:
         return self.rows.with_name(f'{self.rows.name}-{what}-{self.revision[:12]}-{os.getpid()}')
 
     def hold(self, asks, fresh, what):
-        """How many of the rows that stood are what `fresh` holds; red where one
-        is not, both directories then kept and none left to be read."""
-        stood, wrong = 0, []
+        """Those of the rows that stood that were compared and are what `fresh`
+        holds; red where one is not, both directories then kept and none left to
+        be read. One of another head was not compared."""
+        stood, wrong = [], []
         for name in asks:
             path = self.rows / f'{name}.row'
             if not path.is_file():
@@ -412,7 +446,7 @@ class Step:
             if why := differs(kept, again):
                 wrong.append(f'{name}: {why}')
             elif headed(kept)[0] == headed(again)[0]:
-                stood += 1
+                stood.append(name)
         if wrong:
             aside = self.beside('drift')
             os.replace(self.rows, aside)
@@ -433,9 +467,11 @@ class Step:
             kept=len(kept), checked=checked, cpu=round(self.cpu, 1), wall=round(self.wall, 1), red=red), indent=2) + '\n')
 
 
-def readers_said(directory, word):
+def readers_said(directory, word, due):
     """`(exit, line)`: every test process that read rows said the stride it
-    read them at, and it is the gate's word. Each has a file of its own under
+    read them at, it is the gate's word, and they are as many as the `due` that
+    hold a reader: one that returned early, or whose asks came back empty, is a
+    green test that says nothing. Each has a file of its own under
     `RON_WALK_SAID`: in its log the words would stand inside a verdict's line,
     which `isolated_tests.Verdicts` then does not read."""
     said, unasked = {}, 0
@@ -450,5 +486,8 @@ def readers_said(directory, word):
             f'{len(names)} process(es) read rows at `{stride}` ({names[0]})' for stride, names in others.items()))
     if word not in said:
         return INFRASTRUCTURE, f'Walk: no test process said it read a row at `{word}`'
+    if len(said[word]) != due:
+        return INFRASTRUCTURE, (f'Walk: {len(said[word])} test processes read rows and {due} hold a test that does '
+                                '(`release_gate.row_readers`, less those the gate leaves)')
     return 0, (f'Walk: {len(said[word])} test processes read rows, each at `{word}`'
                + (f'; {unasked} readers did not ask the walk\'s partings, off sampled rows' if unasked else ''))

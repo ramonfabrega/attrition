@@ -92,6 +92,7 @@ search for a re-pin. Suites a landing: three to two.
 """
 import argparse
 import fcntl
+import fnmatch
 import hashlib
 import io
 import json
@@ -547,7 +548,8 @@ TIER1_CLOSED_HELD_OUT_PREFIXES = (
     # Moved from the kept list by the pass of 2026-12-22, second (DECISIONS 210
     # §4): each closed tranches ago and stayed kept, six batteries of Huge
     # games a booking gate walked for nothing new. `Game end:`'s replay of
-    # every closed game stays whole in tier 1 and is their cover there.
+    # every     # every closed game stays whole in tier 1 and is their cover there (since
+    # DECISIONS 226 its readers' there, off the walk's rows).
     'diff::held_twenty_ninth::tests::',
     'diff::held_thirtieth::tests::',
     'diff::held_thirty_first::tests::',
@@ -687,10 +689,95 @@ def row_readers(root=ROOT):
 
 
 # **Old tests that run in the whole gates alone** (DECISIONS 225 §4, its second
-# place), by exact name: their reader stands alone at a landing's gate, a lane's
-# or a scoped booking's. Empty until a pass moves a family; `test_walks.py` holds
-# each name to a test in the source.
-WHOLE_GATES_ALONE = ()
+# place), by exact name, each with the readers that stand for it alone at a
+# landing's gate, a lane's or a scoped booking's (`*`: every battery's).
+# `whole_gates_faults` holds each reader to `row_readers`, or to `PINS_ALONE`
+# beside one of those, and each old name to a test in the source that is no
+# reader. A pass moves a family here; the five families below are DECISIONS 226's, held
+# assertion for assertion at a landing's stride: the ends of the closed games,
+# the ends and the arms of the thirty-ninth to the forty-fifth, the gates of the
+# last three, and the orders of the forty-third and the forty-fourth.
+#
+# **Not here, by the same ruling:**
+# - the 263 `...held_out_games_score_as_pinned...`: their reader holds what they
+#   hold on a dense row only (DECISIONS 226);
+# - the three score games of no battery, `held_fought`'s one and `held_orders`'
+#   two: they have no reader (DECISIONS 226);
+# - `diff::held_forty_fifth::tests::the_forty_fifth_s_files_hold_only_what_the_original_takes`:
+#   three of its predicates (`spared`, `typed`, `toggle`) have been seen red on
+#   the old side in no run (DECISIONS 226).
+WHOLE_GATES_ALONE = {
+    'diff::game_end::tests::every_game_the_original_closes_ends_on_its_tick_in_ours': (
+        'diff::held_all::*::the_rows_end_as_the_original_s_games_do',
+        'diff::game_end::tests::the_ends_pins_are_the_closed_rows',
+    ),
+    'diff::game_end::tests::the_chairs_rows_lose_who_the_original_s_coverage_says': (
+        'diff::game_end::tests::the_chairs_rows_of_the_walk_lose_who_the_original_s_coverage_says',
+    ),
+    'diff::held_thirty_ninth::tests::the_thirty_ninth_s_files_end_in_ours_as_predicted': (
+        'diff::held_thirty_ninth::tests::the_thirty_ninth_s_rows_end_as_predicted',
+    ),
+    'diff::held_fortieth::tests::the_fortieth_s_files_end_in_ours_as_predicted': (
+        'diff::held_fortieth::tests::the_fortieth_s_rows_end_as_predicted',
+    ),
+    'diff::held_forty_first::tests::the_forty_first_s_files_end_in_ours_as_predicted': (
+        'diff::held_forty_first::tests::the_forty_first_s_rows_end_as_predicted',
+    ),
+    'diff::held_forty_second::tests::the_forty_second_s_files_end_in_ours_as_predicted': (
+        'diff::held_forty_second::tests::the_forty_second_s_rows_end_as_predicted',
+    ),
+    'diff::held_forty_third::tests::the_forty_third_s_files_end_in_ours_as_predicted': (
+        'diff::held_forty_third::tests::the_forty_third_s_rows_end_as_predicted',
+    ),
+    'diff::held_forty_fourth::tests::the_forty_fourth_s_files_end_in_ours_as_predicted': (
+        'diff::held_forty_fourth::tests::the_forty_fourth_s_rows_end_as_predicted',
+    ),
+    'diff::held_forty_fifth::tests::the_forty_fifth_s_files_end_in_ours_as_predicted': (
+        'diff::held_forty_fifth::tests::the_forty_fifth_s_rows_end_as_predicted',
+    ),
+    'diff::held_thirty_ninth::tests::the_thirty_ninth_s_files_enter_each_kind_by_its_arm': (
+        'diff::held_thirty_ninth::tests::the_thirty_ninth_s_rows_enter_each_kind_by_its_arm',
+        'diff::held_thirty_ninth::tests::the_thirty_ninth_s_rows_enter_the_original_s_handlers',
+    ),
+    'diff::held_fortieth::tests::the_fortieth_s_files_enter_each_kind_by_its_arm': (
+        'diff::held_fortieth::tests::the_fortieth_s_rows_enter_each_kind_by_its_arm',
+        'diff::held_fortieth::tests::the_fortieth_s_rows_enter_the_original_s_handlers',
+    ),
+    'diff::held_forty_first::tests::the_forty_first_s_files_enter_each_kind_by_its_arm': (
+        'diff::held_forty_first::tests::the_forty_first_s_rows_enter_each_kind_by_its_arm',
+        'diff::held_forty_first::tests::the_forty_first_s_rows_enter_the_original_s_handlers',
+    ),
+    'diff::held_forty_second::tests::the_forty_second_s_files_enter_each_kind_by_its_arm': (
+        'diff::held_forty_second::tests::the_forty_second_s_rows_enter_each_kind_by_its_arm',
+        'diff::held_forty_second::tests::the_forty_second_s_rows_enter_the_original_s_handlers',
+    ),
+    'diff::held_forty_third::tests::the_forty_third_s_files_enter_each_kind_by_its_arm': (
+        'diff::held_forty_third::tests::the_forty_third_s_rows_enter_each_kind_by_its_arm',
+    ),
+    'diff::held_forty_fourth::tests::the_forty_fourth_s_files_enter_each_kind_by_its_arm': (
+        'diff::held_forty_fourth::tests::the_forty_fourth_s_rows_enter_each_kind_by_its_arm',
+    ),
+    'diff::held_forty_fifth::tests::the_forty_fifth_s_files_enter_each_kind_by_its_arm': (
+        'diff::held_forty_fifth::tests::the_forty_fifth_s_rows_enter_each_kind_by_its_arm',
+    ),
+    'diff::held_forty_third::tests::the_forty_third_s_files_open_their_gates': (
+        'diff::held_forty_third::tests::the_forty_third_s_rows_open_their_gates',
+    ),
+    'diff::held_forty_fourth::tests::the_forty_fourth_s_files_open_their_gates': (
+        'diff::held_forty_fourth::tests::the_forty_fourth_s_rows_open_their_gates',
+    ),
+    'diff::held_forty_fifth::tests::the_forty_fifth_s_files_open_their_gates': (
+        'diff::held_forty_fifth::tests::the_forty_fifth_s_rows_open_their_gates',
+    ),
+    'diff::held_forty_third::tests::the_forty_third_s_files_hold_only_what_a_person_can_send': (
+        'diff::held_forty_third::tests::the_forty_third_s_rows_hold_only_what_a_person_can_send',
+    ),
+    'diff::held_forty_fourth::tests::the_forty_fourth_s_files_hold_only_what_the_original_takes': (
+        'diff::held_forty_fourth::tests::the_forty_fourth_s_rows_hold_only_what_the_original_takes',
+    ),
+}
+# A test that walks nothing and holds a pin its readers do not.
+PINS_ALONE = ('diff::game_end::tests::the_ends_pins_are_the_closed_rows',)
 
 
 def tests_in_source(root=ROOT):
@@ -704,6 +791,23 @@ def not_in_source(names=WHOLE_GATES_ALONE, root=ROOT):
     found = tests_in_source(root)
     return [n for n in names if len(n.split('::')) < 3 or n.split('::')[0] != 'diff'
             or n.split('::')[-1] not in found.get(n.split('::')[1], ())]
+
+
+def whole_gates_faults(table=None, root=ROOT):
+    """What is wrong with `WHOLE_GATES_ALONE`: an old name that is no test's or
+    is a reader, which would then run at no landing's gate; an entry with no
+    reader; and a name given for one that reads no row."""
+    table = WHOLE_GATES_ALONE if table is None else table
+    readers = row_readers(root)
+    faults = [f'{n}: no test in the source' for n in not_in_source([*table, *PINS_ALONE], root)]
+    for old, stand in table.items():
+        found = {name: fnmatch.filter(readers, name) for name in stand}
+        if old in readers:
+            faults.append(f'{old} is a reader itself')
+        if not any(found.values()):
+            faults.append(f'{old} has no reader of a row')
+        faults += [f'{old}: {name} reads no row' for name, of in found.items() if not of and name not in PINS_ALONE]
+    return faults
 
 
 # The on-disk caches' verifiers, which a booking's whole gate runs (DECISIONS
@@ -1008,6 +1112,9 @@ SIM_SOURCE = 'crates/sim/src/'
 # adds those lines too. Elsewhere the booking gate runs it on the merged tree
 # (whole, scoped and tier 1 alike: `held_out_games_score_as_pinned` is all
 # tier 1 defers), and a red moves from before the merge to after it.
+# Since DECISIONS 226 the filter this keeps runs the ends' pins and the rows'
+# readers; the walk of every closed game is the whole gates' (`WHOLE_GATES_ALONE`),
+# unless the lane's own word names it.
 GAME_END_FILTER = 'game_end::'
 GAME_END_SOURCE = 'crates/rondata/src/diff/game_end.rs'
 HELD_MODULE = re.compile(r'^crates/rondata/src/diff/held_[a-z0-9_]+\.rs$')
@@ -2121,6 +2228,15 @@ def check_whole(*, lane, tests, whole, no_widen):
                          'skip them (Loop 3489)')
 
 
+def check_combined(*, combined, lane, scope):
+    """No whole gate runs combined. That runner has no walk step: its readers
+    take what rows stand, sampled ones too, and compare none, under a log that
+    would read as a whole gate's and prove a deletion (DECISIONS 225 §5)."""
+    if combined and not lane and scope is None:
+        raise ValueError('--combined is no whole gate: it walks no game cold and dense (DECISIONS 225 §5); '
+                         'give it --scope or --lane')
+
+
 def before_release(install, sim_left=False):
     """Every gate's steps before its merge pins or its release step, in order.
     `tools/pregate.py` runs this same list before a lane's gate."""
@@ -2228,7 +2344,7 @@ def gate(install, *, report_dir=None, require_fixtures=False, test_threads=2, ru
                              "take `ccc update <your ref>` and gate again (Loop 3341, item 3366)")
     skips, widened, touched, paperwork, row_only, sim_source = [], [], None, [], [], []
     game_end = coverage = None
-    owes, dense_runs, readers_left = {}, [], []
+    owes, dense_runs, readers_left, old_left = {}, [], [], []
     # The budget the release step used: None where it skipped nothing
     # (`--whole`, a widened lane or scope, the whole booking gate).
     budget, kept = None, PAPERWORK_GUARDS
@@ -2239,6 +2355,7 @@ def gate(install, *, report_dir=None, require_fixtures=False, test_threads=2, ru
         row_only = sorted(row_only_edits(base, run=git)) if lane else []
         widened = lane_widens(touched or [], row_only=row_only)
         dense_runs, pin_paths = moved_pins(base if lane else scope, touched, run=git)
+        own_word = list(tests)  # Before what the gate keeps for the branch.
         if lane and not whole and not any(GAME_END_FILTER in t for t in tests):
             game_end = game_end_moves(base, touched, run=git)
             if game_end:
@@ -2280,18 +2397,21 @@ def gate(install, *, report_dir=None, require_fixtures=False, test_threads=2, ru
             if lane:
                 readers_left = [name for name in row_readers() if name not in skips and not is_kept(name, kept)
                                 and not any(f in name for f in kept_filters)]
-                print(f"Lane readers: {len(readers_left)} tests that read a walk's rows left to the booking gate; no "
-                      'timings file names them, so they are counted apart (item 5769)', flush=True)
+                timed = sum(name in skips for name in row_readers())
+                print(f"Lane readers: {len(readers_left) + timed} tests that read a walk's rows left to the booking gate; "
+                      f'the timings file names {timed} of them, the rest are counted apart (item 5769)', flush=True)
             paperwork = lane_paperwork(timings, budget, kept)
         elif scope is not None and tier == 1 and widened:
             timings = TIMINGS.read_text()
             skips = tier1_skips(timings, closed_prefixes=settled_closed_prefixes(
                 pushed=pushed_closed_prefixes()))
     if lane or scope is not None:
-        readers_left += [name for name in WHOLE_GATES_ALONE if name not in skips]
+        named = [name for name in WHOLE_GATES_ALONE if any(f in name for f in own_word)]
+        old_left = [name for name in WHOLE_GATES_ALONE if name not in named]
         if WHOLE_GATES_ALONE:
-            print(f'Old tests: {len(WHOLE_GATES_ALONE)} left to the whole gates, their readers standing alone here '
-                  '(DECISIONS 225 §4)', flush=True)
+            print(f'Old tests: {len(old_left)} of {len(WHOLE_GATES_ALONE)} left to the whole gates, their readers '
+                  'standing alone here (DECISIONS 225 §4)'
+                  + (f"; {len(named)} the word names run here: {', '.join(named)}" if named else ''), flush=True)
     sim_left = sim_crate_left(touched, lane=lane, whole=whole)
     sim_clause = ("; the sim crate's test binaries left to the booking gate — no path under "
                   f"{SIM_CRATE} touched (Loop 3653) — and its debug library in the guard step "
@@ -2353,7 +2473,10 @@ def gate(install, *, report_dir=None, require_fixtures=False, test_threads=2, ru
     print(verifiers_line(verify, owed_verify, lane), flush=True)
     # The walk of the held-out games, ahead of the release tests. The word is
     # the gate's: what the shell held of it is dropped and named.
-    walk = walk_mode(whole_booking=booking_whole, skips=readers_left, readers=row_readers()) if isolated else 'off'
+    # Of every test it leaves: a timings file that names the readers puts them in
+    # `skips`, and a walk nobody reads is an infrastructure red.
+    walk = (walk_mode(whole_booking=booking_whole, skips=skips + readers_left, readers=row_readers())
+            if isolated else 'off')
     env, shell_s = walks.scrubbed(env, walk, dense_runs)
     for one in shell_s:
         print(f'Walk: the shell had {one}; the gate says its own', flush=True)
@@ -2391,7 +2514,7 @@ def gate(install, *, report_dir=None, require_fixtures=False, test_threads=2, ru
     if lane:
         policy['lane'] = {'tests': tests, 'timings': str(TIMINGS.relative_to(ROOT)), 'no_widen': bool(no_widen),
                           'whole': bool(whole),
-                          'budget_seconds': budget, 'skipped': len(skips), 'readers_left': len(readers_left),
+                          'budget_seconds': budget, 'skipped': len(skips), 'readers_left': len(readers_left), 'old_left': len(old_left),
                           'paperwork_kept': len(paperwork), 'base': base, 'head': head, 'widened': widened,
                           'row_only': row_only, 'dropped': dropped, 'sim_source': sim_source,
                           'game_end': game_end, 'coverage': coverage,
@@ -2429,7 +2552,8 @@ def gate(install, *, report_dir=None, require_fixtures=False, test_threads=2, ru
     # A lane that keeps the client crate runs the clock the same way, after
     # its release step, and never drains (the pass of 2026-11-23).
     clock_step = not (lane and client_left)
-    release_skips = skips + readers_left + owed_skips + ([CLOCK_TEST] if clock_step else [])
+    old_skips = [name for name in old_left if name not in skips]
+    release_skips = skips + readers_left + old_skips + owed_skips + ([CLOCK_TEST] if clock_step else [])
     if isolated:
         release = ([sys.executable, 'tools/isolated_tests.py', '--release',
                     '--output', str(report_dir / 'isolated'), '--test-threads', str(test_threads),
@@ -2446,6 +2570,9 @@ def gate(install, *, report_dir=None, require_fixtures=False, test_threads=2, ru
                       if (lane or scope is not None or release_skips) else []))
     commands += ([release] + ([clock_command()] if clock_step else []) if lane
                  else [merge_pins_command(), release, clock_command()])
+    if booking_whole:
+        # `gates.py` reads `whole` off this line and off no line's absence.
+        print('Booking gate whole: every test and every held-out game, cold and dense', flush=True)
     if scope is not None:
         if widened and tier == 1:
             print(f"Booking gate scoped to {scope} (tier 1): {len(skips)} closed held-out score tests "
@@ -2460,7 +2587,8 @@ def gate(install, *, report_dir=None, require_fixtures=False, test_threads=2, ru
                     f"{len(skips)} timed tests left to the next whole gate" +
                     (f"; {scope} is not a ref here, so nothing widened" if touched is None else ''))), flush=True)
     if lane and whole:
-        print("Lane suite: every test, the timed ones included (--whole, a lane whose item moves no "
+        old = f' but {len(old_left)} old one{"s" if len(old_left) != 1 else ""} left to the whole gates' if old_left else ''
+        print(f"Lane suite: every test{old}, the timed ones included (--whole, a lane whose item moves no "
               "test; Loop 3489); the commander's lines forgiven as on any lane", flush=True)
     elif lane and widened and no_widen:
         print(f"Lane suite: {budget_clause(skips, budget)} "
@@ -3616,6 +3744,7 @@ def main():
     held = None
     try:
         check_whole(lane=args.lane, tests=args.tests, whole=args.whole, no_widen=args.no_widen)
+        check_combined(combined=args.isolated is False, lane=args.lane, scope=args.scope)
         refuse_a_bare_booking_gate(args.lane, os.environ)
         refuse_stale_agent_worktrees(stale_agent_worktrees_now(), lane=args.lane, merged=agent_tip_is_merged)
         # Neon's B3 (DECISIONS 193 §2): a bare scoped gate planned its skip

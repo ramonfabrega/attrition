@@ -7,13 +7,15 @@
     python3 tools/gates.py --minutes gate-5718.log    # the gate's own `Gate minutes:` line, to quote
 
 One row a log: whole or scoped (and whether the scope widened to every
-timed test), the minutes between the log's own `Gate start:` line and its
+timed test; `unknown` where the gate says neither, which is no proof of
+anything), the minutes between the log's own `Gate start:` line and its
 last write (its steps' sum on a log older than that line), the
 `Gate steps:`, `Admission wait:` and `Host load:` receipts, the host's
 process creations a second over the gate (`Host creations:`, the column
 `cr/s`; the host outage of 2026-12-21), the release
 and clock steps' minutes where the gate printed `Gate minutes:`, and the verdict —
-green, red with the failed tests named, `stopped (exit N)` for a gate the
+green, red with the failed tests named (or bare, where the gate says its own
+red and no test's), `stopped (exit N)` for a gate the
 driver ended by a signal, `unfinished` for a wrapper or direct run without
 its terminal status, or `no receipt` for a log without step receipts. The totals under the
 table are what a pass's measurement table carries. A missing fixture is
@@ -80,7 +82,16 @@ def _receipts(lines):
     return steps, last, after_offline
 
 
+# What a whole gate says of itself: its own line, and its walk's, which stood
+# alone in the logs of 2026-12-30.
+SAYS_WHOLE = ('Booking gate whole: ', 'Walk: every held-out game, cold and dense')
+
+
 def _scope(lines):
+    """The gate's scope as its own head says it, and `unknown` where it says
+    none: `whole` is a proof `archive_reap.py` deletes on, so it is read off a
+    line and never off a line's absence (the pass of 2026-12-30). Every whole
+    gate before item 5769 said none and reads `unknown`."""
     # Disk and builder output may precede the first PID. Never follow a
     # second PID into an offline test's own invocation.
     start = next((i for i, line in enumerate(lines) if line.startswith('Gate pid: ')), 0)
@@ -103,7 +114,30 @@ def _scope(lines):
                     else f'scoped, {left.group(1)} left' if left else 'scoped')
         if line.startswith('Lane suite:'):
             return 'lane'
-    return 'whole'
+        if line.startswith(SAYS_WHOLE):
+            return 'whole'
+    return 'unknown'
+
+
+# What a gate says of its own red where no test is named and no `gate exit`
+# follows: a lane's verdict, and `release_gate.py`'s last line where it refused
+# or stopped on a report (the pass of 2026-12-30: a lane red in its walk, or on a
+# base that moved, read green off `7 of 7 ran`).
+OWN_VERDICT = 'Lane verdict: red'
+OWN_ERROR = 'release_gate.py: error:'
+
+
+def _own_error(lines, receipts):
+    """Whether the gate ended on its own error: past its receipts, or ahead of
+    its first step's line. One between is a suite's print."""
+    if receipts:
+        return any(line.startswith(OWN_ERROR) for line in lines[receipts[-1][0]:])
+    for line in lines:
+        if line.startswith('queue ledger: '):
+            return False
+        if line.startswith(OWN_ERROR):
+            return True
+    return False
 
 
 def row(path):
@@ -127,7 +161,8 @@ def row(path):
     # Labelled diagnostics still identify direct runs that need a closing line.
     direct = (not runner and scope != 'lane' and text.startswith('Gate pid: ')
               and (after_offline > 0 or '\nGate pid: ' in text or '[mock gate] Gate pid: ' in text))
-    unfinished = not ended and (wrapped or direct)
+    own_error = _own_error(lines, receipts)
+    unfinished = not ended and not own_error and (wrapped or direct)
     # A worker can die before printing the offline summary. Even an exit
     # line cannot turn its mock release into a real one. Keep the outer
     # gate's early failure receipt when it stopped at the offline step.
@@ -193,13 +228,16 @@ def row(path):
     if receipts:
         ran, total = out['steps'].split(' of ')
         red = (ran != total or ran == '0' or 'not reached' in detail or out['failed'] or ' FAILED ' in summary
-               or last.get('exit', '0') != '0' or out['exit'] not in (None, '0'))
+               or last.get('exit', '0') != '0' or out['exit'] not in (None, '0') or own_error
+               or any(line.startswith(OWN_VERDICT) for line in lines[block_start:]))
         # Three names and a count: gate-4435.log's 282 widenings made one
         # row of 30 kB (the pass of 2026-11-20). `failed` keeps them all.
         named = ', '.join(out['failed'][:3])
         if len(out['failed']) > 3:
             named += f" and {len(out['failed']) - 3} more"
         out['verdict'] = ('red: ' + named if out['failed'] else 'red') if red else 'green'
+    elif own_error:
+        out['verdict'] = 'red'
     # `gate_run.sh`'s own last line outranks every receipt above it. A gate
     # the driver stopped (a signal: 130, 137, 143) never printed its
     # receipts, and the ones in its log are the fixtures' of the tools' own
@@ -241,7 +279,7 @@ def totals(rows):
     return dict(gates=len(rows), whole=sum(r['scope'] == 'whole' for r in rows),
                 scoped=sum(r['scope'].startswith('scoped') for r in rows),
                 widened=sum(r['scope'] == 'scoped, widened' for r in rows),
-                lane=sum(r['scope'] == 'lane' for r in rows),
+                lane=sum(r['scope'] == 'lane' for r in rows), unknown=sum(r['scope'] == 'unknown' for r in rows),
                 red=sum(r['verdict'].startswith('red') for r in rows),
                 no_receipt=sum(r['verdict'] == 'no receipt' for r in rows),
                 stopped=sum(r['verdict'].startswith('stopped') for r in rows),
@@ -273,7 +311,8 @@ def render(rows, totals):
                + (f", {t['stopped']} stopped" if t['stopped'] else '')
                + (f", {t['unfinished']} unfinished" if t['unfinished'] else '')
                + (f", {t['no_receipt']} without a receipt" if t['no_receipt'] else '')
-               + (f", {t['lane']} lane" if t['lane'] else '') + f"; {t['minutes']} minutes in all")
+               + (f", {t['lane']} lane" if t['lane'] else '')
+               + (f", {t['unknown']} of no said scope" if t['unknown'] else '') + f"; {t['minutes']} minutes in all")
     out.append(f"admission {t['admission_s']} s summed, longest {t['longest_s']} s; {t['past_cores']} ended past the cores"
                + (f"; {t['storms']} past {host_creations.STORM_RATE:,} creations/s (STORM)" if t['storms'] else ''))
     return '\n'.join(out) + '\n'
@@ -284,7 +323,7 @@ def last_green(rows):
     first: a scoped gate's base (`gate_run.sh … --scope last`). A gate is
     one here when `gate_run.sh` named its commit on the log's first line,
     its receipts read green and its last line is `gate exit 0`; a lane's
-    gate ran no corpus and is never one.
+    gate ran no corpus and is never one, nor is a log that says no scope.
 
     The pass of 2026-12-01 (DECISIONS 168 §5): the clause said "the tip
     the last whole gate ran on", written when every third landing gated
@@ -294,7 +333,7 @@ def last_green(rows):
     five client landings among them: 479.9 gate minutes against 294.9 for
     the seventeen before, which scoped to the booking before."""
     return [r['sha'] for r in sorted(rows, key=lambda r: -r['begun'])
-            if r['sha'] and r['exit'] == '0' and r['verdict'] == 'green' and r['scope'] != 'lane']
+            if r['sha'] and r['exit'] == '0' and r['verdict'] == 'green' and r['scope'] not in ('lane', 'unknown')]
 
 
 # **How many bookings stand past the last green gate** (the pass of

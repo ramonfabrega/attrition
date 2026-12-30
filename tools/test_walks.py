@@ -2,12 +2,17 @@
 writer and its walker stubbed: no game is played here."""
 import contextlib
 import io
+import json
 import os
 from pathlib import Path
+import subprocess
+import sys
 import tempfile
 import unittest
 from unittest.mock import patch
 
+from explore import test_release_gate as mock
+import gates
 import isolated_tests
 import release_gate
 import walks
@@ -41,10 +46,11 @@ def row(asked, walker='w1', body=None, end='whole'):
 class Stub:
     """Writes asks and rows as the two programs do; a test bends one thing."""
 
-    def __init__(self, names=('row0001-run1', 'row0002-run2', 'row0003-run3'), of=None, dense=()):
-        self.names, self.of, self.dense = names, of or len(names), dense
+    def __init__(self, names=('row0001-run1', 'row0002-run2', 'row0003-run3'), of=None, dense=(), no_take=()):
+        self.names, self.of, self.dense, self.no_take = names, of or len(names), dense, no_take
         self.exits, self.leave_out, self.silent, self.text, self.asks_exit = [], set(), set(), {}, 0
         self.calls, self.envs, self.walker = [], [], 'w1'
+        self.reads_more, self.walked = set(), set()  # Games whose walk opens an undeclared file.
 
     def __call__(self, command, log, env):
         command = [str(word) for word in command]
@@ -55,7 +61,9 @@ class Stub:
             into.mkdir()
             for name in self.names:
                 stride = walks.DENSE if name in self.dense else env['RON_WALK_STRIDE']
-                (into / f'{name}.ask').write_text(ask(name, stride))
+                text = ask(name, stride)
+                (into / f'{name}.ask').write_text(text.replace(f'take /t/{name}.log', 'take none')
+                                                  if name in self.no_take else text)
             out.append(f'test {walks.ASKS_TEST} ... ASKS {len(self.names)} of {self.of}')
             code = self.asks_exit
         else:
@@ -67,6 +75,7 @@ class Stub:
                 if keep and at.is_file() and self.stands(at.read_text(), asked):
                     out.append(f'{name} kept')
                     continue
+                self.walked.add(name)
                 if name not in self.leave_out:
                     text = self.text.get(name)
                     at.write_text(text(asked) if callable(text) else text or row(asked, self.walker))
@@ -76,6 +85,10 @@ class Stub:
             out.append('        2.00 real        10.00 user         1.50 sys')
         Path(log).write_text('\n'.join(out) + '\n')
         return code
+
+    def judged(self, what, *_):
+        found = self.reads_more & self.walked if what == 'bin-walk' else ()
+        return (102, [f'Reads: {what}: {name} opens a file outside its list' for name in found]) if found else (0, [])
 
     def stands(self, text, asked):
         return walks.fault(text, asked) is None and text.startswith(f'walker {self.walker}\n') and text.endswith('whole\n')
@@ -94,7 +107,7 @@ class Case(unittest.TestCase):
                           output=self.dir / f'out{self.n}', revision=revision, slots=8,
                           env={'HOME': '/h', 'RON_ODD': '1', **(env or {})}, execute=stub, dense=dense,
                           wrap=lambda cpu, memory, limit, timeout: [],
-                          judged=lambda *a: (0, [f'Reads: {a[0]}']))
+                          judged=stub.judged)
         return step, step.run(mode)
 
     def red(self, stub, says, exit=125, **options):
@@ -120,7 +133,7 @@ class Walked(Case):
         stub = Stub()
         stub.exits = [137]
         self.red(stub, r'the walker exited 137; its last line: row0003-run3 1.0 s: whole')
-        self.assertEqual(len(list(self.rows.glob('*.row'))), 3)
+        self.assertEqual(list(self.rows.glob('*.row')), [])
 
     def test_a_row_missing_is_red(self):
         stub = Stub()
@@ -219,6 +232,21 @@ class Kept(Case):
         self.assertIn('0 walked, 40 kept', self.printed.getvalue())
         self.assertEqual(self.beside(), [])
 
+    def test_a_row_walked_again_under_another_head_is_not_said_the_same(self):
+        # A take replaced between the two walks (reader g's G9): nothing was compared.
+        def replaced(asked):
+            return row(asked).replace('take-digest t1', 'take-digest t2').replace('over | 7', 'over | 8')
+        self.step(Stub())
+        stub = Stub()
+        stub.text = {'row0002-run2': replaced}
+        self.step(stub)
+        said = self.printed.getvalue()
+        self.assertIn('; 2 kept rows walked again and the same: ', said)
+        self.assertIn('; 1 walked again and not compared, its head another: row0002-run2', said)
+        stub.text = dict.fromkeys(stub.names, replaced)
+        self.step(stub)
+        self.assertIn('; no kept row walked again was compared, its head another: ', self.printed.getvalue())
+
     def test_a_dense_row_and_a_landing_s_are_compared_on_the_states_both_have(self):
         dense, sparse = ask('a', '1'), ask('a', LANDING)
         for runs, same in (([], []), ([(3, 5)], []), ([(3, 5), (15, 17)], [(16, 16)]), ([(9, 20), (30, 32)], [(16, 16), (32, 32)])):
@@ -231,6 +259,52 @@ class Kept(Case):
                 self.assertIsNone(walks.differs(part, full))
                 self.assertIn('stood as `line | units', walks.differs(part.replace('units | 16 | 3 | ', 'units | 16 | 4 | '), full))
                 self.assertIn('ammo', walks.differs(full.replace('ammo | 1 | 33 | 33', 'ammo | 1 | 33 | 32'), part))
+
+
+class RedTwice(Case):
+    """No row of a walk that ended red is the next gate's (the pass of
+    2026-12-30, reader g's G1): each gate here is run again after its red."""
+    NAMES = tuple(f'row{n:04}-run{n}' for n in range(40))
+
+    def far(self, *revisions):
+        """A game none of these commits draws among its eight."""
+        drawn = {name for revision in revisions for name in walks.drawn(self.NAMES, revision)}
+        return next(name for name in self.NAMES if name not in drawn)
+
+    def test_an_undeclared_read_is_red_at_the_next_gate_too(self):
+        one = self.far('c1', 'c2')
+        for mode in ('landing', 'cold'):
+            for revision in ('c1', 'c1', 'c2'):
+                stub = Stub(self.NAMES)
+                stub.reads_more = {one}
+                with self.subTest(mode, revision=revision):
+                    self.red(stub, 'the walk read what its list does not hold', exit=102, mode=mode, revision=revision)
+                    self.assertIn(one, stub.walked)
+                mode = 'landing'  # What a landing's gate finds after either.
+            walks.shutil.rmtree(self.rows, ignore_errors=True)
+
+    def test_a_kept_row_whose_walk_again_is_undeclared_stands_no_more(self):
+        self.step(Stub(self.NAMES))
+        one = walks.drawn(self.NAMES, 'c1')[0]
+        self.assertNotIn(one, walks.drawn(self.NAMES, 'c2'))
+        for revision in ('c1', 'c2'):
+            stub = Stub(self.NAMES)
+            stub.reads_more = {one}
+            self.red(stub, 'its list does not hold', exit=102, revision=revision)
+        # The thirty-two the first did not walk are still there to the second.
+        eight = set(walks.drawn(self.NAMES, 'c1'))
+        self.assertEqual(stub.walked, eight | set(walks.drawn(set(self.NAMES) - eight, 'c2')))
+        self.assertIn('8 row(s) this walk left or walked again are set aside', self.printed.getvalue())
+
+    def test_two_walks_of_one_game_are_two_at_the_next_gate(self):
+        def parting(asked):
+            return row(asked) if '\nstride 1\n' in asked else row(asked, body=sums(LANDING, apart={'units': [(16, 32)]})
+                                                                  + '[end]\nover | 7\n')
+        for _ in range(2):
+            stub = Stub()
+            stub.text = {'row0003-run3': parting}
+            self.red(stub, 'two walks of one game')
+            self.assertEqual(list(self.rows.glob('row0003*')), [])
 
 
 class Dense(Case):
@@ -282,15 +356,44 @@ class Word(Case):
         logs = [self.dir / f'{name}.said' for name in ('a', 'b', 'c')]
         for log, stride in zip(logs, ('1', '1', None)):
             log.write_text(f'WALK STRIDE {stride}\n' if stride else '')
-        self.assertEqual(walks.readers_said(self.dir, '1'), (0, 'Walk: 2 test processes read rows, each at `1`'))
+        self.assertEqual(walks.readers_said(self.dir, '1', 2), (0, 'Walk: 2 test processes read rows, each at `1`'))
         logs[0].write_text(f"WALK STRIDE 1\n{walks.PARTINGS}: these rows are sampled\n")
-        self.assertIn("; 1 readers did not ask the walk's partings", walks.readers_said(self.dir, '1')[1])
-        self.assertEqual(walks.readers_said(self.dir, LANDING)[0], 125)
-        self.assertEqual(walks.readers_said(self.dir / 'none', '1')[0], 125)
+        self.assertIn("; 1 readers did not ask the walk's partings", walks.readers_said(self.dir, '1', 2)[1])
+        self.assertEqual(walks.readers_said(self.dir, LANDING, 2)[0], 125)
+        self.assertEqual(walks.readers_said(self.dir / 'none', '1', 2)[0], 125)
         logs[1].write_text(f'WALK STRIDE {LANDING}\n')
-        code, line = walks.readers_said(self.dir, '1')
+        code, line = walks.readers_said(self.dir, '1', 2)
         self.assertEqual(code, 125)
         self.assertIn('1 process(es) read rows at `16 on', line)
+
+    def test_a_reader_that_read_no_row_is_counted(self):
+        # Reader g's G4: 127 of 128 was green, and a reader that returns early
+        # or whose asks come back empty is a green test.
+        for name in ('a', 'b'):
+            (self.dir / f'{name}.said').write_text('WALK STRIDE 1\n')
+        for due in (3, 1):
+            self.assertEqual(walks.readers_said(self.dir, '1', due),
+                             (125, f'Walk: 2 test processes read rows and {due} hold a test that does '
+                                   '(`release_gate.row_readers`, less those the gate leaves)'))
+
+    def test_the_processes_due_are_the_readers_the_gate_ran(self):
+        due, names = isolated_tests.reading_processes, ['a::one', 'a::two', 'b::one', 'b::other', 'c::one']
+        manifest = {'tests': names, 'groups': {'game:x': ['a::one', 'a::two', 'b::other']}}
+        readers = ['a::one', 'a::two', 'b::one', 'c::one']
+        self.assertEqual(due(manifest, [], readers), 3)  # One process holds two of them.
+        self.assertEqual(due(manifest, ['c::one'], readers), 2)
+        self.assertEqual(due(manifest, readers, readers), 0)
+        # One the binary does not hold is still due: it said nothing.
+        self.assertEqual(due(manifest, [], readers + ['d::renamed']), 4)
+        self.assertEqual(due(manifest | {'groups': {}}, []), len(release_gate.row_readers()))
+
+    def test_a_game_asked_with_no_take_is_named(self):
+        stub = Stub(no_take={'row0002-run2'})
+        self.step(stub)
+        self.assertIn('Walk: asked with no take, so no sums are scored: 1: row0002-run2\n', self.printed.getvalue())
+        self.printed.truncate(0)
+        self.step(Stub())
+        self.assertNotIn('no take', self.printed.getvalue())
 
 
 class Verdict(unittest.TestCase):
@@ -321,7 +424,58 @@ class Verdict(unittest.TestCase):
             self.assertEqual(os.environ['RON_WALK_STRIDE'], LANDING)
 
 
+def gated(timings=None, touched=(), whole_gates_alone=None, **options):
+    """`(what the release step is given, what the gate said, its policy)`, every
+    child of the gate stubbed. `timings`: the timings file's text."""
+    gate, calls = mock.gate, []
+    with tempfile.TemporaryDirectory() as d, contextlib.redirect_stdout(io.StringIO()) as said:
+        path = Path(d)
+        (path / 'Data').mkdir()
+        (path / 'Data/rules.xml').touch()
+        (path / 'timings.txt').write_text(timings or '')
+
+        def run(command, **kwargs):
+            mock.write_check_log(gate, command, kwargs)
+            calls.append(command)
+            if '--release' in command:
+                mock.release_ran(kwargs)
+        patches = [patch.object(gate, 'branch_paths', return_value=list(touched)),
+                   patch.object(gate, 'row_only_edits', return_value=set())]
+        if timings is not None:
+            patches += [patch.object(gate, 'TIMINGS', path / 'timings.txt'), patch.object(gate, 'ROOT', path)]
+        if whole_gates_alone is not None:
+            patches.append(patch.object(gate, 'WHOLE_GATES_ALONE', whole_gates_alone))
+        with contextlib.ExitStack() as held:
+            for one in patches:
+                held.enter_context(one)
+            gate.gate(path, report_dir=path / 'report', run=run, git=mock.UNMOVED,
+                      whole_lock=path / 'whole-lane.lock', **options)
+        policy = json.loads((path / 'report/gate-policy.json').read_text())
+    return next(c for c in calls if '--release' in c), said.getvalue(), policy
+
+
+def of(command, flag):
+    return [command[i + 1] for i, word in enumerate(command) if word == flag]
+
+
 class Mode(unittest.TestCase):
+    def test_a_timings_file_that_names_the_readers_turns_no_gate_red(self):
+        # Such a file puts the readers among the timed tests, and the mode was
+        # asked of the others alone: 368 games walked, no reader left to say a
+        # stride, 125 (the pass of 2026-12-30, reader g's G6).
+        readers = release_gate.row_readers()
+        named = ''.join(f'2.00\t{name}\n' for name in readers)
+        for options in (dict(lane=True, tests=mock.WORD), dict(scope='HEAD')):
+            for timings in (named, '2.00\tdiff::harness::tests::a_slow_walk\n'):
+                with self.subTest(**options, named=timings is named):
+                    command, said, _ = gated(timings, **options)
+                    left = set(readers) <= set(of(command, '--skip'))
+                    # A scope leaves what the file times over its second.
+                    self.assertEqual(left, 'lane' in options or timings is named)
+                    self.assertEqual(of(command, '--walk'), ['off' if left else 'landing'])
+                    if 'lane' in options:
+                        self.assertIn(f"Lane readers: {len(readers)} tests that read a walk's rows left", said)
+
     def test_which_gate_walks_what(self):
         mode, readers = release_gate.walk_mode, ['diff::held_all::first::a', 'diff::held_all::first::b']
         self.assertEqual(mode(whole_booking=True, skips=[], readers=readers), 'cold')
@@ -329,6 +483,32 @@ class Mode(unittest.TestCase):
                               readers=readers + ['diff::held_fortieth::tests::x']), 'landing')
         self.assertEqual(mode(whole_booking=False, skips=['c'], readers=readers), 'landing')
         self.assertEqual(mode(whole_booking=False, skips=readers[1:], readers=readers), 'off')
+
+    def test_every_gate_says_the_scope_its_log_is_read_by(self):
+        # `gates.py` reads it, and `archive_reap.py` deletes on `whole` (G8).
+        for options, scope in ((dict(), 'whole'), (dict(scope='HEAD'), 'scoped, 1570 left'),
+                               (dict(scope='HEAD', touched=['crates/sim/src/city.rs']), 'scoped, widened'),
+                               (dict(lane=True, whole=True), 'lane'), (dict(lane=True, tests=mock.WORD), 'lane')):
+            with self.subTest(**options):
+                timings = ''.join(f'2.00\tdiff::x::tests::t{n}\n' for n in range(1570))
+                said = gated(timings, **options)[1].splitlines()
+                self.assertEqual(gates._scope(said), scope)
+                self.assertEqual(gates._scope([line for line in said if 'scoped' not in line and 'suite' not in line
+                                               and 'whole:' not in line and 'every held-out' not in line]), 'unknown')
+        self.assertIn('Booking gate whole: every test and every held-out game, cold and dense', gated()[1])
+
+    def test_a_whole_gate_is_not_run_combined(self):
+        # It walks nothing ahead and compares no row, and its log would be a proof
+        # to delete on (reader g's G5).
+        script = [sys.executable, release_gate.__file__, '/nowhere', '--combined']
+        done = subprocess.run(script, capture_output=True, text=True, timeout=60)
+        self.assertEqual(done.returncode, 2, done.stderr)
+        self.assertIn('--combined is no whole gate', done.stderr)
+        self.assertNotIn('Gate pid:', done.stdout)
+        check = release_gate.check_combined
+        for options in (dict(combined=True, lane=False, scope='HEAD'), dict(combined=True, lane=True, scope=None),
+                        dict(combined=False, lane=False, scope=None)):
+            check(**options)
 
     def test_the_readers_are_read_off_the_source(self):
         names = release_gate.row_readers()
@@ -345,6 +525,56 @@ class Mode(unittest.TestCase):
         one = next(n for n in release_gate.tests_in_source()['held_fortieth'] if 'held_out_games_score' in n)
         self.assertEqual(release_gate.not_in_source([f'diff::held_fortieth::tests::{one}']), [])
         self.assertEqual(release_gate.not_in_source([old + 'x', 'the_fortieth']), [old + 'x', 'the_fortieth'])
+
+    OLD = 'diff::held_fortieth::tests::the_fortieth_s_files_end_in_ours_as_predicted'
+    READER = 'diff::held_fortieth::tests::the_fortieth_s_rows_end_as_predicted'
+
+    def test_every_test_left_to_the_whole_gates_has_its_reader(self):
+        faults = release_gate.whole_gates_faults
+        self.assertEqual(faults(), [])
+        self.assertEqual(faults({self.OLD: (self.READER,)}), [])
+        pins = 'diff::game_end::tests::the_ends_pins_are_the_closed_rows'
+        self.assertEqual(faults({self.OLD: (self.READER, pins)}), [])
+        for table, why in (({self.READER: (self.READER,)}, 'is a reader itself'),
+                           ({'diff::held_all::first::the_rows_score_as_pinned': (self.READER,)}, 'is a reader itself'),
+                           ({'diff::held_fought::tests::the_fought_game_scores_as_pinned': ()}, 'no reader of a row'),
+                           ({self.OLD: (pins,)}, 'no reader of a row'),
+                           ({self.OLD: (self.READER + 'x',)}, 'reads no row'),
+                           ({self.OLD: (self.READER, 'diff::held_all::*::the_rows_end')}, 'reads no row'),
+                           ({self.OLD + 'x': (self.READER,)}, 'no test in the source')):
+            with self.subTest(why, table=table):
+                self.assertRegex('; '.join(faults(table)), why)
+
+    def test_the_families_the_pass_ruled_are_the_list(self):
+        # DECISIONS 226: the ends' two, the ends of seven batteries, the arms of
+        # seven, the gates of three, the orders of two. No score test, and not the
+        # forty-fifth's orders.
+        listed = release_gate.WHOLE_GATES_ALONE
+        self.assertEqual(len(listed), 21)
+        self.assertEqual([n for n in listed if 'held_out_games_score_as_pinned' in n], [])
+        self.assertNotIn('diff::held_forty_fifth::tests::the_forty_fifth_s_files_hold_only_what_the_original_takes', listed)
+        for name, readers in listed.items():
+            self.assertTrue(name.startswith('diff::game_end::') or readers[0].split('::')[1] == name.split('::')[1], name)
+
+    def test_which_gate_runs_a_listed_test(self):
+        table = {self.OLD: (self.READER,)}
+        for options, runs, says in (
+                (dict(lane=True, whole=True), False, 'Lane suite: every test but 1 old one left to the whole gates'),
+                (dict(lane=True, tests=mock.WORD), False, 'Old tests: 1 of 1 left to the whole gates'),
+                (dict(lane=True, tests=mock.WORD, touched=['crates/sim/src/city.rs']), False, 'Old tests: 1 of 1 left'),
+                (dict(lane=True, tests=mock.WORD + ['the_fortieth_s_files_end']), True, 'Old tests: 0 of 1 left to the whole '
+                 'gates, their readers standing alone here (DECISIONS 225 §4); 1 the word names run here: ' + self.OLD),
+                (dict(scope='HEAD'), False, 'Old tests: 1 of 1 left'),
+                (dict(scope='HEAD', touched=['crates/sim/src/city.rs']), False, 'Old tests: 1 of 1 left'),
+                (dict(scope='HEAD', tier=1, touched=['crates/sim/src/city.rs']), False, 'Old tests: 1 of 1 left'),
+                (dict(), True, 'Verifiers: on')):
+            with self.subTest(**options):
+                log = mock.GREEN_LOG.replace('test result', f'test {self.OLD} ... ok\ntest result', 1)
+                with patch.object(mock, 'GREEN_LOG', log), patch.object(mock.release_ran, '__defaults__', (log, True)):
+                    command, said, _ = gated(whole_gates_alone=table, **options)
+                self.assertEqual(self.OLD not in of(command, '--skip'), runs)
+                self.assertIn(says, said)
+        self.assertNotIn('Old tests', said)
 
     def test_a_lane_that_moves_the_gate_s_own_verifies(self):
         owed = release_gate.verifiers_owed

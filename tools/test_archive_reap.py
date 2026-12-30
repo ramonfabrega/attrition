@@ -51,7 +51,7 @@ class Reap(unittest.TestCase):
         Path(os.path.join(self.golden, name, 'receipt.json')).write_text(json.dumps(receipt))
         return tree
 
-    def log(self, name, begun, last='gate exit 0', scoped=False, missing=0, audit=True):
+    def log(self, name, begun, last='gate exit 0', scoped=False, missing=0, audit=True, unsaid=False):
         coverage = os.path.join(self.d, name + '.json')
         Path(coverage).write_text(json.dumps({
             'release_completed': True, 'coverage_observed': True, 'missing_fixtures': missing,
@@ -63,7 +63,8 @@ class Reap(unittest.TestCase):
         path = os.path.join(self.d, name + '.log')
         Path(path).write_text(
             f"Gate tree: /gate at {'a' * 40}\nGate start: {begun:.0f} x\nGate pid: 7\n"
-            + ('Booking gate scoped to abc: every timed test\n' if scoped else '')
+            + ('Booking gate scoped to abc: every timed test\n' if scoped else '' if unsaid else
+               'Booking gate whole: every test and every held-out game, cold and dense\n')
             + (f'Fixture audit: 12 requests, {missing} missing fixtures; {coverage}\n' if audit else '')
             + f'Gate steps: 9 of 9 ran (pins, release)\n{last}\n')
         return path
@@ -185,6 +186,7 @@ class Reap(unittest.TestCase):
         now = time.time()
         for name, kw, word in (
                 ('gate-book', dict(scoped=True), 'a scoped gate skips readers'),
+                ('gate-unsaid', dict(unsaid=True), 'says no scope of its own'),
                 ('gate-red', dict(last='gate exit 1'), 'is not green'),
                 ('gate-stopped', dict(last='gate exit 143'), 'is not green'),
                 ('gate-missing', dict(missing=2), '2 missing fixtures'),
