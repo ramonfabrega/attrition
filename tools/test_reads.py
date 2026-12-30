@@ -45,7 +45,9 @@ class Recorded(unittest.TestCase):
         (self.lists / 'always.tsv').write_text(marked)
         raw = self.room / 'x.rows'
         raw.unlink(missing_ok=True)
-        environ = {**os.environ, 'HOME': str(self.home), 'RON_INSTALL': str(self.room / 'install'), **given}
+        # A gate runs this file with its own variables set, its verifiers' too.
+        bare = {name: value for name, value in os.environ.items() if not name.startswith(reads.ENV_PREFIXES)}
+        environ = {**bare, 'HOME': str(self.home), 'RON_INSTALL': str(self.room / 'install'), **given}
         ran = subprocess.run(reads.recorded(program or [PYTHON, '-I', '-S', '-c', script], raw), env=environ,
                              capture_output=True, text=True)
         self.assertEqual(ran.returncode, code, ran.stderr)
