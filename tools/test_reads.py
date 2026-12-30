@@ -115,7 +115,9 @@ class Recorded(unittest.TestCase):
             with self.subTest(program):
                 red, said = self.run_script(f'import subprocess; subprocess.run({command!r},check=True)')
                 self.assertEqual(red, reads.RED)
-                self.assertNotIn('told.txt', self.record + said)
+                # The script itself is the run's argument.
+                rows = [line for line in self.record.splitlines() if not line.startswith('selection\t')]
+                self.assertNotIn('told.txt', '\n'.join(rows) + said)
                 self.assertIn(f'starts `{program}`, whose reads cannot be seen', said)
                 self.assertIn(f'opaque\topaque\t{program}\t-\n', self.record)
 
@@ -334,6 +336,61 @@ class Recorded(unittest.TestCase):
                         listed='ron-data\t**\n')
         self.assertIn('stat\tron-data\ttold.txt\tthere\n', self.record)
 
+    # Group 3: the record as a whole.
+
+    def test_the_record_names_the_binary_and_what_was_asked_of_it(self):
+        """D8: a run that left tests out is another run, and so is another build."""
+        asks = self.built('asks', self.ASKS)
+        seen = []
+        for number, words in ((1, ['--exact', 'a::b', '--test-threads=1']), (1, ['--skip', 'a::b']), (2, ['--skip', 'a::b'])):
+            self.built('asks', self.ASKS + f'int build(void) {{ return {number}; }}\n')
+            self.run_script('', program=[asks, *words], RON_SHARE_WALKS='on')
+            told = reads.digest(asks)
+            self.assertIn(f'selection\trun\t{" ".join(words)}\t-\n', self.record)
+            self.assertRegex(self.record, rf'(?m)^binary\ttemp\t.*/asks\t{told}$')
+            seen.append(self.record)
+        self.assertEqual(len(set(seen)), 3)
+
+    def test_a_process_with_no_record_is_an_infrastructure_exit(self):
+        """D9: two processes and one record is a process nobody heard."""
+        raw = self.room / 'x.rows'
+        (self.lists / 'lib-x.tsv').write_text('tree\ta\n')
+        environ = {**os.environ, 'HOME': str(self.home)}
+        with unittest.mock.patch.object(reads, 'LISTS', self.lists), \
+                unittest.mock.patch.object(reads, 'unseen', return_value=[]):
+            for processes, code in ((2, 125), (1, 0)):
+                raw.write_text('start\t1\t0\t\t61\n')
+                told, said = reads.judged('lib-x', PYTHON, [raw], self.room / 'x.tsv.gz', [], environ, 0, processes=processes)
+                self.assertEqual(told, code, said)
+        raw.write_text('start\t1\t0\t\t61\n')
+        self.assertIn('1 of 2 processes left a record', reads.judged(
+            'lib-x', PYTHON, [raw], self.room / 'x.tsv.gz', [], environ, 0, processes=2)[1][0])
+
+    def test_a_verifier_s_run_says_that_nothing_may_be_kept_of_it(self):
+        """D12: the next whole gate on the same inputs would skip the verification."""
+        asks = self.built('asks', self.ASKS)
+        for given, said in (({'RON_VERIFY_EMU': '1'}, True), ({}, False)):
+            self.run_script('', program=[asks], RON_SHARE_WALKS='on', **given)
+            self.assertEqual('unkept\trun\tRON_VERIFY_EMU\tset\n' in self.record, said)
+        red, _ = self.run_script(f'open({str(self.data)!r}).read()')
+        self.assertEqual(red, reads.RED)
+        self.assertIn('unkept\trun\tred\t1\n', self.record)
+
+    def test_a_list_that_grew_is_a_line(self):
+        """D13: `learn` writes a list in place, and `tree **` is green everywhere."""
+        def git(*words):
+            subprocess.run(['git', '-c', 'user.name=x', '-c', 'user.email=x@x', '-C', str(self.lists), *words],
+                           check=True, capture_output=True)
+        git('init', '-b', 'main')
+        (self.lists / 'lib-x.tsv').write_text('tree\ta\ntree\tb\n')
+        git('add', '.')
+        git('commit', '-m', 'x')
+        self.assertEqual(reads.grown('main', self.lists), 'Lists: +0 -0 rows since main')
+        (self.lists / 'lib-x.tsv').write_text('tree\t**\ntree\tb\nenv\tA\ntree\tc/**\talways\n')
+        self.assertEqual(reads.grown('main', self.lists),
+                         'Lists: +3 -1 rows since main; whole trees open to every test: lib-x tree **')
+        self.assertIn('not read', reads.grown('no-such-ref', self.lists))
+
     def test_a_child_s_linked_library_is_red(self):
         """D1: a `program` row hashes the program and not what it links."""
         library = self.data.parent / 'liblinked.dylib'
@@ -408,7 +465,7 @@ class Judged(unittest.TestCase):
         return reads.Listed([tuple(line.split('\t')) for line in lines])
 
     def rows(self, *lines):
-        return [(*line.split('\t')[:2], not line.endswith('\talways')) for line in lines]
+        return [(*line.split('\t')[:2], '' if line.count('\t') == 1 else line.split('\t')[2]) for line in lines]
 
     def test_a_variable_no_list_holds_is_red(self):
         took = [('env', 'env', 'RON_NEW', '1', 'one', None)]
@@ -439,6 +496,19 @@ class Judged(unittest.TestCase):
         for reader, said in (('guard', 0), ('other', 1), ('', 1)):
             took = [('file', 'tree', 'docs/a.md', '-', reader, None)]
             self.assertEqual(len(reads.judge('b', took, rows, {'b': {'guard': 'why'}})), said, reader)
+
+    def test_a_row_for_who_asks_holds_no_read(self):
+        """D11: the walk's readers stat every source, and a new guard opens them."""
+        with tempfile.TemporaryDirectory() as room:
+            (Path(room) / 'l').write_text('tree\tcrates/**\tasked\ntree\tcrates/**\talways\n')
+            rows = reads.load(Path(room) / 'l')
+        for kind, reader, said in (('stat', 'new', 0), ('list', 'new', 0), ('absent', 'new', 0), ('file', 'new', 1),
+                                   ('file', 'guard', 0), ('stat', 'guard', 0)):
+            took = [(kind, 'tree', 'crates/sim/src/a.rs', '-', reader, None)]
+            self.assertEqual(len(reads.judge('b', took, rows, {'b': {'guard': 'why'}})), said, (kind, reader))
+        marked = reads.load(reads.LISTS / 'lib-rondata.tsv')
+        took = [('file', 'tree', 'crates/sim/src/lib.rs', '-', 'new::guard', None)]
+        self.assertEqual(len(reads.judge('lib-rondata', took, marked, {})), 1)
 
     def test_a_red_binary_says_twenty_lines_and_a_count_however_many_tests_asked(self):
         with tempfile.TemporaryDirectory() as room:

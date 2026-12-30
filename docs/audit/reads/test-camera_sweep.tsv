@@ -34,3 +34,4 @@ tree	tools/emu/**
 tree	tools/pyproject.toml
 tree	tools/render
 tree	tools/render/camera_oracle.py
+child	python

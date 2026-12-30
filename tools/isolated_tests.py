@@ -68,6 +68,7 @@ from test_runtime import (DEFAULT_LIBRARY_SLOTS, QUIET_LIBRARY_SLOTS, child_envi
 
 PROFILE = ROOT / 'docs/audit/2026-10-16-isolated-profile.json'
 ONE = re.compile(r'^test result: ok\. 1 passed; 0 failed; 0 ignored; 0 measured; \d+ filtered out;', re.M)
+RAN = re.compile(r'^test result: (?:ok|FAILED)\. (\d+) passed; (\d+) failed;')
 VERDICT = re.compile(r'^test result: (?:ok|FAILED)\. \d+ passed; \d+ failed;', re.M)
 GROUPS = ROOT / 'docs/audit/2026-11-13-suite-groups.json'
 TEST_LINE = re.compile(r'^test (\S+) \.\.\. (ok|FAILED)$')
@@ -584,7 +585,7 @@ def isolated(binary, output, directory, slots=DEFAULT_LIBRARY_SLOTS, skips=(), s
             return row['exit'] or 125
     code, said = reads.judged('lib-rondata', binary, sorted((output / 'reads').glob('*.rows')),
                               output.parent / 'reads/lib-rondata.tsv.gz', all_tests, child_environment(),
-                              0 if success else 101)
+                              0 if success else 101, processes=len(units))
     print('\n'.join(said), flush=True)
     return code
 
@@ -678,6 +679,20 @@ def verdicts(log):
     return count
 
 
+def ran_tests(log):
+    """How many tests a binary's log says ran."""
+    with log.open(errors='replace') as stream:
+        return sum(int(found[1]) + int(found[2]) for line in stream if (found := RAN.match(line[:200])))
+
+
+def held(binaries):
+    """The line that counts them, of `[(binary, tests ran), …]`: one that ran
+    none read nothing, and its list was held to nothing (item 5778)."""
+    none = [name for name, ran in binaries if not ran]
+    return f'Reads: {len(binaries) - len(none)} of {len(binaries)} binaries held to their lists' + (
+        f"; no test of these ran here: {', '.join(none)}" if none else '')
+
+
 def run_beside(executable, target, number, output, directory, test_threads, selection, env, stop, origin):
     """One binary of the lane beside the library, its output to its own log
     (printed whole once the library's block is done, so the gate's reader
@@ -704,7 +719,7 @@ def run_beside(executable, target, number, output, directory, test_threads, sele
         rc, said = reads.judged(name, executable, raw, output / 'reads' / f'{name}.tsv.gz', discover(executable), env, rc)
         note = '\n'.join(said)
     return dict(executable=executable, name=target['name'], src_path=target['src_path'], log=str(log),
-                exit=rc, verdicts=seen, start=begun - origin, end=time.monotonic() - origin, note=note)
+                exit=rc, verdicts=seen, ran=ran_tests(log), start=begun - origin, end=time.monotonic() - origin, note=note)
 
 
 def walk_ahead(mode, artifacts, library, output, directory, slots, revision, dense=()):
@@ -890,6 +905,11 @@ def release(output, directory, slots, test_threads, skips=(), exclude_packages=(
     first = f", the first {rows[0]['start'] - spans['library']['start']:.1f} s after it" if rows and library else ''
     print(f"Release lanes: library {library_seconds:.1f} s; beside it {side_seconds:.1f} s over {len(rows)} "
           f"binaries{first}; both done at {last:.1f} s", flush=True)
+    counted = [('lib-rondata', json.loads((output / 'rondata/summary.json').read_text())) for _ in library
+               if (output / 'rondata/summary.json').is_file()]
+    print(held([(name, said['passed'] + said['failed']) for name, said in counted]
+               + [(reads.binary_name(dict(targets)[row['executable']]), row['ran']) for row in rows]), flush=True)
+    print(reads.grown('origin/worktree-replan-pdb'), flush=True)
     try:
         gate_profile.report(output)
         if env.get('RON_GATE_SHADOW_FROM'):

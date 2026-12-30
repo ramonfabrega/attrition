@@ -403,7 +403,8 @@ temp	**
 tree	.cargo/config.toml
 tree	Cargo.lock
 tree	Cargo.toml
-tree	crates/**
+tree	crates/**	always
+tree	crates/**	asked
 tree	docs/**	always
 tree	docs/RUNS.md
 tree	llvm-pdbutil	always

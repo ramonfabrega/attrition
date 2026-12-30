@@ -27,7 +27,7 @@ def setUpModule():
     record: what is judged of a record is `tools/test_reads.py`'s, and that
     the runner asks is `Reads`'s here."""
     judge = patch.object(runner.reads, 'judged',
-                         side_effect=lambda binary, executable, raw, filed, tests, environ, code: (code, []))
+                         side_effect=lambda binary, executable, raw, filed, tests, environ, code, **_: (code, []))
     judge.start()
     unittest.addModuleCleanup(judge.stop)
 
@@ -56,6 +56,7 @@ class Reads(unittest.TestCase):
             code = runner.isolated('fake', Path(d) / 'out', Path(d), 2, groups={})
         self.assertEqual(code, runner.reads.RED)
         self.assertEqual(judged.call_args.args[-1], 0)
+        self.assertEqual(judged.call_args.kwargs, {'processes': 1})
         self.assertIn('undeclared read: x', out.getvalue())
 
     def test_a_binary_beside_it_runs_recorded_and_its_exit_is_the_judge_s(self):
@@ -76,6 +77,13 @@ class Reads(unittest.TestCase):
             self.assertIn(f'ATTRITION_READS_TO={output}/beside/lib-sim.rows', ran[0])
         self.assertEqual((row['exit'], row['note']), (runner.reads.RED, 'undeclared read: x'))
         self.assertEqual(judged.call_args.args[0], 'lib-sim')
+        self.assertEqual(row['ran'], 1)
+
+    def test_a_binary_that_ran_no_test_is_not_counted_as_held_to_its_list(self):
+        """Item 5778, D10: the clock's one test runs in a step of its own, unrecorded."""
+        self.assertEqual(runner.held([('lib-sim', 3), ('test-clock', 0), ('test-app', 1)]),
+                         'Reads: 2 of 3 binaries held to their lists; no test of these ran here: test-clock')
+        self.assertEqual(runner.held([('lib-sim', 3)]), 'Reads: 1 of 1 binaries held to their lists')
 
 
 class GateProfile(unittest.TestCase):
