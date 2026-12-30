@@ -244,7 +244,97 @@ fn digest_file(path: &Path) -> Result<u64, String> {
     Ok(digest(&bytes))
 }
 
-/// The walker's executable and the install, each by its digest.
+/// **What a walk opens of the install, and so what its rows are kept under**: by
+/// directory, the names in it, `*` for any run of characters and in no letter case,
+/// for the shipped files' differ from the XML's own. A file a walk opens that this
+/// does not name is red at the gate, by `docs/audit/reads/bin-walk.tsv`, whose rows
+/// of the install are these (`the_reads_list_is_what_the_head_holds`).
+pub const OPENED: [(&str, &[&str]); 7] = [
+    ("", &["masks.txt"]),
+    (
+        "Data",
+        &[
+            "anim_graphics.xml",
+            "balance.xml",
+            "building_graphics.xml",
+            "buildingrules.xml",
+            "cliffs.xml",
+            "craftrules.xml",
+            "effects_graphics.xml",
+            "resourcerules.xml",
+            "rules.xml",
+            "techrules.xml",
+            "tilesets.xml",
+            "unit_graphics.xml",
+            "unitrules.xml",
+        ],
+    ),
+    ("ai/scripts", &["*.bhs"]),
+    ("art", &["*.bha", "*_disp_*.tga"]),
+    ("mapstyles", &["*.xml"]),
+    ("terrain art/cliffs", &["*.tga"]),
+    ("tribes", &["*.xml"]),
+];
+
+/// What a walk asks only whether it is there (`BuildLook::new`, a building's
+/// `zbuffer`): held by name.
+pub const ASKED: (&str, &[&str]) = ("art", &["*.bh3"]);
+
+/// Whether `name` is one `pattern` says, both in lower case.
+fn says(pattern: &str, name: &str) -> bool {
+    let mut parts = pattern.split('*');
+    let first = parts.next().unwrap_or_default();
+    let Some(mut rest) = name.strip_prefix(first) else {
+        return false;
+    };
+    let Some(last) = parts.next_back() else {
+        return rest.is_empty();
+    };
+    for part in parts {
+        let Some(at) = rest.find(part) else {
+            return false;
+        };
+        rest = &rest[at + part.len()..];
+    }
+    rest.ends_with(last)
+}
+
+/// The files of `install` that [`OPENED`] and [`ASKED`] name, in order, each with
+/// whether its bytes are held. One named whole that is not there is among them.
+fn held(install: &Path) -> Vec<(String, bool)> {
+    let mut out = Vec::new();
+    let opened = OPENED.iter().map(|(dir, names)| (*dir, *names, true));
+    for (dir, names, bytes) in opened.chain([(ASKED.0, ASKED.1, false)]) {
+        let at = |name: &str| match dir {
+            "" => name.to_owned(),
+            dir => format!("{dir}/{name}"),
+        };
+        // The root is not listed: what a game leaves there is no walk's.
+        let there = if dir.is_empty() {
+            None
+        } else {
+            std::fs::read_dir(install.join(dir)).ok()
+        };
+        let there: Vec<String> = there
+            .into_iter()
+            .flatten()
+            .flatten()
+            .map(|e| e.file_name().to_string_lossy().into_owned())
+            .collect();
+        for pattern in names {
+            let own = |n: &&String| says(pattern, &n.to_lowercase());
+            let found: Vec<&String> = there.iter().filter(own).collect();
+            if found.is_empty() && !pattern.contains('*') {
+                out.push((at(pattern), bytes));
+            }
+            out.extend(found.into_iter().map(|n| (at(n), bytes)));
+        }
+    }
+    out.sort_unstable();
+    out
+}
+
+/// The walker's executable and what a walk opens of the install, each by its digest.
 #[derive(Clone, Copy, Debug)]
 pub struct Front {
     walker: u64,
@@ -252,34 +342,25 @@ pub struct Front {
 }
 
 impl Front {
-    /// The install's is of every file's path, length and time of change, and not
-    /// of 12,600 files' bytes. `Logs` is the original's to write.
+    /// The install's is of each [`held`] file's name and bytes, whatever its time, and
+    /// of nothing else there.
     pub fn of(walker: &Path, install: &Path) -> Result<Front, String> {
-        let mut found = Vec::new();
-        let mut dirs = vec![install.to_path_buf()];
-        while let Some(dir) = dirs.pop() {
-            let list = std::fs::read_dir(&dir).map_err(|e| format!("{}: {e}", dir.display()))?;
-            for entry in list {
-                let path = entry.map_err(|e| e.to_string())?.path();
-                let meta =
-                    std::fs::metadata(&path).map_err(|e| format!("{}: {e}", path.display()))?;
-                let at = path.strip_prefix(install).unwrap_or(&path);
-                if meta.is_dir() {
-                    if at != Path::new("Logs") {
-                        dirs.push(path);
-                    }
-                    continue;
+        let mut found = String::new();
+        for (name, bytes) in held(install) {
+            let said = if bytes {
+                match std::fs::read(install.join(&name)) {
+                    Ok(bytes) => format!("{:016x}", digest(&bytes)),
+                    Err(e) if e.kind() == std::io::ErrorKind::NotFound => "absent".to_owned(),
+                    Err(e) => return Err(format!("{name}: {e}")),
                 }
-                let since = meta.modified().ok();
-                let since = since.and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok());
-                let since = since.map_or(0, |d| d.as_nanos());
-                found.push(format!("{} {} {since}\n", at.display(), meta.len()));
-            }
+            } else {
+                "there".to_owned()
+            };
+            writeln!(found, "{name} {said}").expect("a string");
         }
-        found.sort_unstable();
         Ok(Front {
             walker: digest_file(walker)?,
-            install: digest(found.concat().as_bytes()),
+            install: digest(found.as_bytes()),
         })
     }
 
@@ -543,6 +624,100 @@ mod tests {
             let why = Stride::parse(&other).expect_err("no stride");
             assert!(why.contains(&landing), "{why}");
         }
+    }
+
+    /// **The install is in a head by the bytes a walk opens** (item 5777): a rewrite of
+    /// the same length with its time put back is another install, and so is a script
+    /// or a `zbuffer` that comes or goes; a file no walk opens is none of its business,
+    /// in the root and beside those that are, and nor is a time.
+    #[test]
+    fn a_head_holds_what_a_walk_opens_of_the_install_and_nothing_else() {
+        let dir = std::env::temp_dir().join(format!("install-5777-{}", std::process::id()));
+        for (sub, _) in OPENED {
+            std::fs::create_dir_all(dir.join(sub)).expect("a directory");
+        }
+        let put = |name: &str, text: &str| {
+            let path = dir.join(name);
+            std::fs::write(&path, text).expect("a file");
+            let when = std::time::UNIX_EPOCH + Duration::from_secs(1000);
+            let file = std::fs::File::options().write(true).open(path);
+            file.and_then(|f| f.set_modified(when)).expect("its time");
+        };
+        let me = std::env::current_exe().expect("a file");
+        let now = || Front::of(&me, &dir).expect("a front").install;
+        put("Data/balance.xml", "Citizen=\"100\"");
+        put("art/Bird_Flap.BHa", "a");
+        let mut last = now();
+        for (what, name, text, moves) in [
+            (
+                "a digit, its time put back",
+                "Data/balance.xml",
+                "Citizen=\"900\"",
+                true,
+            ),
+            (
+                "the same again",
+                "Data/balance.xml",
+                "Citizen=\"900\"",
+                false,
+            ),
+            ("an animation, by any case", "art/Bird_Flap.BHa", "b", true),
+            ("a file that was not there", "masks.txt", "", true),
+            ("a script more", "ai/scripts/new.bhs", "", true),
+            ("a zbuffer more", "art/fort_0i.BH3", "a", true),
+            (
+                "its bytes, which no walk reads",
+                "art/fort_0i.BH3",
+                "b",
+                false,
+            ),
+            (
+                "a later game's file",
+                "riseofnations_trace.dxvk-cache",
+                "x",
+                false,
+            ),
+            ("a table no walk opens", "Data/credits.xml", "x", false),
+        ] {
+            put(name, text);
+            let next = now();
+            assert_eq!(next != last, moves, "{what}: {name}");
+            last = next;
+        }
+        std::fs::remove_dir_all(&dir).expect("removed");
+    }
+
+    /// **The list of a walk's reads is what its head holds**: `bin-walk.tsv`'s rows of
+    /// the install are [`OPENED`]'s and [`ASKED`]'s, so a file a walk comes to open is
+    /// red at the gate until it is here, and then every row is another's.
+    #[test]
+    fn the_reads_list_is_what_the_head_holds() {
+        let text = include_str!("../../../docs/audit/reads/bin-walk.tsv");
+        let rows = text.lines().filter_map(|l| l.strip_prefix("install\t"));
+        let rows: std::collections::BTreeSet<String> = rows.map(str::to_lowercase).collect();
+        let mut want = std::collections::BTreeSet::new();
+        for (dir, names) in OPENED.into_iter().chain([ASKED]) {
+            for name in names {
+                // The list's patterns know the case, so each letter is both.
+                let both = |c: char| match (name.contains('*'), c.is_ascii_alphabetic()) {
+                    (true, true) => format!("[{c}{c}]"),
+                    _ => c.to_string(),
+                };
+                let name: String = name.chars().map(both).collect();
+                let at = if dir.is_empty() {
+                    name
+                } else {
+                    format!("{dir}/{name}")
+                };
+                want.insert(at.to_lowercase());
+            }
+            if !dir.is_empty() {
+                want.insert(dir.to_lowercase());
+            }
+        }
+        assert_eq!(rows, want);
+        assert!(says("*_disp_*.tga", "h1_disp_0.tga") && !says("*_disp_*.tga", "h1_dis.tga"));
+        assert!(says("rules.xml", "rules.xml") && !says("rules.xml", "rules.xml.10"));
     }
 
     #[test]
