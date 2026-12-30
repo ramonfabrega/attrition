@@ -58,8 +58,44 @@ class Reads(unittest.TestCase):
             code = runner.isolated('fake', Path(d) / 'out', Path(d), 2, groups={})
         self.assertEqual(code, runner.reads.RED)
         self.assertEqual(judged.call_args.args[-1], 0)
-        self.assertEqual(judged.call_args.kwargs, {'processes': 1})
+        self.assertEqual(judged.call_args.kwargs, {'processes': 1, 'said_by': runner.reads.Told({'only': 'ok'}, 1, 0, 0)})
         self.assertIn('undeclared read: x', out.getvalue())
+
+    def test_each_binary_is_given_what_its_list_names_and_skips_what_it_holds(self):
+        """Item 5781 (DECISIONS 227 §3): the walk's stride and rondata's whole skip list went to
+        binaries that read neither. Real processes, under the budget's own supervisor."""
+        target = dict(name='x', kind=['lib'], src_path='x.rs')
+        with tempfile.TemporaryDirectory() as d:
+            d = Path(os.path.realpath(d))
+            heard, binary, lists, out = d / 'heard', d / 'stub', d / 'lists', d / 'out'
+            binary.write_text(f'#!{sys.executable}\nimport json, os, sys\n'
+                              f'open({str(heard)!r}, "w").write(json.dumps([dict(os.environ), sys.argv[1:]]))\n'
+                              'print("test one ... ok\\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; '
+                              'finished in 0.00s")\n')
+            binary.chmod(0o755)
+            for made in (lists, out / 'beside', out / 'tests'):
+                made.mkdir(parents=True)
+            (lists / 'lib-x.tsv').write_text('env\tRON_SHARE_WALKS\n')
+            (lists / 'lib-rondata.tsv').write_text('env\tRON_TEST_CPU\nenv\tRON_SHARE_WALKS\nenv\tRON_WALK_STRIDE\n')
+            env = {**os.environ, 'RON_SHARE_WALKS': 'on', 'RON_WALK_STRIDE': '1', 'STRAY': '1', 'TERM': 'xterm'}
+            seen = {}
+            with patch.object(runner.reads, 'LISTS', lists), patch.object(runner, 'discover', return_value=['one', 'two']), \
+                    patch.dict(os.environ, env):
+                said = runner.run_beside(str(binary), target, 0, out, d / 'budget', 1, ['two', 'held_elsewhere'], env,
+                                         __import__('threading').Event(), time.monotonic())
+                self.assertEqual(said['exit'], 0, said)
+                seen['beside'] = json.loads(heard.read_text())
+                runner.run_one(str(binary), 'one', 0, out, d / 'budget', 256, lambda: False)
+                seen['one'] = json.loads(heard.read_text())
+                runner.run_group(str(binary), 'g', ['one'], 1, out, d / 'budget', 256, lambda: False)
+                seen['group'] = json.loads(heard.read_text())
+        self.assertEqual(seen['beside'][1][1:], ['--exact', '--skip', 'two'])
+        # Python writes the last two for itself.
+        own = {*runner.reads.ENVIRONMENT, 'ATTRITION_READS_TO', 'DYLD_INSERT_LIBRARIES', 'LC_CTYPE', '__CF_USER_TEXT_ENCODING'}
+        for how, asked in (('beside', {'RON_SHARE_WALKS'}), ('one', {'RON_TEST_CPU', 'RON_SHARE_WALKS', 'RON_WALK_STRIDE'}),
+                           ('group', {'RON_TEST_CPU', 'RON_SHARE_WALKS', 'RON_WALK_STRIDE'})):
+            self.assertLessEqual(asked, set(seen[how][0]), how)
+            self.assertLessEqual(set(seen[how][0]) - own, asked, how)
 
     def test_a_binary_beside_it_runs_recorded_and_its_exit_is_the_judge_s(self):
         target = dict(name='sim', kind=['lib'], src_path='crates/sim/src/lib.rs')
@@ -1015,7 +1051,7 @@ class Lent(unittest.TestCase):
         thread = __import__('threading').Thread(target=beside, args=(spans,)) if beside else None
         out = self.d / f'out-{time.monotonic_ns()}'
         with patch.object(runner, 'PROFILE', profile), patch.object(runner, 'discover', side_effect=[list(names), []]), \
-                patch.object(runner.reads, 'recorded', side_effect=lambda command, raw: [str(part) for part in command]), \
+                patch.object(runner.reads, 'recorded', side_effect=lambda command, raw, *_: [str(part) for part in command]), \
                 contextlib.redirect_stdout(said):
             if thread:
                 thread.start()
@@ -1549,6 +1585,13 @@ class Groups(unittest.TestCase):
     """Item 4216 (DECISIONS 132 §11): a group's selected tests run in one
     process. Red first: the runner knew no unit but one test a process, so
     `group_units`, `run_group` and the rows' `group` did not exist."""
+
+    def setUp(self):
+        # The stand-in asks for its own words, as rondata's list names rondata's.
+        named = patch.object(runner.reads, 'ENVIRONMENT', (*runner.reads.ENVIRONMENT, 'FAKE_RAN', 'FAKE_SAID', 'FAKE_SHARE',
+                                                          'RON_SUITE_GROUP', 'RON_SUITE_GROUP_TESTS'))
+        named.start()
+        self.addCleanup(named.stop)
 
     def run_library(self, names, groups, ignored=(), peaks=None, lend=0, **how):
         """The runner over the fake binary; `(exit, rows by name, the

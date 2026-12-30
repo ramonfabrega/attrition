@@ -82,6 +82,7 @@ lib-rondata	diff::slots::no_dumped_record_is_linked_by_its_number_alone	a guard:
 lib-rondata	ledger::tests::a_comparison_gated_on_both_sides_says_which_side_is_quiet	a guard: reads the sources
 lib-rondata	ledger::tests::every_differ_module_is_on_the_ledger	a guard: reads the sources
 lib-rondata	ledger::tests::the_widening_ledger_counts_what_nothing_compares	a guard: reads the sources
+lib-rondata	testenv::fixture_audit::audit_write_errors_are_not_successes	asks to be refused, and a refusal keys nothing
 lib-rondata	trace::log::tests::every_streaming_reader_writes_its_row	a guard: reads the sources
 lib-rondata	trace::site_rows::every_site_label_the_simulation_marks_has_a_row	a guard: reads the sources
 lib-rondata	trace::tests::every_site_s_address_is_the_function_its_label_names	a guard: reads the decompile export's index

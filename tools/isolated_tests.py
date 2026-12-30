@@ -447,7 +447,7 @@ def run_one(binary, name, number, output, directory, memory, cancelled, known=Tr
     command = wrapper(directory, memory, cpu=cpu, limit=limit, timeout=execution_timeout(name), lend=lend,
                       pool=pool_tag(output), seats=seats) + [
         '/usr/bin/time', '-l', *reads.recorded([binary, '--exact', name, '--test-threads=1'],
-                                               reads_of(output, number))]
+                                               reads_of(output, number), 'lib-rondata', env)]
     prior = env.get('RON_GATE_SHADOW_FROM') if name == scoped_shadow.AGES else None
     if prior:
         # Forecasting has its own lease and timeout. Its exit cannot pass,
@@ -500,7 +500,7 @@ def run_group(binary, key, tests, number, output, directory, memory, cancelled, 
         command = wrapper(directory, memory, cpu=cpu, limit=limit, timeout=timeout, pool=pool_tag(output),
                           **({} if cpu else {'lend': 1, 'seats': seats})) + [
             '/usr/bin/time', '-l', *reads.recorded([binary, '--exact', *tests, '--test-threads=1'],
-                                                   reads_of(output, number))]
+                                                   reads_of(output, number), 'lib-rondata', env)]
         with subprocess.Popen(command, stdout=sink, stderr=subprocess.STDOUT, env=env) as child:
             while child.poll() is None:
                 if cancelled():
@@ -758,7 +758,7 @@ def isolated(binary, output, directory, slots=DEFAULT_LIBRARY_SLOTS, skips=(), s
             return row['exit'] or 125
     code, said = reads.judged('lib-rondata', binary, sorted((output / 'reads').glob('*.rows')),
                               output.parent / 'reads/lib-rondata.tsv.gz', all_tests, child_environment(),
-                              0 if success else 101, processes=len(units))
+                              0 if success else 101, processes=len(units), said_by=told_by(rows, ignored))
     print('\n'.join(said), flush=True)
     # A red widening's window has no row either, and that red is its test's: this
     # exit is for the run whose tests, or a lane's forgiving, would pass.
@@ -846,6 +846,13 @@ def kept_targets(rows, exclude=(), read=lambda path: Path(path).read_text()):
     return kept, left
 
 
+def told_by(rows, ignored):
+    """The pool's rows as one binary's libtest would have said them (`reads.Told`)."""
+    tests = {row['name']: 'ok' if row['success'] else 'FAILED' for row in rows}
+    passed = sum(word == 'ok' for word in tests.values())
+    return reads.Told({**tests, **{name: 'ignored' for name in ignored}}, passed, len(tests) - passed, len(ignored))
+
+
 def verdicts(log):
     """The libtest `test result:` lines a binary's log holds, read in bounded
     chunks: one binary, one verdict."""
@@ -874,7 +881,14 @@ def held(binaries):
         f"; tests left out: {', '.join(out)}" if out else '') + (f"; with no test: {', '.join(none)}" if none else '')
 
 
-def run_beside(executable, target, number, output, directory, test_threads, selection, env, stop, origin):
+def selected(skips, held):
+    """libtest's words that leave `skips` out of a binary that holds the tests `held`:
+    another's names are no part of what was asked of it (DECISIONS 227 §3)."""
+    of_it = [name for name in skips if name in set(held)]
+    return ['--exact', *(word for name in of_it for word in ('--skip', name))] if of_it else []
+
+
+def run_beside(executable, target, number, output, directory, test_threads, skips, env, stop, origin):
     """One binary of the lane beside the library, its output to its own log
     (printed whole once the library's block is done, so the gate's reader
     keys every line to its binary). A binary that exits zero without one
@@ -882,12 +896,13 @@ def run_beside(executable, target, number, output, directory, test_threads, sele
     log = output / 'beside' / f'{number:02d}-{target["name"]}.log'
     cpu, memory, limit = target_budget(target, test_threads)
     stamp = binary_stamp(executable)
+    holds = discover(executable)
     begun = time.monotonic()
     with log.open('x') as sink:
         name = reads.binary_name(target)
         raw = output / 'beside' / f'{name}.rows'
         command = wrapper(directory, memory, cpu, limit=limit) + reads.recorded(
-            [executable, f'--test-threads={min(test_threads, cpu)}', *selection], raw)
+            [executable, f'--test-threads={min(test_threads, cpu)}', *selected(skips, holds)], raw, name, env)
         rc = monitored_command(command, sink, env, stop.is_set, cwd=ROOT)
     if binary_stamp(executable) != stamp:
         rc = 125
@@ -897,7 +912,8 @@ def run_beside(executable, target, number, output, directory, test_threads, sele
         rc = 125
         note = f'{target["src_path"]} exited 0 but printed {seen} verdicts; one binary, one verdict (Loop 4042)'
     if rc in (0, reads.TESTS_FAILED):
-        rc, said = reads.judged(name, executable, raw, output / 'reads' / f'{name}.tsv.gz', discover(executable), env, rc)
+        rc, said = reads.judged(name, executable, raw, output / 'reads' / f'{name}.tsv.gz', holds, env, rc,
+                                said_by=reads.told_of(log))
         note = '\n'.join(said)
     ran, left = counted(log)
     return dict(executable=executable, name=target['name'], src_path=target['src_path'], log=str(log),
@@ -1016,7 +1032,7 @@ def release(output, directory, slots, test_threads, skips=(), exclude_packages=(
                 if binary_stamp(executable) != stamps[executable]:
                     raise ValueError('test executable changed after Cargo discovery')
                 finished.put(run_beside(executable, target, number, output, directory, test_threads,
-                                        selection, env, stop, origin))
+                                        skips, env, stop, origin))
         except BaseException as error:  # Re-raised on the main thread.
             finished.put(error)
         finally:

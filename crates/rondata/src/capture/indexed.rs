@@ -813,36 +813,24 @@ mod tests {
     impl Input {
         fn new(text: &str) -> Self {
             static NEXT: AtomicU64 = AtomicU64::new(0);
-            let path = std::env::temp_dir().join(format!(
-                "attrition-index-{}-{}.txt",
+            // A directory of its own: the sidecars are looked for beside it, and
+            // the names in the host's temporary one are no input of these tests.
+            let room = std::env::temp_dir().join(format!(
+                "attrition-index-{}-{}",
                 std::process::id(),
                 NEXT.fetch_add(1, Ordering::Relaxed)
             ));
+            std::fs::create_dir_all(&room).unwrap();
+            let path = room.join("dump.txt");
             std::fs::write(&path, text).unwrap();
             Self(path)
         }
     }
     impl Drop for Input {
         fn drop(&mut self) {
-            let Some(parent) = self.0.parent() else {
-                return;
-            };
-            let Some(file_name) = self.0.file_name().and_then(|n| n.to_str()) else {
-                return;
-            };
-            let sidecar_prefix = format!("{file_name}.ronidx-v1-");
-            if let Ok(entries) = std::fs::read_dir(parent) {
-                for entry in entries.flatten() {
-                    if entry
-                        .file_name()
-                        .to_str()
-                        .is_some_and(|name| name.starts_with(&sidecar_prefix))
-                    {
-                        let _ = std::fs::remove_file(entry.path());
-                    }
-                }
+            if let Some(room) = self.0.parent() {
+                let _ = std::fs::remove_dir_all(room);
             }
-            let _ = std::fs::remove_file(&self.0);
         }
     }
 
