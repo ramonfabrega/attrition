@@ -111,6 +111,7 @@ from test_runtime import DEFAULT_LIBRARY_SLOTS, QUIET_LIBRARY_SLOTS, child_envir
 from resource_budget import CPU as HOST_CPU_SLOTS, MEMORY_MIB as HOST_MEMORY_MIB, OFF_MARKER, admission_off
 from resource_budget import status as lease_status
 import host_creations
+import walks
 
 # One whole lane gate at a time, host-wide (the tranche of 2026-11-12).
 WHOLE_LANE_LOCK = Path.home() / 'Library/Caches/attrition/whole-lane.lock'
@@ -656,6 +657,51 @@ def tier1_skips(timings, *, root=ROOT, closed_prefixes=TIER1_CLOSED_HELD_OUT_PRE
         and any(name.startswith(prefix) for prefix in closed_prefixes)
         and name not in set(core)
     )
+
+
+# **The tests that read a walk's rows** (item 5769). No timings file names
+# them, so each ran in every lane gate whatever its word, and walked its own
+# games there. A lane's zero budget leaves them as it leaves a timed test,
+# and the gate that runs them all walks once ahead of the tests.
+ROW_TEST = re.compile(r'^( *)#\[test\]\n(?:\1#\[[^\n]*\n)*\1fn (\w+)\(\)[^\n]*\{\n(.*?)^\1\}', re.S | re.M)
+READS_ROWS = re.compile(r'reader::rows\(|\brows_end\(|\bHELD\s*\.(?!asks\b)|\bsuper::(?:scores|ends)\(')
+
+
+def row_readers(root=ROOT):
+    """The exact names of the tests that read rows, off the source."""
+    diff = Path(root) / 'crates/rondata/src/diff'
+    names = set()
+    for path in sorted(diff.glob('*.rs')):
+        text = path.read_text()
+        found = [name for _, name, body in ROW_TEST.findall(text) if READS_ROWS.search(body)]
+        listed = re.search(r'^batteries! \{\n(.*?)^\}', text, re.S | re.M)
+        inside = re.search(r'macro_rules! batteries \{.*?^\}', text, re.S | re.M)
+        for name in found:
+            if inside and f'fn {name}(' in inside[0]:
+                names |= {f'diff::{path.stem}::{ordinal}::{name}'
+                          for ordinal in re.findall(r'^\s*(\w+): \d+,', listed[1], re.M)}
+            else:
+                module = 'tests::' if re.search(r'^\s*(?:pub\(\w+\) )?mod tests \{', text, re.M) else ''
+                names.add(f'diff::{path.stem}::{module}{name}')
+    return sorted(names)
+
+
+def walk_mode(*, whole_booking, skips, readers):
+    """What the release step walks ahead of the tests (`tools/walks.py`)."""
+    if whole_booking:
+        return 'cold'
+    return 'off' if set(readers) & set(skips) or not readers else 'landing'
+
+
+def walk_red(log):
+    """What the walk said where it was red, off a release step's log; None
+    where it was not."""
+    try:
+        lines = Path(log).read_text(errors='replace').splitlines()
+    except OSError:
+        return None
+    said = [line.split(': ', 1)[1] for line in lines if line.startswith('Walk red (')]
+    return '; '.join(said) or None
 
 
 def over_budget(seconds, budget):
@@ -2137,7 +2183,11 @@ def gate(install, *, report_dir=None, require_fixtures=False, test_threads=2, ru
             budget, kept = ((LANE_OWN_BUDGET_SECONDS, LANE_KEPT) if lane
                             else (LANE_BUDGET_SECONDS, PAPERWORK_GUARDS))
             timings = TIMINGS.read_text()
-            skips = lane_skips(timings, tests + (list(SIM_WIDENINGS + SIM_START) if sim_source else []), budget, kept)
+            kept_filters = tests + (list(SIM_WIDENINGS + SIM_START) if sim_source else [])
+            skips = lane_skips(timings, kept_filters, budget, kept)
+            if lane:
+                skips += [name for name in row_readers() if name not in skips and not is_kept(name, kept)
+                          and not any(f in name for f in kept_filters)]
             paperwork = lane_paperwork(timings, budget, kept)
         elif scope is not None and tier == 1 and widened:
             timings = TIMINGS.read_text()
@@ -2201,7 +2251,18 @@ def gate(install, *, report_dir=None, require_fixtures=False, test_threads=2, ru
         env['RON_VERIFY_ORACLE'] = '1'
         env['RON_VERIFY_SETUP_OBSERVATIONS'] = '1'
         env['RON_VERIFY_EMU'] = '1'
-    policy ={'schema': 1, 'release_test_threads': test_threads,
+    # The walk of the held-out games, ahead of the release tests. The word is
+    # the gate's: what the shell held of it is dropped and named.
+    walk = walk_mode(whole_booking=booking_whole, skips=skips, readers=row_readers()) if isolated else 'off'
+    env, shell_s = walks.scrubbed(env, walk)
+    for one in shell_s:
+        print(f'Walk: the shell had {one}; the gate says its own', flush=True)
+    print({'cold': 'Walk: every held-out game, cold and dense, ahead of the release tests',
+           'landing': f"Walk: the held-out games whose rows do not stand, ahead of the release tests, at "
+                      f"`{env['RON_WALK_STRIDE']}`",
+           'off': f"Walk: none, {'the combined runner has no step for it' if not isolated else 'the gate leaves readers off'}; "
+                  f"a reader that runs walks its own games, at `{env['RON_WALK_STRIDE']}`"}[walk], flush=True)
+    policy ={'schema': 1, 'walk': {'mode': walk, 'stride': env['RON_WALK_STRIDE']}, 'release_test_threads': test_threads,
               'test_allocator': allocator_policy(env),
               'verify_caches': booking_whole,
               'memory_cap_gib': 32 if isolated else min(32, memory_cap_gib(test_threads)),
@@ -2271,7 +2332,7 @@ def gate(install, *, report_dir=None, require_fixtures=False, test_threads=2, ru
     if isolated:
         release = ([sys.executable, 'tools/isolated_tests.py', '--release',
                     '--output', str(report_dir / 'isolated'), '--test-threads', str(test_threads),
-                    '--slots', str(library_slots)]
+                    '--slots', str(library_slots), '--walk', walk]
                    + [a for p in left_packages for a in ('--exclude-package', p)]
                    + [arg for name in release_skips for arg in ('--skip', name)])
     else:
@@ -3206,6 +3267,7 @@ def _run_step(command, *, run, env, audit_dir, report_dir, require_fixtures, rea
         if ok:
             passed.add(step_name(command))
     except subprocess.CalledProcessError as failure:
+        failure.walk_red = walk_red(extra['log']) if is_release else None
         if is_merge_pins(command):
             print(merge_pins_line(extra['log'], failure.returncode), flush=True)
         if lane and step_name(command) == 'guard':
@@ -3230,6 +3292,11 @@ def _run_step(command, *, run, env, audit_dir, report_dir, require_fixtures, rea
                 # A child exception already in flight resumes here.
     if held is not None and held.returncode != CARGO_TESTS_FAILED:
         if not tests['binaries']:
+            if said := held.walk_red:
+                line = f'Lane verdict: red in the walk ahead of the tests ({held.returncode}), and no test ran: {said}'
+                print(line, flush=True)
+                if verdicts is not None:
+                    verdicts.append(line)
             raise held
         line = lane_exit_verdict(held.returncode, tests['failed_tests'],
                                  _isolated_exit_mismatches(Path(report_dir) / 'isolated', tests['binaries']))
@@ -3468,6 +3535,13 @@ def main():
              tier=args.tier)
     except ValueError as exc:
         parser.error(str(exc))
+    except subprocess.CalledProcessError as failure:
+        # The walk's own red is the gate's exit, and the last thing it says.
+        said = getattr(failure, 'walk_red', None)
+        if said is None:
+            raise
+        print(f'Gate red in the walk ahead of the tests, exit {failure.returncode}: {said}', flush=True)
+        sys.exit(failure.returncode)
     finally:
         if held is not None:
             free_slot(held)

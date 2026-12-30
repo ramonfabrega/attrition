@@ -61,6 +61,7 @@ sys.path.insert(0, str(ROOT / 'tools'))
 import gate_profile
 import reads
 import scoped_shadow
+import walks
 from resource_budget import DEFAULT, MEMORY_MIB, QUANTUM_MIB
 from test_runtime import (DEFAULT_LIBRARY_SLOTS, QUIET_LIBRARY_SLOTS, child_environment,
                           allocator_policy, execution_timeout)
@@ -706,7 +707,44 @@ def run_beside(executable, target, number, output, directory, test_threads, sele
                 exit=rc, verdicts=seen, start=begun - origin, end=time.monotonic() - origin, note=note)
 
 
-def release(output, directory, slots, test_threads, skips=(), exclude_packages=()):
+def walk_ahead(mode, artifacts, library, output, directory, slots, revision):
+    """The walk step (`tools/walks.py`): its exit, and the stride the tests are
+    to say. The tests' processes take the walk's variables from this one's."""
+    os.environ.update(walks.words(mode))
+    if mode == 'off' or not library:
+        print(f"Walk: none ahead of the tests ({'no reader of every game is among them' if library else 'no rondata library'}); "
+              f"a reader that runs walks its own games, at `{os.environ['RON_WALK_STRIDE']}`", flush=True)
+        return 0, None
+    stopped = threading.Event()
+    previous = {s: signal.signal(s, lambda *_: stopped.set()) for s in (signal.SIGINT, signal.SIGTERM)}
+
+    def execute(command, log, env):
+        with open(log, 'x') as sink:
+            return monitored_command(command, sink, env, stopped.is_set, cwd=ROOT)
+    # Rows stand beside the walker, where the reads' list has them and where
+    # a reader on demand looks.
+    try:
+        walker = walks.built(artifacts)
+        step = walks.Step(
+            library=library[0][0], walker=walker, install=os.environ.get('RON_INSTALL') or ROOT / 'game',
+            rows=walker.with_name('walks'), output=output / 'walk', revision=revision, slots=slots,
+            env=child_environment(), stamp=binary_stamp, tests=discover(library[0][0]),
+            execute=execute,
+            wrap=lambda cpu, memory, limit, timeout: wrapper(directory, memory, cpu, limit=limit, timeout=timeout))
+        said = step.run(mode)
+    except walks.Red as red:
+        for line in red.lines:
+            print(f'Walk red ({red.exit}): {line}', flush=True)
+        print('Walk red: no test was run', flush=True)
+        return (130 if stopped.is_set() else red.exit), None
+    finally:
+        for sig, handler in previous.items():
+            signal.signal(sig, handler)
+    os.environ.update(said)
+    return 0, said['RON_WALK_STRIDE']
+
+
+def release(output, directory, slots, test_threads, skips=(), exclude_packages=(), walk='off'):
     selection = (['--exact'] + [arg for name in skips for arg in ('--skip', name)]) if skips else []
     output.mkdir(parents=True, exist_ok=False)
     env = child_environment()
@@ -747,6 +785,10 @@ def release(output, directory, slots, test_threads, skips=(), exclude_packages=(
     # running, so the eight-wide coverage walk is admitted first.
     library = [(e, t) for e, t in targets if t['name'] == 'rondata' and 'lib' in t['kind']]
     beside = [(e, t) for e, t in targets if (e, t) not in library]
+    code, word = walk_ahead(walk, rows, library, output, directory, slots, revision)
+    if code:
+        return code
+    env.update({name: os.environ[name] for name in walks.VARIABLES if name in os.environ})
     (output / 'beside').mkdir()
     stop, started = threading.Event(), threading.Event()
     if not library:
@@ -788,6 +830,10 @@ def release(output, directory, slots, test_threads, skips=(), exclude_packages=(
                 started.set()
             if binary_stamp(executable) != stamps[executable]:
                 rc = 125
+            if word is not None and rc in (0, reads.TESTS_FAILED):
+                code, line = walks.readers_said(sorted((output / 'rondata/tests').glob('*.log')), word)
+                print(line, flush=True)
+                rc = code or rc
             exits_by[executable] = rc
             spans['library'] = dict(start=begun, end=time.monotonic() - origin, exit=rc)
             if rc in (130, -signal.SIGINT, -signal.SIGTERM):
@@ -874,9 +920,11 @@ def main():
     parser.add_argument('--skip', action='append', default=[], help='exact libtest names excluded by the gate selection')
     parser.add_argument('--exclude-package', action='append', default=[],
                         help="a workspace package whose test binaries are left to the booking gate (Loop 3653)")
+    parser.add_argument('--walk', choices=walks.MODES, default='off',
+                        help="walk every held-out game ahead of the tests (tools/walks.py); off: each reader its own")
     args = parser.parse_args()
     return release(args.output.resolve(), args.resource_directory, args.slots, args.test_threads, args.skip,
-                   exclude_packages=args.exclude_package)
+                   exclude_packages=args.exclude_package, walk=args.walk)
 
 
 if __name__ == '__main__':

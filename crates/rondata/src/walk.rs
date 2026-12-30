@@ -283,6 +283,14 @@ impl Front {
         })
     }
 
+    /// Whether `text` is `ask`'s row, whole and of the files as they stand, so that a
+    /// walk would say it again. A red one does not stand: its cause may have passed.
+    pub fn keeps(&self, ask: &Ask, text: &str) -> bool {
+        let head = self.head(ask);
+        let body = head.ok().and_then(|head| text.strip_prefix(&head));
+        body.is_some_and(|body| body.lines().last() == Some(WHOLE))
+    }
+
     /// The head of `ask`'s row, off the files as they stand.
     fn head(&self, ask: &Ask) -> Result<String, String> {
         let take = match &ask.take {

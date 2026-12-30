@@ -359,8 +359,8 @@ pub(crate) fn rows(asks: &[Ask]) -> Vec<Result<Row, String>> {
 fn rows_in(asks: &[Ask], given: Option<PathBuf>) -> Result<Vec<Result<Row, String>>, String> {
     let install = crate::testenv::install_root().ok_or("no install")?;
     let install = PathBuf::from(install);
-    if let Some(ask) = asks.first() {
-        say(ask.stride);
+    if !asks.is_empty() {
+        say(stride(std::env::var("RON_WALK_STRIDE").ok().as_deref()));
     }
     let walker = walker()?;
     let front = Front::of(&walker, &install)?;
@@ -427,7 +427,7 @@ fn stride(said: Option<&str>) -> Stride {
     said.map_or(Stride::Dense, of)
 }
 
-/// Prints the stride a process's rows are read at, once, **green or red**: past
+/// Prints the run's stride where a process reads rows, once, **green or red**: past
 /// `eprintln!`, whose words the harness keeps from a test that passes.
 fn say(stride: Stride) {
     use std::io::Write;

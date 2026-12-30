@@ -1,10 +1,12 @@
 //! The walker (`rondata::walk`): one row a game asked, each by its own file.
 //!
 //! `walk --install <root> --out <dir> [--threads <n>] [--limit <s>] [--times]
-//! [--without <rider>]… <ask>…`
+//! [--keep] [--without <rider>]… <ask>…`
 //!
 //! An ask is a file `rondata::walk::Ask` reads; its row is `<dir>/<stem>.row`.
-//! With a rider left out it is `<stem>.part`, which no reader asks for. `--times` prints what each rider and each line of the sums took. A
+//! With a rider left out it is `<stem>.part`, which no reader asks for. With `--keep` a
+//! row that stands whole under its ask's head is left and said to be kept.
+//! `--times` prints what each rider and each line of the sums took. A
 //! game past `--limit` seconds (900) is red and the others go on; a walk that
 //! aborts takes the run with it, whose exit says so, and leaves no row. Exits 0 when every row was left, a red one among them or not.
 
@@ -23,7 +25,7 @@ fn main() {
 fn run() -> Result<(), String> {
     let (mut install, mut out) = (None, None);
     let (mut threads, mut without, mut asks) = (1_usize, Vec::new(), Vec::new());
-    let (mut limit, mut times) = (Duration::from_secs(900), false);
+    let (mut limit, mut times, mut keep) = (Duration::from_secs(900), false, false);
     let mut args = std::env::args().skip(1);
     while let Some(arg) = args.next() {
         let mut value = || args.next().ok_or(format!("{arg} names nothing"));
@@ -35,6 +37,7 @@ fn run() -> Result<(), String> {
                 limit = Duration::from_secs(seconds);
             }
             "--times" => times = true,
+            "--keep" => keep = true,
             "--threads" => threads = value()?.parse().map_err(|e| format!("--threads: {e}"))?,
             "--without" => {
                 let rider = value()?;
@@ -54,9 +57,19 @@ fn run() -> Result<(), String> {
         let name = path.file_stem().unwrap_or_default().to_string_lossy();
         Ask::parse(&name, &text)
     };
-    let asks: Vec<Ask> = asks.into_iter().map(read).collect::<Result<_, _>>()?;
+    let mut asks: Vec<Ask> = asks.into_iter().map(read).collect::<Result<_, _>>()?;
     let me = std::env::current_exe().map_err(|e| e.to_string())?;
     let front = Front::of(&me, &install)?;
+    if keep {
+        asks.retain(|ask| {
+            let row = std::fs::read_to_string(out.join(format!("{}.row", ask.name)));
+            let stands = row.is_ok_and(|row| front.keeps(ask, &row));
+            if stands {
+                println!("{} kept", ask.name);
+            }
+            !stands
+        });
+    }
     let without = Arc::new(without);
     let walks = Arc::new(Walks {
         next: atomic::AtomicUsize::new(0),
