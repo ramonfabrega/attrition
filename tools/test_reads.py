@@ -1,0 +1,163 @@
+"""Tests of tools/reads.py: each way a run reads the host, red when no list holds it."""
+import os
+from pathlib import Path
+import subprocess
+import sys
+import tempfile
+import unittest
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import reads  # noqa: E402
+
+# Entered by the recorder: neither Apple's own nor hardened.
+PYTHON = os.path.realpath(sys.executable)
+
+
+@unittest.skipUnless(sys.platform == 'darwin', 'the recorder is a dyld library')
+class Recorded(unittest.TestCase):
+    """The recorder in a real process, its rows judged against a list."""
+
+    def setUp(self):
+        room = tempfile.TemporaryDirectory()
+        self.addCleanup(room.cleanup)
+        self.room = Path(os.path.realpath(room.name))
+        self.home = self.room / 'home'
+        (self.home / 'ron-data').mkdir(parents=True)
+        self.lists = self.room / 'lists'
+        self.lists.mkdir()
+        self.data = self.home / 'ron-data/told.txt'
+        self.data.write_text('told\n')
+        (self.lists / 'always.tsv').write_text('')
+
+    def run_script(self, script, listed='', marked='', tests=('one',)):
+        """`script`'s exit under the gate's judge, and what the judge said of
+        `ron-data`, the variables and the children: Python's own reads of its
+        library are the stand-in's and no test's."""
+        (self.lists / 'lib-x.tsv').write_text('host\t**\nhome\t**\ntree\t**\ntemp\t**\nenv\t*\n' + listed)
+        (self.lists / 'always.tsv').write_text(marked)
+        raw = self.room / 'x.rows'
+        raw.unlink(missing_ok=True)
+        environ = {**os.environ, 'HOME': str(self.home), 'RON_INSTALL': str(self.room / 'install')}
+        ran = subprocess.run(reads.recorded([PYTHON, '-I', '-S', '-c', script], raw), env=environ,
+                             capture_output=True, text=True)
+        self.assertEqual(ran.returncode, 0, ran.stderr)
+        red, said = reads.settle('lib-x', raw, self.room / 'x.tsv', tests, environ, lists=self.lists)
+        self.record = (self.room / 'x.tsv').read_text()
+        return red, '\n'.join(said)
+
+    def test_an_undeclared_file_is_red_and_a_declared_one_is_not(self):
+        script = f'open({str(self.data)!r}).read()'
+        red, said = self.run_script(script)
+        self.assertEqual(red, reads.RED)
+        self.assertIn('reads ron-data\ttold.txt', said)
+        red, said = self.run_script(script, listed='ron-data\ttold.txt\n')
+        self.assertEqual(red, 0, said)
+        self.assertRegex(self.record, r'(?m)^file\tron-data\ttold.txt\tsha256:[0-9a-f]{64}$')
+
+    def test_a_file_that_is_not_there_is_red_however_it_is_asked(self):
+        gone = str(self.home / 'ron-data/absent.txt')
+        for script in (f'import os; os.path.exists({gone!r})',
+                       f'try: open({gone!r})\nexcept OSError: pass'):
+            red, said = self.run_script(script)
+            self.assertEqual(red, reads.RED)
+            self.assertIn('finds absent) ron-data\tabsent.txt', said)
+        self.assertEqual(self.run_script(script, listed='ron-data\tabsent.txt\n')[0], 0)
+        self.assertIn('absent\tron-data\tabsent.txt\tabsent\n', self.record)
+
+    def test_a_directory_listed_is_red_and_its_names_are_in_the_record(self):
+        script = f'import os; os.listdir({str(self.data.parent)!r})'
+        red, said = self.run_script(script)
+        self.assertEqual(red, reads.RED)
+        self.assertIn('lists ron-data\t.', said)
+        self.assertEqual(self.run_script(script, listed='ron-data\t.\n')[0], 0)
+        before = self.record
+        (self.data.parent / 'more').write_text('')
+        self.run_script(script, listed='ron-data\t.\n')
+        self.assertNotEqual(before, self.record)
+
+    def test_a_child_s_read_is_red_through_a_child_of_its_own(self):
+        inner = f'open({str(self.data)!r}).read()'
+        middle = f'import subprocess,sys; subprocess.run([{PYTHON!r},"-I","-S","-c",{inner!r}],check=True)'
+        script = f'import subprocess; subprocess.run([{PYTHON!r},"-I","-S","-c",{middle!r}],check=True)'
+        listed = f'child\t{os.path.basename(PYTHON)}\n'
+        red, said = self.run_script(script, listed=listed)
+        self.assertEqual(red, reads.RED)
+        self.assertIn('reads ron-data\ttold.txt', said)
+        self.assertEqual(self.run_script(script, listed=listed + 'ron-data\ttold.txt\n')[0], 0)
+
+    def test_a_child_that_cannot_be_seen_is_red_unless_its_test_runs_always(self):
+        # The thread is named as libtest names a test's.
+        script = ('import ctypes,subprocess; ctypes.CDLL(None).pthread_setname_np(b"one"); '
+                  'subprocess.run(["/bin/cat","/etc/hosts"],check=True,stdout=subprocess.DEVNULL)')
+        red, said = self.run_script(script, listed='child\tcat\n')
+        self.assertEqual(red, reads.RED)
+        self.assertIn('`one` starts `cat`, whose reads cannot be seen', said)
+        self.assertEqual(self.run_script(script, listed='child\tcat\n', marked='lib-x\tone\tstarts cat\n')[0], 0)
+
+    def test_what_a_run_made_itself_is_no_input(self):
+        made = str(self.home / 'ron-data/made')
+        script = (f'import os; os.mkdir({made!r}); open({made!r}+"/a","w").write("x"); '
+                  f'os.rename({made!r}+"/a",{made!r}+"/b"); open({made!r}+"/b").read(); os.listdir({made!r})')
+        red, said = self.run_script(script)
+        self.assertEqual(red, 0, said)
+
+    def test_a_file_that_moved_under_the_run_keys_nothing(self):
+        script = f'open({str(self.data)!r}).read(); open({str(self.data)!r},"a").write("more")'
+        self.run_script(script, listed='ron-data\ttold.txt\n')
+        self.assertIn('file\tron-data\ttold.txt\tmoved\n', self.record)
+
+
+class Judged(unittest.TestCase):
+    """The judge on rows written here."""
+
+    def listed(self, *lines):
+        return reads.Listed([tuple(line.split('\t')) for line in lines])
+
+    def test_a_variable_no_list_holds_is_red(self):
+        took = [('env', 'env', 'RON_NEW', '1', 'one', None)]
+        self.assertIn('asks for env\tRON_NEW', reads.judge('b', took, self.listed(), {})[0])
+        self.assertEqual(reads.judge('b', took, self.listed('env\tRON_NEW'), {}), [])
+
+    def test_a_directory_above_a_listed_file_may_be_asked_about_and_not_listed(self):
+        listed = self.listed('tree\tdocs/a.md')
+        self.assertTrue(listed.holds('stat', 'tree', 'docs'))
+        self.assertFalse(listed.holds('list', 'tree', 'docs'))
+        self.assertFalse(listed.holds('absent', 'tree', 'docs'))
+
+    def test_a_pattern_s_star_stays_in_its_component(self):
+        listed = self.listed('tree\tsrc/*.rs', 'install\tart/**')
+        self.assertTrue(listed.holds('file', 'tree', 'src/a.rs'))
+        self.assertFalse(listed.holds('file', 'tree', 'src/a/b.rs'))
+        self.assertTrue(listed.holds('file', 'install', 'art/a/b.tga'))
+        self.assertFalse(listed.holds('file', 'install', 'artful'))
+
+    def test_a_long_test_name_is_met_by_what_a_thread_can_hold_of_it(self):
+        name = 'm::' + 'a' * 80
+        took = [('opaque', 'child', 'zsh', '9', name[:63], None)]
+        self.assertEqual(reads.judge('b', took, self.listed('child\tzsh'), {'b': {name: 'why'}}), [])
+        self.assertEqual(len(reads.judge('b', took, self.listed('child\tzsh'), {'b': {'m::b': 'why'}})), 1)
+
+    def test_a_marked_test_that_is_gone_is_named(self):
+        marked = {'b': {'kept': 'w', 'renamed': 'w'}}
+        self.assertEqual(reads.gone('b', ['kept', 'other'], marked), ['renamed'])
+
+    def test_a_record_with_no_recorder_in_it_is_no_clean_run(self):
+        with tempfile.TemporaryDirectory() as room:
+            raw = Path(room) / 'r'
+            raw.write_text('')
+            with self.assertRaisesRegex(reads.Broken, 'never in the process'):
+                reads.rows(raw)
+            raw.write_text('start\t1\t-\t\t61\nfile\t1\n')
+            with self.assertRaisesRegex(reads.Broken, 'not a row'):
+                reads.rows(raw)
+
+    def test_the_committed_lists_are_read_and_name_no_home(self):
+        for path in reads.LISTS.glob('*.tsv'):
+            with self.subTest(path.name):
+                rows = reads.always(path) if path.name == 'always.tsv' else reads.load(path)
+                self.assertIsNotNone(rows)
+                self.assertNotIn('/Users/', path.read_text())
+
+
+if __name__ == '__main__':
+    unittest.main()
