@@ -233,6 +233,21 @@ class Judged(unittest.TestCase):
             took = [('file', 'tree', 'docs/a.md', '-', reader, None)]
             self.assertEqual(len(reads.judge('b', took, rows, {'b': {'guard': 'why'}})), said, reader)
 
+    def test_a_red_binary_says_twenty_lines_and_a_count_however_many_tests_asked(self):
+        with tempfile.TemporaryDirectory() as room:
+            room = Path(room)
+            (room / 'always.tsv').write_text('')
+            (room / 'b.tsv').write_text('host\ta\n')
+            told = ['start\t1\t0\t\t61']
+            for test in range(3):
+                told += [f'absent\t1\t-\t{f"t{test}".encode().hex()}\t{f"/nowhere/{n}".encode().hex()}' for n in range(50)]
+            (room / 'r').write_text('\n'.join(told) + '\n')
+            red, said = reads.settle('b', room / 'r', room / 'f.gz', [], dict(os.environ), lists=room)
+        self.assertEqual((red, len(said)), (reads.RED, 22))
+        self.assertIn('50 outside its list', said[0])
+        self.assertIn('`t0` asks for (and finds absent) host\tnowhere/0 (and 2 more tests)', said[1])
+        self.assertIn('and 30 more', said[-1])
+
     def test_a_marked_test_that_is_gone_is_named(self):
         marked = {'b': {'kept': 'w', 'renamed': 'w'}}
         self.assertEqual(reads.gone('b', ['kept', 'other'], marked), ['renamed'])
