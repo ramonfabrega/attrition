@@ -885,6 +885,64 @@ pub(crate) mod tests {
         faults
     }
 
+    /// The runs of every row the original closed.
+    fn closed_runs() -> Vec<usize> {
+        let of = |b: &&Battery| {
+            let closed = |k: &usize| b.scores[*k].as_ref().is_some_and(|p| p.last.is_some());
+            let runs = (0..8).filter(closed).map(|k| b.run_of(k));
+            runs.collect::<Vec<_>>()
+        };
+        BATTERIES.iter().flat_map(of).collect()
+    }
+
+    /// What the two pins say against the closed rows' runs. `whole` is every one of
+    /// them: a reader takes no game off its tick ([`judge_ends`]).
+    fn pin_faults(game_end: (usize, usize), ends: &[usize], closed: &[usize]) -> Vec<String> {
+        let mut faults = Vec::new();
+        if game_end != (closed.len(), closed.len()) {
+            let n = closed.len();
+            faults.push(format!(
+                "GAME_END: {n} rows are closed, the pin {game_end:?}"
+            ));
+        }
+        let count = |of: &[usize], run: usize| of.iter().filter(|r| **r == run).count();
+        let mut runs: Vec<usize> = ends.iter().chain(closed).copied().collect();
+        runs.sort_unstable();
+        runs.dedup();
+        for run in runs {
+            let (pinned, rows) = (count(ends, run), count(closed, run));
+            if (pinned, rows) != (1, 1) {
+                faults.push(format!(
+                    "ENDS: run{run} has {pinned} lines and {rows} closed rows"
+                ));
+            }
+        }
+        faults
+    }
+
+    /// **[`GAME_END`] counts the closed rows and [`ENDS`] holds a line of each and of
+    /// no other**, with no walk (item 5776). The rows' readers pass their own count
+    /// for the pin, a battery at a time, and leave out a line of another battery's
+    /// run: a wrong count beside a queue's line written from it was green in all of
+    /// them.
+    #[test]
+    fn the_ends_pins_are_the_closed_rows() {
+        let closed = closed_runs();
+        let ends: Vec<usize> = ENDS.iter().map(|e| e.0).collect();
+        let faults = pin_faults(GAME_END, &ends, &closed);
+        assert!(faults.is_empty(), "{}", faults.join("\n"));
+        let n = closed.len();
+        for other in [(n + 1, n + 1), (n - 1, n), (n, n + 1)] {
+            assert_eq!(pin_faults(other, &ends, &closed).len(), 1, "{other:?}");
+        }
+        // A run of no closed row, one twice, and one left out.
+        let stray: Vec<usize> = ends.iter().copied().chain([9999]).collect();
+        let twice: Vec<usize> = ends.iter().copied().chain([ends[0]]).collect();
+        for other in [&stray[..], &twice, &ends[1..]] {
+            assert_eq!(pin_faults((n, n), other, &closed).len(), 1);
+        }
+    }
+
     /// **What one game's row says of its end** (`rondata::walk`, item 5767), beside
     /// the pin's last state. A game the original closed gives the [`Walked`] that
     /// [`end_faults`] holds, bound on the state ours is over on; one it left open is
@@ -969,6 +1027,10 @@ pub(crate) mod tests {
             return;
         }
         let b = BATTERIES[35];
+        let closed = closed_runs();
+        let declared = (0..8).filter(|&k| [2003, 2004].contains(&b.table[k].row));
+        let declared = declared.filter(|&k| closed.contains(&b.run_of(k)));
+        assert_eq!(declared.count(), 2, "both rows, and both closed");
         let mut asks = crate::diff::held_all::asks(36);
         asks.retain(|(k, a)| [2003, 2004].contains(&b.table[*k].row) && a.take.is_some());
         let (places, asks): (Vec<usize>, Vec<_>) = asks.into_iter().unzip();

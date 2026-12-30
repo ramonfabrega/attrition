@@ -21,7 +21,7 @@ fn a_game_that_fails_is_its_own_red_row() {
             take: None,
             last: None,
             to: None,
-            stride: Stride::dense(),
+            stride: Stride::Dense,
             kinds: Vec::new(),
             also: Vec::new(),
         };

@@ -2891,6 +2891,7 @@ pub(crate) mod tests {
         let term = FORTY_FOURTH_BESIDE[k];
         let rec = file(k).expect("a row has its file");
         let (orders, base) = (orders_in(&rec), building_part(k));
+        wrong.extend(HELD.whole(k, r, &orders));
         let mut of = |word| packages(r, ("orders", word), &orders, &base, &mut wrong);
         let [razes, toggles, typed] = ["raze", "toggle", "typed"].map(&mut of);
         for l in &razes {
@@ -2937,15 +2938,13 @@ pub(crate) mod tests {
     }
 
     /// The fields of a row no reader of the forty-fourth's turns red on: the
-    /// forty-fifth's four, the building human's one plain Disband, and how many
+    /// forty-fifth's four, what the building human's one plain Disband is at, and how many
     /// members live in a razed city, which the forty-third's asks.
     const UNREAD: &[Field] = &[
         ("arms", "arm", 1),
         ("arms", "skipped", 1),
         ("end", "fell", 4),
         ("gates", "open", 3),
-        ("orders", "disband", 1),
-        ("orders", "disband", 2),
         ("orders", "disband", 3),
         ("orders", "raze", 4),
     ];

@@ -2161,9 +2161,12 @@ gate read the first's rows, its readers 174 CPU-seconds of a library of 15,384. 
 kept rows byte for byte, 368 of 368; a row of the landing's ask differs from its dense one. No gate makes that
 comparison yet (item 5769: a whole gate cold and compared, a landing's eight rows again).
 
-**Nothing makes a walk dense.** The stride is `RON_WALK_STRIDE` as the shell has it; any width over 1 is legal; a green
-prints none. The third row above is the proof: the tenth battery's two readers pass on rows of two states a line. The
-old tests cannot be thinned, which is one reason none has left a gate (item 5776 bounds the stride).
+**Nothing made a walk dense, and nothing bounded the stride.** ~~Any width over 1 is legal; a green prints none~~: since
+item 5776 two are legal, dense and `walk::LANDING`, any other `RON_WALK_STRIDE` is red, a sampled row's lines are held to
+the ask's stride and not to their own, and every process that reads rows prints `WALK STRIDE …`, green or red. The third
+row above was the proof: the tenth battery's two readers passed on rows of two states a line. What a gate asks is still
+the shell's until it sets the word itself (item 5769). **A pin a landing moves to whole still passes sampled**: that row
+is the gate's to ask dense.
 
 **Where the drain's library went, by family** (`gate-drain-1247b`, user plus system, the rows kept so no walk in it):
 

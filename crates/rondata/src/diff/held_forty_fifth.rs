@@ -3152,6 +3152,7 @@ pub(crate) mod tests {
         let rec = file(k).expect("a row has its file");
         let base = building_part(k);
         let orders = orders_in(&rec);
+        wrong.extend(HELD.whole(k, r, &orders));
         let mut of = |word| packages(r, ("orders", word), &orders, &base, &mut wrong);
         let [patrols, spared, typed, disbands, toggles] = WORDS.map(&mut of);
         let (mut n, mut long) = ([0; 6], [0; 4]);

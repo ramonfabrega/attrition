@@ -34,7 +34,7 @@ impl<'a> Sums<'a> {
         tables: &'a Tables,
         take: &Path,
         last: i32,
-        stride: &Stride,
+        stride: Stride,
     ) -> Result<Self, String> {
         let bytes =
             crate::trace::Log::read(take).map_err(|e| format!("{}: {e}", take.display()))?;

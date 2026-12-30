@@ -3188,6 +3188,7 @@ pub(crate) mod tests {
         let term = FORTY_THIRD_BESIDE[k];
         let rec = file(k).expect("a row has its file");
         let (orders, base) = (orders_in(&rec), building_part(k));
+        wrong.extend(HELD.whole(k, r, &orders));
         let mut of = |word| packages(r, ("orders", word), &orders, &base, &mut wrong);
         let [toggles, garrisons, razes] = ["toggle", "garrison", "raze"].map(&mut of);
         for l in &toggles {
@@ -3256,7 +3257,7 @@ pub(crate) mod tests {
     }
 
     /// The fields of a row no reader of the forty-third's turns red on: the
-    /// forty-fifth's four, the building human's one plain Disband, and what the
+    /// forty-fifth's four, what the building human's one plain Disband is at, and what the
     /// window and the package's own tests say of a razed city, which the
     /// forty-fourth's asks.
     const UNREAD: &[Field] = &[
@@ -3264,8 +3265,6 @@ pub(crate) mod tests {
         ("arms", "skipped", 1),
         ("end", "fell", 4),
         ("gates", "open", 3),
-        ("orders", "disband", 1),
-        ("orders", "disband", 2),
         ("orders", "disband", 3),
         ("orders", "raze", 5),
         ("orders", "raze", 6),

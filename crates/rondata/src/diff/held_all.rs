@@ -1,7 +1,9 @@
 //! **Every held-out game's sums and end, read from its one row** (item 5768;
 //! `docs/TEST_PERFORMANCE.md`, "One walk a game"): one reader of the batteries'
-//! score pins and one of `game_end`'s, a test a battery each. The 266 score tests and
-//! `diff::game_end` stand beside them.
+//! score pins and one of `game_end`'s, a test a battery each. The 263 score tests and
+//! `diff::game_end` stand beside them. **Three more score a game of no battery** and
+//! have no reader (`held_fought`'s run2470, `held_orders`' run2866 and run2877): an ask
+//! is a battery's, and they stay tests (item 5776).
 //!
 //! **A game has one ask** ([`asks`]): its battery's module's, where that has an
 //! `asks()` ([`OWN`]), and one of the sums and the end alone where it has none. Two
@@ -10,7 +12,7 @@
 //! One walker over them all, then every reader on its rows:
 //!
 //! ```text
-//! export RON_WALK_STRIDE='16 on units, guys, world, leaders, builds'   # none: dense
+//! export RON_WALK_STRIDE='16 on units, guys, world, leaders, builds'   # `walk::LANDING`; none: dense
 //! RON_WALK_ASKS=<asks> <rondata's test binary> --ignored --exact diff::held_all::the_asks_are_written
 //! target/release/walk --install <install> --out <rows> --threads 12 <asks>/*.ask
 //! RON_WALK_ROWS=<rows> <the tests>
