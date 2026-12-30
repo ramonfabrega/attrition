@@ -803,10 +803,11 @@ def isolated(binary, output, directory, slots=DEFAULT_LIBRARY_SLOTS, skips=(), s
     by_name = {row['name']: row for row in rows}
     ran = {f'{members[0][0]:04d}.rows': [by_name[name] for _, name in members]
            for _, members in units if members[0][0] not in held_over}
-    apart = None if keeper is None else {name: told_by(own, ()) for name, own in ran.items()}
+    apart = {} if keeper is None else {name: told_by(own, ()) for name, own in ran.items()}
     code, said = reads.judged('lib-rondata', binary, sorted((output / 'reads').glob('*.rows')),
                               output.parent / 'reads/lib-rondata.tsv.gz', all_tests, child_environment(),
-                              0 if success else 101, processes=len(ran), said_by=told_by(rows, ignored), apart=apart)
+                              0 if success else 101, processes=len(ran), said_by=told_by(rows, ignored),
+                              **({'apart': apart} if keeper is not None else {}))
     print('\n'.join(said), flush=True)
     if keeper is not None and code in (0, reads.TESTS_FAILED):
         for name, (lines, made) in apart.items():
