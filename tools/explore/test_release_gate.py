@@ -1978,10 +1978,31 @@ echo "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out
         self.assertEqual(beyond_the_old(command), [gate.CLOCK_TEST])
         self.assertEqual(policy['scope']['widened'], sorted(rows))
 
+    def test_the_window_line_s_pattern_is_the_one_the_list_is_written_in(self):
+        # Item 5780a: the pattern asked for `|| super::<pair>::<window>(),`, which no
+        # line had been since item 4072 wrote the list as `w!(<pair>::<window>),`; the
+        # test beside it was fed the old shape from a string and stayed green while a
+        # stand-up's one line widened its lane. So the lines are the file's.
+        lines = windows_listed()
+        self.assertGreater(len(lines), 400)
+        self.assertEqual(len(set(lines)), len(lines))
+        row = gate.ROW_LISTS[COVERAGE_RS]
+        self.assertEqual([line for line in lines if not row.match(line)], [])
+        text = (gate.ROOT / COVERAGE_RS).read_text().splitlines()
+        matched = [line for line in text if row.match(line) and not line.lstrip().startswith('//')]
+        self.assertEqual(matched, lines, 'the pattern is for the list, and matches nothing else of the file')
+
+    def test_every_row_list_s_pattern_matches_its_file(self):
+        for path, row in gate.ROW_LISTS.items():
+            with self.subTest(path):
+                text = (gate.ROOT / path).read_text().splitlines()
+                self.assertGreater(sum(bool(line.strip() and row.match(line) and not line.lstrip().startswith('//'))
+                                       for line in text), 50)
+
     def test_a_pair_stand_up_s_window_line_and_test_kit_rows_do_not_widen_the_lane_gate(self):
         # The fifty-sixth pass (Loop 3608's sequel): every stand-up of the
-        # fifty-sixth tranche also added one `|| super::<pair>::<window>(),`
-        # line to the coverage driver and two literal rows to the test kit
+        # fifty-sixth tranche also added one window's line
+        # to the coverage driver and two literal rows to the test kit
         # — its `WIDENINGS` tuple and its `AiWord` — so `row_only_edits`
         # left those two paths and zero of twenty lane gates skipped the
         # timed suite (release 16–24 minutes in every journal). Both are
@@ -1991,7 +2012,7 @@ echo "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out
         # would have kept the fast suite under this reading.
         fork = 'f0f0f0f0'
         hunks = {
-            'crates/rondata/src/diff/coverage.rs': '+        || super::french_classical_pair::french_classical_closing_window(),\n',
+            COVERAGE_RS: f'+{windows_listed()[-1]}\n',
             'crates/rondata/src/diff/testkit.rs': (
                 "+    // **The French at a held Classical age** (item 3607): Great Sahara —\n"
                 "+    // whole on its first try, 6106 of 6106, the closing state compared.\n"
@@ -2030,8 +2051,7 @@ echo "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out
         self.assertEqual(gate.row_only_edits('worktree-replan-pdb', run=run), rows)
         self.assertEqual(gate.lane_widens(sorted(rows) + ['docs/AI.md'], row_only=sorted(rows)), [])
         # A window swapped, a helper, a `use`, or a field of another name is an edit.
-        hunks['crates/rondata/src/diff/coverage.rs'] = ('-        || super::maya_ancient_pair::maya_ancient_frame_4429_window(),\n'
-                                                       '+        || super::maya_ancient_pair::maya_ancient_frame_4529_window(),\n')
+        hunks[COVERAGE_RS] = f'-{windows_listed()[0]}\n+{windows_listed()[1]}\n'
         self.assertNotIn('crates/rondata/src/diff/coverage.rs', gate.row_only_edits('worktree-replan-pdb', run=run))
         for edit in ('+pub(crate) fn frame(&self) -> u32 { self.frame }\n', '+use super::french_classical_pair::walk;\n',
                      '+        length: LENGTH + 1,\n', '+        stride: 100,\n'):
@@ -2357,7 +2377,7 @@ echo "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out
         # every merge. A removed row, or any other path, still refuses.
         commits = ['c2729a5 Book 3702 and 3709', '4a8c010 Merge worktree-att-3702 (2 commits)']
         rows = {'crates/rondata/src/diff/coverage.rs':
-                    '@@ -40,0 +41 @@\n+        || super::mongol_medieval_pair::window(),\n',
+                    f'@@ -40,0 +41 @@\n+{windows_listed()[-1]}\n',
                 'crates/rondata/src/diff/testkit.rs':
                     '@@ -7519,0 +7520,2 @@\n+    ("mongol_medieval_pair_first_parting", 131),\n'
                     '+    ("run1378_s_closing_state", 131),\n',
@@ -2390,7 +2410,7 @@ echo "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out
                              {'blocking': [], 'row_lists': overlap, 'paperwork': []})
         # (b) A removed row on the base's side is an edit: refused, for that path.
         removed = dict(rows)
-        removed['crates/rondata/src/diff/coverage.rs'] = '@@ -41 +40,0 @@\n-        || super::old_pair::window(),\n'
+        removed['crates/rondata/src/diff/coverage.rs'] = f'@@ -41 +40,0 @@\n-{windows_listed()[-1]}\n'
         with tempfile.TemporaryDirectory() as tmp:
             path=Path(tmp);(path/'Data').mkdir();(path/'Data/rules.xml').touch()
             calls, run = self.lane_run(RELEASE_LOG)
@@ -3399,6 +3419,18 @@ def booking_calls(touched=(), *, release_log=None, fail=None, seen=None, clock_e
             except (subprocess.CalledProcessError, ValueError) as caught:
                 error = caught
     return calls, out.getvalue(), error
+
+
+COVERAGE_RS = 'crates/rondata/src/diff/coverage.rs'
+
+
+def windows_listed():
+    """The lines of `coverage`'s list of windows as the file has them, by the
+    brackets around it and by no pattern of the gate's."""
+    text = (gate.ROOT / COVERAGE_RS).read_text()
+    body = text[text.index('const WINDOWS: &[Named] = '):]
+    body = body[body.index('\n    [\n') + 7:body.index('\n    ]\n')]
+    return [line for line in body.splitlines() if not line.lstrip().startswith('//')]
 
 
 def skips_of(command):
@@ -4536,12 +4568,13 @@ class GameEndOnALane(unittest.TestCase):
     def test_every_booking_gate_runs_game_end_and_coverage(self):
         # Item 5363's first act: what a lane leaves is caught at the booking
         # gate. Whole, scoped (widened on a row's battery module or on
-        # `game_end.rs`) and tier 1 alike, the release step skips neither: of the
-        # ends, their pins and their readers, and the old walk at the whole one.
-        old = 'diff::game_end::tests::every_game_the_original_closes_ends_on_its_tick_in_ours'
+        # `game_end.rs`) and tier 1 alike, the release step skips neither: their
+        # pins and their readers, and the old walks at the whole one.
+        old = ('diff::game_end::tests::every_game_the_original_closes_ends_on_its_tick_in_ours',
+               'diff::coverage::every_parsed_field_is_compared_by_the_instrument_or_pinned')
         slow = (self.PINS, 'diff::held_all::thirtieth::the_rows_end_as_the_original_s_games_do',
                 'diff::coverage::every_key_the_dump_prints_is_read_or_pinned',
-                'diff::coverage::every_parsed_field_is_compared_by_the_instrument_or_pinned')
+                'diff::coverage_rows::every_parsed_field_is_compared_by_a_widening_or_pinned')
         for touched, kw in ((['crates/rondata/src/diff/held_thirtieth.rs'], {}),
                             (['crates/rondata/src/diff/held_thirtieth.rs'], {'scope': 'abc1234'}),
                             ([gate.GAME_END_SOURCE], {'scope': 'abc1234'}),
@@ -4552,7 +4585,8 @@ class GameEndOnALane(unittest.TestCase):
             skipped = set(skips_of(release_of(calls)))
             for name in slow:
                 self.assertNotIn(name, skipped, (touched, kw))
-            self.assertEqual(old in skipped, 'scope' in kw)
+            for name in old:
+                self.assertEqual(name in skipped, 'scope' in kw, name)
             self.assertIn(gate.CLOCK_TEST, skipped)
 
 

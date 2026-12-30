@@ -1,7 +1,7 @@
 {
   "tree": "2d61d180529c0b57a40362f40622f94b83b628d8",
   "source": "/tmp/attrition-replay-batch-20261016-01/isolated-experiment-8/measurements.jsonl",
-  "supplemental_source": "127 diff::held_* rows added on neon/lab-1217 (7c7a7da1b, 2026-12-16) from ~/Library/Caches/attrition/gates/{gate-pass-1216,gate-tier1-measure-1216b,item-5275..5287,trace-readers,trace-records,tracer-hygiene} measurements.jsonl (256 MiB ceiling floor where peak < 125 MiB); 193 unprofiled solo rows added on neon/gate-1222 (2026-12-22) from gate-pass-1232 (attrition-gate-w1dg59t7, d04576e9b) and gate-5532 (attrition-gate-gfm23x90, 8b3980568) isolated/rondata/measurements.jsonl (256 MiB floor where peak < 256 MiB); 18 of those 193 raised to the max solo peak over the 347 measurements.jsonl on disk (pass 1233, 2026-12-22)",
+  "supplemental_source": "127 diff::held_* rows added on neon/lab-1217 (7c7a7da1b, 2026-12-16) from ~/Library/Caches/attrition/gates/{gate-pass-1216,gate-tier1-measure-1216b,item-5275..5287,trace-readers,trace-records,tracer-hygiene} measurements.jsonl (256 MiB ceiling floor where peak < 125 MiB); 193 unprofiled solo rows added on neon/gate-1222 (2026-12-22) from gate-pass-1232 (attrition-gate-w1dg59t7, d04576e9b) and gate-5532 (attrition-gate-gfm23x90, 8b3980568) isolated/rondata/measurements.jsonl (256 MiB floor where peak < 256 MiB); 18 of those 193 raised to the max solo peak over the 347 measurements.jsonl on disk (pass 1233, 2026-12-22); the row of `diff::coverage_rows`' reader is its old test's, whose walk it is where no row stands (DECISIONS 227, 2026-12-30)",
   "tests": {
     "artdata::tests::a_building_pieces_bounding_volumes_are_read": {
       "elapsed": 0.143732208001893,
@@ -659,6 +659,11 @@
     "diff::coverage_pair::run763_s_closing_frame_is_widened_whole": {
       "elapsed": 2.289629708000575,
       "rss_bytes": 883228672
+    },
+    "diff::coverage_rows::every_parsed_field_is_compared_by_a_widening_or_pinned": {
+      "elapsed": 272.59,
+      "rss_bytes": 5621940224,
+      "cpu": 12
     },
     "diff::dutch_sahara_word::dutch_sahara_word_is_no_other_lobby": {
       "elapsed": 0.29,

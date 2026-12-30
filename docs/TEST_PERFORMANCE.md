@@ -312,8 +312,11 @@ the old test's own function.
   inode, size and time, and the reader (`isolated_tests.LAST`) starts when no other test is left.
 - **A missing row is walked and named; a row that is empty, cut short, or another executable's or window's is red.**
   The runner prints the reader's line at the end of the library: `Windows: N of 436 read off their widenings' rows, M
-  walked in S s, W at once: …`. A gate that leaves widenings out pays for their windows there, and a lane's scoped gate
-  leaves the reader unless its word names it.
+  walked in S s, W at once: …`. A gate that leaves widenings out leaves the reader with them, a lane's and a scoped
+  booking's alike, and says so; a lane whose word is `coverage::` keeps it, at its old test's width, and it walks there
+  what has no row (DECISIONS 227).
+- **In a gate that leaves no widening out the windows walked are two, by name** (`isolated_tests.NO_WIDENING`,
+  `--every-widening`): another, or a row for one of the two, is exit 104 and a `Windows red:` line.
 - `RON_VERIFY_WINDOW_ROWS=1` has the reader walk all 436 besides and hold each row to its walk, field for field.
 
 ## Decoded containers and visibility ticking
@@ -2269,9 +2272,10 @@ the walker that build left leaves a row for each under the recorder and the budg
   green at the next gate. A gate killed by `kill -9` ahead of its receipt still leaves what it had walked.
 - **The processes that read rows are counted** against `release_gate.row_readers` less those the gate leaves, and any
   other number is 125; a game asked with no take, whose sums nobody scores, is named.
-- **Twenty-one old tests run in the whole gates alone** (`release_gate.WHOLE_GATES_ALONE`, each beside its readers): the
-  ends of the closed games, the ends and the arms of the thirty-ninth to the forty-fifth, the gates of the last three,
-  the orders of two. A lane whose own word names one runs it.
+- **Twenty-nine old tests run in the whole gates alone** (`release_gate.WHOLE_GATES_ALONE`, each beside its readers): the
+  ends of the closed games, the ends of the thirty-seventh to the forty-sixth, the arms of the thirty-ninth on, the gates
+  and the orders of the forty-third on, and `coverage`'s walk of every window, whose one reader reads the run's own rows
+  (`WINDOWS_READERS`). A lane whose own word names one runs it, and the windows' walk by its own name alone.
 
 **A row's key is what its walk read** (item 5777; `walk.rs`, `walk/reader.rs`; the readers' A3 to A6 and A9). Its head
 names the walker's executable, the install, the recording and the take by their bytes, and the ask by its text.
