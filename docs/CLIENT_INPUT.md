@@ -8158,7 +8158,12 @@ Entry 73 answers nothing.
   one clear, so a selection that does not begin with that one reads −1. A member appended keeps it, as an add
   without a clear does. The index walks ours' selection order, which is not established equal to the
   `SelectGroup` list's.
-- Ours' events are the alerts the sim carries (`observe::alerts`' writers), not every caller of `add_message`.
+- Ours' events are the alerts the sim carries (`observe::alerts`' writers), not every caller of `add_message`. **So Space never goes to the
+  person's own last order, and the original's does** (run, the pass of 2026-12-30, reader e's E3, `pass-1250/reader-e/space.py`, run2393's
+  packet, seat 4; ours read): a right press of Archers on the ground adds event −3 and Space pans to that point; a trade given on the
+  minimap adds two events −1, Space pans to the second city and Space again to the first; with no order it goes to the packet's own
+  newest. `MessageWin::add_event@007e9b70` :88 to :110 keeps one list for every event, cut at 200, with `cur_event` its count. Ours draws
+  the white events and the waypoints (§157.4, §32.10.6) and walks neither (`window/keys.rs:551`): the ledger's A-29.
 - A stopped viewer's Space (no `--play`, no page Start) starts it. Once playing, Space is entry 108's.
 
 ### 71.5 Confidence, and what is not established
@@ -8822,6 +8827,21 @@ level 5 and a slider of 6, 16 ms moves `loc_x` 60.784, and 15.196 under `draggin
 the check also calls `RenderWindow::mouse_to_xy_plane@007f16a0`, which the rig returns from at once; its answer goes to two locals
 nothing of the step reads. Under `panning` the check returns ahead of the clock and moves nothing.
 
+**So the first check after a pan measures from the last one before it, and steps whole** (run, the pass of 2026-12-30, reader c's C1,
+`pass-1250/reader-c/seq.py`: the rig above with the camera kept between calls, right held, level 5, slider 6, 16 ms a present, both packets):
+
+| present | the original | ours (read) |
+|---|---|---|
+| before the pan | 60.784 | 60.784 |
+| each of the eight under it | 0 | 60.784, on top of the pan's own step |
+| the first after it | **509.066** | 60.784 |
+| the next | 60.784 | 60.784 |
+
+`panning` was poked, and the pan's own movement (`Camera::check_zoom`) not run beside it. **The same 14 rows where `graphsys`'s slot at `+0x48`
+answers 0**, the return's other half (C2, the slot stubbed; that it says whether the window is the active one is a reading). Ours has no
+arm for either: `CameraFeel::advance` writes its clock on every present (`playfeel.rs:287`) and `window/present.rs:137` calls it under the pan.
+One return ahead of the clock holds both: the ledger's A-29.
+
 **Built.** `CameraFeel::advance` takes that step; the present gives it the profile's `scroll_speed` and `boxing`, the window's `dragging & 1`
 with `Input::armed` false. `ZOOM_LEVELS` holds the seven levels' distances, and the hot keys' stored screens read them.
 
@@ -8837,12 +8857,13 @@ with `Input::armed` false. `ZOOM_LEVELS` holds the seven levels' distances, and 
 
 - **A view between two levels has the nearer's, by distance** (`playfeel::zoom_level`; `a_view_between_two_levels_has_the_nearer_s`). The
   original has no such view: `Camera::zoom_in_times@00843840` and `zoom_out_times@008449e0` move a whole level in one present. Ours' wheel moves by
-  1.12 (F13), between 3,200 and 28,000, so levels 6 to 2 are reached.
+  1.12 (F13), between 3,200 and 28,000, so levels 6 to 2 are reached **in ours alone**: a person's own wheel stops at level 4 in the original
+  (`Camera::zoom_out`, read; reader c's C4), so a live game pans at 12, 9 and 8 only.
 - The first present of a game steps nothing, having no clock before it; the original's `scroll_clock` starts wherever it was left.
 
 **Confidence.** The step is the original's own run, and ours is diffed against it. **One reading**: that `selecting_spot` is up under every
-arm of ours, a placement's too (`Options::exec@007188c0:1691`). **Not established**: what `scroll_clock` holds at a game's first check; a held key while a hot key's pan runs, where ours
-moves and the original does not (parked 5752a).
+arm of ours, a placement's too (`Options::exec@007188c0:1691`); a second reading, arm by arm, agrees (reader c's C3). **Not established**: what `scroll_clock` holds at a game's first check; ~~a held key while a hot key's pan runs, where ours
+moves and the original does not (parked 5752a)~~ run, above.
 
 ## 78. A drive: the window's events read off a file (item 5389)
 
@@ -12711,8 +12732,14 @@ The table is `input::tests::PANEL_ROWS`. **Ours, as found, agreed on 90 of 155 r
 - **`disband(1)`**, and a city's refusal. `Sim::disband_refused` is the pump's and never asked a city's own arms, so ours
   minted a Delete on a capital that the original drops. `Sim::city_disband_refused` is those arms of
   `GroupOut::validate_disband@0070a4a0`: the capital (`city_flags & 0x10`), another live leader's old capital
-  (`was_capital_flags`), or a member that is not `NO_CITY`. The first and the third refuse the console's own slot alone,
-  so the presser asks them, for Delete, ctrl Delete and the box alike, and the pump does not.
+  (`was_capital_flags`), or a member that is not `NO_CITY`. ~~The first and the third refuse the console's own slot alone,
+  so the presser asks them, for Delete, ctrl Delete and the box alike, and the pump does not.~~ **The first and the third refuse every
+  seat's, and the console's own alone gets the message** (:169 to :193, any other seat falling to :234): run on a city of 11 buildings with
+  the console on its seat and on another, 1 and 1, and on one with none, 0 and 0 (the pass of 2026-12-30, reader a's A3,
+  `pass-1250/reader-a/press.py`; the capital's arm is read). `Group::action_disband@0070e260` :61 asks it, so a `disband` package at such a
+  city is dropped too. Ours asks them of the presser, for Delete, ctrl Delete and the box alike, and `Sim::disband_refused`, the pump's,
+  passes such a city (read): the ledger's A-29. The craft sent by a `queue_up` asks
+  no validator, so the mend is in the `disband` command's road alone (the reader's).
 - **85** is `wholekey::DOES_NOTHING`'s, the one row of it with an option. ~~**143 and 144** are PageDown's and PageUp's
   press off the keypad's 3 and 9 (`App::on_pad`), and the digit then reaches no typed key's arm.~~ Out since item 5525:
   the keypad's 3 and 9 are hot keys 3 and 9 (§113.6), and the two entries are in `ORIGINAL_KEYS` on keys no press gives.
@@ -12731,7 +12758,8 @@ The numbers: `PANEL_AGREED` 155 of 155, `ORIGINAL_KEYS` (310, 360), `UNANSWERED`
 - A group's join of a greyed Transport (`Options::add`), for the two rows of two units, is read; each member's grey is run
   (§113.6).
 - The zoom twins' and entry 85's arms are read, not run.
-- Of a city's three refusals the packet runs one, a capital's (the `city` row). The other two are read.
+- Of a city's three refusals the packet runs one, a capital's (the `city` row). ~~The other two are read.~~ The third is run since
+  (§113.4, reader a's A3); the second is read.
 - Alt Z on another slot's citizen reaches 393 and clears an armed pick; ours counts the slot's own and leaves it.
 
 ### 113.6 The keys counted by a press (item 5512)
@@ -16758,10 +16786,31 @@ after a list's second; a greyed Large or Major City's is its kinds of building, 
 (`TechTypeData::say_name@0066d440`): its own name from age 0 to 7, else `alternatenames.xml`'s, by the technology's age no lower than the start and no higher than the end. Ours: `Cards::typed`; held by `a_typed_button_s_card_is_the_original_s`,
 **0 of 107 types and 0 of 362 lines as found, now all**, and `a_greyed_button_says_what_it_wants`, 515 of 515 greyed and 44 of 44 at levels 1 and 3.
 
+**Those counts are of `info_first`, the line's first part, and the line as drawn carries the button's price behind it** (run whole, `describe` and
+then `Scene::prepare_mouseover_text@008b9520`, the pass of 2026-12-30, reader d's D1, `pass-1250/reader-d/two.py`, run1164's packet; the runs above
+had stopped after `info_first`, which is final there). `describe` :1965 to :2044 asks `set_good_required` for each of the six goods of every typed button
+that is not already had:
+
+| the button | drawn |
+|---|---|
+| a Bazooka's | "Click to create Bazooka (Cost: 176 [food], 132 [metal]) (Hotkey: H)"; at level 1 "Bazooka (176 [food], 132 [metal]) (H)"; at level 3 each good is named too |
+| a City's | "Click to build City (Cost: 260 [food], 260 [timber]) (Hotkey: C)" |
+| a technology held | "... (Already Researched)", no price and no key |
+
+A picture of the good stands where a bracket does. **Ours has no price in the line** (`Cards::tail` prices a craft alone) and a row of its own under it, "FOOD 176  METAL 132", for a held technology too (read):
+none of the typed lines with a price agrees as drawn, and no test sees it, none of `drawn.tsv`'s seven cards being a typed button's. The ledger's A-29.
+
+**A building's upgrade has a verb of its own** (D2, run on a Small City, a Fort and a Tower; ours read): under option 48 or 50, a building whose upgrade
+bit is set or that is of the City's line says "Automatic Upgrade to Large City(Requires: 5 kinds of building)" (slot 2707; `describe` :520 to :529), with no
+price and no key at levels 2 and 3 and a price at level 1. Ours says "Click to research" (`cards.rs:399`). Option 50 is laid on buildings alone (`BuildOut::make_options@00629ed0` :1354,
+the reader's reading), so the three rows of the 107 that ask it of a unit are of a button no bar lays, and none asks it of a building.
+
 **A nation's own unit has the plain one's help** (item 5753): a unit's `help_name` is the `GRAPH` of the first unit of its `NAME`, 364 of 364 off the packet (`item-5753/helpname.py`); 61 units had no help in ours.
 
 - **Not established**: the title's place in the original's window; the words the original puts on the radar jam's card while it jams, and on a craft's the leader has not (`describe`, read), where ours keeps its own "(LOCKED)"; a typed
-  button's clauses read and not built (the Senate's, a unit upgrade's "(Upgrades all ...)", "(SHIFT + click to create 5)" at level 3, the rows of text under a line; 5753a).
+  button's clauses read and not built (the Senate's, a unit upgrade's "(Upgrades all ...)", "(SHIFT + click to create 5)" at level 3, the rows of text under a line; 5753a). **Run since, and still not built**
+  (reader d's D2, D4): "[(Must first raze existing Senate)]"; "Click to research Bazooka (Upgrades all Bazooka) (Cost: ...)"; and the rows, which every trained unit's card has: "Strong vs. Tanks; Weak
+  vs. Gunpowder Infantry, Machine Guns", at level 3 "Hits: 247, Attack: 23, ..." and "Upgrades to: Anti-Tank Missile (Information Age)" beside it.
 
 ### 154.6 An option's card opens with the original's line, and gives its help (item 5742)
 
@@ -16781,10 +16830,11 @@ action."; the name alone for 35, 36, 43, 45, 46, 52, 65, 66, 67 and 193, and for
 
 **The word is not the light's bit** (§158.6): of two explorers with one on the button is lit and the card has no word; of two transports with ~~the first~~ the group's leader's on it is lit and reads "OFF".
 
-**The line drawn is that and its tail** (items 5742 and 5753; run, `pass-1244/reader-h/hover.py`): what `describe` leaves is `Scene::info_first`, and `Scene::prepare_mouseover_text@008b9520` :120 to :146 adds to it a craft's cost, where a member
+**The line drawn is that and its tail** (items 5742 and 5753; run, `pass-1244/reader-h/hover.py`): what `describe` leaves is `Scene::info_first`, and `Scene::prepare_mouseover_text@008b9520` :120 to :146 adds to it ~~a craft's cost~~ **the price of every typed button (§154.5; built nowhere in ours) and** a craft's, where a member
 is of a type it is cast from (`get_spellcaster@0070ca10`, read), and the button's key, "Halt: Click to halt the current action. (Hotkey: H)", "Bribe (Cost: 1000 Craft) (Hotkey: B)", and at level 1 "Halt (H)". **At level 0 there is no
 line, nor while `Camera::last_scroll` stands**, which `check_scroll@008440f0` writes each check: 1 where a key or an edge scrolled it, else 0 (read). The key is the first entry's of the default keys whose selection and object are the
-button's (`KeyMap::get_hotkey_string@007d4fd0`, read). Ours: `Cards::tail`, `keymap::Keys` (off the install's own tables), `CameraFeel::scrolled`; held by `a_card_s_line_is_the_one_drawn`, **6 of 28 cards by four levels as found, now 28**, and
+button's (`KeyMap::get_hotkey_string@007d4fd0`, read). **An entry's unit is asked by its line** (reader d's D3, run: Special Forces under the Commando's entries 385 and 386 show
+"(Hotkey: B)" and "(Hotkey: V)"; `GroupData::count@00711720` :311 to :316, `COUNT_TYPE` by `is`), where ours asks its own type and shows no key (`keymap.rs:138`, read): the ledger's A-29. Ours: `Cards::tail`, `keymap::Keys` (off the install's own tables), `CameraFeel::scrolled`; held by `a_card_s_line_is_the_one_drawn`, **6 of 28 cards by four levels as found, now 28**, and
 `a_check_that_scrolls_is_the_card_s_own_word`.
 
 **The panels' own buttons** (item 5753; `MouseOver::describe@007d09b0` whole, `pass-1244/runner-5/hover_b.py`, `hover_c.py`):
@@ -16808,7 +16858,7 @@ it, 0 as found; 123 of 123 posed rows**.
 **Ours, not the original's**: one ink and no icon (`{ }`, `[ ]` and `#ICON` are not drawn), the cut at 56 letters, a prerequisite named at the lowest level too, where the original draws its icon alone, and a key's Windows name a US keyboard's.
 
 **Not established**: the original's window, its place and its colours; ~~the Science's other name in a game that starts past the first age~~ §154.5; the cast's progress button (191, "Food: Cancel Action", run once), where ours has no
-card, and the Market's sale ("Click to {Buy ...}", read), which ours names its own way (5753b).
+card, and the Market's sale (~~"Click to {Buy ...}", read~~ run since, reader d's D4: "Click to Buy 100 Food for 114 [wealth] (Hotkey: SHIFT + F)", "Click to Sell 100 Timber for 72 [wealth] (Hotkey: T)"), which ours names its own way (5753b).
 
 ## 155. A Citizen's right press on a forest, a mountain or oil (item 5668)
 
@@ -16945,7 +16995,11 @@ with one of `translated_strings.xml`'s texts. **Run**, the text read back off th
 
 **What empties it** (run, `e2.txt`): `picked_spot@00721c40`'s head, so any pick's click, on either view and where the pick stands (shift or ctrl
 held, a garrison on nothing); a right click; an option (a halt's run), another armed putting its own; a cleared group of the seat's; a feedback line said over it.
-`clear_feedback@007e97e0` leaves it, and so do the options `exec`'s first switch returns from (the pause, the zoom, a message's scroll; read, :200 to :481). A double under a pick returns ahead of `picked_spot`, and the line stands (read). At the cap `S_ECON_CAP` sounds (read, `exec@007188c0` :1742).
+**And an option run by a key** (run, the pass of 2026-12-30, reader e's E1, `pass-1250/reader-e/keys.py`, `Console::on_key_down@007cc210` whole): with
+Repair, Attack or a Barracks' gather point armed, a build page's key, Home, a train's key, F9 or Enter leaves `selecting_spot` 0, no pointer and no line,
+whatever its arm then does (`Options::exec@007188c0` :459 to :482). **Ours keeps the pick and its line under those** (read, `input.rs:8396`, `:9946`), so Repair, B and
+a left click on one's own damaged building repairs it, where the original selects: the ledger's A-29.
+`clear_feedback@007e97e0` leaves it, and so do the options `exec`'s first switch returns from (the pause, the zoom, a message's scroll; read, :200 to :481). A double under a pick returns ahead of `picked_spot`, and the line stands (read). At the cap `S_ECON_CAP` sounds (~~read~~ run, E4, a Farm and a University; in no test of ours).
 
 **Ours**: `Input::arm`, the one door every arming goes through, `Words::asks`, `Feedback::empty`. The halt and the cleared group left ours' pick armed as found, and drop it now. **The value diff**: the texts said, 0 of 15 → 15, by 34
 armings, each the install's own sentence at the run's slot (`an_armed_option_says_what_to_click`), and what empties it by 17 acts
@@ -16962,8 +17016,8 @@ armings, each the install's own sentence at the run's slot (`an_armed_option_say
 - **The mini library open puts the original's line 55 px lower** (y 100, run). Ours opens no such window.
 - **The instruction line** (`add_instructions@007e9850`): the same box, no shadow, no clock; it and a feedback line empty each other.
   ~~Ours for TRANSFER's and DISEMBARK's picks (item 5718, §32.16) and no other.~~ Every armed option's (item 5754, above). Not ours is the copy a modal diplomacy screen's help box takes (run1923b).
-- **What empties ours that was not run**: a pick made on the minimap; a key, by whether it ordered, armed or turned something. A key
-  whose option did none of these empties the original's and leaves ours.
+- **What empties ours that was not run**: a pick made on the minimap~~; a key, by whether it ordered, armed or turned something. A key
+  whose option did none of these empties the original's and leaves ours~~. A key's is run, above.
 - **The glyphs' pixels** are the hinter's of the plate's face (§6.14 of `docs/RENDERER.md`); no photograph shows the line. The size at a
   1024 screen is 14 by `fonts.xml` (read); ours writes 16 at every width.
 - **The silo's arm of the ground pick** plays the invalid sound a second time (`picked_spot@00721c40`, read); ours plays one. The missile
@@ -17232,8 +17286,8 @@ targets, and `pass-1242/item-5716/more.tsv`, three of 21, with the sites, the ke
 (`driven::press::trader`): of the four selections with no Citizen **88 cells, the press 53 → 0 parting and the pointer 27 → 0**; a Citizen's 22, the pointer
 1 → 0; the sites and the keys 23, 13 and 13 → 0.
 
-**Not established**: slots 684 (another's city, the technology not held; ours names it by the type's own name) and 685 are read and in no row, and no press of
-one end reaches 685. Why 6/2060 is refused is `valid_filter`'s own (686), its city's record unread; the stage poses it in no city. An enemy's city under an
+**Not established**: slot~~s 684 (another's city, the technology not held; ours names it by the type's own name) and~~ 685 ~~are~~ is read and in no row, and no press of
+one end reaches it. 684 is run since, below. Why 6/2060 is refused is `valid_filter`'s own (686), its city's record unread; the stage poses it in no city. An enemy's city under an
 enemy's unit, a Caravan alone: not run, and ours follows the unit. Ours says no line where the reveal alone shows the enemy (slot 700).
 ~~The drag and the minimap refuse in silence, as they did.~~ Built, below.
 
@@ -17256,7 +17310,12 @@ The minimap's search is of a city within `0xc00`, so its press on one's own Towe
 (`take_waypoints`). **The count** (`driven::press::trader`, `a_dragged_trade_is_heard` and `a_minimap_trade_marks_its_cities`), as found and as built: **18 of 18
 refusals silent → 0, 25 of 25 trades unheard → 0, 7 of 7 on the minimap unmarked → 0**; the 44 moves agree in their order and their silence. The run has 28 trades: the
 three of the drag from an enemy's city to one's own are the rig's, whose answered score named the release's city at the press, and are left out.
-**Not established** here: 684, run by neither road; what a plain move on the minimap marks (white, §32.10.6) ours still does not.
+**Not established** here: ~~684, run by neither road;~~ what a plain move on the minimap marks (white, §32.10.6) ours still does not.
+
+**Refused for want of the technology** (slot 684; run, the pass of 2026-12-30, reader e's E2, `pass-1250/reader-e/unlearned.py`, `WorldMap::on_right_up@008c7050` whole,
+`LeaderData::has_preq@006db810` answered 0): "Trade with other nations requires: Commerce Level 3 (Exploration)", `0x11f`, nothing sent, wherever an ally's city is at an end;
+two of one's own still trade. It comes ahead of 685 and 686, here and in ours. The name is the level's and the nation's own for it, by the type's virtual at `+0x9c`
+(`Console::verify_trade@007c4fa0` :82). Ours puts the technology's bare name, "requires: Trade" (`frame/feedback.rs:117`, read), and no test poses the refusal: the ledger's A-29.
 
 ## 158. A trainer's options stand in a window of their own, and its trains on the original's grid (item 5676)
 
@@ -17662,7 +17721,7 @@ After them, 14 acts by the keys alone (a file for each save, the frame a load go
 menu raised from the console, and each question's yes: one `resign` and the end window, and the page.
 `gamemenu::tests::the_rows_stand_where_the_original_lays_them` holds the seven places.
 
-### 162.5 Ours, not the original's
+## 162.5 Ours, not the original's
 
 - **~~Options,~~ Game Stats ~~and Show Tips~~ opens nothing**: the menu closes and the client prints that the window is not built (~~5697a,~~ F40~~,
   5697b~~). Options opens its window (item 5735, below), and Show Tips its own (item 5736, below).
@@ -17701,20 +17760,41 @@ menu raised from the console, and each question's yes: one `resign` and the end 
     which v1 has none of. **A loaded game opens it too**, one reading: a load runs the same function.
   - **The keys and the buttons**, 26 rows of 26: Enter, Escape and Close write the box to `show_tips`, step `tip_index` (76 to 0) and shut
     it; Previous and Next turn it, round both ends; ~~Space,~~ F10 and Left do nothing. The box alone writes nothing. **Space presses where the focus stands**, the box as it opens; Tab
-    and shift Tab walk box, Previous, Next, Close (`pass-1244/runner-6/tipkeys.py`).
-    `driven::modal::the_tips_window_s_keys_and_buttons_are_the_original_s`. **Built** (item 5765): `tab_walks_the_tips_window`, 109 rows, 23 parted and none now.
+    and shift Tab walk box, Previous, Next, Close (`pass-1244/runner-6/tipkeys.py`): **on a tip with no scroll bar**.
+    `driven::modal::the_tips_window_s_keys_and_buttons_are_the_original_s`. **Built** (item 5765): `tab_walks_the_tips_window`, 109 rows, 23 parted and none now, all of tips with no bar.
   - **The text**, 77 tips of 77: `Data/help.xml`'s `TIPS`, the entry `T<index>`, its marks not drawn, a `[ ]` run green and a `{ }` run as the
     rest; tip 73 is a line and three bulleted ones. `driven::modal::the_77_tips_are_shown_as_the_original_loads_them`: each entry's letters
     are the run's count, and the words shown are the file's in order.
   - **The face** is `georgia.ttf` at 18, 21 a line: its advances are the packets' on the ~~33~~ 32 letters they hold.
   - **A reading**: a new profile has `show_tips` 1 and `tip_index` 0, and the window opens with its box as the profile's.
   - **Its look** (item 5765; run, `pass-1244/runner-6/tipdraw.py`): ground, title, border, buttons and check are the original's pieces at its places, **5 of 5**, each pixel to two levels
-    (`the_tips_window_s_controls_stand_in_their_art`). The ground is 224 of 255 opaque. No still of the original's was compared. **One reading each**: the title's face (`georgiab.ttf` 22), the words' shadow, the bar of tips 13 and 61.
+    (`the_tips_window_s_controls_stand_in_their_art`). The ground is 224 of 255 opaque. No still of the original's was compared. **One reading each**: the title's face (`georgiab.ttf` 22), the words' shadow, the bar of tips 13 and 61 (its look, and that these two have one; what it does is run, below).
   - **Ours, not the original's**: the two words live as long as the client, no `Player.dat` being written; 18 point under 1280 wide too, for 14;
-    the wheel turns a tall tip a line a notch.
-  - **No mouse moves the focus, and a scroll bar adds no stop** (item 5751; run). The focused box is drawn at twice (200, 200, 200).
+    ~~the wheel turns a tall tip a line a notch~~ (the original's too, over the text: below).
+  - **No mouse moves the focus~~, and a scroll bar adds no stop~~** (item 5751; run). The focused box is drawn at twice (200, 200, 200).
+  - **A scroll bar adds two stops, its arrows, and takes the opening focus** (run, the pass of 2026-12-30, reader c's C6, `pass-1250/reader-c/shown.py` and
+    `keys.py`, 66 rows, both packets). Item 5751's rig laid the text box by a constructor that leaves it hidden, and `Window::pass_focus@00a52240` :76 skips what is
+    not visible; the layout's own loader ends in the show. Posed: the bar's range, page and showing, and the box's visible bit, set by hand.
+
+    | with the bar up | the original | ours, at tips 13 and 61 (read) |
+    |---|---|---|
+    | the focus as it opens | the up arrow | the box |
+    | Tab | up arrow, down arrow, box, Previous, Next, Close and round | box, Previous, Next, Close |
+    | Space as it opens | scrolls a line up; on the down arrow a line down | turns the box, so "Show tips at game start" is cleared |
+    | Page Up, Page Down on an arrow | a page | nothing |
+
+    So 5765's 23 → 0 is over the tips with no bar. The arrows and the track take a press too (run); ours' bar takes none (5751a).
+  - **A held button does not stay down with the pointer off it** (C7, `slide.py`): off it the button is drawn up, back over it down, and the release there clicks. The down art is drawn by the button's own bit
+    (`IFaceTipWin::on_button_redraw` :42 to :53, :86). Ours draws it held wherever the pointer is, and lights another the pointer slides on to, where the original's moves all go to the holder.
+  - **The window can be dragged by its top strip** (C8, `drag.py`): the layout's `CLIENTDRAG="1"` makes a press on the top `border_thickness` rows, 8 here, a caption's (`Window::on_nc_hittest` :80), and a move of
+    (40, 25) carries the window by it; at row 8 and below nothing. The style was set by hand and the rig stops at the redraw, so what is drawn while it moves is not run. Ours is centred for good.
+  - **The wheel turns the text a line a notch with the pointer on the text, and nowhere else** (C9, 16 rows): over the bar, an arrow, the ground, a button, the check or outside the window, nothing
+    (`StringBox::on_mouse_wheel` :9 to :22). Ours turns it from anywhere on the screen (`window/mouse.rs:311`).
+  - **`#ICON<n>` is a picture** (C10, read; it answers 5765a): `Buffer::write_raw_l@0050e470` :99 draws `icon_texs[n]` at its own size and goes on its width and 4, and a line's length counts the same.
+    `Data/icon_texs.xml` holds the 115; 24 of the 77 tips have one, 35 marks. Ours writes seven letters, so those tips' line breaks can part, and with them whether tip 13 has a bar.
+    None of the five is built; C6 to C9 are the ledger's A-29, where the functions' addresses are.
   - **The border's left side is `edges[3]`, the file's `edge3`** (read: `draw_border`; `IFaceBorder::get@0051ff80`); every nation's page has the two alike.
-  - **Not established**: whether a held button stays down with the pointer off it (ours does), and what a tip's `#ICON<n>` draws (5765a; ours: letters).
+  - ~~**Not established**: whether a held button stays down with the pointer off it (ours does), and what a tip's `#ICON<n>` draws (5765a; ours: letters).~~ Both answered, above.
 - Save Game writes the next file and Load Game takes the newest (§46), with no screen.
 - The panel's width (the rig answered the original's), its face, its colours, the focus's border, and each question drawn as one line
   with its two keys named.
