@@ -40,9 +40,12 @@ the binary is red afterwards, naming the path and the test.
   a file refused      red: a test takes it for "missing, skipping"
   a directory listed  yes, with the hash of its names; it and a file asked
                       about are held to what they were at the call
-  the environment     each variable the binary asks for by name, and every
-                      variable of `ENV_PREFIXES` it was started with, whoever
-                      asks; `environ` where it takes the whole of it
+  the environment     every variable it was started with, whoever asks, and
+                      each the binary or a child asks for by name: a gate
+                      gives it what `ENVIRONMENT` and its list name and no
+                      other (`environment`). `environ` where it takes the
+                      whole, with the hash of the names. A script's question
+                      of its own `os.environ` is not seen, a `width` no key
   a child's reads     yes for a child the recorder could enter. Apple's own
                       programs refuse it (`/bin/zsh`, `/usr/bin/git`): such a
                       child is `opaque`: its own reads and its children's are
@@ -78,6 +81,25 @@ ENV_PREFIXES = ('RON_', 'ATTRITION_')
 # What one process of a run leaves under `RON_WINDOW_ROWS` another reads (item 5780):
 # both are in the run's one record, so what made the row is an input and the row is not.
 PER_RUN = ('RON_FIXTURE_AUDIT_DIR', 'RON_WALK_SAID', 'RON_WINDOW_ROWS', 'ATTRITION_READS_TO', 'ATTRITION_GATE_RUN')
+# What every test process is given of its gate's environment, name by name (DECISIONS 227
+# §3), beside the variables its binary's list names: the host's own, the install, which a
+# script asks for where no `getenv` is seen, the allocator's (`test_runtime`), and
+# what Apple's shims for `cc` and `git` find their tools by.
+ENVIRONMENT = ('PATH', 'HOME', 'TMPDIR', 'USER', 'LANG', 'RON_INSTALL', 'MallocLargeCache', 'SDKROOT', 'DEVELOPER_DIR')
+# libtest asks for these to colour a terminal, and they differ by who launched the gate.
+WITHHELD = ('TERM', 'TERMINFO', 'TERMINFO_DIRS')
+# What stands between the gate and the binary and sets variables of its own (`resource_budget.run`).
+BETWEEN = ('RON_TEST_MEMCAP_GIB', 'RON_BUDGET_CPU', 'RON_TEST_CPU')
+# How wide a run was, filed beside its key and not in it: that a width changes no verdict
+# is a claim, so each has its reason. The memory cap and `RUST_TEST_THREADS`
+# are none: `the_gate_has_a_bounded_test_width` is judged by them.
+WIDTHS = {
+    'RON_TEST_CPU': 'the seats a test walks at once on, lent or not: its walks are joined in their own order',
+    'RON_BUDGET_CPU': 'the seats of the reservation it stands in, which a test falls back on for the same width',
+    'RON_SUITE_GROUP': 'the name of the process\'s group: `selection` holds the tests themselves',
+    'RON_SUITE_GROUP_TESTS': 'how many the group holds: `selection` holds them',
+    '--test-threads': 'how many of a binary\'s tests run at once, each in a thread of its own',
+}
 # A dump of the archive is gigabytes: over this a file's identity stands for
 # its hash. A rewrite that kept size, time and inode would pass unseen.
 BIG = 64 * 2**20
@@ -243,11 +265,12 @@ def itself(raw):
             continue
         if kind == 'given':
             given[name] = value
-            if name.startswith(ENV_PREFIXES):
-                out.add(('env', 'env', name, 'set' if name in PER_RUN else value))
+            out.add(('env', 'env', name, 'set' if name in PER_RUN else value))
             if name.startswith('RON_VERIFY_'):
                 # The run is a cache's check: the next one is to check it again.
                 out.add(('unkept', 'run', name, 'set'))
+        elif kind == 'argument' and name.startswith('--test-threads='):
+            out.add(('width', 'run', *name.split('=', 1)))
         elif kind == 'argument':
             words.append(name if name.isprintable() else repr(name))
     out |= {('selection', 'run', ' '.join(words) or '.', '-'), ('binary', 'run', os.path.realpath(executable), '-')}
@@ -337,10 +360,17 @@ def inputs(raw, where, environ=None, run=None):
             absolute = os.path.realpath(name)
             key = ('program', *placed(absolute, where))
         elif kind in ('env', 'environ'):
-            if pid != reader.binary or image != 1:
-                continue
+            its_child = pid != reader.binary or image != 1
+            if its_child and kind == 'environ':
+                continue  # Of what it was given, which is filed.
             key = (kind, kind, name or '.')
-            if kind == 'env':
+            if kind == 'environ':
+                value = 'names:' + hashlib.sha256('\n'.join(sorted(given)).encode()).hexdigest() if given else '-'
+            elif its_child:
+                # What its parent set for it is the run's own; what the run was given is not.
+                value = given.get(name, 'unset')
+                value = 'set' if name in PER_RUN and value != 'unset' else value
+            else:
                 if (name.startswith(ENV_PREFIXES) or name in PLACED_BY) and (pid, name) not in its_own and (
                         given and value != given.get(name, 'unset')):
                     raise Broken(f'{name} is not what the process was given, and it did not set it')
@@ -534,7 +564,7 @@ def judge(binary, took, listed, marked):
         if (kind, role, path) == ('list', 'temp', '.') and not always_runs:
             # Every process's names on the host: no list may hold that.
             out.append(f"{binary}: `{who}` lists the host's temporary directory: give it a directory of its own")
-        if not sealed(role, path) and not (
+        if not sealed(role, path) and not (kind == 'env' and path in ENVIRONMENT) and not (
                 everyone.holds(kind, role, path) or kind in ASKS and asks.holds(kind, role, path)
                 or always_runs and theirs.holds(kind, role, path)):
             how = f'is refused (errno {value})' if kind == 'refused' else asked.get(kind, 'reads')
@@ -663,12 +693,14 @@ def write_record(path, took, was, where, outside=0):
     for kind, role, name, value, _, absolute in took:
         if sealed(role, name):
             continue
-        if role in ('child', 'opaque') or kind == 'environ':
+        if role in ('child', 'opaque'):
             lines.add((kind, role, name, '-'))
-        elif kind == 'env':
+        elif kind in ('env', 'environ'):
             lines.add((kind, role, name, value))
         else:
             asked.setdefault((kind, role, name, absolute), set()).add(value)
+    lines = {('width', 'run', name, value) if kind == 'env' and name in WIDTHS else (kind, role, name, value)
+             for kind, role, name, value in lines}
     told = {}
     for key, values in asked.items():
         # What says most: a call that says only that a file stands says no
@@ -711,11 +743,22 @@ def recorder(directory=None):
     return built
 
 
-def recorded(command, raw):
+def environment(binary, environ, lists=None):
+    """What of `environ` a test binary is given: `ENVIRONMENT`, and what its list names."""
+    declared = (LISTS if lists is None else Path(lists)) / f'{binary}.tsv'
+    asks = Listed([('env', pattern) for role, pattern, _ in (load(declared) if declared.is_file() else ()) if role == 'env'])
+    return {name: value for name, value in environ.items()
+            if name in ENVIRONMENT or name not in WITHHELD and asks.holds('env', 'env', name)}
+
+
+def recorded(command, raw, binary=None, environ=None, lists=None):
     """`command` with the recorder in it and its rows going to `raw`. It is
     `env`'s to load, as the last word before the binary: the programs a gate
-    wraps a binary in are Apple's and drop the variable."""
-    return ['/usr/bin/env', f'ATTRITION_READS_TO={raw}', f'DYLD_INSERT_LIBRARIES={recorder()}', *map(str, command)]
+    wraps a binary in are Apple's and drop the variable. With a `binary`, `env`
+    takes out every variable of `environ`, the runner's, that is not to be given it."""
+    kept = environment(binary, dict.fromkeys((*(environ or {}), *BETWEEN), ''), lists) if binary else {}
+    drops = sorted({*(environ or {}), *BETWEEN} - set(kept)) if binary else []
+    return ['/usr/bin/env', *(word for name in drops for word in ('-u', name)), f'ATTRITION_READS_TO={raw}', f'DYLD_INSERT_LIBRARIES={recorder()}', *map(str, command)]
 
 
 def unseen(executable):
@@ -931,7 +974,7 @@ def main(argv=None):
     raw.unlink(missing_ok=True)
     log = out / f'{args.binary}.log'
     with log.open('w') as sink:
-        ran = subprocess.run(recorded([executable, *arguments], raw), cwd=ROOT, stdout=sink, stderr=subprocess.STDOUT).returncode
+        ran = subprocess.run(recorded([executable, *arguments], raw, args.binary, environ), cwd=ROOT, stdout=sink, stderr=subprocess.STDOUT).returncode
     with log.open(errors='replace') as stream:
         shutil.copyfileobj(stream, sys.stdout)
     listing = subprocess.run([executable, '--list', '--format=terse'], capture_output=True, text=True, check=True)

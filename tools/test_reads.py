@@ -36,13 +36,13 @@ class Recorded(unittest.TestCase):
         (self.lists / 'lib-x.tsv').write_text('')
         return self.lists
 
-    def run_script(self, script, listed='', marked='', tests=('one',), program=None, code=0, beside=(), **given):
+    def run_script(self, script, listed='', marked='', tests=('one',), program=None, code=0, beside=(), asked='env\t*\n', **given):
         """`script`'s exit under the gate's judge, and what the judge said of
         `ron-data`, the variables and the children: Python's own reads of its
         library are the stand-in's and no test's. `beside` are the scripts of
         the run's other processes, each done before this one starts."""
-        (self.lists / 'lib-x.tsv').write_text('above\t*\npath\t*\nhost\t**\nhome\t**\ntree\t**\ntemp\t**\nenv\t*\n'
-                                              'child\tPython\n' + listed)
+        (self.lists / 'lib-x.tsv').write_text('above\t*\npath\t*\nhost\t**\nhome\t**\ntree\t**\ntemp\t**\n'
+                                              'child\tPython\n' + asked + listed)
         (self.lists / 'always.tsv').write_text(marked)
         raw = self.room / 'x.rows'
         raw.unlink(missing_ok=True)
@@ -54,7 +54,7 @@ class Recorded(unittest.TestCase):
             others.append(self.room / f'beside-{number}.rows')
             others[-1].unlink(missing_ok=True)
             subprocess.run(reads.recorded([PYTHON, '-I', '-S', '-c', other], others[-1]), env=environ, check=True)
-        ran = subprocess.run(reads.recorded(program or [PYTHON, '-I', '-S', '-c', script], raw), env=environ,
+        ran = subprocess.run(reads.recorded(program or [PYTHON, '-I', '-S', '-c', script], raw, 'lib-x', environ, self.lists), env=environ,
                              capture_output=True, text=True)
         self.assertEqual(ran.returncode, code, ran.stderr)
         red, said = reads.settle('lib-x', [raw, *others], self.room / 'x.tsv.gz', tests, environ, lists=self.lists,
@@ -210,9 +210,9 @@ class Recorded(unittest.TestCase):
         """D3: the runner sets more after the environment it judges with."""
         asks = self.built('asks', self.ASKS)
         self.run_script('', program=['/usr/bin/env', 'RON_SHARE_WALKS=on', 'RON_TEST_CPU=8', *self.entered(asks)])
-        for name, value in (('RON_SHARE_WALKS', 'on'), ('RON_TEST_CPU', '8')):
+        for kind, name, value in (('env\tenv', 'RON_SHARE_WALKS', 'on'), ('width\trun', 'RON_TEST_CPU', '8')):
             told = hashlib.sha256(value.encode()).hexdigest()
-            self.assertIn(f'env\tenv\t{name}\tsha256:{told}\n', self.record)
+            self.assertIn(f'{kind}\t{name}\tsha256:{told}\n', self.record)
         self.assertNotIn('RON_SHARE_WALKS\tunset', self.record)
 
     def test_a_row_another_process_of_the_run_left_is_no_input(self):
@@ -370,7 +370,8 @@ class Recorded(unittest.TestCase):
             self.built('asks', self.ASKS + f'int build(void) {{ return {number}; }}\n')
             self.run_script('', program=[asks, *words], RON_SHARE_WALKS='on')
             told = reads.digest(asks)
-            self.assertIn(f'selection\trun\t{" ".join(words)}\t-\n', self.record)
+            kept = [word for word in words if not word.startswith('--test-threads')]
+            self.assertIn(f'selection\trun\t{" ".join(kept)}\t-\n', self.record)
             self.assertRegex(self.record, rf'(?m)^binary\ttemp\t.*/asks\t{told}$')
             seen.append(self.record)
         self.assertEqual(len(set(seen)), 3)
@@ -503,6 +504,69 @@ class Recorded(unittest.TestCase):
         red, said = self.run_script(name + 'd = os.environ["TMPDIR"] + "/own"; os.mkdir(d); os.listdir(d); os.rmdir(d)', **temp)
         self.assertEqual(red, 0, said)
         self.assertIn('testenv::fixture_audit::audit_write_errors_are_not_successes', reads.always()['lib-rondata'])
+
+    # Group 5: what a run is given is named and filed.
+
+    TELLS = ('#include <crt_externs.h>\n#include <stdio.h>\n#include <unistd.h>\n#include <stdlib.h>\n'
+             'int main(int c, char **v) { FILE *f = fopen(v[1], "w"); for (char **e = *_NSGetEnviron(); *e; e++) fprintf(f, "%s\\n", *e);\n'
+             'fclose(f); return c > 2 ? execv(v[2], v + 2) : 0; }\n')
+
+    def test_a_run_is_given_the_variables_its_list_names_and_each_is_filed(self):
+        """C2, C3: a variable read off the whole environment, changed, gave one record and two answers."""
+        tells, heard = self.built('tells', self.TELLS), self.room / 'heard'
+        wide = {'RON_SHARE_WALKS': 'on', 'RON_WALK_STRIDE': '1', 'UV_CACHE_DIR': '/x', 'CLAUDE_STRAY': '1', 'TERM': 'xterm',
+                'MallocLargeCache': '0'}
+        records = []
+        for value in ('0', '1'):
+            red, said = self.run_script('', program=[tells, heard], listed='environ\t.\n',
+                                        asked='env\tRON_SHARE_WALKS\nenv\tTERM*\n', **{**wide, 'MallocLargeCache': value})
+            self.assertEqual(red, 0, said)
+            names = {line.split('=')[0] for line in heard.read_text().splitlines()}
+            self.assertLessEqual({'RON_SHARE_WALKS', 'HOME', 'PATH', 'RON_INSTALL', 'MallocLargeCache'}, names)
+            self.assertLessEqual(names, {*reads.ENVIRONMENT, 'RON_SHARE_WALKS', 'ATTRITION_READS_TO', 'DYLD_INSERT_LIBRARIES'})
+            for name in names - {'ATTRITION_READS_TO'}:
+                self.assertRegex(self.record, rf'(?m)^env\tenv\t{name}\tsha256:[0-9a-f]{{64}}$')
+            self.assertRegex(self.record, r'(?m)^environ\tenviron\t\.\tnames:[0-9a-f]{64}$')
+            records.append(self.record)
+        self.assertNotEqual(*records)
+        # A variable more is another environment, though nobody asks for it by name.
+        whole = [line for line in self.record.splitlines() if line.startswith('environ\t')]
+        self.run_script('', program=[tells, heard], listed='environ\t.\n', asked='', **{**wide, 'SDKROOT': '/sdk'})
+        self.assertNotIn(whole[0], self.record)
+
+    def test_a_child_s_question_is_the_run_s_own(self):
+        """C2: what `uv` asks for was in no row, so what it was not given was nobody's to say."""
+        tells = self.built('tells', self.TELLS)
+        asks = self.built('asks', self.ASKS)
+        # The run starts it, by an exec or a spawn.
+        by_spawn = [PYTHON, '-I', '-S', '-c', f'import subprocess; subprocess.run([{str(asks)!r}])']
+        for program in ([tells, self.room / 'heard', asks], by_spawn):
+            with self.subTest(program[0]):
+                red, said = self.run_script('', program=program, listed='environ\t.\nchild\tasks\n', asked='env\tPYTHON*\nenv\tLC_ALL\nenv\t__PYVENV_LAUNCHER__\n',
+                                            code=1 if program[0] == tells else 0, RON_SHARE_WALKS='on')
+                self.assertEqual(red, reads.RED)
+                self.assertIn('asks for env\tRON_SHARE_WALKS', said)
+                self.assertIn('env\tenv\tRON_SHARE_WALKS\tunset\n', self.record)
+                red, said = self.run_script('', program=program, listed='environ\t.\nchild\tasks\n',
+                                            asked='env\tPYTHON*\nenv\tLC_ALL\nenv\t__PYVENV_LAUNCHER__\nenv\tRON_SHARE_WALKS\n', RON_SHARE_WALKS='on')
+                self.assertEqual(red, 0, said)
+                self.assertIn(f'env\tenv\tRON_SHARE_WALKS\tsha256:{hashlib.sha256(b"on").hexdigest()}\n', self.record)
+
+    def test_a_width_is_filed_beside_the_key(self):
+        """§3b: a seat lent is no other run; the cap and the threads are one test's verdict."""
+        asks = self.built('asks', self.ASKS.replace('RON_SHARE_WALKS', 'RON_TEST_CPU'))
+        keys = []
+        for cpu, threads in (('8', '4'), ('12', '1')):
+            self.run_script('', program=[asks, '--exact', 'a::b', f'--test-threads={threads}'], code=1, RON_TEST_CPU=cpu)
+            lines = self.record.splitlines()
+            self.assertIn(f'width\trun\tRON_TEST_CPU\t{reads.hashed(cpu)}', lines)
+            self.assertIn(f'width\trun\t--test-threads\t{threads}', lines)
+            keys.append([line for line in lines if not line.startswith('width\t')])
+        self.assertEqual(*keys)
+        self.run_script('', program=[asks], code=1, RON_TEST_MEMCAP_GIB='4')
+        self.assertIn(f'env\tenv\tRON_TEST_MEMCAP_GIB\t{reads.hashed("4")}\n', self.record)
+        self.assertFalse({'RON_TEST_MEMCAP_GIB', 'RUST_TEST_THREADS'} & set(reads.WIDTHS))
+        self.assertTrue(all(why.strip() for why in reads.WIDTHS.values()))
 
     def test_a_run_whose_tests_are_not_all_named_forbids_keeping(self):
         """C1: another writer broke a verdict's line, or nobody told the tests."""
