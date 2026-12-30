@@ -174,6 +174,13 @@ class Recorded(unittest.TestCase):
         self.assertIn('stat\tron-data\ttold.txt\tstamp:', self.record)
         self.assertNotIn('told.txt\tmoved', self.record)
 
+    def test_a_file_the_run_found_absent_and_then_made_was_absent(self):
+        new = str(self.data.parent / 'new.row')
+        script = f'import os; os.path.exists({new!r}); open({new!r},"w").write("x"); open({new!r}).read()'
+        self.run_script(script, listed='ron-data\tnew.row\n')
+        self.assertIn('absent\tron-data\tnew.row\tabsent\n', self.record)
+        self.assertNotIn('moved', self.record)
+
     def test_what_a_run_made_itself_is_no_input(self):
         made = str(self.home / 'ron-data/made')
         script = (f'import os; os.mkdir({made!r}); open({made!r}+"/a","w").write("x"); '

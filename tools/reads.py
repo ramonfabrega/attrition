@@ -231,8 +231,10 @@ def inputs(raw, where, environ=None):
                 key = (kind, 'above', os.path.basename(absolute))
             else:
                 key = (kind, *placed(absolute, where))
-            if key[:2] == ('absent', 'temp') and absolute in made:
-                continue  # A name nobody had, asked for before it was made.
+            if kind == 'absent' and absolute in made:
+                if key[1] == 'temp':
+                    continue  # A name nobody had, asked for before it was made.
+                value = 'made'
         who = reader(pid, thread)
         if (key, who) in had:
             continue
@@ -378,7 +380,7 @@ def valued(kind, value, absolute, environ):
     if kind == 'program':
         return digest(absolute) if os.path.isfile(absolute) else 'moved'
     if kind == 'absent':
-        return 'absent' if not os.path.lexists(absolute) else 'moved'
+        return 'absent' if value == 'made' or not os.path.lexists(absolute) else 'moved'
     try:
         now = os.stat(absolute)
         if kind == 'list':

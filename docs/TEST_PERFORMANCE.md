@@ -2104,6 +2104,10 @@ test may read it under their rows. **The record** is what the run did read, each
 | a variable | each one the binary asks for by name; and every `RON_` and `ATTRITION_` variable it was started with. A child's own questions are not seen |
 | a child's reads | where the recorder could enter it (`uv`, Homebrew's `python3`, our own binaries), through any number of processes. **Not in an Apple program** (`/bin/zsh`, `/bin/sh`, `/usr/bin/git`) **nor in anything it starts** |
 
+The walker is such a child, and its reads are its tests'. Rows walked before the tests and handed to them
+(`RON_WALK_ROWS`) are read as files, and what their walker read is in no record: a gate that walks first runs the walker
+under the recorder too (`reads.recorded`), and keeps the rows' directory where the list has it (`target/release/walks`).
+
 A child that never said it had started is `opaque`: the list names it (`opaque`, `zsh`), and a test that starts one is
 in `always.tsv` or the binary is red. So a list with an `opaque` row is whole only for a run without the tests marked.
 Not held at all: the clock, the process table, the network, the GPU. Apple's sealed volume is one row, its build.
