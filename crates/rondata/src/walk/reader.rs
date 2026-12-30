@@ -22,6 +22,8 @@ use std::path::{Path, PathBuf};
 /// One game's row, by section.
 #[derive(Debug)]
 pub(crate) struct Row {
+    /// The ask's, off the head its reader made.
+    stride: Stride,
     lines: Vec<(String, Vec<String>)>,
 }
 
@@ -115,12 +117,15 @@ impl Row {
         lines.iter().filter_map(|l| Some(number(l.get(4)?))).min()
     }
 
-    /// Whether every line of the sums is compared on every state.
+    /// Whether every line of the sums was asked on every state: [`Self::score`] and
+    /// [`Self::sampled`] each hold the lines to it.
     pub(crate) fn dense(&self) -> bool {
-        self.all("sums", "line").iter().all(|l| l[1] == "1")
+        self.stride == Stride::Dense
     }
 
-    /// What sums compared on some states alone say against `want`, a fault a line.
+    /// What sums compared on some states alone say against `want`, a fault a line:
+    /// **each line on the states the ask's stride gives it**, never on those its own
+    /// `every` does.
     /// **They hold a whole pin and no other**: a line that parts has its first parting
     /// between two of them, so an open row is walked dense (DECISIONS 224 §6). What
     /// parts and heals between two is not seen.
@@ -140,10 +145,10 @@ impl Row {
         let mut wrong = Vec::new();
         for l in &lines {
             // Every `every`-th state from the first, and the last.
-            let (last, every) = (want.states - 1, number::<u32>(l[1]).max(1));
+            let (last, every) = (want.states - 1, self.stride.of(l[0]).unsigned_abs());
             let due = last / every + 1 + u32::from(last % every != 0);
-            if l[2..] != [due.to_string(), due.to_string()] {
-                wrong.push(format!("{l:?}, not whole on {due} states"));
+            if l[1..] != [every, due, due].map(|n| n.to_string()) {
+                wrong.push(format!("{l:?}, not whole on {due} states, every {every}"));
             }
         }
         wrong
@@ -168,7 +173,8 @@ impl Row {
                 };
                 let mut lines = self.lines.clone();
                 lines[i].1[f] = other;
-                out.push(((at.clone(), line[0].clone()), f, Row { lines }));
+                let stride = self.stride;
+                out.push(((at.clone(), line[0].clone()), f, Row { stride, lines }));
             }
         }
         out
@@ -209,7 +215,9 @@ impl Row {
                 return Err(format!("a row with no [{rider}]"));
             }
         }
-        Ok(Row { lines })
+        let stride = head.lines().find_map(|l| l.strip_prefix("stride "));
+        let stride = stride.map_or(Ok(Stride::Dense), Stride::parse)?;
+        Ok(Row { stride, lines })
     }
 
     fn read(dir: &Path, ask: &Ask, head: &str) -> Result<Row, String> {
@@ -326,6 +334,9 @@ pub(crate) fn rows(asks: &[Ask]) -> Vec<Result<Row, String>> {
 fn rows_in(asks: &[Ask], given: Option<PathBuf>) -> Result<Vec<Result<Row, String>>, String> {
     let install = crate::testenv::install_root().ok_or("no install")?;
     let install = PathBuf::from(install);
+    if let Some(ask) = asks.first() {
+        say(ask.stride);
+    }
     let walker = walker()?;
     let front = Front::of(&walker, &install)?;
     let heads: Vec<_> = asks.iter().map(|a| front.head(a)).collect();
@@ -388,7 +399,19 @@ pub(crate) fn kinds() -> Vec<&'static str> {
 /// The stride `said` names; a word that is none is red and never dense.
 fn stride(said: Option<&str>) -> Stride {
     let of = |said| Stride::parse(said).unwrap_or_else(|why| panic!("RON_WALK_STRIDE: {why}"));
-    said.map_or_else(Stride::dense, of)
+    said.map_or(Stride::Dense, of)
+}
+
+/// Prints the stride a process's rows are read at, once, **green or red**: past
+/// `eprintln!`, whose words the harness keeps from a test that passes.
+fn say(stride: Stride) {
+    use std::io::Write;
+    static SAID: std::sync::Once = std::sync::Once::new();
+    SAID.call_once(|| {
+        let line = format!("WALK STRIDE {}\n", stride.text());
+        // Nobody to hear it is no fault of the rows'.
+        let _ = std::io::stderr().write_all(line.as_bytes());
+    });
 }
 
 /// What a walk is asked of battery `b`'s game `k`; `None` where this machine has
@@ -470,9 +493,7 @@ mod tests {
             walker: 1,
             install: 2,
         };
-        let dear = ["units", "guys", "world", "leaders", "builds"];
-        let sparse = Stride::sparse(16, &dear).expect("five lines");
-        let (dense, sparse) = (ask(Stride::dense()), ask(sparse));
+        let (dense, sparse) = (ask(Stride::Dense), ask(Stride::Landing));
         let (dense, sparse) = (front.head(&dense), front.head(&sparse));
         let (dense, sparse) = (dense.expect("a head"), sparse.expect("a head"));
         let sums = |units: &str, more: &str| {
@@ -506,7 +527,9 @@ mod tests {
     }
 
     /// **Sums compared on every sixteenth state hold a whole pin**: every line on
-    /// the states its stride names and agreeing on each, and no pin that parts.
+    /// the states the ask's stride names and agreeing on each, and no pin that parts.
+    /// Of a row whose lines are all at one other stride, the walker's own fault, and of
+    /// a dense ask's row that is sampled, each line is wrong.
     #[test]
     fn a_sparse_row_holds_a_whole_pin_and_no_other() {
         use crate::diff::held_out::Score;
@@ -517,20 +540,37 @@ mod tests {
             over: None,
         };
         // 0, 16, 32 and the last, 33.
-        let row = |units: &str, builds: &str| {
-            let names = crate::checksum::CHECKSUM_LINES[2..12].iter();
-            let rest: String = names
-                .map(|l| format!("line | {} | 1 | 34 | 34\n", l.0))
+        let head = format!("{HEAD}stride {}\n", Stride::Landing.text());
+        let of = |head: &str, line: &dyn Fn(&str) -> String| {
+            let names = crate::checksum::CHECKSUM_LINES[..12].iter().map(|l| l.0);
+            let sums: String = names
+                .map(|l| format!("line | {l} | {}\n", line(l)))
                 .collect();
-            let [a, b] = [0, 1].map(|i| crate::checksum::CHECKSUM_LINES[i].0);
-            let sums = format!("line | {a} | {units}\nline | {b} | {builds}\n{rest}");
             let rest = "[end]\n[arms]\n[gates]\n[orders]\n";
-            let text = format!("{HEAD}[sums]\nstates | 34\n{sums}{rest}{WHOLE}\n");
-            Row::parse(&text, HEAD).expect("a row")
+            let text = format!("{head}[sums]\nstates | 34\n{sums}{rest}{WHOLE}\n");
+            Row::parse(&text, head).expect("a row")
+        };
+        let due = |l: &str| match Stride::Landing.of(l) {
+            1 => "1 | 34 | 34".to_owned(),
+            _ => "16 | 4 | 4".to_owned(),
+        };
+        let row = |units: &str, ammo: &str| {
+            of(&head, &|l| match l {
+                "units" => units.to_owned(),
+                "ammo" => ammo.to_owned(),
+                _ => due(l),
+            })
         };
         let right = row("16 | 4 | 4", "1 | 34 | 34");
-        assert!(!right.dense() && row("1 | 34 | 34", "1 | 34 | 34").dense());
+        assert!(!right.dense());
         assert_eq!(right.sampled(&whole), Vec::<String>::new());
+        // `Stride::of` giving every line the five's, and a landing's walk left dense.
+        let all = |line: &str| of(&head, &|_| line.to_owned()).sampled(&whole).len();
+        assert_eq!((all("16 | 4 | 4"), all("1 | 34 | 34")), (7, 5));
+        assert_eq!(all("100000 | 2 | 2"), 12);
+        // A dense ask's row, sampled.
+        let dense = of(&format!("{HEAD}stride 1\n"), &due);
+        assert!(dense.dense() && dense.score().is_err());
         let short = Score {
             states: 33,
             agreed: [33; 12],
@@ -551,9 +591,9 @@ mod tests {
         ] {
             assert_eq!(row.sampled(pin).len(), 1, "{:?}", row.all("sums", "line"));
         }
-        assert_eq!(stride(None), Stride::dense());
-        assert_eq!(stride(Some("16 on units")).of("units"), 16);
-        assert!(std::panic::catch_unwind(|| stride(Some("16"))).is_err());
+        assert_eq!(stride(None), Stride::Dense);
+        assert_eq!(stride(Some(&Stride::Landing.text())), Stride::Landing);
+        assert!(std::panic::catch_unwind(|| stride(Some("16 on units"))).is_err());
     }
 
     /// **A walker older than a source of its own is refused**, and the sources are

@@ -121,66 +121,46 @@ pub struct Ask {
     pub also: Vec<String>,
 }
 
-/// **Which states a line of the sums is compared on**: every state, and for the
-/// lines named every `every`-th, with the first and the last.
-#[derive(Clone, Debug, Default, PartialEq, Eq)]
-pub struct Stride {
-    every: i32,
-    lines: Vec<String>,
+/// **Which states a line of the sums is compared on: one of two, and there is no
+/// third** (DECISIONS 225 §5). A width of 100,000 was once a legal ask, and left two
+/// states a line for a green reader (item 5776).
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum Stride {
+    /// Every state on every line.
+    #[default]
+    Dense,
+    /// A landing's, [`LANDING`].
+    Landing,
 }
 
+/// **A landing's stride**: every so many-th state on these lines, with the first and
+/// the last, and every state on the rest. The units and the guys are one pass, so
+/// naming one of them alone would save nothing.
+pub const LANDING: (i32, [&str; 5]) = (16, ["units", "guys", "world", "leaders", "builds"]);
+
 impl Stride {
-    /// Every state on every line.
-    pub fn dense() -> Stride {
-        Stride::default()
-    }
-
-    /// Every `every`-th state on `lines`, and every state on the rest. The units
-    /// and the guys are one pass, so naming one of them alone saves nothing.
-    pub fn sparse(every: i32, lines: &[&str]) -> Result<Stride, String> {
-        let known = |l: &&&str| {
-            !crate::checksum::CHECKSUM_LINES[..12]
-                .iter()
-                .any(|k| k.0 == **l)
-        };
-        if let Some(other) = lines.iter().find(known) {
-            return Err(format!("no line of the sums is {other}"));
-        }
-        if every < 2 || lines.is_empty() {
-            return Err(format!("a stride of {every} on {lines:?}"));
-        }
-        Ok(Stride {
-            every,
-            lines: lines.iter().map(|l| (*l).to_owned()).collect(),
-        })
-    }
-
     /// `line`'s states' distance.
-    fn of(&self, line: &str) -> i32 {
-        match self.lines.iter().any(|l| l == line) {
-            true => self.every,
-            false => 1,
+    fn of(self, line: &str) -> i32 {
+        match self {
+            Stride::Landing if LANDING.1.contains(&line) => LANDING.0,
+            _ => 1,
         }
     }
 
-    fn text(&self) -> String {
-        match self.lines.is_empty() {
-            true => "1".to_owned(),
-            false => format!("{} on {}", self.every, self.lines.join(", ")),
+    /// The stride as an ask and `RON_WALK_STRIDE` write it.
+    fn text(self) -> String {
+        match self {
+            Stride::Dense => "1".to_owned(),
+            Stride::Landing => format!("{} on {}", LANDING.0, LANDING.1.join(", ")),
         }
     }
 
     fn parse(text: &str) -> Result<Stride, String> {
-        if text == "1" {
-            return Ok(Stride::dense());
-        }
-        let (every, lines) = text
-            .split_once(" on ")
-            .ok_or(format!("a stride of {text}"))?;
-        let every = every
-            .parse()
-            .map_err(|e| format!("a stride of {text}: {e}"))?;
-        Stride::sparse(every, &lines.split(", ").collect::<Vec<_>>())
+        let both = [Stride::Dense, Stride::Landing];
+        both.into_iter().find(|s| s.text() == text).ok_or_else(|| {
+            let [dense, landing] = both.map(Stride::text);
+            format!("a stride of `{text}`: a walk is dense, `{dense}`, or a landing's, `{landing}`")
+        })
     }
 }
 
@@ -412,7 +392,7 @@ fn walk(tables: &Tables, ask: &Ask, without: &[String]) -> Result<Body, String> 
     let asked = |name: &str| ask.rides(name) && !without.iter().any(|w| w == name);
     if let Some(take) = ask.take.as_ref().filter(|_| asked("sums")) {
         let last = ask.last.map_or(closing, |l| l.min(closing));
-        riders.push(Box::new(sums::Sums::of(tables, take, last, &ask.stride)?));
+        riders.push(Box::new(sums::Sums::of(tables, take, last, ask.stride)?));
     }
     if asked("end") {
         riders.push(Box::new(end::End::default()));
@@ -504,20 +484,42 @@ mod tests {
             take: Some("/d/rontrace.log".into()),
             last: Some(12),
             to: Some(11),
-            stride: Stride::sparse(16, &["units", "guys"]).expect("two lines"),
+            stride: Stride::Landing,
             kinds: vec!["halt".into(), "patrol at the end".into()],
             also: vec!["raze".into(), "turn".into()],
         };
         assert_eq!(Ask::parse("a", &ask.text()), Ok(ask.clone()));
         (ask.take, ask.last, ask.to) = (None, None, None);
-        ask.stride = Stride::dense();
+        ask.stride = Stride::Dense;
         assert!(Ask::parse("a", &ask.text().replace("raze", "razed")).is_err());
         ask.kinds.clear();
         ask.also.clear();
         assert_eq!(Ask::parse("a", &ask.text()), Ok(ask));
         assert!(Ask::parse("a", "recording /a\n").is_err());
-        assert!(Stride::sparse(16, &["unit"]).is_err());
-        assert!(Stride::parse("16").is_err());
+    }
+
+    /// **Two strides are legal**: another width, another line, a line fewer and every
+    /// line at once are each none, and a landing's names five lines of the sums.
+    #[test]
+    fn a_stride_is_dense_or_a_landing_s() {
+        for stride in [Stride::Dense, Stride::Landing] {
+            assert_eq!(Stride::parse(&stride.text()), Ok(stride));
+        }
+        let twelve = crate::checksum::CHECKSUM_LINES[..12].iter().map(|l| l.0);
+        let twelve: Vec<_> = twelve.collect();
+        assert!(LANDING.1.iter().all(|l| twelve.contains(l)));
+        let landing = Stride::Landing.text();
+        for other in [
+            String::new(),
+            "16".to_owned(),
+            landing.replace("16", "17"),
+            landing.replace("builds", "walls"),
+            landing.replace(", builds", ""),
+            format!("100000 on {}", twelve.join(", ")),
+        ] {
+            let why = Stride::parse(&other).expect_err("no stride");
+            assert!(why.contains(&landing), "{why}");
+        }
     }
 
     #[test]

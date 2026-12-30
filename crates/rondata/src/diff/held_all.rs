@@ -10,7 +10,7 @@
 //! One walker over them all, then every reader on its rows:
 //!
 //! ```text
-//! export RON_WALK_STRIDE='16 on units, guys, world, leaders, builds'   # none: dense
+//! export RON_WALK_STRIDE='16 on units, guys, world, leaders, builds'   # `walk::LANDING`; none: dense
 //! RON_WALK_ASKS=<asks> <rondata's test binary> --ignored --exact diff::held_all::the_asks_are_written
 //! target/release/walk --install <install> --out <rows> --threads 12 <asks>/*.ask
 //! RON_WALK_ROWS=<rows> <the tests>
