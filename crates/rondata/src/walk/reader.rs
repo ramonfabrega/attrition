@@ -484,16 +484,20 @@ fn stride(said: Option<&str>) -> Stride {
     said.map_or(Stride::Dense, of)
 }
 
-/// Prints the run's stride where a process reads rows, once, **green or red**: past
-/// `eprintln!`, whose words the harness keeps from a test that passes.
+/// Prints the run's stride where a process reads rows, once.
 fn say(stride: Stride) {
-    use std::io::Write;
     static SAID: std::sync::Once = std::sync::Once::new();
     SAID.call_once(|| {
-        let line = format!("WALK STRIDE {}\n", stride.text());
-        // Nobody to hear it is no fault of the rows'.
-        let _ = std::io::stderr().write_all(line.as_bytes());
+        aloud(&format!("WALK STRIDE {}", stride.text()));
     });
+}
+
+/// Prints `line` **green or red**: past `eprintln!`, whose words the harness keeps
+/// from a test that passes. A gate reads it (`tools/walks.py`).
+pub(crate) fn aloud(line: &str) {
+    use std::io::Write;
+    // Nobody to hear it is no fault of the rows'.
+    let _ = std::io::stderr().write_all(format!("{line}\n").as_bytes());
 }
 
 /// What a walk is asked of battery `b`'s game `k`; `None` where this machine has

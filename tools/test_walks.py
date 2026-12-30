@@ -156,7 +156,7 @@ class Walked(Case):
 
     def test_a_walk_stopped_by_the_budget_says_the_walker_s_last_line_and_not_the_budget_s(self):
         log = self.dir / 'log'
-        log.write_text('a 1.0 s: whole\nresource budget: RSS 9 MiB\n   3.00 real 1.00 user 1.00 sys\n\n')
+        log.write_text('a 1.0 s: whole\ntime: signal: Invalid argument\nresource budget: RSS 9 MiB\n   3.00 real 1.00 user 1.00 sys\n\n')
         self.assertEqual(walks.own_last_line(log), 'a 1.0 s: whole')
 
 
@@ -281,6 +281,8 @@ class Word(Case):
         for log, stride in zip(logs, ('1', '1', None)):
             log.write_text(f'WALK STRIDE {stride}\ntest x ... ok\n' if stride else 'test y ... ok\n')
         self.assertEqual(walks.readers_said(logs, '1'), (0, 'Walk: 2 test processes read rows, each at `1`'))
+        logs[0].write_text(f"WALK STRIDE 1\n{walks.PARTINGS}: these rows are sampled\n")
+        self.assertIn("; 1 readers did not ask the walk's partings", walks.readers_said(logs, '1')[1])
         self.assertEqual(walks.readers_said(logs, LANDING)[0], 125)
         self.assertEqual(walks.readers_said(logs[2:], '1')[0], 125)
         logs[1].write_text(f'WALK STRIDE {LANDING}\n')

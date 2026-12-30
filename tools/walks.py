@@ -53,7 +53,8 @@ RESERVE_MIB, LIMIT_MIB = 4096, 16384
 ASKED = re.compile(r'\bASKS (\d+) of (\d+)$', re.M)  # after libtest's `test … ... `
 UNASKED = re.compile(r'\bUNASKED (.*)$', re.M)
 SAID = re.compile(r'^(\S+) (?:kept|[\d.]+ s: .*)$', re.M)
-STRIDE = re.compile(r'^WALK STRIDE (.*)$', re.M)
+STRIDE = re.compile(r'\bWALK STRIDE (.*)$', re.M)
+PARTINGS = "the walk's partings are not asked"  # `Held::enters`, off sampled rows.
 TIMES = re.compile(r'([\d.]+) real\s+([\d.]+) user\s+([\d.]+) sys')
 
 
@@ -109,9 +110,9 @@ def built(artifacts):
 
 def own_last_line(log):
     """The last line of a log that is the program's: `time -l`'s begin with
-    blanks and the budget's with its name."""
+    blanks or its name, and the budget's with its own."""
     lines = [line for line in Path(log).read_text(errors='replace').splitlines()
-             if line.strip() and not line[0].isspace() and not line.startswith('resource budget')]
+             if line.strip() and not line[0].isspace() and not line.startswith(('resource budget', 'time: '))]
     return lines[-1] if lines else 'it said nothing'
 
 
@@ -310,7 +311,8 @@ class Step:
         if times := TIMES.search(text):
             self.cpu += float(times[2]) + float(times[3])
         if code:
-            raise Red(INFRASTRUCTURE, f'the walker exited {code}; its last line: {own_last_line(log)} ({log})')
+            killed = ', killed by a signal' if re.search(r'^time: signal|terminated abnormally', text, re.M) else ''
+            raise Red(INFRASTRUCTURE, f'the walker exited {code}{killed}; its last line: {own_last_line(log)} ({log})')
         if self.stamp(self.walker) != before:
             raise Red(INFRASTRUCTURE, f'{self.walker} changed under its walk')
         said = SAID.findall(text)
@@ -434,9 +436,11 @@ class Step:
 def readers_said(logs, word):
     """`(exit, line)`: every test process that read rows said the stride it
     read them at, and it is the gate's word."""
-    said = {}
+    said, unasked = {}, 0
     for log in logs:
-        for stride in set(STRIDE.findall(Path(log).read_text(errors='replace'))):
+        text = Path(log).read_text(errors='replace')
+        unasked += text.count(PARTINGS)
+        for stride in set(STRIDE.findall(text)):
             said.setdefault(stride, []).append(Path(log).name)
     others = {stride: names for stride, names in said.items() if stride != word}
     if others:
@@ -444,4 +448,5 @@ def readers_said(logs, word):
             f'{len(names)} process(es) read rows at `{stride}` ({names[0]})' for stride, names in others.items()))
     if word not in said:
         return INFRASTRUCTURE, f'Walk: no test process said it read a row at `{word}`'
-    return 0, f'Walk: {len(said[word])} test processes read rows, each at `{word}`'
+    return 0, (f'Walk: {len(said[word])} test processes read rows, each at `{word}`'
+               + (f'; {unasked} readers did not ask the walk\'s partings, off sampled rows' if unasked else ''))
