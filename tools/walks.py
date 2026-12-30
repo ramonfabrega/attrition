@@ -19,7 +19,8 @@ every game into a directory of its own and holds each row to the one that
 stood; a landing's walks eight kept ones again, drawn by the commit's hash. A
 row that differs under one head says that the head misses an input, so no row
 beside it is to be trusted: all that stood are set aside and the gate is red
-(`DRIFT`).
+(`DRIFT`). **And no row of a walk that ended red is kept**: those the step left
+or walked again are set aside, or the next gate would be green on them.
 """
 import hashlib
 import itertools
@@ -51,6 +52,7 @@ TIMEOUT = 5400
 RESERVE_MIB, LIMIT_MIB = 4096, 16384
 
 ASKED = re.compile(r'\bASKS (\d+) of (\d+)$', re.M)  # after libtest's `test … ... `
+WALKED = re.compile(r'^(\S+) [\d.]+ s: ', re.M)  # `SAID` of one not kept.
 UNASKED = re.compile(r'\bUNASKED (.*)$', re.M)
 SAID = re.compile(r'^(\S+) (?:kept|[\d.]+ s: .*)$', re.M)
 STRIDE = re.compile(r'^WALK STRIDE (.*)$', re.M)
@@ -236,7 +238,7 @@ class Step:
         self.judged, self.stamp, self.tests = judged, stamp, list(tests) or [ASKS_TEST]
         self.dense = tuple(dense)
         self.records, self.cpu, self.wall, self.walked = [], 0.0, 0.0, 0
-        self.lines = []
+        self.lines, self.said_walked = [], set()
 
     def say(self, line):
         self.lines.append(line)
@@ -308,6 +310,7 @@ class Step:
         code = self.execute(command, log, env)
         self.wall += time.monotonic() - began
         text = log.read_text(errors='replace')
+        self.said_walked |= set(WALKED.findall(text))
         if times := TIMES.search(text):
             self.cpu += float(times[2]) + float(times[3])
         if code:
@@ -342,15 +345,38 @@ class Step:
         if not asks:
             self.say(f'Walk: this machine has no recording of the batteries\' {self.batteries} games: nothing walked')
             return words(mode, self.rows, self.dense)
-        if mode == 'cold':
-            kept, checked = [], self.cold(asks)
-        else:
-            kept = self.walk(asks, self.rows, keep=True)
-            checked = self.again({name: asks[name] for name in drawn(kept, self.revision)})
-            self.parted(asks)
-        self.walked = len(asks) - len(kept)
-        self.receipt(mode, asks, kept, checked)
+        stood = self.standing(asks)
+        try:
+            if mode == 'cold':
+                kept, checked = [], self.cold(asks)
+            else:
+                kept = self.walk(asks, self.rows, keep=True)
+                checked = self.again({name: asks[name] for name in drawn(kept, self.revision)})
+                self.parted(asks)
+            self.walked = len(asks) - len(kept)
+            self.receipt(mode, asks, kept, checked)
+        except BaseException:
+            self.set_aside(asks, stood)
+            raise
         return words(mode, self.rows, self.dense)
+
+    def standing(self, asks):
+        """`{name: which file it is}` of the rows in place."""
+        stats = {name: self.rows / f'{name}.row' for name in asks}
+        stats = {name: path.stat() for name, path in stats.items() if path.is_file()}
+        return {name: (stat.st_ino, stat.st_mtime_ns) for name, stat in stats.items()}
+
+    def set_aside(self, asks, stood):
+        """After a red: every row this step put in place, and every one it walked
+        again, out of the next gate's reach. A row it kept unwalked stands."""
+        names = [name for name, which in self.standing(asks).items()
+                 if name in self.said_walked or stood.get(name) != which]
+        if names:
+            aside = self.beside('red')
+            aside.mkdir(exist_ok=True)
+            for name in names:
+                os.replace(self.rows / f'{name}.row', aside / f'{name}.row')
+            self.say(f'Walk: {len(names)} row(s) this walk left or walked again are set aside, for it ended red: {aside}')
 
     def cold(self, asks):
         """Every game walked into a directory of its own, held to the rows that

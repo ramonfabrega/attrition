@@ -47,6 +47,7 @@ class Stub:
         self.names, self.of, self.dense = names, of or len(names), dense
         self.exits, self.leave_out, self.silent, self.text, self.asks_exit = [], set(), set(), {}, 0
         self.calls, self.envs, self.walker = [], [], 'w1'
+        self.reads_more, self.walked = set(), set()  # Games whose walk opens an undeclared file.
 
     def __call__(self, command, log, env):
         command = [str(word) for word in command]
@@ -69,6 +70,7 @@ class Stub:
                 if keep and at.is_file() and self.stands(at.read_text(), asked):
                     out.append(f'{name} kept')
                     continue
+                self.walked.add(name)
                 if name not in self.leave_out:
                     text = self.text.get(name)
                     at.write_text(text(asked) if callable(text) else text or row(asked, self.walker))
@@ -78,6 +80,10 @@ class Stub:
             out.append('        2.00 real        10.00 user         1.50 sys')
         Path(log).write_text('\n'.join(out) + '\n')
         return code
+
+    def judged(self, what, *_):
+        found = self.reads_more & self.walked if what == 'bin-walk' else ()
+        return (102, [f'Reads: {what}: {name} opens a file outside its list' for name in found]) if found else (0, [])
 
     def stands(self, text, asked):
         return walks.fault(text, asked) is None and text.startswith(f'walker {self.walker}\n') and text.endswith('whole\n')
@@ -96,7 +102,7 @@ class Case(unittest.TestCase):
                           output=self.dir / f'out{self.n}', revision=revision, slots=8,
                           env={'HOME': '/h', 'RON_ODD': '1', **(env or {})}, execute=stub, dense=dense,
                           wrap=lambda cpu, memory, limit, timeout: [],
-                          judged=lambda *a: (0, [f'Reads: {a[0]}']))
+                          judged=stub.judged)
         return step, step.run(mode)
 
     def red(self, stub, says, exit=125, **options):
@@ -122,7 +128,7 @@ class Walked(Case):
         stub = Stub()
         stub.exits = [137]
         self.red(stub, r'the walker exited 137; its last line: row0003-run3 1.0 s: whole')
-        self.assertEqual(len(list(self.rows.glob('*.row'))), 3)
+        self.assertEqual(list(self.rows.glob('*.row')), [])
 
     def test_a_row_missing_is_red(self):
         stub = Stub()
@@ -233,6 +239,52 @@ class Kept(Case):
                 self.assertIsNone(walks.differs(part, full))
                 self.assertIn('stood as `line | units', walks.differs(part.replace('units | 16 | 3 | ', 'units | 16 | 4 | '), full))
                 self.assertIn('ammo', walks.differs(full.replace('ammo | 1 | 33 | 33', 'ammo | 1 | 33 | 32'), part))
+
+
+class RedTwice(Case):
+    """No row of a walk that ended red is the next gate's (the pass of
+    2026-12-30, reader g's G1): each gate here is run again after its red."""
+    NAMES = tuple(f'row{n:04}-run{n}' for n in range(40))
+
+    def far(self, *revisions):
+        """A game none of these commits draws among its eight."""
+        drawn = {name for revision in revisions for name in walks.drawn(self.NAMES, revision)}
+        return next(name for name in self.NAMES if name not in drawn)
+
+    def test_an_undeclared_read_is_red_at_the_next_gate_too(self):
+        one = self.far('c1', 'c2')
+        for mode in ('landing', 'cold'):
+            for revision in ('c1', 'c1', 'c2'):
+                stub = Stub(self.NAMES)
+                stub.reads_more = {one}
+                with self.subTest(mode, revision=revision):
+                    self.red(stub, 'the walk read what its list does not hold', exit=102, mode=mode, revision=revision)
+                    self.assertIn(one, stub.walked)
+                mode = 'landing'  # What a landing's gate finds after either.
+            walks.shutil.rmtree(self.rows, ignore_errors=True)
+
+    def test_a_kept_row_whose_walk_again_is_undeclared_stands_no_more(self):
+        self.step(Stub(self.NAMES))
+        one = walks.drawn(self.NAMES, 'c1')[0]
+        self.assertNotIn(one, walks.drawn(self.NAMES, 'c2'))
+        for revision in ('c1', 'c2'):
+            stub = Stub(self.NAMES)
+            stub.reads_more = {one}
+            self.red(stub, 'its list does not hold', exit=102, revision=revision)
+        # The thirty-two the first did not walk are still there to the second.
+        eight = set(walks.drawn(self.NAMES, 'c1'))
+        self.assertEqual(stub.walked, eight | set(walks.drawn(set(self.NAMES) - eight, 'c2')))
+        self.assertIn('8 row(s) this walk left or walked again are set aside', self.printed.getvalue())
+
+    def test_two_walks_of_one_game_are_two_at_the_next_gate(self):
+        def parting(asked):
+            return row(asked) if '\nstride 1\n' in asked else row(asked, body=sums(LANDING, apart={'units': [(16, 32)]})
+                                                                  + '[end]\nover | 7\n')
+        for _ in range(2):
+            stub = Stub()
+            stub.text = {'row0003-run3': parting}
+            self.red(stub, 'two walks of one game')
+            self.assertEqual(list(self.rows.glob('row0003*')), [])
 
 
 class Dense(Case):
