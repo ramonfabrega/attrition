@@ -1627,6 +1627,7 @@ pub(crate) mod tests {
     use crate::diff::game_end::ENDS;
     use crate::diff::held_fought::{WAR_FROM_START, fought_walk_with, war_digest};
     use crate::diff::held_out::{BATTERIES, Toggle};
+    use crate::diff::held_rows::{Field, Held};
     use crate::diff::held_sixteenth::tests::{Desk, built, desk};
     use crate::diff::held_thirty_fourth::{VALUE_BASE_ROW, VALUE_SWEEP};
     use crate::diff::held_thirty_second::tests::read_declared;
@@ -3340,6 +3341,27 @@ pub(crate) mod tests {
             }
         }
         assert!(wrong.is_empty(), "{}", wrong.join("\n"));
+    }
+
+    /// The battery as its rows' readers take it: it pins its ends alone. Its games' one
+    /// ask is [`Held::asks`].
+    pub(crate) const HELD: Held = Held::of_ends(&THIRTY_SEVENTH, &PREDICTED);
+
+    /// [`the_thirty_seventh_s_files_end_in_ours_as_predicted`], off the walk's rows.
+    #[test]
+    fn the_thirty_seventh_s_rows_end_as_predicted() {
+        HELD.judged(|k, r| HELD.end(k, r));
+    }
+
+    /// The fields of the ends' lines no reader turns red on: whom a leader fell to,
+    /// which this battery never pinned, and the army of the fallen, which is
+    /// `game_end`'s.
+    const UNREAD: &[Field] = &[("end", "fell", 3), ("end", "fell", 4)];
+
+    /// [`Held::fields_are_read`] on the one section this battery reads beside the sums.
+    #[test]
+    fn every_field_of_the_thirty_seventh_s_ends_is_read() {
+        HELD.fields_are_read(&["end"], UNREAD);
     }
 
     /// **The thirty-seventh's games score as pinned**: each row's file against

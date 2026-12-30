@@ -135,7 +135,7 @@ pub(crate) const THIRTY_EIGHTH_PREDICTED: [(i32, u8, u8, i32, i32); 8] = [
 /// Row 2019's since item 5535: the file on 21,309, where the original closes
 /// it, slots 0 and 4 down, and the page on 20,385, both on 20,807 before.
 #[cfg(test)]
-fn file_end(k: usize) -> (i32, u8, u8, i32, i32) {
+const fn file_end(k: usize) -> (i32, u8, u8, i32, i32) {
     let mut end = THIRTY_EIGHTH_PREDICTED[k];
     match THIRTY_EIGHTH_ROWS[k] {
         2017 => end.0 = 11_587,
@@ -145,6 +145,19 @@ fn file_end(k: usize) -> (i32, u8, u8, i32, i32) {
     }
     end
 }
+
+/// [`file_end`] of each of the eight, as the rows' readers take it.
+#[cfg(test)]
+const FILE_ENDS: [(i32, u8, u8, i32, i32); 8] = [
+    file_end(0),
+    file_end(1),
+    file_end(2),
+    file_end(3),
+    file_end(4),
+    file_end(5),
+    file_end(6),
+    file_end(7),
+];
 
 /// The frame the Nomad human disbands from. Left idle it falls to a raid,
 /// on 13,425, by the same way.
@@ -1603,6 +1616,7 @@ pub(crate) mod tests {
     use super::*;
     use crate::diff::held_fought::{WAR_FROM_START, war_digest};
     use crate::diff::held_out::{Toggle, building_orders_with, building_rule};
+    use crate::diff::held_rows::{Field, Held};
     use crate::diff::held_sixteenth::tests::{Desk, built, desk};
     use crate::diff::held_thirty_fifth::tests::value_page;
     use crate::diff::held_thirty_fourth::{VALUE_BASE_ROW, VALUE_SWEEP};
@@ -2378,6 +2392,27 @@ pub(crate) mod tests {
             }
         }
         assert!(wrong.is_empty(), "{}", wrong.join("\n"));
+    }
+
+    /// The battery as its rows' readers take it: it pins its ends alone. Its games' one
+    /// ask is [`Held::asks`].
+    pub(crate) const HELD: Held = Held::of_ends(&THIRTY_EIGHTH, &FILE_ENDS);
+
+    /// [`the_thirty_eighth_s_files_end_in_ours_as_predicted`], off the walk's rows.
+    #[test]
+    fn the_thirty_eighth_s_rows_end_as_predicted() {
+        HELD.judged(|k, r| HELD.end(k, r));
+    }
+
+    /// The fields of the ends' lines no reader turns red on: whom a leader fell to,
+    /// which this battery never pinned, and the army of the fallen, which is
+    /// `game_end`'s.
+    const UNREAD: &[Field] = &[("end", "fell", 3), ("end", "fell", 4)];
+
+    /// [`Held::fields_are_read`] on the one section this battery reads beside the sums.
+    #[test]
+    fn every_field_of_the_thirty_eighth_s_ends_is_read() {
+        HELD.fields_are_read(&["end"], UNREAD);
     }
 
     /// **The thirty-eighth's games score as pinned**: each row's file against

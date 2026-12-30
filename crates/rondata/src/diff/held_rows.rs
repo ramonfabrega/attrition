@@ -48,6 +48,15 @@ impl Kinds {
         untaken: &[],
         breaks: None,
     };
+
+    /// Of a battery that is read for its ends alone: its rows have no arms, no gates
+    /// and no orders (`crate::walk::TERMS`).
+    const NONE: Kinds = Kinds {
+        all: Vec::new,
+        least: 0,
+        untaken: &[],
+        breaks: None,
+    };
 }
 
 /// The gates or the orders of a battery that holds none.
@@ -75,6 +84,26 @@ pub(crate) struct Held {
 }
 
 impl Held {
+    /// A battery that pins how its games end and no more.
+    pub(crate) const fn of_ends(
+        battery: &'static Battery,
+        predicted: &'static [(i32, u8, u8, i32, i32); 8],
+    ) -> Held {
+        Held {
+            battery,
+            predicted,
+            falls: None,
+            arms: &[&[]; 8],
+            skips: Skips::Count(&[&[]; 8]),
+            mlrs: &[&[]; 8],
+            kinds: Kinds::NONE,
+            once: &[],
+            also: &[],
+            gates: unheld,
+            orders: unheld,
+        }
+    }
+
     /// What the walk is asked of each of the eight this machine has a file of: one ask
     /// a game for every reader, `game_end`'s too, so one row.
     pub(crate) fn asks(&self) -> Vec<(usize, crate::walk::Ask)> {
@@ -310,8 +339,9 @@ impl Held {
         let mut wrong = Vec::new();
         for word in WORDS {
             let asked = !crate::walk::ALSO.contains(&word) || self.also.contains(&word);
-            let mine =
-                |(o, _): &(&Order, usize)| asked && o.0 <= self.last(k) && shape(o) == Some(word);
+            let mine = |(o, _): &(&Order, usize)| {
+                asked && o.0 <= self.last(k) && self.word(o) == Some(word)
+            };
             let want = orders.iter().zip(1..).filter(mine);
             let want: Vec<(i32, usize)> = want.map(|(o, p)| (o.0, p)).collect();
             let got = r.all("orders", word);
@@ -329,6 +359,15 @@ impl Held {
         wrong
     }
 
+    /// The word this battery's rows hold `o` under: a Disband's is `airbase` where
+    /// that is asked.
+    fn word(&self, o: &Order) -> Option<&'static str> {
+        match shape(o) {
+            Some("disband") if self.also.contains(&"airbase") => Some("airbase"),
+            word => word,
+        }
+    }
+
     /// The sums against the row's pin ([`super::held_all::judge_sums`]).
     pub(crate) fn sums(&self, k: usize, r: &Row) -> Vec<String> {
         super::held_all::judge_sums(self.battery, k, r)
@@ -343,10 +382,12 @@ impl Held {
     /// [`Self::every_field_is_read`] of `sections` alone: of a battery that holds no
     /// gate and no order, the riders' lines of them are nobody's.
     pub(crate) fn fields_are_read(&self, sections: &[&str], unread: &[Field]) {
+        // The rows of a battery of no kinds have no arms.
+        let armed = !(self.kinds.all)().is_empty();
         let faults = |k: usize, r: &Row| {
             !(self.sums(k, r).is_empty()
                 && self.end(k, r).is_empty()
-                && self.arms(k, r).is_empty()
+                && (!armed || self.arms(k, r).is_empty())
                 && (self.gates)(k, r).is_empty()
                 && (self.orders)(k, r).is_empty())
         };
@@ -385,8 +426,9 @@ impl Held {
 }
 
 /// The orders' words, each a shape of package.
-const WORDS: [&str; 7] = [
-    "patrol", "spared", "typed", "disband", "raze", "garrison", "toggle",
+const WORDS: [&str; 10] = [
+    "patrol", "spared", "typed", "disband", "raze", "garrison", "toggle", "airbase", "landed",
+    "come_out",
 ];
 
 /// The word of `o`'s shape. **Said again here and not asked of `walk::orders`**: a
@@ -404,6 +446,8 @@ fn shape(o: &Order) -> Option<&'static str> {
             "raze"
         }
         [_, C::Garrison { .. }] => "garrison",
+        [C::Group { .. }, C::MoveTo { disembark: 1, .. }] => "landed",
+        [C::ComeOut { .. }] => "come_out",
         [C::CheatAiToggle] => "toggle",
         _ => return None,
     })

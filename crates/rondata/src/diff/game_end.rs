@@ -375,6 +375,14 @@
 #[cfg(test)]
 pub(crate) const GAME_END: (usize, usize) = (179, 179);
 
+/// **The closed games ours does not end on the original's tick, by run**: none today.
+/// [`GAME_END`]'s first number is the closed rows less these. A battery the original
+/// closes a parted game of lands with that game's run here (the forty-third's 2998 and
+/// 3000, as found), and the landing that brings it to its tick takes it out: a run named
+/// here that ends on its tick is red, as one off it and not named is.
+#[cfg(test)]
+pub(crate) const OFF_TICK: &[usize] = &[];
+
 /// How ours ends each closed row, run for run: `(run, won, defeated,
 /// victory_type, defeat_type)`, the two slot masks and the types of the
 /// lowest slot of each on the state ours is first over (−1 where none).
@@ -588,7 +596,7 @@ pub(crate) const ENDS: &[(usize, u8, u8, i32, i32)] = &[
 
 #[cfg(test)]
 pub(crate) mod tests {
-    use super::{ENDS, GAME_END};
+    use super::{ENDS, GAME_END, OFF_TICK};
     use crate::diff::held_out::tests::paths;
     use crate::diff::held_out::{BATTERIES, Battery};
 
@@ -895,17 +903,31 @@ pub(crate) mod tests {
         BATTERIES.iter().flat_map(of).collect()
     }
 
-    /// What the two pins say against the closed rows' runs. `whole` is every one of
-    /// them: a reader takes no game off its tick ([`judge_ends`]).
-    fn pin_faults(game_end: (usize, usize), ends: &[usize], closed: &[usize]) -> Vec<String> {
+    /// What the three pins say against the closed rows' runs: `whole` is those that
+    /// `off` ([`OFF_TICK`]) does not name.
+    fn pin_faults(
+        game_end: (usize, usize),
+        off: &[usize],
+        ends: &[usize],
+        closed: &[usize],
+    ) -> Vec<String> {
         let mut faults = Vec::new();
-        if game_end != (closed.len(), closed.len()) {
-            let n = closed.len();
+        let n = closed.len();
+        if game_end != (n.saturating_sub(off.len()), n) {
             faults.push(format!(
-                "GAME_END: {n} rows are closed, the pin {game_end:?}"
+                "GAME_END: {n} rows are closed, {} off their tick, the pin {game_end:?}",
+                off.len()
             ));
         }
         let count = |of: &[usize], run: usize| of.iter().filter(|r| **r == run).count();
+        for &run in off {
+            let (named, rows) = (count(off, run), count(closed, run));
+            if (named, rows) != (1, 1) {
+                faults.push(format!(
+                    "OFF_TICK: run{run} is named {named} times and has {rows} closed rows"
+                ));
+            }
+        }
         let mut runs: Vec<usize> = ends.iter().chain(closed).copied().collect();
         runs.sort_unstable();
         runs.dedup();
@@ -924,22 +946,30 @@ pub(crate) mod tests {
     /// no other**, with no walk (item 5776). The rows' readers pass their own count
     /// for the pin, a battery at a time, and leave out a line of another battery's
     /// run: a wrong count beside a queue's line written from it was green in all of
-    /// them.
+    /// them. **A game off its tick is pinned by its run** ([`OFF_TICK`], item 5774): the
+    /// count alone was red with no pin that cleared it.
     #[test]
     fn the_ends_pins_are_the_closed_rows() {
         let closed = closed_runs();
         let ends: Vec<usize> = ENDS.iter().map(|e| e.0).collect();
-        let faults = pin_faults(GAME_END, &ends, &closed);
+        let faults = pin_faults(GAME_END, OFF_TICK, &ends, &closed);
         assert!(faults.is_empty(), "{}", faults.join("\n"));
         let n = closed.len();
         for other in [(n + 1, n + 1), (n - 1, n), (n, n + 1)] {
-            assert_eq!(pin_faults(other, &ends, &closed).len(), 1, "{other:?}");
+            assert_eq!(pin_faults(other, &[], &ends, &closed).len(), 1, "{other:?}");
+        }
+        // The forty-third as found: two games off their tick, both named, or it is red.
+        let as_found = (n - 2, n);
+        let says = |off: &[usize]| pin_faults(as_found, off, &ends, &closed);
+        assert_eq!(says(&[2998, 3000]), Vec::<String>::new());
+        for off in [&[][..], &[2998], &[2998, 9999], &[2998, 2998]] {
+            assert!(!says(off).is_empty(), "{off:?}");
         }
         // A run of no closed row, one twice, and one left out.
         let stray: Vec<usize> = ends.iter().copied().chain([9999]).collect();
         let twice: Vec<usize> = ends.iter().copied().chain([ends[0]]).collect();
         for other in [&stray[..], &twice, &ends[1..]] {
-            assert_eq!(pin_faults((n, n), other, &closed).len(), 1);
+            assert_eq!(pin_faults((n, n), &[], other, &closed).len(), 1);
         }
     }
 
@@ -981,6 +1011,15 @@ pub(crate) mod tests {
         b: &Battery,
         rows: &[(usize, Result<crate::walk::reader::Row, String>)],
     ) -> Vec<String> {
+        judge_ends_but(b, rows, OFF_TICK)
+    }
+
+    /// [`judge_ends`] with the runs `off` names off their tick, and no other.
+    fn judge_ends_but(
+        b: &Battery,
+        rows: &[(usize, Result<crate::walk::reader::Row, String>)],
+        off: &[usize],
+    ) -> Vec<String> {
         let (mut faults, mut walked) = (Vec::new(), Vec::new());
         for (k, row) in rows {
             let run = b.run_of(*k);
@@ -1003,8 +1042,63 @@ pub(crate) mod tests {
         let closed = lasts.filter(|p| p.last.is_some()).count();
         let own = ENDS.iter().copied();
         let own: Vec<_> = own.filter(|e| (0..8).any(|k| b.run_of(k) == e.0)).collect();
-        faults.extend(end_faults(closed, &walked, (closed, closed), &own));
+        let named = |run: usize| off.contains(&run);
+        let late = (0..8).filter(|&k| named(b.run_of(k))).count();
+        let whole = closed.saturating_sub(late);
+        faults.extend(end_faults(closed, &walked, (whole, closed), &own));
+        // Which they are, that the count does not say.
+        for &(run, on, _) in &walked {
+            match (on, named(run)) {
+                (true, true) => {
+                    faults.push(format!("OFF_TICK: run{run} is named, and ends on its tick"))
+                }
+                (false, false) => faults.push(format!(
+                    "OFF_TICK: run{run} is off its tick, and is not named"
+                )),
+                _ => {}
+            }
+        }
         faults
+    }
+
+    /// **A closed game off its tick is one [`OFF_TICK`] names, and one it names is off
+    /// it**, on rows written here for the thirty-sixth, all eight closed by the
+    /// original. No walk.
+    #[test]
+    fn a_closed_game_off_its_tick_is_named() {
+        let b = BATTERIES[35];
+        let row = |k: usize, late: &[usize]| {
+            let run = b.run_of(k);
+            let last = b.scores[k].as_ref().and_then(|p| p.last).expect("closed");
+            let &(_, won, lost, v, t) = ENDS.iter().find(|e| e.0 == run).expect("a line");
+            let over = last + 1 + i32::from(late.contains(&run));
+            let of = |mask: u8| (0..8).filter(move |s| mask >> s & 1 == 1);
+            let mut end: Vec<String> = of(won).map(|s| format!("won | {s} | {v}")).collect();
+            end.extend(of(lost).map(|s| format!("fell | {s} | {t} | 0 | an army")));
+            let end = end.join("\n");
+            let text = format!(
+                "walker 1\ntake none\n[end]\nover | {over}\n{end}\nbound | {over} | 0\n[arms]\n[gates]\n[orders]\nwhole\n"
+            );
+            crate::walk::reader::Row::parse(&text, "walker 1\ntake none\n")
+        };
+        let says = |late: &[usize], off: &[usize]| {
+            let rows: Vec<_> = (0..8).map(|k| (k, row(k, late))).collect();
+            judge_ends_but(b, &rows, off)
+        };
+        let (one, other) = (b.run_of(0), b.run_of(1));
+        assert_eq!(says(&[], &[]), Vec::<String>::new());
+        assert_eq!(says(&[one], &[one]), Vec::<String>::new());
+        // Another battery's is nothing to this one's.
+        assert_eq!(says(&[], &[9999]), Vec::<String>::new());
+        let red = [
+            (&[one][..], &[][..]),
+            (&[], &[one]),
+            (&[one], &[other]),
+            (&[one, other], &[one]),
+        ];
+        for (late, off) in red {
+            assert!(!says(late, off).is_empty(), "{late:?} late, {off:?} named");
+        }
     }
 
     /// [`every_game_the_original_closes_ends_on_its_tick_in_ours`], off the walk's

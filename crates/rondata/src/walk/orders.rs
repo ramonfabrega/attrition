@@ -8,21 +8,74 @@ use sim::cities::build::Ident;
 
 pub(super) struct Orders {
     lines: Vec<String>,
-    /// Whether the Disbands at a city and the garrisons are asked
-    /// ([`super::ALSO`]).
-    raze: bool,
-    garrison: bool,
+    /// The shapes asked beside those of every row ([`super::ALSO`]).
+    also: Vec<String>,
 }
 
 impl Orders {
     pub(super) fn of(also: &[String]) -> Self {
-        let asked = |word: &str| also.iter().any(|w| w == word);
         Orders {
             lines: Vec::new(),
-            raze: asked("raze"),
-            garrison: asked("garrison"),
+            also: also.to_vec(),
         }
     }
+
+    fn asked(&self, word: &str) -> bool {
+        self.also.iter().any(|w| w == word)
+    }
+}
+
+/// The live unit of slot 0's of number `o`.
+fn unit(s: &sim::Sim, o: i16) -> Option<usize> {
+    let mut all = s.units.iter();
+    all.position(|u| u.owner == 0 && u.alive() && u.index == o)
+}
+
+/// What a Disband pressed at one building finds: its kind, how many live Airbases
+/// slot 0 has, whether it is finished, and what the package's own tests say.
+fn based(s: &sim::Sim, objects: &[i16]) -> String {
+    let [o] = objects[..] else {
+        return format!("not one building: {objects:?}");
+    };
+    let Some(b) = s.building_by_o(0, o) else {
+        return format!("no building {o}");
+    };
+    let ident = |b: &sim::cities::building::Building| b.ty.map(|t| s.tables.build_types[t].ident);
+    let at = &s.buildings[b];
+    let what = ident(at).map_or("no type".to_owned(), |i| format!("{i:?}"));
+    let mine = s.buildings.iter().filter(|b| b.owner == 0 && b.alive);
+    let n = mine.filter(|b| ident(b) == Some(Ident::Airbase)).count();
+    let stands = if at.active { "finished" } else { "a site" };
+    let says = if s.disband_refused(&[b]) {
+        "refused"
+    } else {
+        "taken"
+    };
+    format!("{what} | {n} | {stands} | {says}")
+}
+
+/// What a `come_out` names of slot 0's: whether the number's `uid` is the package's,
+/// and where the unit stands.
+fn out(s: &sim::Sim, o: i32, uid: i16) -> String {
+    let Some(k) = unit(s, o as i16) else {
+        return format!("no live unit {o}");
+    };
+    let u = &s.units[k];
+    let whose = if u.uid as i16 == uid {
+        "its uid"
+    } else {
+        "another uid"
+    };
+    let stands = if !u.on_map || u.inside.is_some() || u.inside_unit.is_some() {
+        "inside"
+    } else if s.is_plane(k) {
+        "a plane"
+    } else if s.world.is_ocean(u.pos.cell()) {
+        "at sea"
+    } else {
+        "ashore"
+    };
+    format!("{whose} | {stands}")
 }
 
 /// What a `queue_up` of a Disband is pressed at: what stands there, the city's
@@ -133,16 +186,32 @@ impl Rider for Orders {
                 [Command::Chat { text, bits, .. }] if text.starts_with("CHEAT") => {
                     format!("typed | {f} | {p} | {bits} | {text}")
                 }
+                [Command::Group { objects, .. }, Command::Disband { all: 0 }]
+                    if self.asked("airbase") =>
+                {
+                    format!("airbase | {f} | {p} | {}", based(s, objects))
+                }
+                [
+                    Command::Group { objects, .. },
+                    Command::MoveTo { disembark: 1, .. },
+                ] if self.asked("landed") => {
+                    let on = |&&o: &&i16| unit(s, o).is_some_and(|k| s.units[k].on_map);
+                    let n = objects.iter().filter(on).count();
+                    format!("landed | {f} | {p} | {} | {n}", objects.len())
+                }
+                [Command::ComeOut { who, o, uid }] if self.asked("come_out") => {
+                    format!("come_out | {f} | {p} | {who} | {}", out(s, *o, *uid))
+                }
                 [Command::Group { objects, .. }, Command::Disband { all: 0 }] => {
                     format!("disband | {f} | {p} | {}", razed(s, objects))
                 }
                 [
                     Command::Group { objects, .. },
                     Command::QueueUp { unit, .. },
-                ] if self.raze && *unit == sim::cities::queue_disband::DISBAND => {
+                ] if self.asked("raze") && *unit == sim::cities::queue_disband::DISBAND => {
                     format!("raze | {f} | {p} | {}", pressed(s, objects))
                 }
-                [_, Command::Garrison { whom, .. }] if self.garrison => {
+                [_, Command::Garrison { whom, .. }] if self.asked("garrison") => {
                     let whose = match *whom {
                         0 => "its own",
                         w if s.is_ally(0, w as u8) => "an ally's",

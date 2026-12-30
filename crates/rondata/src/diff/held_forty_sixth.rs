@@ -2258,6 +2258,7 @@ pub(crate) mod tests {
     use crate::diff::held_gates::{Gate, Rule, sent_on};
     use crate::diff::held_orders::{KINDS, SIX, effects, orders_walk};
     use crate::diff::held_out::{Toggle, building_orders_with, building_rule};
+    use crate::diff::held_rows::{Field, Held, Kinds, Skips, packages};
     use crate::diff::held_sixteenth::tests::{Desk, built, desk};
     use crate::diff::held_thirty_fifth::tests::value_page;
     use crate::diff::held_thirty_fourth::{VALUE_BASE_ROW, VALUE_SWEEP};
@@ -2267,6 +2268,7 @@ pub(crate) mod tests {
     use crate::lobby::{Choices, Event};
     use crate::recgame::{Order, RecGame};
     use crate::rules_section::lent_from_install;
+    use crate::walk::reader::{Row, number};
     use sim::cities::build::Ident;
 
     /// The rule's 24 kinds in its order.
@@ -2960,6 +2962,194 @@ pub(crate) mod tests {
             }
             assert!(own != 3 || n[3] == 1, "row {row}: the line once");
         }
+    }
+
+    /// The battery as its rows' readers take it; its games' one ask is
+    /// [`Held::asks`].
+    pub(crate) const HELD: Held = Held {
+        battery: &FORTY_SIXTH,
+        predicted: &FORTY_SIXTH_PREDICTED,
+        falls: Some(&FORTY_SIXTH_FALLS),
+        arms: &FORTY_SIXTH_ARMS,
+        skips: Skips::Count(&FORTY_SIXTH_SKIPS),
+        mlrs: &FORTY_SIXTH_MLRS,
+        // The rule's 24: no row fills the purse.
+        kinds: Kinds {
+            all: kinds,
+            least: 2,
+            untaken: &[],
+            breaks: None,
+        },
+        once: &[],
+        also: &["airbase", "landed", "come_out"],
+        gates: judge_gates,
+        orders: judge_orders,
+    };
+
+    /// [`the_forty_sixth_s_files_end_in_ours_as_predicted`], off the walk's rows.
+    #[test]
+    fn the_forty_sixth_s_rows_end_as_predicted() {
+        HELD.judged(|k, r| HELD.end(k, r));
+    }
+
+    /// [`the_forty_sixth_s_files_enter_each_kind_by_its_arm`], off the walk's rows.
+    #[test]
+    fn the_forty_sixth_s_rows_enter_each_kind_by_its_arm() {
+        HELD.enter_each_kind();
+    }
+
+    /// The handlers the original enters on the eight takes between them, each ahead
+    /// of its take's parting.
+    const FORTY_SIXTH_HANDLERS: usize = 50;
+
+    /// **The handlers the original enters on the eight takes ahead of the state each
+    /// row parts on** (`handlers::takes_enter`), a test of its own: an arm that is not
+    /// the pinned ends the one above before it would be asked.
+    #[test]
+    fn the_forty_sixth_s_rows_enter_the_original_s_handlers() {
+        HELD.enters(FORTY_SIXTH_HANDLERS);
+    }
+
+    fn judge_gates(k: usize, r: &Row) -> Vec<String> {
+        let own = FORTY_SIXTH_BESIDE[k].rule();
+        HELD.opens((k, r), own, FORTY_SIXTH_GATES[k], FORTY_SIXTH_OTHERS[k])
+    }
+
+    /// [`the_forty_sixth_s_files_open_their_gates`], off the walk's rows: the row
+    /// holds every rule's openings, and the term says which are its own.
+    #[test]
+    fn the_forty_sixth_s_rows_open_their_gates() {
+        HELD.judged(judge_gates);
+    }
+
+    /// The four shapes of a term's orders, by the rows' words.
+    const SHAPES: [&str; 4] = ["airbase", "landed", "come_out", "typed"];
+
+    /// Whether the original takes the package of a line of shape `word`, by what it
+    /// found in ours.
+    fn takes(term: Term, word: &str, l: &[&str]) -> bool {
+        match word {
+            "airbase" => l[2..] == ["Airbase", "1", "finished", "taken"],
+            "landed" => l[2] != "0" && l[2] == l[3],
+            "come_out" => l[2..] == ["0", "its uid", "ashore"],
+            _ => matches!(term, Term::Mapped { at, line }
+                if l[2..] == ["1", line] && number::<i32>(l[0]) >= at),
+        }
+    }
+
+    /// **The last frame the orders' predicates are asked on**: the state the row first
+    /// parted on as found. **It is not the rider's bound** ([`Held::last`]), to which
+    /// the row holds each line of the file and [`Held::whole`] asks for it: the
+    /// packages past the parting were chosen on ours' walk of the mint, which was not
+    /// the original's, and need not be ones it takes ([`FORTY_SIXTH_PAST`]).
+    fn asked_to(k: usize) -> i32 {
+        let found = FORTY_SIXTH_SCORES[k].as_ref();
+        let parted = found.and_then(|s| s.found.first.iter().map(|l| l.1.0).min());
+        parted.map_or(HELD.last(k), |p| p.min(HELD.last(k)))
+    }
+
+    /// Row `k`'s lines of each of [`SHAPES`], the building human's left out by the
+    /// file.
+    fn shapes<'r>(k: usize, r: &'r Row, wrong: &mut Vec<String>) -> [Vec<Vec<&'r str>>; 4] {
+        let rec = file(k).expect("a row has its file");
+        let base = building_part(k);
+        let orders = orders_in(&rec);
+        wrong.extend(HELD.whole(k, r, &orders));
+        SHAPES.map(|word| packages(r, ("orders", word), &orders, &base, wrong))
+    }
+
+    fn judge_orders(k: usize, r: &Row) -> Vec<String> {
+        let mut wrong = HELD.bounded(k, r, "orders");
+        let term = FORTY_SIXTH_BESIDE[k];
+        let own = match term {
+            Term::Rehomed => 0,
+            Term::Landed => 1,
+            Term::Out { .. } => 2,
+            Term::Mapped { .. } => 3,
+            other => panic!("{other:?} is an earlier battery's"),
+        };
+        let mut shapes = shapes(k, r, &mut wrong);
+        for (t, (lines, word)) in shapes.iter_mut().zip(SHAPES).enumerate() {
+            lines.retain(|l| number::<i32>(l[0]) <= asked_to(k));
+            let refused = lines.iter().filter(|l| !takes(term, word, l));
+            wrong.extend(refused.map(|l| format!("{word}: not the original's to take: {l:?}")));
+            let n = lines.len();
+            if (n > 0) != (own == t) || (t == 3 && n > 1) {
+                wrong.push(format!("its term's orders alone: {t}, {n}"));
+            }
+        }
+        wrong
+    }
+
+    /// [`the_forty_sixth_s_files_hold_only_what_the_original_takes`], off the walk's
+    /// rows: each line of the file is in the row to our close, and the predicates are
+    /// asked up to the parting as found alone ([`asked_to`]).
+    #[test]
+    fn the_forty_sixth_s_rows_hold_only_what_the_original_takes() {
+        HELD.judged(judge_orders);
+    }
+
+    /// **Where the two horizons differ**: of each row's lines of its term's shape, those
+    /// up to the parting as found, those past it, and those of the last the original
+    /// would not take.
+    const FORTY_SIXTH_PAST: [(usize, usize, usize); 8] = [
+        (1, 7, 3),   // row 2080, asked to 5880
+        (1, 1, 0),   // row 2081, to 6040
+        (1, 35, 4),  // row 2082, to 3065
+        (1, 34, 0),  // row 2083, to 2465
+        (1, 34, 18), // row 2084, to 2465
+        (1, 34, 14), // row 2085, to 2465
+        (1, 0, 0),   // row 2086, to 6803
+        (1, 0, 0),   // row 2087, to 6203
+    ];
+
+    /// **The predicates' horizon is the parting as found and the lines' is our close**
+    /// ([`FORTY_SIXTH_PAST`]).
+    #[test]
+    fn the_forty_sixth_s_rows_hold_the_orders_past_the_parting() {
+        HELD.judged(|k, r| {
+            let mut wrong = Vec::new();
+            let term = FORTY_SIXTH_BESIDE[k];
+            let mut got = (0, 0, 0);
+            for (lines, word) in shapes(k, r, &mut wrong).iter().zip(SHAPES) {
+                for l in lines {
+                    if number::<i32>(l[0]) <= asked_to(k) {
+                        got.0 += 1;
+                    } else {
+                        got.1 += 1;
+                        got.2 += usize::from(!takes(term, word, l));
+                    }
+                }
+            }
+            println!("PAST {k} {got:?}, asked to {}", asked_to(k));
+            if got != FORTY_SIXTH_PAST[k] {
+                wrong.push(format!("{got:?} up to the parting, past it and not taken"));
+            }
+            wrong
+        });
+    }
+
+    /// The fields of a row no reader of the forty-sixth's turns red on, by section,
+    /// word and place: an arm's frame, a skip's and a gate's own words, which the old
+    /// tests printed and never held.
+    const UNREAD: &[Field] = &[
+        ("arms", "arm", 1),
+        ("arms", "skipped", 1),
+        ("gates", "open", 3),
+    ];
+
+    /// **Each field of a row is seen red in a reader by another value in it**, on
+    /// some line of some game's, or is named in [`UNREAD`]. No walk.
+    #[test]
+    fn every_field_of_the_forty_sixth_s_rows_is_read() {
+        HELD.every_field_is_read(UNREAD);
+    }
+
+    /// **The eight games' scores off the walk's rows**, each against its pin by the
+    /// scorer's own verdict (`held_out::held_verdict`).
+    #[test]
+    fn the_forty_sixth_s_rows_score_as_pinned() {
+        HELD.judged(|k, r| HELD.sums(k, r));
     }
 
     /// **The forty-sixth's games score as pinned**: each row's file against
