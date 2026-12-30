@@ -1,0 +1,56 @@
+# What the sim's library tests may read (tools/reads.py): role, path, `always` for the guards alone.
+above	*
+cache	emu-cache/**
+child	python3
+child	uv
+env	HOME
+env	RON_DEBUG_MAKE
+env	RON_DEBUG_MEET
+env	RON_EMU_BIG_ROWS
+env	RON_EMU_CACHE
+env	RON_EMU_CACHE_DIR
+env	RON_EMU_CACHE_MAX_BYTES
+env	RON_EMU_TABLE
+env	RON_INSTALL
+env	RON_PROBE_4899
+env	RON_VERIFY_EMU
+env	RUST_*
+env	TERM*
+env	TMPDIR
+environ	.
+export	**	always
+home	.cache/uv/**
+home	.config/uv/*
+home	.local/lib/*
+home	.local/share/lib/*
+home	.local/share/uv/**
+home	.terminfo/**
+home	Library/Application Support/uv
+home	Library/Caches/uv
+home	Library/Python/**	always
+home	lib/*
+home	pyproject.toml
+host	Library/Preferences/Logging/com.apple.diagnosticd.filter.plist
+host	Users/lib/*
+host	lib/*
+host	opt/homebrew/**
+host	opt/lib/*
+host	private/etc/**
+install	ai/scripts/aibestbuildlibrary.bhs
+install	ai/scripts/defensive.bhs
+install	ai/scripts/economic.bhs
+install	riseofnations.exe
+opaque	zsh	always
+path	python3	always
+path	uv
+path	zsh	always
+target	.	always
+temp	attrition-*/**
+temp	uv-*
+tree	**	always
+tree	crates
+tree	crates/sim
+tree	pyproject.toml
+tree	python
+tree	tools/emu/**
+tree	tools/pyproject.toml

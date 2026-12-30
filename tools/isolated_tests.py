@@ -59,6 +59,7 @@ import time
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'tools'))
 import gate_profile
+import reads
 import scoped_shadow
 from resource_budget import DEFAULT, MEMORY_MIB, QUANTUM_MIB
 from test_runtime import (DEFAULT_LIBRARY_SLOTS, QUIET_LIBRARY_SLOTS, child_environment,
@@ -352,6 +353,13 @@ def monitored_command(command, sink, env, cancelled, *, cwd=None):
         return child.returncode
 
 
+def reads_of(output, number):
+    """Where the recorder writes what one process of the pool reads."""
+    directory = output / 'reads'
+    directory.mkdir(exist_ok=True)
+    return directory / f'{number:04d}.rows'
+
+
 def run_one(binary, name, number, output, directory, memory, cancelled, known=True, cpu=1):
     log = output / 'tests' / f'{number:04d}.log'
     start = time.monotonic()
@@ -364,7 +372,8 @@ def run_one(binary, name, number, output, directory, memory, cancelled, known=Tr
         # all of it so a neighboring job cannot book their extra headroom.
         memory = limit
     command = wrapper(directory, memory, cpu=cpu, limit=limit, timeout=execution_timeout(name)) + [
-        '/usr/bin/time', '-l', str(binary), '--exact', name, '--test-threads=1']
+        '/usr/bin/time', '-l', *reads.recorded([binary, '--exact', name, '--test-threads=1'],
+                                               reads_of(output, number))]
     prior = env.get('RON_GATE_SHADOW_FROM') if name == scoped_shadow.AGES else None
     if prior:
         # Forecasting has its own lease and timeout. Its exit cannot pass,
@@ -410,7 +419,8 @@ def run_group(binary, key, tests, number, output, directory, memory, cancelled, 
     verdicts = Verdicts(log)
     with log.open('x') as sink:
         command = wrapper(directory, memory, cpu=1, limit=limit, timeout=timeout) + [
-            '/usr/bin/time', '-l', str(binary), '--exact', *tests, '--test-threads=1']
+            '/usr/bin/time', '-l', *reads.recorded([binary, '--exact', *tests, '--test-threads=1'],
+                                                   reads_of(output, number))]
         with subprocess.Popen(command, stdout=sink, stderr=subprocess.STDOUT, env=env) as child:
             while child.poll() is None:
                 if cancelled():
@@ -571,7 +581,11 @@ def isolated(binary, output, directory, slots=DEFAULT_LIBRARY_SLOTS, skips=(), s
     for row in rows:
         if not row['success'] and row['exit'] != 101:
             return row['exit'] or 125
-    return 0 if success else 101
+    code, said = reads.judged('lib-rondata', binary, sorted((output / 'reads').glob('*.rows')),
+                              output.parent / 'reads/lib-rondata.tsv.gz', all_tests, child_environment(),
+                              0 if success else 101)
+    print('\n'.join(said), flush=True)
+    return code
 
 
 def target_budget(target, test_threads):
@@ -673,8 +687,10 @@ def run_beside(executable, target, number, output, directory, test_threads, sele
     stamp = binary_stamp(executable)
     begun = time.monotonic()
     with log.open('x') as sink:
-        command = wrapper(directory, memory, cpu, limit=limit) + [
-            executable, f'--test-threads={min(test_threads, cpu)}', *selection]
+        name = reads.binary_name(target)
+        raw = output / 'beside' / f'{name}.rows'
+        command = wrapper(directory, memory, cpu, limit=limit) + reads.recorded(
+            [executable, f'--test-threads={min(test_threads, cpu)}', *selection], raw)
         rc = monitored_command(command, sink, env, stop.is_set, cwd=ROOT)
     if binary_stamp(executable) != stamp:
         rc = 125
@@ -683,6 +699,9 @@ def run_beside(executable, target, number, output, directory, test_threads, sele
     if rc == 0 and seen != 1:
         rc = 125
         note = f'{target["src_path"]} exited 0 but printed {seen} verdicts; one binary, one verdict (Loop 4042)'
+    if rc in (0, reads.TESTS_FAILED):
+        rc, said = reads.judged(name, executable, raw, output / 'reads' / f'{name}.tsv.gz', discover(executable), env, rc)
+        note = '\n'.join(said)
     return dict(executable=executable, name=target['name'], src_path=target['src_path'], log=str(log),
                 exit=rc, verdicts=seen, start=begun - origin, end=time.monotonic() - origin, note=note)
 

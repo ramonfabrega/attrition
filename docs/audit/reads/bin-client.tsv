@@ -1,0 +1,176 @@
+# What this binary's tests may read (tools/reads.py): role, path, `always` for its always-run tests alone.
+above	*
+child	client	always
+child	python3
+child	uv
+env	ATTRITION_P7_MODE
+env	HOME
+env	PROBE_DIR
+env	RON_BLIPS_PACKET
+env	RON_BLIPS_PACKET_RUN1814B
+env	RON_CARD_FRAME
+env	RON_CARD_TRACE
+env	RON_CARD_TRACE_1567
+env	RON_DBLCLK_TABLE
+env	RON_DEBUG_MAKE
+env	RON_DEBUG_MEET
+env	RON_DISABLE_DECODE_REUSE
+env	RON_DISABLE_SETUP_OBSERVATIONS
+env	RON_EDGE_RUN1559B
+env	RON_FISH_STILLS
+env	RON_FIXTURE_AUDIT_DIR
+env	RON_FOAM_STILLS
+env	RON_FOG_LOOKUP_RUN1814B
+env	RON_FOG_PIXELS_RUN1814B
+env	RON_GAMELOG_DIR
+env	RON_INDEXED_ARCHIVE_PATH
+env	RON_INDEXED_ARCHIVE_SOURCE
+env	RON_INDEX_STATS
+env	RON_INSTALL
+env	RON_KEY_CASES
+env	RON_KEY_TABLE
+env	RON_LAND_BUCKETS
+env	RON_LAND_LIGHT_RUN1559B
+env	RON_LAND_LIGHT_RUN1564
+env	RON_LOAD_MEMO
+env	RON_MINIMAP_CELLS
+env	RON_MOUNTAIN_LIGHT_RUN1559B
+env	RON_MOUNTAIN_MAPS_RUN1559B
+env	RON_OIL_RUN1564
+env	RON_OPTION_CASES
+env	RON_PACKET_TICKS
+env	RON_PAGES_DIR
+env	RON_PAGES_GROUP_DIR
+env	RON_PAGES_STANDARD_DIR
+env	RON_PAGES_UNITS_DIR
+env	RON_PAGE_TURNS_DIR
+env	RON_PANELS_DIR
+env	RON_PATCHES
+env	RON_PATCHES_1564
+env	RON_PHOTO
+env	RON_PHOTO_RUN1564
+env	RON_PHOTO_RUN1570
+env	RON_PHOTO_RUN1665
+env	RON_PHOTO_RUN1715
+env	RON_PHOTO_RUN1814B
+env	RON_PHOTO_RUN1814B_TGA
+env	RON_PINGS_PACKET
+env	RON_PINGS_PACKET_RUN1814B
+env	RON_PLATES_ONCE
+env	RON_PLATE_FONT
+env	RON_PREFS
+env	RON_PROBE_4899
+env	RON_PROFILE_SETUP_OBSERVATIONS
+env	RON_RECGAME_DIR
+env	RON_RES_APART
+env	RON_RING_DUMP
+env	RON_RING_PACKET_RUN1814B
+env	RON_ROADS_1559B
+env	RON_ROADS_1814B
+env	RON_SAND_PACKET_1564
+env	RON_SAVES_DIR
+env	RON_SETUP_OBSERVATIONS_DIR
+env	RON_SHOTS_DIR
+env	RON_SNOWCAP_RUN1559B
+env	RON_STILL_DIR
+env	RON_SURF_FINALS_1564
+env	RON_SURF_INIT_1564
+env	RON_SURF_PACKET_1564
+env	RON_TRACE_RUN1833
+env	RON_TRAIN_CASES
+env	RON_TRANSPORT_PRESS
+env	RON_TREE_ORACLE
+env	RON_TREE_POINTS_RUN1814B
+env	RON_TREE_SECTIONS
+env	RON_TREE_TINT_DIR
+env	RON_UNDERLAYS_RUN1814B
+env	RON_VERIFY_SETUP_OBSERVATIONS
+env	RON_WATER_PACKET_1564
+env	RON_WHEAT_RUN1814B
+env	RON_WINE_WIN32U
+env	RUST_*
+env	TERM*
+env	TMPDIR
+environ	.
+export	decomp/INDEX.tsv	always
+home	.cache/uv/**
+home	.config/uv/*
+home	.local/lib/*
+home	.local/share/lib/*
+home	.local/share/uv/**
+home	.terminfo/**
+home	Library/Application Support/uv
+home	Library/Caches/uv
+home	lib/*
+home	pyproject.toml
+home	wine-ron/user.reg
+host	Applications/Wine Stable.app/Contents/Resources/wine/lib/wine/x86_64-unix/win32u.so
+host	Library/GPUBundles/AGXMetalG16X.bundle
+host	Library/Preferences/Logging/com.apple.diagnosticd.filter.plist
+host	System
+host	Users/lib/*
+host	lib/*
+host	opt/homebrew/**
+host	private/etc/**
+host	private/var/**
+install	*.wav	always
+install	.	always
+install	Data/**
+install	ai/scripts/aibestbuildlibrary.bhs
+install	ai/scripts/defensive.bhs
+install	ai/scripts/economic.bhs
+install	art/**
+install	data
+install	external-recgames
+install	external-recgames/seifer008 - Toughest AI 4 v 1.rcx
+install	graphics.txt
+install	interface.txt
+install	mapstyles/**
+install	masks.txt
+install	riseofnations.exe
+install	sbl/**
+install	sounds/**
+install	terrain art/**
+install	tribes/**
+opaque	date	always
+opaque	kill	always
+opaque	ps	always
+opaque	sh	always
+path	date	always
+path	kill	always
+path	ps	always
+path	sh	always
+path	uv
+ron-data	**
+ron-golden	**
+target	release/*
+target	release/deps/*
+temp	attrition-*/**
+temp	uv-*
+tree	crates
+tree	crates/**	always
+tree	crates/client
+tree	crates/client/Cargo.toml
+tree	crates/client/shaders
+tree	crates/client/shaders/bloom.wgsl
+tree	crates/client/shaders/decal.wgsl
+tree	crates/client/shaders/expose.wgsl
+tree	crates/client/shaders/land.wgsl
+tree	crates/client/shaders/luminance.wgsl
+tree	crates/client/shaders/particle.wgsl
+tree	crates/client/shaders/patch.wgsl
+tree	crates/client/shaders/shade.wgsl
+tree	crates/client/shaders/sprite.wgsl
+tree	crates/client/shaders/textured.wgsl
+tree	crates/client/shaders/tree.wgsl
+tree	crates/client/shaders/water.wgsl
+tree	crates/client/shaders/world.wgsl
+tree	crates/render/Cargo.toml
+tree	crates/rondata/Cargo.toml
+tree	crates/sim/Cargo.toml
+tree	docs/**	always
+tree	pyproject.toml
+tree	python
+tree	tools/emu/**
+tree	tools/pyproject.toml
+tree	tools/recomp/**

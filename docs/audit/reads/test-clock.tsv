@@ -1,0 +1,39 @@
+# What this binary's tests may read (tools/reads.py): role, path, `always` for its always-run tests alone.
+above	*
+child	client	always
+env	HOME
+env	RON_CLOCK_BOOKING_PROBE	always
+env	RON_GAMELOG_DIR	always
+env	RON_INSTALL	always
+env	RUST_*
+env	TERM*
+env	TMPDIR	always
+environ	.	always
+home	.terminfo/**
+host	Library/GPUBundles/AGXMetalG16X.bundle	always
+host	Library/Preferences/Logging/com.apple.diagnosticd.filter.plist	always
+host	System	always
+host	lib/*
+host	private/etc/**
+host	private/var/**
+install	Data/**
+install	ai/scripts/aibestbuildlibrary.bhs	always
+install	ai/scripts/defensive.bhs	always
+install	ai/scripts/economic.bhs	always
+install	art/**
+install	graphics.txt	always
+install	interface.txt	always
+install	mapstyles/**
+install	masks.txt	always
+install	riseofnations.exe	always
+install	sbl/**
+install	terrain art/**
+install	tribes/**
+opaque	ps	always
+opaque	sysctl	always
+path	ps	always
+path	sysctl	always
+ron-data	AppData/**
+target	release	always
+target	release/*
+tree	.	always

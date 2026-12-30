@@ -1,0 +1,36 @@
+# What this binary's tests may read (tools/reads.py): role, path, `always` for its always-run tests alone.
+above	*
+child	python3
+child	uv
+env	HOME
+env	RON_INSTALL
+env	RUST_*
+env	TERM*
+environ	.
+home	.cache/uv/**
+home	.config/uv/*
+home	.local/lib/*
+home	.local/share/lib/*
+home	.local/share/uv/**
+home	.terminfo/**
+home	Library/Application Support/uv
+home	Library/Caches/uv
+home	lib/*
+home	pyproject.toml
+host	Library/Preferences/Logging/com.apple.diagnosticd.filter.plist
+host	Users/lib/*
+host	lib/*
+host	opt/homebrew/**
+host	private/etc/**
+install	d3dgl.dll
+install	riseofnations.exe
+path	uv
+temp	uv-*
+tree	crates
+tree	crates/render
+tree	pyproject.toml
+tree	python
+tree	tools/emu/**
+tree	tools/pyproject.toml
+tree	tools/render
+tree	tools/render/camera_oracle.py

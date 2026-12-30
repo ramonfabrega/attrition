@@ -1,0 +1,10 @@
+# What this binary's tests may read (tools/reads.py): role, path, `always` for its always-run tests alone.
+env	HOME
+env	RON_TONEMAP_DIR
+env	RON_TREE_ORACLE
+env	RUST_*
+env	TERM*
+home	.terminfo/**
+host	lib/*
+host	private/etc/**
+ron-data	lab-experiments/**

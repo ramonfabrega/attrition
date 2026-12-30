@@ -22,6 +22,62 @@ gate = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(gate)
 
 
+def setUpModule():
+    """The runner's own tests stand processes up by hand, so none leaves a
+    record: what is judged of a record is `tools/test_reads.py`'s, and that
+    the runner asks is `Reads`'s here."""
+    judge = patch.object(runner.reads, 'judged',
+                         side_effect=lambda binary, executable, raw, filed, tests, environ, code: (code, []))
+    judge.start()
+    unittest.addModuleCleanup(judge.stop)
+
+
+class Listing:
+    """`discover` for a stand-in binary that is a script and lists nothing."""
+
+    def setUp(self):
+        super().setUp()
+        listing = patch.object(runner, 'discover', return_value=['only'])
+        listing.start()
+        self.addCleanup(listing.stop)
+
+
+class Reads(unittest.TestCase):
+    """A binary whose reads are outside its list is red however its tests went."""
+
+    def test_the_library_s_exit_is_the_judge_s(self):
+        row = dict(name='only', success=True, exit=0, user=0, system=0, rss_bytes=1, elapsed=0, reservation_mib=1,
+                   stopped_mib=None, limit_mib=1)
+        with tempfile.TemporaryDirectory() as d, patch.object(runner, 'binary_stamp', return_value=(0,)), \
+                patch.object(runner, 'discover', side_effect=[['only'], []]), \
+                patch.object(runner, 'run_one', return_value=row), \
+                patch.object(runner.reads, 'judged', return_value=(runner.reads.RED, ['undeclared read: x'])) as judged, \
+                contextlib.redirect_stdout(io.StringIO()) as out:
+            code = runner.isolated('fake', Path(d) / 'out', Path(d), 2, groups={})
+        self.assertEqual(code, runner.reads.RED)
+        self.assertEqual(judged.call_args.args[-1], 0)
+        self.assertIn('undeclared read: x', out.getvalue())
+
+    def test_a_binary_beside_it_runs_recorded_and_its_exit_is_the_judge_s(self):
+        target = dict(name='sim', kind=['lib'], src_path='crates/sim/src/lib.rs')
+        ran = []
+
+        def run(command, sink, env, cancelled, *, cwd=None):
+            ran.append(command)
+            sink.write('test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out;\n')
+            return 0
+        with tempfile.TemporaryDirectory() as d, patch.object(runner, 'binary_stamp', return_value=(0,)), \
+                patch.object(runner, 'discover', return_value=['only']), \
+                patch.object(runner, 'monitored_command', side_effect=run), \
+                patch.object(runner.reads, 'judged', return_value=(runner.reads.RED, ['undeclared read: x'])) as judged:
+            output = Path(d)
+            (output / 'beside').mkdir()
+            row = runner.run_beside('fake', target, 0, output, output, 4, [], {}, runner.threading.Event(), 0.0)
+            self.assertIn(f'ATTRITION_READS_TO={output}/beside/lib-sim.rows', ran[0])
+        self.assertEqual((row['exit'], row['note']), (runner.reads.RED, 'undeclared read: x'))
+        self.assertEqual(judged.call_args.args[0], 'lib-sim')
+
+
 class GateProfile(unittest.TestCase):
     def test_reports_the_last_finisher_and_ranks_whole_processes(self):
         with tempfile.TemporaryDirectory() as d:
@@ -895,7 +951,7 @@ class Width(unittest.TestCase):
                     self.assertEqual((row['reservation_mib'], row['limit_mib']), (memory, 4608))
 
 
-class Lanes(unittest.TestCase):
+class Lanes(Listing, unittest.TestCase):
     """Loop 4042's remainder: on `0e28830d6`'s whole gate the release step
     was 1,711 s — the build 2 s, then the nine non-`rondata` binaries one
     after another for 454 s (the four sweep targets 390 s, the `sim` library

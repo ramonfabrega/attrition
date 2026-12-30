@@ -1,0 +1,7 @@
+# What this binary's tests may read (tools/reads.py): role, path, `always` for its always-run tests alone.
+env	HOME
+env	RUST_*
+env	TERM*
+home	.terminfo/**
+host	lib/*
+host	private/etc/**

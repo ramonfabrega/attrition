@@ -1,0 +1,156 @@
+# Tests that run whatever is kept: binary, test, why (tools/reads.py).
+bin-client	audio::tests::a_fight_is_heard_only_where_seen_and_near_the_camera	starts sh, which the recorder cannot enter
+bin-client	audio::tests::a_group_answers_in_the_voice_of_the_leader_the_original_picks	starts sh, which the recorder cannot enter
+bin-client	audio::tests::a_unit_answers_in_its_own_voice_and_a_fight_is_heard	starts sh, which the recorder cannot enter
+bin-client	audio::tests::an_order_is_heard_and_an_age_reached	starts sh, which the recorder cannot enter
+bin-client	audio::tests::no_sound_outlives_the_client	starts kill, which the recorder cannot enter
+bin-client	driven::effects::every_minted_kind_is_asked_for_its_effect	a guard: reads the sources
+bin-client	driven::endwin::closing_the_window_steps_no_decided_game	starts date, which the recorder cannot enter
+bin-client	gpu::tests::every_module_built_is_validated	a guard: reads the sources
+bin-client	input::tests::a_build_page_s_cells_are_the_original_s_k_of_m	a guard: reads the paperwork
+bin-client	kept::tests::a_game_is_named_as_the_original_names_it	starts date, which the recorder cannot enter
+bin-client	kept::tests::a_long_game_s_write_costs_the_frame_little	starts date, which the recorder cannot enter
+bin-client	kept::tests::a_name_that_stands_is_left_alone_and_the_profile_s_bit_is_asked	starts date, which the recorder cannot enter
+bin-client	kept::tests::every_end_closes_the_game_s_file	starts date, which the recorder cannot enter
+bin-client	kept::tests::the_running_file_is_never_a_minute_behind	starts date, which the recorder cannot enter
+bin-client	play::fidelity::fidelity_inventory_matches_the_queue	a guard: reads the paperwork
+bin-client	play::tests::a_row_out_of_the_rule_is_named	a guard: reads the sources
+bin-client	play::tests::the_handoff_s_play_line_is_the_pin	a guard: reads the paperwork
+bin-client	play::tests::the_play_list_is_as_pinned	a guard: reads the paperwork
+bin-client	play::tests::the_play_list_s_keys_cell_is_the_pin	a guard: reads the paperwork
+bin-client	surf::tests::internal_random_at_surf_init_is_the_map_s	a guard: reads the decompile export's index
+bin-client	trace::tests::a_dropped_session_s_sampler_exits	starts ps, which the recorder cannot enter
+bin-client	trace::tests::a_written_trace_reads_back_as_its_clock	starts ps, which the recorder cannot enter
+bin-client	trace::tests::finish_stops_the_sampler_while_a_clone_lives	starts ps, which the recorder cannot enter
+lib-rondata	blind::tests::the_blind_list_is_the_pinned_residue	a guard: reads the decompile export's index
+lib-rondata	blind::tests::the_checksum_hook_folds_a_frame_s_calls	starts cc, which the recorder cannot enter
+lib-rondata	blind::tests::the_issuer_guard_reads_through_the_coverage_jmp	starts cc, which the recorder cannot enter
+lib-rondata	blind::tests::the_log_stride_opens_one_block_in_n	starts cc, which the recorder cannot enter
+lib-rondata	blind::tests::the_ranges_hook_keeps_a_due_set_s_ranges	starts cc, which the recorder cannot enter
+lib-rondata	capture::readers::every_reader_of_a_path_opens_a_dump_through_the_door_or_names_its_reason	a guard: reads the sources
+lib-rondata	census::tests::the_census_s_simulation_share_is_pinned	a guard: reads the decompile export's index
+lib-rondata	census::tests::the_territory_s_pins_are_the_rubric_record_s_last_row	a guard: reads the paperwork
+lib-rondata	debug_view::tests::selected_failure_exports_actual_replay_context	starts git, which the recorder cannot enter
+lib-rondata	diff::audit::every_whole_scoreboard_word_is_audited	a guard: reads the paperwork
+lib-rondata	diff::audit::the_closed_form_owes_the_same_audits	a guard: reads the paperwork
+lib-rondata	diff::coverage::a_unit_key_the_simulation_carries_is_read_or_owed	a guard: reads the sources
+lib-rondata	diff::endpoint::tests::the_handoff_s_endpoint_is_the_pinned_counts	a guard: reads the paperwork
+lib-rondata	diff::floors::tests::a_closed_ai_word_names_its_endpoint_and_an_open_one_its_window	a guard: reads the sources
+lib-rondata	diff::floors::tests::a_golden_widening_s_window_reaches_its_trace_s_end	a guard: reads the sources
+lib-rondata	diff::floors::tests::a_widening_s_test_holds_its_pins_under_the_guard	a guard: reads the sources
+lib-rondata	diff::floors::tests::every_pinned_golden_word_is_on_the_line_s_list	a guard: reads the sources
+lib-rondata	diff::floors::tests::the_compared_pin_walks_every_open_ai_word	a guard: reads the sources
+lib-rondata	diff::floors::tests::the_handoff_reads_in_the_closed_form	a guard: reads the paperwork
+lib-rondata	diff::floors::tests::the_handoff_s_battery_word_is_the_pinned_word	a guard: reads the paperwork
+lib-rondata	diff::floors::tests::the_handoff_s_blind_list_is_the_pinned_count	a guard: reads the paperwork
+lib-rondata	diff::floors::tests::the_handoff_s_census_is_the_pinned_share	a guard: reads the paperwork
+lib-rondata	diff::floors::tests::the_handoff_s_checksum_line_is_the_pinned_counter	a guard: reads the paperwork
+lib-rondata	diff::floors::tests::the_handoff_s_clock_line_is_the_pinned_ceilings	a guard: reads the paperwork
+lib-rondata	diff::floors::tests::the_handoff_s_coverage_pair_is_the_pinned_word	a guard: reads the paperwork
+lib-rondata	diff::floors::tests::the_handoff_s_default_map_is_the_lower_word	a guard: reads the paperwork
+lib-rondata	diff::floors::tests::the_handoff_s_golden_line_is_the_pinned_word	a guard: reads the paperwork
+lib-rondata	diff::floors::tests::the_handoff_s_held_out_line_is_the_pinned_battery	a guard: reads the paperwork
+lib-rondata	diff::floors::tests::the_handoff_s_hud_line_is_the_pinned_counter	a guard: reads the paperwork
+lib-rondata	diff::floors::tests::the_handoff_s_late_ages_are_the_pinned_words	a guard: reads the paperwork
+lib-rondata	diff::floors::tests::the_handoff_s_lobby_line_is_the_pinned_counter	a guard: reads the paperwork
+lib-rondata	diff::floors::tests::the_handoff_s_mapgen_is_the_pins	a guard: reads the paperwork
+lib-rondata	diff::floors::tests::the_handoff_s_melee_is_the_pinned_word	a guard: reads the paperwork
+lib-rondata	diff::floors::tests::the_handoff_s_peace_pair_is_the_pinned_word	a guard: reads the paperwork
+lib-rondata	diff::floors::tests::the_handoff_s_renderer_line_is_the_pinned_counter	a guard: reads the paperwork
+lib-rondata	diff::floors::tests::the_handoff_s_rubric_is_the_pinned_scorecard	a guard: reads the paperwork
+lib-rondata	diff::floors::tests::the_handoff_s_scoreboard_is_the_floors	a guard: reads the paperwork
+lib-rondata	diff::floors::tests::the_handoff_s_second_pair_is_the_pinned_words	a guard: reads the paperwork
+lib-rondata	diff::floors::tests::the_handoff_s_start_line_is_the_pinned_counter	a guard: reads the paperwork
+lib-rondata	diff::floors::tests::the_handoff_s_structure_line_is_the_pinned_shape	a guard: reads the paperwork
+lib-rondata	diff::floors::tests::the_handoff_s_successor_pair_is_the_pinned_word	a guard: reads the paperwork
+lib-rondata	diff::floors::tests::the_handoff_s_third_map_is_the_pinned_word	a guard: reads the paperwork
+lib-rondata	diff::floors::tests::the_handoff_s_third_pair_is_the_pinned_words	a guard: reads the paperwork
+lib-rondata	diff::floors::tests::the_pinned_shape_is_the_tree_s	a guard: reads the sources
+lib-rondata	diff::floors::tests::the_widening_behind_each_pinned_word_exists	a guard: reads the paperwork
+lib-rondata	diff::game_end::tests::the_handoff_s_game_end_line_is_the_pin	a guard: reads the paperwork
+lib-rondata	diff::harness::trunk::tests::the_verifier_refuses_a_rung_that_is_not_the_plain_walk_s_state	a verifier: holds a kept walk to a fresh one
+lib-rondata	diff::held_out::tests::a_battery_past_its_trigger_has_its_successor_in_the_queue	a guard: reads the paperwork
+lib-rondata	diff::held_out::tests::a_battery_s_leaf_tests_stand_in_its_own_module_a_row_a_place	a guard: reads the sources
+lib-rondata	diff::held_out::tests::a_battery_with_a_row_s_leaf_test_is_spent	a guard: reads the sources
+lib-rondata	diff::held_out::tests::a_free_seat_takes_the_successor	a guard: reads the paperwork
+lib-rondata	diff::held_out::tests::a_leaf_in_a_battery_s_own_module_is_read	a guard: reads the sources
+lib-rondata	diff::held_out::tests::the_handoff_s_closed_parity_held_out_line_is_the_whole_batteries	a guard: reads the paperwork
+lib-rondata	diff::held_out::tests::the_handoff_s_unseated_rows_stand_in_the_seats_order	a guard: reads the paperwork
+lib-rondata	diff::held_thirty_fourth::tests::the_handoff_s_value_sweep_line_is_the_pins	a guard: reads the paperwork
+lib-rondata	diff::held_thirty_third::tests::a_declared_battery_s_wars_read_no_none	a guard: reads the sources
+lib-rondata	diff::sample::tests::the_handoff_s_parity_line_is_the_pinned_sample	a guard: reads the paperwork
+lib-rondata	diff::slots::no_dumped_record_is_linked_by_its_number_alone	a guard: reads the sources
+lib-rondata	ledger::tests::a_comparison_gated_on_both_sides_says_which_side_is_quiet	a guard: reads the sources
+lib-rondata	ledger::tests::every_differ_module_is_on_the_ledger	a guard: reads the sources
+lib-rondata	ledger::tests::the_widening_ledger_counts_what_nothing_compares	a guard: reads the sources
+lib-rondata	trace::log::tests::every_streaming_reader_writes_its_row	a guard: reads the sources
+lib-rondata	trace::site_rows::every_site_label_the_simulation_marks_has_a_row	a guard: reads the sources
+lib-rondata	trace::tests::every_site_s_address_is_the_function_its_label_names	a guard: reads the decompile export's index
+lib-rondata	writers::a_field_the_sim_writes_is_read_by_something	a guard: reads the sources
+lib-rondata	writers::compared_fields_have_writers	a guard: reads the sources
+lib-rondata	writers::every_exemption_still_names_a_field	a guard: reads the sources
+lib-rondata	writers::every_no_reader_row_still_names_a_field	a guard: reads the sources
+lib-sim	cities::nations::tests::every_nation_field_in_tuning_has_an_audit_row	a guard: reads the paperwork
+lib-sim	cities::nations::tests::the_audit_guard_catches_a_false_row	a guard: reads the sources
+lib-sim	cities::nations::tests::the_audit_table_lists_the_roster_in_order	a guard: reads the paperwork
+lib-sim	cities::nations::tests::the_audit_table_s_witnesses_hold	a guard: reads the paperwork
+lib-sim	core::radius_callers::every_call_in_the_export_is_a_row	a guard: reads the decompile export's index
+lib-sim	core::radius_callers::every_port_is_a_function_of_its_file	a guard: reads the sources
+lib-sim	core::sibling_reads::every_row_cites_its_function_by_the_export	a guard: reads the decompile export's index
+lib-sim	core::sibling_reads::every_site_of_a_listed_family_is_a_row	a guard: reads the sources
+lib-sim	docs_guard::a_capture_booked_on_a_map_cites_the_window_the_disk_holds	a guard: reads the paperwork
+lib-sim	docs_guard::a_constant_a_document_names_is_built_or_pinned	a guard: reads the paperwork
+lib-sim	docs_guard::a_dead_listed_address_is_cited_only_where_pinned	a guard: reads the paperwork
+lib-sim	docs_guard::a_fence_left_open_across_a_heading_is_named	a guard: reads the repository
+lib-sim	docs_guard::a_function_a_booking_names_is_in_the_export	a guard: reads the decompile export's index
+lib-sim	docs_guard::a_function_s_name_in_backticks_is_not_a_capture_booking	a guard: reads the repository
+lib-sim	docs_guard::a_journal_carries_no_tool_call_markup	a guard: reads the paperwork
+lib-sim	docs_guard::a_journal_quotes_its_lane_verdict_and_gate_minutes	a guard: reads the paperwork
+lib-sim	docs_guard::a_number_under_two_headings_is_named_and_a_fenced_one_is_not	a guard: reads the repository
+lib-sim	docs_guard::a_queue_line_grown_to_its_old_length_is_refused	a guard: reads the paperwork
+lib-sim	docs_guard::a_queue_section_is_bounded_in_bytes	a guard: reads the paperwork
+lib-sim	docs_guard::a_queue_section_may_only_shrink	a guard: reads the paperwork
+lib-sim	docs_guard::a_seam_that_cites_the_disk_names_its_scan	a guard: reads the sources
+lib-sim	docs_guard::a_section_over_the_ceiling_may_not_grow	a guard: reads the paperwork
+lib-sim	docs_guard::a_section_the_code_cites_is_one_the_document_holds	a guard: reads the paperwork
+lib-sim	docs_guard::a_sentence_that_says_there_is_no_verdict_is_not_a_quote	a guard: reads the paperwork
+lib-sim	docs_guard::a_track_s_stub_pool_holds_two_unassigned_sections	a guard: reads the paperwork
+lib-sim	docs_guard::an_area_s_row_changed_moves_the_count	a guard: reads the repository
+lib-sim	docs_guard::an_item_number_is_minted_once_and_in_its_file_s_form	a guard: reads the paperwork
+lib-sim	docs_guard::an_item_s_frame_is_not_its_number	a guard: reads the repository
+lib-sim	docs_guard::claude_md_carries_no_findings	a guard: reads the repository
+lib-sim	docs_guard::claude_md_stays_under_its_ceiling	a guard: reads the repository
+lib-sim	docs_guard::every_cited_address_names_its_function	a guard: reads the decompile export's index
+lib-sim	docs_guard::every_cited_sim_path_names_a_file	a guard: reads the paperwork
+lib-sim	docs_guard::every_decision_has_an_index_row	a guard: reads the paperwork
+lib-sim	docs_guard::every_runs_section_closes_its_fences	a guard: reads the paperwork
+lib-sim	docs_guard::every_shell_script_under_tools_is_executable	a guard: reads the repository
+lib-sim	docs_guard::no_conflict_marker_survives_in_the_tree	a guard: reads the paperwork
+lib-sim	docs_guard::no_runs_section_heading_stands_twice	a guard: reads the paperwork
+lib-sim	docs_guard::no_specification_numbers_a_section_twice	a guard: reads the paperwork
+lib-sim	docs_guard::struck_text_is_not_counted_against_a_section	a guard: reads the repository
+lib-sim	docs_guard::the_areas_sentence_is_the_table_s	a guard: reads the paperwork
+lib-sim	docs_guard::the_decimal_spelling_is_read_from_a_named_constant_s_line	a guard: reads the repository
+lib-sim	docs_guard::the_decimal_spelling_is_read_from_production_code	a guard: reads the repository
+lib-sim	docs_guard::the_handoff_carries_the_golden_line	a guard: reads the paperwork
+lib-sim	docs_guard::the_handoff_is_short	a guard: reads the paperwork
+lib-sim	docs_guard::the_opener_is_a_paragraph_of_its_own	a guard: reads the paperwork
+lib-sim	docs_guard::the_queue_caps_items_not_lines	a guard: reads the paperwork
+lib-sim	docs_guard::the_queue_deletes_rather_than_strikes	a guard: reads the paperwork
+lib-sim	docs_guard::the_queue_names_the_bounds_the_guard_holds	a guard: reads the paperwork
+lib-sim	economy::rares::tests::a_unit_s_speed_is_never_set_from_the_raw_moves	a guard: reads the sources
+lib-sim	ids::name::every_lookup_by_name_is_declared	a guard: reads the sources
+lib-sim	memcap_guard::memcap_kills_a_process_past_the_cap_with_137	starts zsh, which the recorder cannot enter
+lib-sim	memcap_guard::memcap_passes_the_command_s_own_exit_status_through	starts zsh, which the recorder cannot enter
+lib-sim	no_float::tests::a_module_s_files_are_read_from_the_tree_in_either_layout	a guard: reads the repository
+lib-sim	no_float::tests::every_source_file_is_mounted	a guard: reads the sources
+lib-sim	no_float::tests::the_module_tree_reads_a_nested_crate	a guard: reads the repository
+lib-sim	no_float::tests::the_real_tree_classifies_its_test_files	a guard: reads the sources
+lib-sim	no_float::tests::the_scan_reaches_a_nested_module	a guard: reads the sources
+lib-sim	no_float::tests::the_scanner_knows_a_float_from_a_name_for_one	a guard: reads the repository
+lib-sim	no_float::tests::the_simulation_holds_no_floating_point	a guard: reads the sources
+lib-sim	sweep_guard::a_made_sweep_is_red_where_it_should_be	a guard: reads the repository
+lib-sim	sweep_guard::a_sweeps_own_write_names_the_ports	a guard: reads the sources
+test-app	a_game_starts_from_the_built_bundle_with_no_argument	starts Attrition, which the recorder cannot enter
+test-app	a_person_s_game_is_kept_at_its_end_and_when_the_client_is_killed	starts Attrition, which the recorder cannot enter
+test-clock	the_great_lakes_lobby_plays_under_the_clock_s_ceilings	times the host
