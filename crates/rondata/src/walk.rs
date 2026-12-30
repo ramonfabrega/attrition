@@ -19,6 +19,8 @@ mod orders;
 #[cfg(test)]
 pub(crate) mod reader;
 mod sums;
+#[cfg(test)]
+mod writes;
 
 use crate::diff::Built;
 use crate::input::{Applied, Stream};
