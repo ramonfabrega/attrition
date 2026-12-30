@@ -1,9 +1,11 @@
 # What rondata's library tests may read (tools/reads.py): role, path, `always` for its always-run tests alone.
+# `refused temp/.`: `audit_write_errors_are_not_successes` opens a directory to be written, to be told no.
 above	.
 above	nowhere
 above	pyproject.toml
 cache	transfer-v3/**
 child	*_test-*	always
+child	Python	always
 child	llvm-objdump
 child	llvm-pdbutil	always
 child	python3
@@ -394,6 +396,7 @@ path	llvm-objdump
 path	llvm-pdbutil	always
 path	python3	always
 path	uv
+refused	temp/.
 ron-data	**
 ron-golden	**
 target	release/*
