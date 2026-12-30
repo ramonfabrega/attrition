@@ -4,7 +4,7 @@ above	pyproject.toml
 cache	emu-cache/**
 child	python3
 child	uv
-child	zsh	always
+opaque	zsh	always
 export	**	always
 home	.cache/uv/**
 home	.config/uv/*

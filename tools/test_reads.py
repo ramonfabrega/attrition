@@ -90,11 +90,35 @@ class Recorded(unittest.TestCase):
         # The thread is named as libtest names a test's.
         script = ('import ctypes,subprocess; ctypes.CDLL(None).pthread_setname_np(b"one"); '
                   'subprocess.run(["/bin/cat","/etc/hosts"],check=True,stdout=subprocess.DEVNULL)')
-        red, said = self.run_script(script, listed='child\tcat\n')
+        red, said = self.run_script(script, listed='opaque\tcat\n')
         self.assertEqual(red, reads.RED)
         self.assertIn('`one` starts `cat`, whose reads cannot be seen', said)
-        self.assertEqual(self.run_script(script, listed='child\tcat\n', marked='lib-x\tone\tstarts cat\n')[0], 0)
+        marked = 'lib-x\tone\tstarts cat\n'
+        self.assertEqual(self.run_script(script, listed='opaque\tcat\n', marked=marked)[0], 0)
+        self.assertEqual(self.run_script(script, listed='child\tcat\n', marked=marked)[0], reads.RED)
 
+    def test_an_apple_program_s_read_is_not_caught_and_the_child_is_named(self):
+        """What the recorder cannot do, held: the file is read, by Apple's
+        `python3` or by a child of Apple's shell that could itself have been
+        entered, no row has it, and the program is `opaque` in its place."""
+        read = f'open({str(self.data)!r}).read()'
+        shell = f'{PYTHON} -I -S -c "$0"; exit $?'
+        for program, command in (('python3', ['/usr/bin/python3', '-c', read]), ('sh', ['/bin/sh', '-c', shell, read])):
+            with self.subTest(program):
+                red, said = self.run_script(f'import subprocess; subprocess.run({command!r},check=True)')
+                self.assertEqual(red, reads.RED)
+                self.assertNotIn('told.txt', self.record + said)
+                self.assertIn(f'starts `{program}`, whose reads cannot be seen', said)
+                self.assertIn(f'opaque\topaque\t{program}\t-\n', self.record)
+
+    def test_a_recorder_that_did_not_load_is_an_infrastructure_exit(self):
+        raw = self.room / 'none.rows'
+        for left in (None, ''):
+            if left is not None:
+                raw.write_text(left)
+            code, said = reads.judged('lib-x', PYTHON, raw, self.room / 'x.tsv', ['one'], dict(os.environ), 0)
+            self.assertEqual(code, 125, said)
+            self.assertFalse((self.room / 'x.tsv').exists())
     def test_what_a_run_made_itself_is_no_input(self):
         made = str(self.home / 'ron-data/made')
         script = (f'import os; os.mkdir({made!r}); open({made!r}+"/a","w").write("x"); '
@@ -137,9 +161,9 @@ class Judged(unittest.TestCase):
 
     def test_a_long_test_name_is_met_by_what_a_thread_can_hold_of_it(self):
         name = 'm::' + 'a' * 80
-        took = [('opaque', 'child', 'zsh', '9', name[:63], None)]
-        self.assertEqual(reads.judge('b', took, self.rows('child\tzsh'), {'b': {name: 'why'}}), [])
-        self.assertEqual(len(reads.judge('b', took, self.rows('child\tzsh'), {'b': {'m::b': 'why'}})), 1)
+        took = [('opaque', 'opaque', 'zsh', '9', name[:63], None)]
+        self.assertEqual(reads.judge('b', took, self.rows('opaque\tzsh'), {'b': {name: 'why'}}), [])
+        self.assertEqual(len(reads.judge('b', took, self.rows('opaque\tzsh'), {'b': {'m::b': 'why'}})), 1)
 
     def test_a_guard_s_row_holds_no_other_test_s_read(self):
         rows = self.rows('tree\tdocs/**\talways')

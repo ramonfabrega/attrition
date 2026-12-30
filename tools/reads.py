@@ -31,8 +31,9 @@ the binary is red afterwards, naming the path and the test.
                       asks; `environ` where it takes the whole of it
   a child's reads     yes for a child the recorder could enter. Apple's own
                       programs refuse it (`/bin/zsh`, `/usr/bin/git`): such a
-                      child is `opaque`, and the test that starts one must be
-                      in `always.tsv`
+                      child is `opaque`: its own reads and its children's are
+                      missing, the list says so by its name (`opaque`, `zsh`),
+                      and the test that starts one must be in `always.tsv`
 It does not hold the clock, the process table or the network. Files of the
 sealed system volume are one row, the system's build.
 
@@ -201,7 +202,8 @@ def inputs(raw, where, environ=None):
                 continue
             key = (kind, 'env', name or '*')
         elif kind == 'child':
-            key = ('child' if (int(value) if int(value) > 0 else pid) in started else 'opaque', 'child', program(name))
+            seen = 'child' if (int(value) if int(value) > 0 else pid) in started else 'opaque'
+            key = (seen, seen, program(name))
         else:
             absolute = spelled(name)
             if kind == 'made':
@@ -388,7 +390,7 @@ def write_record(path, took, environ):
     for kind, role, name, value, _, absolute in took:
         if sealed(role, name):
             continue
-        if role in ('child', 'path') or kind == 'environ':
+        if role in ('child', 'opaque', 'path') or kind == 'environ':
             lines.add((kind, role, name, '-'))
         elif (key := (kind, role, name, value)) not in had:
             had[key] = valued(kind, name if kind == 'env' else value, absolute, environ)
