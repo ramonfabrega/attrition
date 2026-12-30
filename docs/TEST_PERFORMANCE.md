@@ -2071,3 +2071,48 @@ twelve wide.
   test-only code in rondata and lists nothing for the client, the sim or the sweeps.
 - **Part 4**: the gate's script reserves from the host's one budget, caps a reflex under it, and reads a row
   for every game asked or is red (224 §9).
+
+## What a test binary reads, and the list it is held to (item 5770)
+
+DECISIONS 224 §5 keeps no test binary's verdict until what the binary reads is listed and a read outside the list fails.
+This is that list. It keeps no verdict and skips no test.
+
+**A recorder stands in front of the reads.** `tools/isolated_tests.py` loads `tools/reads/recorder.c` into every test
+binary (`DYLD_INSERT_LIBRARIES`, set by `env` as the last word before the binary, since the programs a gate wraps it in
+are Apple's and drop the variable). It stands in front of the libc calls that take a path, a variable or a child, makes
+the real call and writes a row. No test is changed. `tools/reads.py` judges the rows when the binary ends.
+
+**The declared list** is `docs/audit/reads/<binary>.tsv`, a line a read: a role (`tree`, `install`, `ron-data`,
+`ron-golden`, `export`, `cache`, …) and the path under that role's root, `*` inside a component, `/**` for a whole tree.
+A third word, `always`, keeps a row for the tests of `always.tsv`: the guards read the whole repository, and no other
+test may read it under their rows. **The record** is what the run did read, each with its hash, in
+`<report>/isolated/reads/<binary>.tsv`; a kept verdict would be keyed on the record and never on the list.
+
+| what a run can depend on | held |
+|---|---|
+| a file opened | yes, with its hash; over 64 MiB by size, time and inode, so a rewrite that kept all three passes unseen |
+| a file found absent | yes, whichever call asked |
+| a directory listed | yes, with the hash of its names |
+| a variable | each one the binary asks for by name; and every `RON_` and `ATTRITION_` variable it was started with. A child's own questions are not seen |
+| a child's reads | where the recorder could enter it (`uv`, Homebrew's `python3`, our own binaries), through any number of processes. **Not in an Apple program** (`/bin/zsh`, `/bin/sh`, `/usr/bin/git`) **nor in anything it starts** |
+
+A child that never said it had started is `opaque`: the list names it (`opaque`, `zsh`), and a test that starts one is
+in `always.tsv` or the binary is red. So a list with an `opaque` row is whole only for a run without the tests marked.
+Not held at all: the clock, the process table, the network, the GPU. Apple's sealed volume is one row, its build.
+
+**What is red, and how.** A read no row holds, an opaque child of an unmarked test, a marked test the binary no longer
+has, a binary with no list, and an import of a libc call the recorder does not cover (`reads.UNSEEN`, a list by hand):
+exit 102, which no failed test gives, so a lane forgives nothing. A run with no record, a record with no `start` row or a
+row that cannot be read is 125, an infrastructure failure. The recorder stops the process (125) if it cannot write a row.
+
+**`always.tsv`** marks the guards (the tests whose subject is the repository), the tests that start an opaque child and
+the one that times the host. A later gate that keeps a verdict runs these in a process of their own and records the rest
+without them: a cache one test fills and another reads is credited to the first alone.
+
+**To add a read**: add its line, or run the binary (`python3 tools/reads.py run <binary> <executable>`) and
+`python3 tools/reads.py learn <binary> target/reads/<binary>.rows`, which keeps the patterns that still hold something.
+A run under another selection reads less, so `learn` is for a whole run.
+
+**The sandbox was tried first and holds less.** Under `sandbox-exec` a refused read reaches the test as an ordinary
+error, which many tests here take for "missing, skipping"; a file that is not there is never refused, `ENOENT` coming
+back before the policy is asked; `SIGKILL` on a denial names neither path nor test; and the host's log gave no line.
