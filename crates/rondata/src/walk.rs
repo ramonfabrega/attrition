@@ -274,7 +274,7 @@ fn digest_file(path: &Path) -> Result<u64, String> {
 /// for the shipped files' differ from the XML's own. A file a walk opens that this
 /// does not name is red at the gate, by `docs/audit/reads/bin-walk.tsv`, whose rows
 /// of the install are these (`the_reads_list_is_what_the_head_holds`).
-pub const OPENED: [(&str, &[&str]); 7] = [
+const OPENED: [(&str, &[&str]); 7] = [
     ("", &["masks.txt"]),
     (
         "Data",
@@ -303,7 +303,7 @@ pub const OPENED: [(&str, &[&str]); 7] = [
 
 /// What a walk asks only whether it is there (`BuildLook::new`, a building's
 /// `zbuffer`): held by name.
-pub const ASKED: (&str, &[&str]) = ("art", &["*.bh3"]);
+const ASKED: (&str, &[&str]) = ("art", &["*.bh3"]);
 
 /// Whether `name` is one `pattern` says, both in lower case.
 fn says(pattern: &str, name: &str) -> bool {

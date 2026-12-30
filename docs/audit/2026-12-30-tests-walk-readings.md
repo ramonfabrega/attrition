@@ -50,12 +50,12 @@ item whose lane is briefed with it, or says it stays a note.
 | C4 | FIX-AFTER | `Held::enters` reads a row with no sums as a take that is whole, and a sparse row's parting up to 15 states late | no | 5776 |
 | C9 | NOTE | a second `#[cfg(test)]` check left with the sums: the cached building piece against `BuildLook::piece` (`checksum/state.rs:60`) | yes | 225 §4 |
 | A1 | FIX-AFTER | `target/release/walk` has two sets of bytes a commit: the workspace build turns on `rondata/test-load-memo`, `-p rondata` does not; a row of one is stale to the other | no | 5769 |
-| A3 | FIX-AFTER | a walker older than `Cargo.lock`, a manifest, the toolchain or a registry crate is taken as current under `--lib` | no | 5777 |
-| A4 | FIX-AFTER | the install is in a row's key by path, length and time; 224 §4 asks for the hash of each file opened; and files no walk opens (a capture's cache in the root) make 368 rows stale | no | 5777 |
-| A5 | FIX-AFTER | a red row from a timeout or "too many open files" is kept as the answer until the walker's bytes change | no | 5777 |
-| A6 | NOTE | the head is made after the walk, off files the walk read before it | no | 5777 |
+| A3 | FIX-AFTER | a walker older than `Cargo.lock`, a manifest, the toolchain or a registry crate is taken as current under `--lib` | no | 5777, built |
+| A4 | FIX-AFTER | the install is in a row's key by path, length and time; 224 §4 asks for the hash of each file opened; and files no walk opens (a capture's cache in the root) make 368 rows stale | no | 5777, built |
+| A5 | FIX-AFTER | a red row from a timeout or "too many open files" is kept as the answer until the walker's bytes change | no | 5777, built |
+| A6 | NOTE | the head is made after the walk, off files the walk read before it | no | 5777, built |
 | A7 | NOTE | a reader's red under `--lib` is "the walker is older than …" on every mutant, and no caught mutant | no | 225 §5 |
-| A9 | NOTE | `&Sim` is not read-only: `Movement::coll_copies` is written behind `&self`, 26 functions reach it, and no rider calls one today | no | 5777 |
+| A9 | NOTE | `&Sim` is not read-only: `Movement::coll_copies` is written behind `&self`, 26 functions reach it, and no rider calls one today | no | 5777, built |
 | A10, B8 | NOTE | a kept row writes no `sums` lister row; the ends' two horizons; the chairs' reader counts no rows | no | notes |
 | B6 | FIX-AFTER | tools keyed on the old names: `pass_acts.sh:138` would run 0 tests and exit 0; `repin_held.py` and `pin_found.py` parse a line only the old tests print; `release_gate.py:889` | no | 5769 |
 | B7 | NOTE | a machine with no recordings passes all 92 readers with no row read; `the_asks_are_written` prints a count nobody compares | no | 5769 |
