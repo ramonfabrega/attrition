@@ -20723,13 +20723,21 @@ minted, no run reserved. Each rule was run in the original (DECISIONS 221 §3; `
 | rows, once declared | the term | what is sent beside the fortieth's orders | the gate |
 |---|---|---|---|
 | 2088, 2089 | `Stanced` | from round 4, once an Airbase stands: a `leader_options` with `buildings` 5 and frame 0's own mask; each round a `stance` 0 to the captains it reached and a Helicopter, two at most; an idle one sent 5 tiles short of the nearest enemy city | a person's combat unit, which no combat building trains, stands on the map with no order and the byte 5, and its own search would take an enemy were it at 0 |
-| 2090, 2091 | `Followed`, a `follow` or a `guard` | a Citizen's eight `move_to`s and, behind them, the order at the lowest Citizen; that one's `disband`; two Citizens trained; and a `move_to` at the head once the number is another's | an order at `queued` 0 lands on a unit whose `follow` or `guard` names a dead unit, its number held by a live one on the map: for a follow no plane, for a guard one's own or an ally's (`Group::finish_insert@0070e620`) |
+| 2090, 2091 | `Followed`, a `follow` or a `guard` | a Citizen's eight `move_to`s and, behind them, the order at the lowest Citizen; that one's `disband`; two Citizens trained; and a `move_to` at the head once the number is another's | an order at `queued` 0 lands on a unit whose `follow` or `guard` names a dead unit, its number held by a live one on the map: for a follow no plane, for a guard one's own or an ally's **and no plane** (`Group::finish_insert@0070e620`; the plane's clause below) |
 | 2092, 2093 | `Plundered` | the computers off from 3,630 to 20,430 and the purse; a Senate, Despotism; more soldiers, and the army at the nearest Russian city that pays; the Despot 16 tiles short of it | a Russian's city, no capital, assimilated, a base over 0, no capture within 4,501 frames, passes to a leader who on the state before had a Despot within 12 x 0xc0 + (`x_size` + `y_size`) x 0x60 of it (`Cities::capture_city@00733380`) |
 | 2094, 2095 | `Grounded` | from round 4, one a round: a `come_out` with its `uid` at a plane of slot 0's more than 500 over its ground | a `come_out` of that `uid` lands on a live plane on the map, in no hangar, more than 100 over its tile; no helicopter, no missile |
 
 - **The stance's gate asks the file's byte**, `UnitData +0xb1`, and never the copy ours fights by. The search is ours', on a copy of the state with that one unit at 0, so a landing that builds the rule leaves the gate open.
 - **A `come_out` at a plane was the forty-sixth's rule by the watcher of §289.2**, which told it apart by the type alone. It is `Rule::Grounded` now, and opens only with the figure up.
 - **The 32 files of the forty-third to the forty-sixth open none of the four**: their pinned `_OTHERS` stand unmoved.
+- **Three of the gates ask another question than the original** (the pass of 2026-12-30, reader b's B5, B6 and B8, read at both sites; no opening counted in §256.2 moves), each to be mended in the declaration's
+  build, ahead of the pins:
+  - *The follow's and the guard's* asks each unit the package names. `Group::set_up_insert@0070e520` :12 to :27 copies the orders of **the leader alone** (`GroupData::find_leader`), and of those the ones with bit 4 of `+0x4`. The
+    drafts name one Citizen.
+  - *The guard's* passes a plane. `Group::action_guard@006fcd30` :110 to :114 asks of the guarded one that it is on the map and **no plane**, as a follow does, beside `is_ally` (:87). By the reader's reading alone it asks a
+    third thing: the guard joins only where its domain is the target's, or its type is one of two exempt kinds (:194 to :205). The drafts' newborns are Citizens.
+  - *The plunder's* holds the Despot's radius at 12 tiles. `HeroData::get_radius@00739e50` is 12, 15, 18 and 21 tiles at 0 to 3 General upgrades of the captor's. So the gate can be shut where the original pays and never
+    open where it does not. The gate asks `Sim::hero_radius`, and the rule's build does not copy the 12. Spitamenes goes by a function of his own, `ObjectData::has_general@00646b00` (the reader's reading).
 
 ### 256.2 The walks
 
@@ -22244,7 +22252,18 @@ where a rider stays inside or, under a patrol or a strike, the plane stays behin
   loses a technology: the ledger's A-25 row stays open~~ built, item 5745 (§192).
 - `max_age` at an age lost~~, and the kept flag of §282.2's control, are~~ is read, not run; the kept flag is run (§282.2).
 - A who by a player's name or colour is not read, and a networked game takes no cheat (`semaphore[0] & 4`): neither is asked in ours.
-- **Two readings of the typed line where ours differs** (reader B's B5; the two typed cheats on disk meet neither): the line is obeyed only where an addressed leader is seated, and ours
+- **More forms ours reads otherwise** (run, the pass of 2026-12-30, reader b's B1 and B2, `pass-1250/reader-b/lines.py`, 38 lines through `CommandPackage::process_chat@009454f0` whole on run1822's packet, whose
+  console seat is 3; ours read, `golden.rs:549`). **No line on disk is of any of them**, each being `CHEAT <word> <n> <n>` with single spaces.
+
+  | the line | the original | ours |
+  |---|---|---|
+  | `CHEAT  science  1  1`; `CHEAT science  1  1` (two spaces make an empty token, `TokenString::next` :14 to :22) | nothing set | seat 1's |
+  | `CHEAT science 1  1` | the console's own seat loses it | seat 1's |
+  | `CHEAT science x 1`; `CHEAT science 1x 1` | level 0; level 1, at seat 1 | skipped: no level |
+  | `CHEAT science 1 1x`, `who=1x`, `WHO=1` | seat 1 | slot 0 |
+  | `CHEAT science 1`, no who | the console's own seat | slot 0 |
+
+- **Two readings of the typed line where ours differs** (reader B's B5; the two typed cheats on disk meet neither; both run since, with a who by a colour, `red` seat 0 and `blue` seat 1): the line is obeyed only where an addressed leader is seated, and ours
   obeys one sent to an empty seat alone; and `run_cmd@007d6a70` reads the trailing who only where `who=` left the console's own, so `age who=1 3 2` is player 1's there and 2's in ours.
 - `cheat tech <who> <type> off` and the other 39 words change nothing here and are skipped by name.
 
@@ -22332,8 +22351,8 @@ own term opens in `open`, another's in `beside`, pinned as `_GATES` and `_OTHERS
   too, five times behind their own war (§289.1, which mends all three). The Refinery's opens on
   a Disband at a city's own building alone, where `City::close@00737550` has a second caller, `Cities::capture_city@00733380`, and asks neither of the rule's clauses, that no other city takes
   the Refinery in and that the oil income is not 0; nothing has opened it. No number moves by the three.
-- **A typed line is read by playback's own reading** (item 5750): `golden::levels_behind` hands a watcher the seat and what it holds behind the line, so the six words, every form of who and level, the prefix's case and the
-  bits are the stream's. The cap's, the transports', Mathematics' and the map's watchers each ask what was held and is not. `a_typed_line_is_read_as_playback_reads_it`: 22 lines on two Spaniards, the rules opened against
+- **A typed line is read by playback's own reading** (item 5750): `golden::levels_behind` hands a watcher the seat and what it holds behind the line, so the six words, ~~every form of who and level,~~ the prefix's case and the
+  bits are the stream's, **as ours' playback reads it**: both sides of the test below are ours' one parser, and one of its 22 lines, `CHEAT  science  1  1`, is one the original obeys for nobody (§282.3, reader b's B1). The cap's, the transports', Mathematics' and the map's watchers each ask what was held and is not. `a_typed_line_is_read_as_playback_reads_it`: 22 lines on two Spaniards, the rules opened against
   the rules playback's own act enters.
 - **The map's asks what is held behind the loss and nothing of before** (`fix_tech_flags@006d2480:33`), and counts technologies alone: a Spaniard who loses Electronics itself opens it. No file on disk holds one.
 - **A taken home is seen with no package, at any seat** (`Rule::Homed`): a unit aloft whose air order's home is dead and whose number a live object of the owner's holds. Its openings stand in `_OTHERS`; the term's
@@ -22354,6 +22373,8 @@ own term opens in `open`, another's in `beside`, pinned as `_GATES` and `_OTHERS
 | `item5726-row2081` | 6,039 | slot 0, two | a Farm's |
 
   Every holder is a bare site when it takes the number, none is finished under a plane of the old one, and none is a unit: those two cells rest on the runs of §290 alone.
+  **Nine of the eleven show the state and cannot part on the rule** (reader b's B3, read): a bare site answers the first of `UnitData::home_base@00609dc0`'s two questions with no, as a dead slot does, so a plane looks for the
+  nearest base either way, and those batteries closed while ours still kept the slot. The readers of a plane's home are backed by the `recall`s of rows 2080 and 2081.
 - **Not established**: a technology lost with Mathematics kept writes the ally byte again too (§282.1), and a fallen ally's bit in it is no watcher's (5750a).
 
 ### 284.2 The terms, and the gate of each
@@ -22545,6 +22566,7 @@ things now:
 | its unit levels and ages, off its bytes | the original's table, which shares no function with the writer | 371, in 18 lobbies |
 | its whole header, byte for byte (`Battery::header_parts`) | the header its declaration writes, the declared block's digest checked | 368, the forty-six batteries |
 
+**The second row's count is of files, not of files compared** (reader b's B4, read): where the original's table is missing the comparison is skipped and the test is green at 371; the fixture audit is what says so.
 The 371 are the batteries' 368 and three minted beside them. The third row holds what no test of all the batteries did: `version`, `info_version`, which `Game::get_patch_version@00595260` answers off,
 the checksum triple, the flags, each seat's counters, the tail, `start_frame`, `graphic_tick`, and the constants' four re-walked bytes, which our reader drops.
 **No file parts on any of the three.** Seen red: one level of the table moved by one, 142 files; the forty-fifth's first eight files, 274 levels each; twelve copies of row 2072's
@@ -22831,7 +22853,9 @@ Ours keeps the bit in two fields: `Movement::turned`, a shove's, and the facing 
 - ~~A Scholar inside a University that is disbanded takes the third rule by its type and his.~~ He holds no order (run, above).
 - **A building's hits under its own Disband** (C3, read at both sites; the ledger's A-27): `BuildData::hits@0062e740` scales them by what is left of the clock, so a Farm half razed dies at half its damage; ours
   never shrinks them, and a taken city's building is longer under it since this item. `sweep/build_data_hits.rs` holds the formula in a closure of its own and calls nothing of ours.
-- Three readers of the queue take a Disband's entry for a Citizen's (C6, read): the infinite bit, the queued units of a computer's seat and `num_type_queued`.
+- Three readers of the queue take a Disband's entry for a Citizen's (C6, read): the infinite bit, the queued units of a computer's seat and `num_type_queued`. **A fourth is play** (the pass of 2026-12-30, reader a's A4,
+  read at both sites): a cancel's skip-forward. `Build::unqueue@006207c0` :48 to :70 walks on under a refund while the next entry's type word is the same; ours compares the type and the technology and never the
+  Disband (`cities/production.rs:254`), whose type here is the Citizen's record. So a Citizen cancelled ahead of his small city's Disband takes the **Disband** off in ours and refunds nothing: the ledger's A-29.
 - `leader_flags & 0x200000` ends a city's "taken" a fourth way in `City::capture`; no writer of it was found.
 - Row 2079's arm table is ours' walk's, on a game equal to the original's on twelve sums: the original's by consequence, no take having logged an arm.
 
@@ -23064,8 +23088,22 @@ and the entries are copied **over** that Library's from slot 0, and no count mov
 | K5 | its own Disband at 300 | first: its own Disband at 900 | the Disband at 300 | 2 |
 
 **An entry written over leaves its count for good**, and `new_library` does the same (G7: the taken Library's own Disband, gone from the queue, 1 in the word). So by K4, a second city razed while its Library is
-under its own Disband loses the seat's research, and the technologies are refused after as being researched. A technology's count is stored in ours; a Disband's is counted off the queues, so those written over are
+under its own Disband loses the seat's research, ~~and the technologies are refused after as being researched~~ **and each of its technologies can be researched again** (below). A technology's count is stored in ours; a Disband's is counted off the queues, so those written over are
 kept beside them, `CitiesState::disbands_lost`.
+
+**`researching` reads no count** (run, the pass of 2026-12-30, reader a's A1, `pass-1250/reader-a/ra.py`, on K4's stage). `LeaderData::researching@006db510` :21 to :57 walks the seat's active buildings and compares the
+entries of their queues, one of the technology's line with it:
+
+| after K4, a technology written over by the Disband | the original | ours (read) |
+|---|---|---|
+| `num_queued` | 1 | 1 |
+| `researching` | **0**, 1 ahead of the close | true |
+| `BuildData::can_make@0062db10` at the first Library | 4, 0 ahead of it | refused |
+| `Build::queue_up` | laid behind the Disband, `num_queued` 2, the price paid | refused for good |
+
+Ours asks the count (`Sim::researching`, `cities/queue.rs:961`), and `leaders/score.rs` with it. The two agreed while every counted technology lay in a queue; the copy above, right in itself, is what parts them. The
+ledger's A-29. **And K4 is no two presses of a person's**: a city that holds a building refuses its Disband at every seat (`docs/CLIENT_INPUT.md` §113.4), and none can be placed once the city is under one (read), so a
+Library stands in a razed city by a file's `queue_up` of the craft, or by joining it afterwards from no city.
 
 **What backs it.** Run in the original: every cell of the tables. Held by `a_gain_that_moves_the_queue_is_unqueued_where_it_went`, `a_disband_behind_a_refused_unit_runs` and
 `a_closing_city_hands_on_its_library_s_queue`, each red at its first run. `sweep/build_queue_data_get_next_non_unit.rs` now calls `Queue::next_research` on its 220 rows, where it had written the rule out for itself. No diff
@@ -23076,7 +23114,9 @@ against a recorded game backs them.
 - A Disband behind a Caravan at its limit, with a Merchant between: read, not run.
 - N1's control, room under the cap: the original's run stops in the emulator inside the training, so the control is ours' alone.
 - A hand-off past the next Library's ten slots (`Build::close:485`-`:512`; reader D's D7): the original writes past the array, ours' queue grows.
-- Three readers of the queue that take a Disband for a Citizen's (§288).
+- Three readers of the queue that take a Disband for a Citizen's (§288), and a fourth, a cancel's.
+- **A Civic level's sweep that joins a Library site** (run, reader a's A2, `ra.py`; ours read alike and held by no test): the site takes the queue and is not active, so the unqueue forwards to nobody, the finished level stays
+  in the site's queue at its full clock and its count stays 1. What the site does with it when it is finished was not asked.
 
 ## 292. Reserved for the next item on the parity track
 
