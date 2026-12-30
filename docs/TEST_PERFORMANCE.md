@@ -2013,6 +2013,12 @@ or the default, and the stride is the run's (`RON_WALK_STRIDE`). **The blind spo
 green at a landing's ask. A gate should run one walker and give its rows to the readers (`RON_WALK_ROWS`; 96 of them in 2.7 s); the command line,
 and what the readers cost until the old tests go, are `docs/journal/2026-12-29-item-5768.md`.
 
+**The forty-sixth, and the ends of the thirty-seventh and thirty-eighth** (item 5774, 2026-12-30; `diff/held_rows.rs`). With them every battery whose games were
+played back for arms, gates, orders or ends beside their scores is read from its rows. **The orders held of the forty-sixth have two horizons**: the row holds each line
+of the file to our close, and what the original takes is asked up to the state the row first parted on as found, as its old test does; `FORTY_SIXTH_PAST` pins
+how many lines stand past it. A battery that pins its ends alone is `Held::of_ends`. A closed game ours ends off the original's tick is named by its run in
+`game_end::OFF_TICK`, and one named that ends on it is red. The thirty-eighth's drafts stay forks. The count and the runs are `docs/journal/2026-12-30-item-5774.md`.
+
 **The design.** Five parts; the first is ruled (DECISIONS 222: a game is walked once in a run), the third and
 fourth Ramon ruled that afternoon, each as written here (DECISIONS 223 §6).
 
