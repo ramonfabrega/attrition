@@ -111,10 +111,18 @@ impl Row {
         Ok((states, agreed, first, over))
     }
 
-    /// The first compared state a line of the sums parts on.
-    pub(crate) fn parting(&self) -> Option<i32> {
+    /// The first state a line of the sums parts on, none where they are whole.
+    /// **A row with no sums has no answer**: its take is gone, which is not whole. Nor
+    /// has a sampled one, whose first apart is up to a stride late.
+    pub(crate) fn parting(&self) -> Result<Option<i32>, String> {
         let lines = self.all("sums", "line");
-        lines.iter().filter_map(|l| Some(number(l.get(4)?))).min()
+        if lines.is_empty() {
+            return Err("no sums: its take is gone".to_owned());
+        }
+        if !self.dense() {
+            return Err("its sums are sampled: a parting is a dense row's".to_owned());
+        }
+        Ok(lines.iter().filter_map(|l| Some(number(l.get(4)?))).min())
     }
 
     /// Whether every line of the sums was asked on every state: [`Self::score`] and
@@ -176,6 +184,23 @@ impl Row {
                 let stride = self.stride;
                 out.push(((at.clone(), line[0].clone()), f, Row { stride, lines }));
             }
+        }
+        out
+    }
+
+    /// **This row with one line of `section` left out**, the first and the last of each
+    /// word: the word, and the row.
+    pub(crate) fn without_a_line(&self, section: &str) -> Vec<(String, Row)> {
+        let mut out = Vec::new();
+        for (i, (at, line)) in self.lines.iter().enumerate() {
+            let same = |(a, l): &(String, Vec<String>)| a == at && l[0] == line[0];
+            let ends = self.lines[..i].iter().any(same) && self.lines[i + 1..].iter().any(same);
+            if at != section || ends {
+                continue;
+            }
+            let (stride, mut lines) = (self.stride, self.lines.clone());
+            lines.remove(i);
+            out.push((line[0].clone(), Row { stride, lines }));
         }
         out
     }
@@ -522,6 +547,13 @@ mod tests {
         let healed = sums("1 | 33 | 30 | 4 | 7 | 8", "apart | units | 4 | 6\n");
         let (_, agreed, first, _) = score(&healed).expect("a score");
         assert_eq!((agreed[0], first), (30, vec![("units", (4, Some(7), 8))]));
+        // Where it parts, of a dense row with its sums and of no other.
+        let parting = |row: &str, head: &str| Row::parse(row, head).expect("a row").parting();
+        let whole = sums("1 | 33 | 33", "");
+        assert_eq!(parting(&row(&dense, &whole), &dense), Ok(None));
+        assert_eq!(parting(&row(&dense, &healed), &dense), Ok(Some(4)));
+        assert!(parting(&row(&sparse, &whole), &sparse).is_err());
+        assert!(parting(&row(&dense, ""), &dense).is_err());
         assert!(score(&healed.replace("| 4 | 6", "| 4 | 7")).is_err());
         assert!(score(&healed.replace("| 4 | 6", "| 5 | 7")).is_err());
     }

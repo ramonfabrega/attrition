@@ -245,7 +245,8 @@ impl Held {
     /// **The original enters each kind on as many of the eight takes as it is to, and
     /// `count` handlers between them, ahead of the state each parts on**
     /// (`handlers::takes_enter`): the digest is the original's, the parting the
-    /// walk's; and the same of the pins' own partings.
+    /// walk's; and the same of the pins' own partings. **The walk's are a dense row's**:
+    /// off a landing's rows the pins' alone are asked, and it says so.
     pub(crate) fn enters(&self, count: usize) {
         use super::handlers::{own_takes_enter, takes_enter};
         let mut wrong = Vec::new();
@@ -254,14 +255,26 @@ impl Held {
         if rows.len() < 8 {
             return;
         }
-        let parting =
-            |(k, r): &(usize, Row)| (format!("run{}", self.battery.run_of(*k)), r.parting());
-        let bounds: Vec<(String, Option<i32>)> = rows.iter().map(parting).collect();
+        let dense = rows.iter().all(|(_, r)| r.dense());
+        let mut bounds: Vec<(String, Option<i32>)> = Vec::new();
+        for (k, r) in rows.iter().filter(|_| dense) {
+            let run = format!("run{}", self.battery.run_of(*k));
+            match r.parting() {
+                Ok(parting) => bounds.push((run, parting)),
+                Err(why) => wrong.push(format!("{run}: {why}")),
+            }
+        }
+        assert!(wrong.is_empty(), "{}", wrong.join("\n"));
+        if !dense {
+            eprintln!("the walk's partings are not asked: these rows are sampled");
+        }
         let (once, rest): (Vec<&str>, Vec<&str>) = (self.kinds.all)()
             .into_iter()
             .partition(|k| self.once.contains(k));
         for (least, kinds) in [(1, once), (self.kinds.least, rest)] {
-            wrong.extend(takes_enter(&bounds, &kinds, least, count));
+            if dense {
+                wrong.extend(takes_enter(&bounds, &kinds, least, count));
+            }
             wrong.extend(own_takes_enter(self.battery, &kinds, least, count));
         }
         assert!(wrong.is_empty(), "{}", wrong.join("\n"));
@@ -285,6 +298,33 @@ impl Held {
         }
         if mine.is_empty() || mine != at {
             wrong.push(format!("its gate opens on {mine:?}"));
+        }
+        wrong
+    }
+
+    /// **Each word's lines are the file's packages of its shape, one for one**, to the
+    /// last frame the orders are read on: a package the rider left out is one nobody
+    /// judged, and no field of what is left says so. `orders` are the file's behind its
+    /// frame-0 order, the building human's among them.
+    pub(crate) fn whole(&self, k: usize, r: &Row, orders: &[Order]) -> Vec<String> {
+        let mut wrong = Vec::new();
+        for word in WORDS {
+            let asked = !crate::walk::ALSO.contains(&word) || self.also.contains(&word);
+            let mine =
+                |(o, _): &(&Order, usize)| asked && o.0 <= self.last(k) && shape(o) == Some(word);
+            let want = orders.iter().zip(1..).filter(mine);
+            let want: Vec<(i32, usize)> = want.map(|(o, p)| (o.0, p)).collect();
+            let got = r.all("orders", word);
+            let got: Vec<(i32, usize)> = got.iter().map(|l| (number(l[0]), number(l[1]))).collect();
+            if got != want {
+                let gone: Vec<_> = want.iter().filter(|w| !got.contains(w)).collect();
+                let more: Vec<_> = got.iter().filter(|g| !want.contains(g)).collect();
+                wrong.push(format!(
+                    "{word}: {} lines for the file's {}: {gone:?} left out, {more:?} not its",
+                    got.len(),
+                    want.len()
+                ));
+            }
         }
         wrong
     }
@@ -325,6 +365,15 @@ impl Held {
                 let red = read.entry((at.0, at.1, field)).or_insert(false);
                 *red = *red || faults(*k, &other);
             }
+            // A line of an order left out, of every word the row has.
+            for (word, other) in r.without_a_line("orders") {
+                let red = !sections.contains(&"orders") || !(self.orders)(*k, &other).is_empty();
+                assert!(
+                    red,
+                    "run{}: green with a `{word}` left out",
+                    self.battery.run_of(*k)
+                );
+            }
         }
         println!("READ {read:?}");
         let blind = read.iter().filter(|(_, red)| !**red);
@@ -333,6 +382,31 @@ impl Held {
             .collect();
         assert!(rows.is_empty() || blind == unread, "{blind:?}");
     }
+}
+
+/// The orders' words, each a shape of package.
+const WORDS: [&str; 7] = [
+    "patrol", "spared", "typed", "disband", "raze", "garrison", "toggle",
+];
+
+/// The word of `o`'s shape. **Said again here and not asked of `walk::orders`**: a
+/// shape the rider passes over would be passed over by both.
+fn shape(o: &Order) -> Option<&'static str> {
+    use crate::commands::Command as C;
+    Some(match o.2.as_slice() {
+        [C::Group { .. }, C::Patrol { queued: 1, .. }] => "patrol",
+        [C::Group { .. }, C::Attack { ignore: 1, .. }] => "spared",
+        [C::Chat { text, .. }] if text.starts_with("CHEAT") => "typed",
+        [C::Group { .. }, C::Disband { all: 0 }] => "disband",
+        [C::Group { .. }, C::QueueUp { unit, .. }]
+            if *unit == sim::cities::queue_disband::DISBAND =>
+        {
+            "raze"
+        }
+        [_, C::Garrison { .. }] => "garrison",
+        [C::CheatAiToggle] => "toggle",
+        _ => return None,
+    })
 }
 
 /// The frames `own`'s gate opens on, and the other rules' openings.

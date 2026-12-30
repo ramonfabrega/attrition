@@ -3057,6 +3057,13 @@ pub(crate) mod tests {
     #[test]
     fn the_forty_second_s_rows_enter_each_kind_by_its_arm() {
         HELD.enter_each_kind();
+    }
+
+    /// The handlers the original enters on the eight takes between them
+    /// ([`Held::enters`]), **a test of its own**: an arm that is not the pinned ends the
+    /// one above before it would be asked.
+    #[test]
+    fn the_forty_second_s_rows_enter_the_original_s_handlers() {
         HELD.enters(58);
     }
 
