@@ -171,12 +171,15 @@ def inputs(raw, where, environ=None):
     asked: `[(kind, role, path, value, reader, absolute), …]`, a line for each
     test that asked. A file or a directory this run made, and all under it, is
     its own work from the row that made it on. A program looked for along
-    `PATH` is `path` and its name, wherever each session's `PATH` has it."""
+    `PATH` is `path` and its name, wherever each session's `PATH` has it, and
+    one looked for in every directory over the tree is `above` and its name."""
     environ = os.environ if environ is None else environ
     along = {spelled(entry) for entry in environ.get('PATH', '').split(':') if entry.startswith('/')}
     programs = {program(name) for kind, _, _, _, name in raw if kind == 'child'}
     out, had, own = [], set(), set()
     reader = Readers(raw)
+    above = {str(up) for up in ROOT.parents}
+    made = {spelled(name) for kind, _, _, _, name in raw if kind == 'made'}
 
     def ours(path):
         while path not in ('/', ''):
@@ -209,8 +212,14 @@ def inputs(raw, where, environ=None):
             if kind in ('stat', 'absent') and os.path.basename(absolute) in programs and (
                     os.path.dirname(absolute) in along):
                 key = (kind, 'path', os.path.basename(absolute))
+            elif absolute in above:
+                key = (kind, 'above', '.')
+            elif os.path.dirname(absolute) in above - {str(Path.home())} and kind in ('absent', 'file'):
+                key = (kind, 'above', os.path.basename(absolute))
             else:
                 key = (kind, *placed(absolute, where))
+            if key[:2] == ('absent', 'temp') and absolute in made:
+                continue  # A name nobody had, asked for before it was made.
         who = reader(pid, thread)
         if (key, who) in had:
             continue

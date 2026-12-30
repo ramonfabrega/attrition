@@ -1,1 +1,62 @@
 # Tests that run whatever is kept: binary, test, why (tools/reads.py).
+lib-sim	cities::nations::tests::every_nation_field_in_tuning_has_an_audit_row	a guard: reads the paperwork
+lib-sim	cities::nations::tests::the_audit_guard_catches_a_false_row	a guard: reads the sources
+lib-sim	cities::nations::tests::the_audit_table_lists_the_roster_in_order	a guard: reads the paperwork
+lib-sim	cities::nations::tests::the_audit_table_s_witnesses_hold	a guard: reads the paperwork
+lib-sim	core::radius_callers::every_call_in_the_export_is_a_row	a guard: reads the decompile export's index
+lib-sim	core::radius_callers::every_port_is_a_function_of_its_file	a guard: reads the sources
+lib-sim	core::sibling_reads::every_row_cites_its_function_by_the_export	a guard: reads the decompile export's index
+lib-sim	core::sibling_reads::every_site_of_a_listed_family_is_a_row	a guard: reads the sources
+lib-sim	docs_guard::a_capture_booked_on_a_map_cites_the_window_the_disk_holds	a guard: reads the paperwork
+lib-sim	docs_guard::a_constant_a_document_names_is_built_or_pinned	a guard: reads the paperwork
+lib-sim	docs_guard::a_dead_listed_address_is_cited_only_where_pinned	a guard: reads the paperwork
+lib-sim	docs_guard::a_fence_left_open_across_a_heading_is_named	a guard: reads the repository
+lib-sim	docs_guard::a_function_a_booking_names_is_in_the_export	a guard: reads the decompile export's index
+lib-sim	docs_guard::a_function_s_name_in_backticks_is_not_a_capture_booking	a guard: reads the repository
+lib-sim	docs_guard::a_journal_carries_no_tool_call_markup	a guard: reads the paperwork
+lib-sim	docs_guard::a_journal_quotes_its_lane_verdict_and_gate_minutes	a guard: reads the paperwork
+lib-sim	docs_guard::a_number_under_two_headings_is_named_and_a_fenced_one_is_not	a guard: reads the repository
+lib-sim	docs_guard::a_queue_line_grown_to_its_old_length_is_refused	a guard: reads the paperwork
+lib-sim	docs_guard::a_queue_section_is_bounded_in_bytes	a guard: reads the paperwork
+lib-sim	docs_guard::a_queue_section_may_only_shrink	a guard: reads the paperwork
+lib-sim	docs_guard::a_seam_that_cites_the_disk_names_its_scan	a guard: reads the sources
+lib-sim	docs_guard::a_section_over_the_ceiling_may_not_grow	a guard: reads the paperwork
+lib-sim	docs_guard::a_section_the_code_cites_is_one_the_document_holds	a guard: reads the paperwork
+lib-sim	docs_guard::a_sentence_that_says_there_is_no_verdict_is_not_a_quote	a guard: reads the paperwork
+lib-sim	docs_guard::a_track_s_stub_pool_holds_two_unassigned_sections	a guard: reads the paperwork
+lib-sim	docs_guard::an_area_s_row_changed_moves_the_count	a guard: reads the repository
+lib-sim	docs_guard::an_item_number_is_minted_once_and_in_its_file_s_form	a guard: reads the paperwork
+lib-sim	docs_guard::an_item_s_frame_is_not_its_number	a guard: reads the repository
+lib-sim	docs_guard::claude_md_carries_no_findings	a guard: reads the repository
+lib-sim	docs_guard::claude_md_stays_under_its_ceiling	a guard: reads the repository
+lib-sim	docs_guard::every_cited_address_names_its_function	a guard: reads the decompile export's index
+lib-sim	docs_guard::every_cited_sim_path_names_a_file	a guard: reads the paperwork
+lib-sim	docs_guard::every_decision_has_an_index_row	a guard: reads the paperwork
+lib-sim	docs_guard::every_runs_section_closes_its_fences	a guard: reads the paperwork
+lib-sim	docs_guard::every_shell_script_under_tools_is_executable	a guard: reads the repository
+lib-sim	docs_guard::no_conflict_marker_survives_in_the_tree	a guard: reads the paperwork
+lib-sim	docs_guard::no_runs_section_heading_stands_twice	a guard: reads the paperwork
+lib-sim	docs_guard::no_specification_numbers_a_section_twice	a guard: reads the paperwork
+lib-sim	docs_guard::struck_text_is_not_counted_against_a_section	a guard: reads the repository
+lib-sim	docs_guard::the_areas_sentence_is_the_table_s	a guard: reads the paperwork
+lib-sim	docs_guard::the_decimal_spelling_is_read_from_a_named_constant_s_line	a guard: reads the repository
+lib-sim	docs_guard::the_decimal_spelling_is_read_from_production_code	a guard: reads the repository
+lib-sim	docs_guard::the_handoff_carries_the_golden_line	a guard: reads the paperwork
+lib-sim	docs_guard::the_handoff_is_short	a guard: reads the paperwork
+lib-sim	docs_guard::the_opener_is_a_paragraph_of_its_own	a guard: reads the paperwork
+lib-sim	docs_guard::the_queue_caps_items_not_lines	a guard: reads the paperwork
+lib-sim	docs_guard::the_queue_deletes_rather_than_strikes	a guard: reads the paperwork
+lib-sim	docs_guard::the_queue_names_the_bounds_the_guard_holds	a guard: reads the paperwork
+lib-sim	economy::rares::tests::a_unit_s_speed_is_never_set_from_the_raw_moves	a guard: reads the sources
+lib-sim	ids::name::every_lookup_by_name_is_declared	a guard: reads the sources
+lib-sim	memcap_guard::memcap_kills_a_process_past_the_cap_with_137	starts zsh, which the recorder cannot enter
+lib-sim	memcap_guard::memcap_passes_the_command_s_own_exit_status_through	starts zsh, which the recorder cannot enter
+lib-sim	no_float::tests::a_module_s_files_are_read_from_the_tree_in_either_layout	a guard: reads the repository
+lib-sim	no_float::tests::every_source_file_is_mounted	a guard: reads the sources
+lib-sim	no_float::tests::the_module_tree_reads_a_nested_crate	a guard: reads the repository
+lib-sim	no_float::tests::the_real_tree_classifies_its_test_files	a guard: reads the sources
+lib-sim	no_float::tests::the_scan_reaches_a_nested_module	a guard: reads the sources
+lib-sim	no_float::tests::the_scanner_knows_a_float_from_a_name_for_one	a guard: reads the repository
+lib-sim	no_float::tests::the_simulation_holds_no_floating_point	a guard: reads the sources
+lib-sim	sweep_guard::a_made_sweep_is_red_where_it_should_be	a guard: reads the repository
+lib-sim	sweep_guard::a_sweeps_own_write_names_the_ports	a guard: reads the sources

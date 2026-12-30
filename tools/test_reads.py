@@ -33,7 +33,7 @@ class Recorded(unittest.TestCase):
         """`script`'s exit under the gate's judge, and what the judge said of
         `ron-data`, the variables and the children: Python's own reads of its
         library are the stand-in's and no test's."""
-        (self.lists / 'lib-x.tsv').write_text('host\t**\nhome\t**\ntree\t**\ntemp\t**\nenv\t*\n' + listed)
+        (self.lists / 'lib-x.tsv').write_text('above\t*\npath\t*\nhost\t**\nhome\t**\ntree\t**\ntemp\t**\nenv\t*\n' + listed)
         (self.lists / 'always.tsv').write_text(marked)
         raw = self.room / 'x.rows'
         raw.unlink(missing_ok=True)

@@ -1,0 +1,7 @@
+# What this sweep binary's tests may read (tools/reads.py): role, path.
+cache	emu-cache/**
+home	.terminfo/**
+host	lib/*
+host	private/etc/**
+install	riseofnations.exe
+tree	tools/emu/**
