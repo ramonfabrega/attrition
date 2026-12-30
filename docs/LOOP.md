@@ -842,10 +842,12 @@ because "The lanes" and the passes' section stand at their bound.
   `brief.py` refuses without, `--one-take "<why>"` seats it). Two that
   part before the leaf's state: one is odd, and a third whole take
   decides. A whole row on one take stands.
-- **From the forty-seventh a leaf's tests stand in the battery's own
-  module under `// row <N>'s leaves`, laid at the declaration, and
-  `held_out.rs` takes `SPENT`'s line alone** (221 §5: three lanes of one
-  battery met in that file at every merge).
+- **From the forty-seventh a leaf's test stands in `diff/held_leaves.rs`,
+  under `// row <N>'s leaves`, and its name under the same line in that
+  file's `LEAVES`; the declaration lays both lines a row, no battery has a
+  module for them, and `held_out.rs` takes `SPENT`'s line alone** (221 §5,
+  224 §10, item 5784: three lanes of one battery met in that file at every
+  merge).
 - **A filed packet is read-only** (221 §4): at its filing and after the
   compressor, and `disk_inventory.py --check` fails on one that is not. A
   refusal to open one for writing is the rig's argument wrong, never a
