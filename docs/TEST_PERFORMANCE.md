@@ -2181,6 +2181,28 @@ the walker that build left leaves a row for each under the recorder and the budg
   `into_a_landing_s`), so a landing after a whole gate walks nothing at the same walker; a sampled one answers no dense ask.
 - A sampled row that parts is walked again dense, for the state it parts on.
 
+**A row's key is what its walk read** (item 5777; `walk.rs`, `walk/reader.rs`; the readers' A3 to A6 and A9). Its head
+names the walker's executable, the install, the recording and the take by their bytes, and the ask by its text.
+
+- **The install is the bytes of what a walk opens** (`walk::OPENED`: `masks.txt`, thirteen tables of `Data/`, the
+  scripts, the animations and the `_disp_` heights of `art/`, the map styles, the cliffs, the tribes) and the names of
+  what it only asks for (`walk::ASKED`, the `.bh3` a building's `zbuffer` names). No time is in it and no other file of
+  the 12,601. The lists are by directory and pattern, so they hold a few files that no walk opened yet.
+- **The list is held by the recorder**: the install's rows of `bin-walk.tsv` are those two lists and a test says so. A
+  file a walk comes to open is exit 102 at the gate until it is in the head.
+- **The walker is no older than its build's own files**: `Cargo.lock`, the five manifests, the toolchain and
+  `.cargo/config.toml` are sources of the crate by `include_str!`, so rustc's dep-info names them to the reader's
+  `newer` and to Cargo alike. In `newer` alone, a comment in a manifest would leave a walker that no build makes newer.
+- **A red the play did not make is no answer**: `red ahead of an answer: …`, for a walk past its limit, tables that did
+  not open, a panic ahead of the first frame, a file changed under the walk. Whoever reads next walks it again. A panic
+  of the play stands, on demand; the gate's step walks every red again.
+- **The head is made ahead of the walk**, and the files are held to their inode, length and time of change when it
+  ends. A reader does the same for the walker it started.
+- **The walker's environment is by name on demand too**, the gate's list. Of the four variables it reads beside, three
+  print a line and `RON_LOAD_MEMO` reads the same tables again: none is in the head and none reaches it.
+- **No rider asks what writes** (`walk/writes.rs`): 26 functions of the sim put a copy in the pathfinder's cell behind
+  `&self`. Nothing of the crate that a walk runs calls one, and a new cell in the sim's structs is red until ruled.
+
 **Nothing made a walk dense, and nothing bounded the stride.** ~~Any width over 1 is legal; a green prints none~~: since
 item 5776 two are legal, dense and `walk::LANDING`, any other `RON_WALK_STRIDE` is red, a sampled row's lines are held to
 the ask's stride and not to their own, and every process that reads rows prints `WALK STRIDE …`, green or red. The third

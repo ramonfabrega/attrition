@@ -55,7 +55,7 @@ const LISTER: &str = "this lister";
 
 /// The walker's executable and the recording it digests, whole; the take goes
 /// through the door.
-const WALKED: &str = "the walker and a recording, for their digests";
+const WALKED: &str = "the walker, a recording and the install, for their digests";
 
 /// `(file under src/, raw opens, what they open)`.
 const READERS: &[(&str, usize, &str)] = &[
@@ -124,8 +124,9 @@ const READERS: &[(&str, usize, &str)] = &[
     ("trace/log.rs", 2, TRACE),
     ("trace/ranges.rs", 3, TRACE),
     ("typesdump.rs", 1, TYPES),
-    ("walk.rs", 1, WALKED),
+    ("walk.rs", 2, WALKED),
     ("walk/reader.rs", 3, OURS),
+    ("walk/writes.rs", 2, OURS),
     ("writers.rs", 8, OURS),
 ];
 

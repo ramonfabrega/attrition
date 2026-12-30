@@ -293,7 +293,7 @@ const MIN_SIM_FILES: usize = 320;
 /// 4032 moved `sweep/mod.rs` out to `sweep.rs`. A renamed or moved sweep
 /// now fails here on [`MIN_SWEEP_SKIPPED`] rather than reading its rows as
 /// the simulation's writers.
-fn sim_files() -> Vec<(PathBuf, bool)> {
+pub(crate) fn sim_files() -> Vec<(PathBuf, bool)> {
     fn count_rs(dir: &std::path::Path) -> usize {
         std::fs::read_dir(dir).map_or(0, |d| {
             d.filter_map(|e| e.ok().map(|e| e.path()))
@@ -398,7 +398,7 @@ fn diff_sources_under(src: &std::path::Path) -> Vec<(String, String)> {
 }
 
 /// The index of the `}` that closes the `{` at `i`.
-fn close_brace(s: &[u8], i: usize) -> usize {
+pub(crate) fn close_brace(s: &[u8], i: usize) -> usize {
     let mut depth = 0usize;
     for (j, &b) in s.iter().enumerate().skip(i) {
         match b {
@@ -433,12 +433,12 @@ fn close_paren(s: &[u8], i: usize) -> usize {
     s.len() - 1
 }
 
-fn is_ident(b: u8) -> bool {
+pub(crate) fn is_ident(b: u8) -> bool {
     b.is_ascii_alphanumeric() || b == b'_'
 }
 
 /// The identifier ending just before `at`, if there is one.
-fn ident_before(s: &[u8], at: usize) -> &str {
+pub(crate) fn ident_before(s: &[u8], at: usize) -> &str {
     let mut end = at;
     while end > 0 && (s[end - 1] as char).is_whitespace() {
         end -= 1;
@@ -451,7 +451,7 @@ fn ident_before(s: &[u8], at: usize) -> &str {
 }
 
 /// The identifier starting at `at`, and the index just past it.
-fn ident_at(s: &[u8], at: usize) -> (&str, usize) {
+pub(crate) fn ident_at(s: &[u8], at: usize) -> (&str, usize) {
     let mut end = at;
     while end < s.len() && is_ident(s[end]) {
         end += 1;
@@ -471,7 +471,7 @@ fn blank(s: &mut [u8], from: usize, to: usize) {
 
 /// A `#[cfg(test)]` or `#[test]` body, blanked. The attribute is followed by
 /// the item it applies to; the first `{` after it opens that item.
-fn blank_tests(src: &mut [u8]) {
+pub(crate) fn blank_tests(src: &mut [u8]) {
     let mut i = 0;
     while i + 8 < src.len() {
         let head = &src[i..];

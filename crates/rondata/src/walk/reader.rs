@@ -14,7 +14,7 @@
 //! `RON_WALK_ROWS=<dir>` the rows are a step's before the tests, and one that is
 //! missing or stale is red: nothing is walked.
 
-use super::{Ask, Front, Stride, WHOLE};
+use super::{Ask, Front, PASSING, Stride, WHOLE};
 use crate::diff::held_out::Battery;
 use std::fs::File;
 use std::path::{Path, PathBuf};
@@ -387,16 +387,46 @@ fn walker() -> Result<PathBuf, String> {
     }
 }
 
-/// Has the walker leave `ask`'s row in `dir`.
-fn walk(walker: &Path, install: &Path, dir: &Path, ask: &Ask) -> Result<(), String> {
+/// What a walker is given of its caller's environment, by name: `tools/walks.py`'s
+/// list, and the two its recorder comes in by. **None of these is in a head and none
+/// changes a row.** The walker reads four others, which it is no longer handed:
+/// `RON_DEBUG_MAKE`, `RON_DEBUG_MEET` and `RON_PROBE_4899` print a line and no more, and
+/// `RON_LOAD_MEMO` reads the same tables again or panics (item 5777).
+const ENVIRONMENT: [&str; 10] = [
+    "PATH",
+    "HOME",
+    "TMPDIR",
+    "USER",
+    "LANG",
+    "RON_INSTALL",
+    "RON_FIXTURE_AUDIT_DIR",
+    "RON_NO_ADMISSION",
+    "DYLD_INSERT_LIBRARIES",
+    "ATTRITION_READS_TO",
+];
+
+/// Has the walker leave `ask`'s row in `dir`; none, where the walker or the install is
+/// no more what `front` was made of. A walker replaced between its start and its own
+/// digest says the new one's name over the old one's row, and only its caller sees it.
+fn walk(walker: &Path, install: &Path, dir: &Path, ask: &Ask, front: &Front) -> Result<(), String> {
     let path = dir.join(format!("{}.ask", ask.name));
     super::leave(&path, &ask.text())?;
     let mut line = std::process::Command::new(walker);
+    line.env_clear();
+    line.envs(
+        ENVIRONMENT
+            .iter()
+            .filter_map(|k| Some((k, std::env::var_os(k)?))),
+    );
     // Apple's allocator holds freed blocks by the gigabyte (`tools/test_runtime.py`).
     line.env("MallocLargeCache", "0");
     line.arg("--install").arg(install).arg("--out").arg(dir);
     let done = line.arg(&path).output().map_err(|e| e.to_string())?;
     eprint!("WALKED {}", String::from_utf8_lossy(&done.stdout));
+    if !front.stands() {
+        let _ = std::fs::remove_file(dir.join(format!("{}.row", ask.name)));
+        return Err("the walker or the install changed under the walk".to_owned());
+    }
     match done.status.success() {
         true => Ok(()),
         false => Err(format!(
@@ -405,6 +435,12 @@ fn walk(walker: &Path, install: &Path, dir: &Path, ask: &Ask) -> Result<(), Stri
             String::from_utf8_lossy(&done.stderr)
         )),
     }
+}
+
+/// Whether a row refused for `why` is a walk's answer all the same, so that another
+/// walk would say it again: the play's own red, and none of a passing cause.
+fn answers(why: &str) -> bool {
+    why.starts_with("red ") && !why.starts_with(PASSING)
 }
 
 /// Each ask's row, or why this tree has none.
@@ -439,13 +475,12 @@ fn rows_in(asks: &[Ask], given: Option<PathBuf>) -> Result<Vec<Result<Row, Strin
         .collect();
     let locks = locks.map_err(|e| e.to_string())?;
     let stands = |i: usize| match read(i) {
-        // A red row of this head is the walk's answer: again would say it again.
-        Err(why) if !why.starts_with("red ") => None,
+        Err(why) if !answers(&why) => None,
         row => Some(row),
     };
     let made = |i: usize| {
         stands(i).unwrap_or_else(|| {
-            walk(&walker, &install, &dir, &asks[i])?;
+            walk(&walker, &install, &dir, &asks[i], &front)?;
             read(i)
         })
     };
@@ -581,6 +616,22 @@ mod tests {
         assert!(refused(&ended.replace("[end]\n", ""), &bare).contains("[end]"));
         let red = a_row().replace(WHOLE, "red the walk panicked: x");
         assert_eq!(refused(&red, HEAD), "red the walk panicked: x");
+        // The play's red stands, and one of the host's is walked again.
+        assert!(answers(&refused(&red, HEAD)));
+        let late = a_row().replace(WHOLE, &format!("{PASSING}the walk is past 900 s"));
+        let late = refused(&late, HEAD);
+        assert!(late.contains("past 900 s") && !answers(&late), "{late}");
+        assert!(!answers(&other));
+    }
+
+    /// The gate's walker and a reader's are given one environment.
+    #[test]
+    fn a_walker_s_environment_is_the_gate_s() {
+        let text = include_str!("../../../../tools/walks.py");
+        let line = text.lines().find_map(|l| l.strip_prefix("ENVIRONMENT = ("));
+        let line = line.expect("the gate's list").trim_end_matches(')');
+        let theirs: Vec<_> = line.split(", ").map(|n| n.trim_matches('\'')).collect();
+        assert_eq!(theirs, ENVIRONMENT[..ENVIRONMENT.len() - 2]);
     }
 
     /// **A dense reader refuses a row of every sixteenth state**, by its ask and,
@@ -601,6 +652,8 @@ mod tests {
         let front = Front {
             walker: 1,
             install: 2,
+            files: Vec::new(),
+            stamp: 0,
         };
         let (dense, sparse) = (ask(Stride::Dense), ask(Stride::Landing));
         let (dense, sparse) = (front.head(&dense), front.head(&sparse));
@@ -799,6 +852,33 @@ mod tests {
         assert_eq!(of, ["a b.rs", "c.rs"]);
         assert_eq!(got, (None, Some("pins.rs".to_owned())));
         assert!(none);
+    }
+
+    /// **What a build is made of beside its sources is among them** (item 5777): the lock,
+    /// the pinned toolchain, Cargo's own settings, and each manifest from the root's to
+    /// the four crates'. A profile or a dependency changed under `--lib` once left
+    /// yesterday's walker standing.
+    #[test]
+    fn a_walker_s_sources_hold_its_build_s_own_files() {
+        let me = std::env::current_exe().expect("a file");
+        let own = sources(me.parent().expect("a directory"), "rondata").expect("the library's");
+        let root = Path::new(concat!(env!("CARGO_MANIFEST_DIR"), "/../.."));
+        let real = |p: &str| std::fs::canonicalize(root.join(p)).ok();
+        let own: Vec<_> = own.iter().map(|s| real(s)).collect();
+        let manifests = CRATES.map(|c| format!("crates/{c}/Cargo.toml"));
+        let rest = [
+            "Cargo.lock",
+            "Cargo.toml",
+            "rust-toolchain.toml",
+            ".cargo/config.toml",
+        ];
+        for file in rest.into_iter().chain(manifests.iter().map(String::as_str)) {
+            let file = real(file);
+            assert!(
+                file.is_some() && own.contains(&file),
+                "{file:?} is no source"
+            );
+        }
     }
 
     /// [`CRATES`] is what `crates/rondata` reaches by path, itself among them.

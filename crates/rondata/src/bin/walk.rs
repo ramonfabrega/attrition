@@ -10,9 +10,9 @@
 //! game past `--limit` seconds (900) is red and the others go on; a walk that
 //! aborts takes the run with it, whose exit says so, and leaves no row. Exits 0 when every row was left, a red one among them or not.
 
-use rondata::walk::{Ask, Front, RIDERS, Tables, Walked, leave, red, row};
+use rondata::walk::{Ask, Front, RIDERS, Tables, Walked, leave, let_go, row};
 use std::path::PathBuf;
-use std::sync::{Arc, OnceLock, atomic, mpsc};
+use std::sync::{Arc, Mutex, PoisonError, atomic, mpsc};
 use std::time::{Duration, Instant};
 
 fn main() {
@@ -73,7 +73,7 @@ fn run() -> Result<(), String> {
     let without = Arc::new(without);
     let walks = Arc::new(Walks {
         next: atomic::AtomicUsize::new(0),
-        loaded: OnceLock::new(),
+        loaded: Mutex::new(None),
         asks,
         front,
         install,
@@ -103,7 +103,7 @@ fn run() -> Result<(), String> {
                 };
                 start();
                 let why = format!("the walk is past {} s", limit.as_secs());
-                let row = red(&walks.front, &walks.asks[i], &why);
+                let row = let_go(&walks.front, &walks.asks[i], &why);
                 (
                     i,
                     Walked {
@@ -142,7 +142,8 @@ fn run() -> Result<(), String> {
 /// A run's games, taken in turn.
 struct Walks {
     next: atomic::AtomicUsize,
-    loaded: OnceLock<Result<Arc<Tables>, String>>,
+    /// Once they open: a load that failed is no answer for the games behind it.
+    loaded: Mutex<Option<Arc<Tables>>>,
     asks: Vec<Ask>,
     front: Front,
     install: PathBuf,
@@ -156,8 +157,13 @@ enum Did {
 
 impl Walks {
     fn work(&self, without: &[String], left: &mpsc::Sender<Did>) {
-        let load = || Tables::load(&self.install).map(Arc::new);
-        let tables = || self.loaded.get_or_init(load).clone();
+        let tables = || {
+            let mut loaded = self.loaded.lock().unwrap_or_else(PoisonError::into_inner);
+            if loaded.is_none() {
+                *loaded = Some(Arc::new(Tables::load(&self.install)?));
+            }
+            Ok(loaded.clone().expect("just loaded"))
+        };
         loop {
             let i = self.next.fetch_add(1, atomic::Ordering::Relaxed);
             let Some(ask) = self.asks.get(i) else {

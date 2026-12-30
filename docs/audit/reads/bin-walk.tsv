@@ -8,7 +8,33 @@ env	RON_LOAD_MEMO
 env	RON_PROBE_4899
 env	RUST_MIN_STACK
 env	TMPDIR
-install	**
+install	Data
+install	Data/Cliffs.xml
+install	Data/anim_graphics.xml
+install	Data/balance.xml
+install	Data/building_graphics.xml
+install	Data/buildingrules.xml
+install	Data/craftrules.xml
+install	Data/effects_graphics.xml
+install	Data/resourcerules.xml
+install	Data/rules.xml
+install	Data/techrules.xml
+install	Data/tilesets.xml
+install	Data/unit_graphics.xml
+install	Data/unitrules.xml
+install	ai/scripts
+install	ai/scripts/*.[bB][hH][sS]
+install	art
+install	art/*.[bB][hH]3
+install	art/*.[bB][hH][aA]
+install	art/*_[dD][iI][sS][pP]_*.[tT][gG][aA]
+install	mapstyles
+install	mapstyles/*.[xX][mM][lL]
+install	masks.txt
+install	terrain art/cliffs
+install	terrain art/cliffs/*.[tT][gG][aA]
+install	tribes
+install	tribes/*.[xX][mM][lL]
 ron-data	**
 ron-golden	**
 target	release/walk
