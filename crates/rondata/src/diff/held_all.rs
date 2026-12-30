@@ -20,8 +20,11 @@ use super::held_out::{BATTERIES, Battery, Score, held_verdict};
 use crate::walk::Ask;
 use crate::walk::reader::{self, Row};
 
+/// What a battery's module asks of its games, each beside its place.
+type Asks = fn() -> Vec<(usize, Ask)>;
+
 /// The batteries whose module asks its own games' walks, by number.
-const OWN: &[(usize, fn() -> Vec<(usize, Ask)>)] = &[(45, super::held_forty_fifth::tests::asks)];
+const OWN: &[(usize, Asks)] = &[(45, super::held_forty_fifth::tests::asks)];
 
 /// The first battery whose kinds have arms to read (`held_orders::KINDS`).
 const ARMED: usize = 39;

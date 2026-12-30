@@ -299,6 +299,10 @@ const NOT_A_DIFFER: &[(&str, &str)] = &[
         "parity held out's twenty-ninth (item 5272): eight rows of residue 1 declared again on the Huge map with eight seats, its human fighting from round 1 by held_fought's war rule with the AI toggle a pair, a battery of held_out's, each client-recorded game scored by checksum::playback's twelve state checksums; it reads no dumped record's fields",
     ),
     (
+        "diff/held_all.rs",
+        "the readers of every held-out game's row (item 5768): the batteries' score pins and game_end's ends, each judged against the row rondata::walk leaves of a game; it plays no game and reads no dumped record's fields",
+    ),
+    (
         "diff/held_seventeenth.rs",
         "parity held out's seventeenth (item 5094): eight rows of residue 9 declared on the Standard map with four seats, a battery of held_out's, each client-recorded game scored by checksum::playback's twelve state checksums; it reads no dumped record's fields",
     ),
