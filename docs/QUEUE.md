@@ -54,15 +54,6 @@ parenthesis: a `structure` item (`docs/STRUCTURE.md` §1), a `render` item (`doc
 lane's gate reads (DECISIONS 133 §2). A residue or chapter item books only when another track's frame needs one.
 **The lanes** (the standing rules are `docs/LOOP.md`, "The lanes" and "The chain"; this line's retired clauses are `docs/audit/2026-11-09-loop-retired-clauses.md`): **one whole lane at a time (225 §7): 5780, whole, and 5779, scoped, are out; Neon and Astra hold the attack by their lines and no lane waits on them; 5766 behind the tests, as rows** (224 §10, 226 §5); no rules or client lane while the tests are the subject. Parity's next are then 5763, 5764 and 5748, each whole, one at a time; a term's and a reserve's ledger rows (A-25 the stance and the copied follow, A-21 the plunder, A-28's five) are built by no lane ahead of the pin. The client's next are ranked, a file family each: 5757, 5737, 5758, 5759. Drafts: `pass-1244/items-draft.md` Parts 1 and 2, and `pass-1250/items-draft.md` Part 2, six; each item's note is `handover/seat-1245/note-<N>.md`. **The capture lane is up and a row's item may take**; a stall before the window is sampled before it is relaunched (`docs/ORACLE.md`). **A booking is `book.py --message`, which makes the commit** (DECISIONS 209 §5), **behind `book.py <item> --before-merge`** (221 §5). **A fidelity item strikes ledger rows and leaves its row's state to the pass** (DECISIONS 206 §3). The fifth seat, the gate lane's, stands empty with no item, Ramon's (DECISIONS 198 §6).
 
-5778. **The record of what a test binary read becomes a key** (a structure item, scoped; DECISIONS 224 §5, 225 §8; readers D1 to
-D13; in `tools/reads.py` and `tools/reads/recorder.c`). No verdict is kept and none may be yet: a library loaded by dyld is in no
-row (run); a refused read is recorded as a file that stood (run); the record's variables are the runner's; a program earlier
-on `PATH` moves no row (run). Beside them: an exec in place, a path under `/System/Volumes/Data`, a stat or a listing that moved, no
-binary or selection in the record, a process with no record, the clock's binary judged by no gate, a list that grows unseen. **And
-the walk's key is guarded over the install alone** (reader g's G2, read; `walk.rs:796`): `ron-data **` and `ron-golden **` become
-the `.rcx` and the takes' two names, and the roles are asserted. The build: each as a test on a real process, red first; nothing
-kept under a `RON_VERIFY_` variable. Its count is the readers' findings, 14 → 0. It keeps no verdict.
-
 5779. **What packs the library at seven cores busy of sixteen is measured, and the gate then packs to the host's budget** (a
 structure item, scoped; DECISIONS 225 §5, 226 §5; in `tools/isolated_tests.py` and `tools/resource_budget.py`). A whole gate's
 library ran 15,316 test CPU-seconds in about 2,140 s (`gate-drain-1249.log`: 1,300 processes for 3,877 tests, 400 groups and 900
