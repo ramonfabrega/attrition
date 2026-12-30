@@ -13170,8 +13170,7 @@ click's `+0x2a8`. The other button's release clears `internal_capture`, which ca
   every press, release, move and notch, writes no holder and ends no stroke.
 - `App::hit_test`: the buttons, the minimap's quad, the bar's windows (`frame::bar_windows`, held to the table by
   `the_bar_s_windows_are_the_original_s`), the console. A stroke is measured by the console's moves alone.
-- `App::on_button` clicks at the release. `hud::button_at` is the finder that the hit test and `hud::event` both ask.
-  It reads no terrain and no camera, and the hit test builds its scene only where a box of ours can stand (item 5775).
+- `App::on_button` clicks at the release. `hud::button_at` is the finder that the hit test and `hud::event` both ask. It reads no terrain.
 - Losing the focus clears `internal_capture` (`OnActivate@00549b30`; 5511b).
 - The edge scroll ignores a left stroke (§95.1 row 34).
 
