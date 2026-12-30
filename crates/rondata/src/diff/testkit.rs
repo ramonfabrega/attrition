@@ -8368,6 +8368,12 @@ pub(crate) const GROUND_INEXACT: &[(&str, u32)] = &[
         "every_parsed_field_is_compared_by_the_instrument_or_pinned",
         2346,
     ),
+    // Item 5780: the same windows by their widenings' rows, and walked where
+    // there is none.
+    (
+        "every_parsed_field_is_compared_by_a_widening_or_pinned",
+        2346,
+    ),
     // Item 3510: the Japanese Industrial pair's run1153c window (3668..3924)
     // reads five inexact corners.
     (
@@ -12760,8 +12766,14 @@ pub(crate) mod pins {
             let was = HELD.with(|h| h.borrow_mut().replace(Vec::new()));
             assert!(was.is_none(), "a second `Pins::hold()` on one thread");
             crate::diff::cant_reach::clear();
+            crate::diff::coverage_rows::clear();
             Pins(())
         }
+    }
+
+    /// Whether this thread's test holds the guard.
+    pub(crate) fn held() -> bool {
+        HELD.with(|h| h.borrow().is_some())
     }
 
     /// Record a pin that moved, or panic where no guard holds.
@@ -12784,6 +12796,10 @@ pub(crate) mod pins {
             // The `cant_reach` tally's own pin (item 3962).
             moved.extend(crate::diff::cant_reach::check());
             if moved.is_empty() {
+                // A green widening leaves its windows' rows (item 5780).
+                if !std::thread::panicking() {
+                    crate::diff::coverage_rows::flush();
+                }
                 return;
             }
             let report = format!(

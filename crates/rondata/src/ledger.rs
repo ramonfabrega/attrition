@@ -127,6 +127,10 @@ fn diff_sources() -> Vec<String> {
 #[cfg(test)]
 const NOT_A_DIFFER: &[(&str, &str)] = &[
     (
+        "diff/coverage_rows.rs",
+        "the windows' rows (item 5780): what each widening's own replay registered, written down and judged by coverage.rs's judge; it compares no field itself",
+    ),
+    (
         "diff/twins.rs",
         "the twins (item 5473): every declared take digested off its sums file and the equal ones held to a constant; it compares the original's takes with each other, never a field of ours with theirs",
     ),

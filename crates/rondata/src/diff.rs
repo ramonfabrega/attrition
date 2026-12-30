@@ -429,6 +429,8 @@ mod corpus_floor;
 #[cfg(test)]
 mod coverage;
 #[cfg(test)]
+pub(crate) mod coverage_rows;
+#[cfg(test)]
 pub(crate) mod drawn_games;
 #[cfg(test)]
 pub(crate) mod testkit;

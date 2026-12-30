@@ -233,7 +233,7 @@ def main(argv=None):
     for b in binaries:
         ignored = set(list_tests(b, ignored=True))
         names += [(b, n) for n in list_tests(b) if n not in ignored]
-    names = untimed_by_design(names, release_gate.row_readers())
+    names = untimed_by_design(names, [*release_gate.row_readers(), *release_gate.last_readers()])
     if args.stale:
         known = timed(timings.read_text())
         stale = sorted(n for _, n in names if n not in known)

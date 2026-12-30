@@ -3252,45 +3252,28 @@ mod tests {
     /// first on the third map's window, which the pin did not walk.
     #[test]
     fn the_compared_pin_walks_every_open_ai_word() {
-        let path = concat!(env!("CARGO_MANIFEST_DIR"), "/src/diff/coverage.rs");
-        let source = std::fs::read_to_string(path).expect("coverage.rs");
-        let lines: Vec<&str> = source.lines().collect();
-        let head = "fn every_parsed_field_is_compared_by_the_instrument_or_pinned() {";
-        let at = lines
+        let walked: Vec<&str> = crate::diff::coverage::WINDOWS
             .iter()
-            .position(|l| l.trim_start() == head)
-            .expect("the compared pin's test");
-        let body: Vec<&str> = lines[at + 1..]
-            .iter()
-            .take_while(|l| **l != "}")
-            .map(|l| l.split("//").next().unwrap_or(""))
+            .map(|w| w.function)
             .collect();
-        let walked: Vec<&str> = AI_WORDS
+        let open: Vec<&str> = AI_WORDS
             .iter()
             .filter(|w| !w.closed())
             .filter_map(|w| w.window)
             .collect();
-        let mut wrong = Vec::new();
-        for f in &walked {
-            if !body.iter().any(|l| l.contains(&format!("{f}()"))) {
-                wrong.push(format!(
-                    "`{f}` is an open word's window and the compared pin does not walk it"
-                ));
-            }
-        }
-        for l in &body {
-            if let Some(i) = l.find("_word_window()") {
-                let name = l[..i + "_word_window".len()]
-                    .rsplit(|c: char| !(c.is_alphanumeric() || c == '_'))
-                    .next()
-                    .unwrap_or("");
-                if !walked.contains(&name) {
-                    wrong.push(format!(
-                        "the compared pin walks `{name}()`, which no open row of AI_WORDS names"
-                    ));
-                }
-            }
-        }
+        let unwalked = open.iter().filter(|f| !walked.contains(f));
+        let mut wrong: Vec<String> = unwalked
+            .map(|f| {
+                format!("`{f}` is an open word's window and the compared pin does not walk it")
+            })
+            .collect();
+        let words = walked.iter().filter(|f| f.ends_with("_word_window"));
+        let closed = words.filter(|f| !open.contains(f));
+        wrong.extend(
+            closed.map(|f| {
+                format!("the compared pin walks `{f}`, which no open row of AI_WORDS names")
+            }),
+        );
         assert!(wrong.is_empty(), "{}", wrong.join("\n"));
     }
 

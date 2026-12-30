@@ -1513,6 +1513,12 @@ for name in names:
         print('ok')
     with open(os.environ['FAKE_RAN'], 'a') as ran:
         ran.write(f"{name} {os.getpid()} {os.environ.get('RON_SUITE_GROUP')} {os.environ.get('RON_SUITE_GROUP_TESTS')}\n")
+    rows = os.environ.get('RON_WINDOW_ROWS')
+    if name.startswith('leaves'):
+        open(f'{rows}/{name}.row', 'w').close()
+    if '::coverage_rows::' in name:
+        with open(f'{rows}/said', 'w') as said:
+            said.write(f'Windows: {sorted(os.listdir(rows))}')
     if os.environ.get('FAKE_SHARE'):
         with open(os.environ['FAKE_SHARE'], 'a') as share:
             share.write(f"{name} {os.environ.get('RON_SHARE_WALKS')}\n")
@@ -1526,7 +1532,7 @@ class Groups(unittest.TestCase):
     process. Red first: the runner knew no unit but one test a process, so
     `group_units`, `run_group` and the rows' `group` did not exist."""
 
-    def run_library(self, names, groups, ignored=(), peaks=None):
+    def run_library(self, names, groups, ignored=(), peaks=None, lend=0):
         """The runner over the fake binary; `(exit, rows by name, the
         lines each test's process wrote, what the runner printed)`."""
         with tempfile.TemporaryDirectory() as d:
@@ -1541,7 +1547,7 @@ class Groups(unittest.TestCase):
                     patch.object(runner, 'discover', side_effect=[list(names), list(ignored)]), \
                     patch.object(runner, 'ONE', runner.re.compile(r'^test result: ok\. 1 passed; 0 failed;', runner.re.M)), \
                     contextlib.redirect_stdout(said):
-                code = runner.isolated(binary, d / 'out', d / 'budget', 4, groups=groups, peaks=peaks)
+                code = runner.isolated(binary, d / 'out', d / 'budget', 4, groups=groups, peaks=peaks, lend=lend)
             rows = {}
             for line in (d / 'out' / 'measurements.jsonl').read_text().splitlines():
                 row = json.loads(line)
@@ -1576,6 +1582,37 @@ class Groups(unittest.TestCase):
         self.assertAlmostEqual(sum(rows[n]['user'] + rows[n]['system'] for n in 'acd'),
                                sum(rows[n]['user'] + rows[n]['system'] for n in 'acd'))
         self.assertEqual(sum(rows[n]['resource_timing'] is not None for n in 'acd'), 1)
+
+    def test_the_reader_of_the_run_s_rows_starts_when_no_other_test_is_left(self):
+        # Red first: in the queue's own order it is dispatched with the rest,
+        # and inside a group it would stand before the group's later members.
+        reader, = runner.LAST
+        names = [reader, 'leaves-a', 'leaves-b', 'leaves-c', 'leaves-d', 'leaves-e', 'leaves-f']
+        want = f"Windows: {[f'{n}.row' for n in names[1:]] + ['said']}"
+        for groups in ({}, {'g': [reader, 'leaves-a', 'leaves-b'], 'h': ['leaves-c', 'leaves-d']}):
+            code, rows, ran, said, summary, _ = self.run_library(names, groups)
+            self.assertEqual(code, 0, said)
+            self.assertEqual(set(rows), set(names))
+            self.assertEqual(ran[-1][:1] + ran[-1][2:], [reader, 'None', 'None'])
+            self.assertIn(want, said)
+        # A lent unit the host refuses goes back to the queue, and the reader waits for it.
+        real, refused = runner.run_one, []
+        def once(binary, name, *rest, **how):
+            if how.get('lend') and not refused:
+                refused.append(name)
+                return None
+            return real(binary, name, *rest, **how)
+        with patch.object(runner, 'run_one', side_effect=once):
+            code, rows, ran, said, summary, _ = self.run_library(names, {}, lend=4)
+        self.assertEqual((code, len(refused), summary['pool']['refused']), (0, 1, 1), said)
+        self.assertNotIn(reader, refused)
+        self.assertEqual(ran[-1][0], reader)
+        self.assertIn(want, said)
+        self.assertFalse(rows[reader]['lent'])
+        # Alone it runs all the same; left out, nobody asks its word.
+        code, rows, _, said, *_ = self.run_library([reader], {})
+        self.assertEqual((code, len(rows)), (0, 1), said)
+        self.assertNotIn('Windows:', self.run_library(['a', 'b'], {})[3])
 
     def test_a_failing_test_is_its_own_red_and_the_rest_of_its_group_still_run(self):
         code, rows, ran, said, summary, _ = self.run_library(

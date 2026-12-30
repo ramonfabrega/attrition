@@ -4890,6 +4890,12 @@ pub(crate) mod tests {
         checkpoints: &[(i64, &[i64])],
         rounds: bool,
     ) -> Option<(Widened, Vec<Widened>)> {
+        let which = || {
+            let staged = crate::diff::setup::staged_words();
+            let how = (records, checkpoints, rounds, staged);
+            let on = (siblings, gaia, base, name, chain, window, pools, near);
+            format!("siblings {on:?} {how:?}")
+        };
         let walk = |reuse, prefix| {
             widen_walk(
                 siblings,
@@ -4907,47 +4913,50 @@ pub(crate) mod tests {
                 prefix,
             )
         };
-        let result = if std::env::var_os("RON_VERIFY_ORACLE").is_some() {
-            let (actual, notes) = compared::recorded(|| walk(true, true));
-            let (fresh, fresh_notes) = compared::recorded(|| walk(false, false));
-            assert_eq!(
-                actual, fresh,
-                "{name}: oracle changed the complete report/checkpoints"
-            );
-            assert_eq!(notes, fresh_notes, "{name}: oracle changed compared fields");
-            eprintln!(
-                "{name}: oracle matches complete fresh report, checkpoints and compared fields"
-            );
-            actual?
-        } else if std::env::var_os("RON_VERIFY_PREFIX_REUSE").is_some() {
-            let (actual, notes) = compared::recorded(|| walk(true, true));
-            let (fresh, fresh_notes) = compared::recorded(|| walk(true, false));
-            assert_eq!(
-                actual, fresh,
-                "{name}: prefix reuse changed the complete report"
-            );
-            assert_eq!(
-                notes, fresh_notes,
-                "{name}: prefix reuse changed compared fields"
-            );
-            eprintln!(
-                "{name}: prefix reuse matches complete fresh report, checkpoints and compared fields"
-            );
-            actual?
-        } else {
-            walk(true, true)?
+        let verified = || {
+            let result = if std::env::var_os("RON_VERIFY_ORACLE").is_some() {
+                let (actual, notes) = compared::recorded(|| walk(true, true));
+                let (fresh, fresh_notes) = compared::recorded(|| walk(false, false));
+                assert_eq!(
+                    actual, fresh,
+                    "{name}: oracle changed the complete report/checkpoints"
+                );
+                assert_eq!(notes, fresh_notes, "{name}: oracle changed compared fields");
+                eprintln!(
+                    "{name}: oracle matches complete fresh report, checkpoints and compared fields"
+                );
+                actual?
+            } else if std::env::var_os("RON_VERIFY_PREFIX_REUSE").is_some() {
+                let (actual, notes) = compared::recorded(|| walk(true, true));
+                let (fresh, fresh_notes) = compared::recorded(|| walk(true, false));
+                assert_eq!(
+                    actual, fresh,
+                    "{name}: prefix reuse changed the complete report"
+                );
+                assert_eq!(
+                    notes, fresh_notes,
+                    "{name}: prefix reuse changed compared fields"
+                );
+                eprintln!(
+                    "{name}: prefix reuse matches complete fresh report, checkpoints and compared fields"
+                );
+                actual?
+            } else {
+                walk(true, true)?
+            };
+            // Explicit migration audit only: normal gates must exercise the reused
+            // reader alone, so legacy reads cannot fill gaps in coverage recording.
+            if std::env::var_os("RON_VERIFY_FRAME_REUSE").is_some() {
+                assert_eq!(
+                    result,
+                    walk(false, false).expect("legacy audit needs the same fixtures"),
+                    "{name}: reused and legacy frame reads differ"
+                );
+                eprintln!("{name}: frame reuse matches the complete legacy report and checkpoints");
+            }
+            Some(result)
         };
-        // Explicit migration audit only: normal gates must exercise the reused
-        // reader alone, so legacy reads cannot fill gaps in coverage recording.
-        if std::env::var_os("RON_VERIFY_FRAME_REUSE").is_some() {
-            assert_eq!(
-                result,
-                walk(false, false).expect("legacy audit needs the same fixtures"),
-                "{name}: reused and legacy frame reads differ"
-            );
-            eprintln!("{name}: frame reuse matches the complete legacy report and checkpoints");
-        }
-        Some(result)
+        crate::diff::coverage_rows::walked(which, |(whole, _)| whole.blocks, verified)
     }
 
     /// `Player::quit+0x20`, the return address of its call to
@@ -7630,17 +7639,25 @@ pub(crate) mod tests {
         gaia: bool,
         records: bool,
     ) -> Option<Widened> {
-        let result = widen_east_indies_walk(base, name, capture, window, near, gaia, records, true);
-        if std::env::var_os("RON_VERIFY_EAST_REUSE").is_some() {
-            let legacy =
-                widen_east_indies_walk(base, name, capture, window, near, gaia, records, false);
-            assert_eq!(
-                result, legacy,
-                "{name}: decoded East Indies replay changed its complete report"
-            );
-            eprintln!("{name}: decoded East Indies replay matches the complete legacy report");
-        }
-        result.map(|(report, _)| report)
+        let which = || {
+            let on = (base, name, capture, window, near, gaia, records);
+            format!("east indies {on:?}")
+        };
+        let verified = || {
+            let result =
+                widen_east_indies_walk(base, name, capture, window, near, gaia, records, true);
+            if std::env::var_os("RON_VERIFY_EAST_REUSE").is_some() {
+                let legacy =
+                    widen_east_indies_walk(base, name, capture, window, near, gaia, records, false);
+                assert_eq!(
+                    result, legacy,
+                    "{name}: decoded East Indies replay changed its complete report"
+                );
+                eprintln!("{name}: decoded East Indies replay matches the complete legacy report");
+            }
+            result.map(|(report, _)| report)
+        };
+        crate::diff::coverage_rows::walked(which, |w| w.blocks, verified)
     }
 
     fn verify_east_initial(path: &str, actual: &Initial<'_>) {

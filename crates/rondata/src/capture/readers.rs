@@ -53,6 +53,9 @@ const DOOR: &str = "the door";
 /// test's raw read of a first piece.
 const LISTER: &str = "this lister";
 
+/// What a widening of this run registered, by `diff::coverage_rows`.
+const WINDOW: &str = "a row this run's own tests left";
+
 /// The walker's executable and the recording it digests, whole; the take goes
 /// through the door.
 const WALKED: &str = "the walker, a recording and the install, for their digests";
@@ -83,9 +86,10 @@ const READERS: &[(&str, usize, &str)] = &[
     ("diff/checksum_lines/packets/city_names.rs", 1, TABLE),
     ("diff/coverage.rs", 1, OURS),
     ("diff/coverage_pair.rs", 1, TABLE),
+    ("diff/coverage_rows.rs", 1, WINDOW),
     ("diff/diplomacy_take.rs", 3, SCRIPTS),
     ("diff/endpoint.rs", 1, OURS),
-    ("diff/floors.rs", 26, OURS),
+    ("diff/floors.rs", 25, OURS),
     ("diff/game_end.rs", 2, RECEIPT_QUEUE),
     ("diff/golden/cases_setup.rs", 1, INSTALL),
     ("diff/handlers.rs", 1, TABLE),

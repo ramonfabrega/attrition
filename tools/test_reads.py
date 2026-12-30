@@ -208,6 +208,21 @@ class Recorded(unittest.TestCase):
             self.assertIn(f'env\tenv\t{name}\tsha256:{told}\n', self.record)
         self.assertNotIn('RON_SHARE_WALKS\tunset', self.record)
 
+    def test_a_row_another_process_of_the_run_left_is_no_input(self):
+        """Item 5780: red on 1,533 of them at a whole gate, which reads what its own tests leave."""
+        rows = self.home / 'ron-data/windows'
+        rows.mkdir(parents=True)
+        (rows / 'a.row').write_text('left by another')
+        script = (f'import os; os.getenv("RON_WINDOW_ROWS"); open({str(rows / "a.row")!r}).read(); '
+                  f'os.path.exists({str(rows / "b.row")!r})')
+        self.assertEqual(self.run_script(script)[0], reads.RED)
+        red, said = self.run_script(script, RON_WINDOW_ROWS=str(rows))
+        self.assertEqual(red, 0, said)
+        self.assertNotIn('\tron-data\t', self.record)
+        self.assertIn('env\tenv\tRON_WINDOW_ROWS\tset\n', self.record)
+        beside, _ = self.run_script(script, RON_WINDOW_ROWS=str(rows / 'other'))
+        self.assertEqual(beside, reads.RED)
+
     def entered(self, program):
         return reads.recorded([program], self.room / 'x.rows')
 

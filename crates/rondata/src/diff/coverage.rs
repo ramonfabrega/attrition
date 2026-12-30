@@ -4083,137 +4083,60 @@ fn the_mask_and_skip_pins_name_what_they_measure() {
 }
 
 /// One window of the coverage walk: a replay that registers what it compares.
-type Window = fn() -> Option<super::harness::tests::Widened>;
-
-/// What one walker of [`every_parsed_field_is_compared_by_the_instrument_or_pinned`]
-/// saw: its registrations and mask words (unions, merged by the caller),
-/// its blocks, the closing window's blocks when it walked index 0, and
-/// whether any of its windows' captures were missing.
-#[derive(Default)]
-struct Walk {
-    closing: Option<usize>,
-    blocks: usize,
-    missing: bool,
-    masks: BTreeMap<String, (u64, u64)>,
-    skipped: BTreeSet<(String, String)>,
-    seen: BTreeSet<String>,
+pub(super) struct Named {
+    pub(super) module: &'static str,
+    pub(super) function: &'static str,
+    pub(super) walk: fn() -> Option<super::harness::tests::Widened>,
 }
 
-/// The walkers the coverage walk runs: `RON_TEST_CPU`, the CPU slots the
-/// isolated runner reserved for this test (`tools/isolated_tests.py`, the
-/// profile row's `cpu`), else the host's parallelism, at most four.
-fn coverage_walkers() -> usize {
-    std::env::var("RON_TEST_CPU")
-        .ok()
-        .and_then(|v| v.parse::<usize>().ok())
-        .filter(|&n| n > 0)
-        .unwrap_or_else(|| std::thread::available_parallelism().map_or(1, |n| n.get().min(4)))
+/// The window whose blocks are the closing block's and the two before it.
+const CLOSING: &str = "east_indies_closing_window";
+
+/// What one window registered: its blocks, the fields compared with both sides
+/// present, its mask words' bits (the dump's, and those a comparison read) and
+/// the leader keys no row of ours answers.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub(super) struct Walk {
+    pub(super) blocks: usize,
+    pub(super) seen: BTreeSet<String>,
+    pub(super) masks: BTreeMap<String, (u64, u64)>,
+    pub(super) skipped: BTreeSet<(String, String)>,
 }
 
-/// Walk `windows` on `walkers` threads, each taking the next run of
-/// consecutive windows that share a module, in order, under its own replay
-/// prefix batch and its own recorder. Each walker thread carries the test
-/// thread's name, which the fixture audit records as the requesting test.
-fn walk_by_module(windows: &[(&str, Window)], walkers: usize) -> Vec<Walk> {
+/// Runs `walk` under a recorder of its own: its result and what it registered,
+/// the blocks left to the caller. One a thread: no walk registers inside another.
+pub(super) fn registered<R>(walk: impl FnOnce() -> R) -> (R, Walk) {
     use super::compared;
-    let mut groups: Vec<std::ops::Range<usize>> = Vec::new();
-    for (index, (module, _)) in windows.iter().enumerate() {
-        match groups.last_mut() {
-            Some(group) if windows[group.start].0 == *module => group.end = index + 1,
-            _ => groups.push(index..index + 1),
-        }
-    }
-    let next = std::sync::atomic::AtomicUsize::new(0);
-    let name = std::thread::current()
-        .name()
-        .unwrap_or("unnamed")
-        .to_owned();
-    std::thread::scope(|scope| {
-        let handles: Vec<_> = (0..walkers.clamp(1, groups.len().max(1)))
-            .map(|_| {
-                std::thread::Builder::new()
-                    .name(name.clone())
-                    .spawn_scoped(scope, || {
-                        let prefix_batch = super::harness::prefix::Scope::enter();
-                        compared::start();
-                        let mut walk = Walk::default();
-                        while let Some(group) =
-                            groups.get(next.fetch_add(1, std::sync::atomic::Ordering::Relaxed))
-                        {
-                            prefix_batch.begin_group();
-                            for index in group.clone() {
-                                prefix_batch.set_has_next_window(index + 1 < group.end);
-                                match (windows[index].1)() {
-                                    Some(w) => {
-                                        if index == 0 {
-                                            walk.closing = Some(w.blocks);
-                                        }
-                                        walk.blocks += w.blocks;
-                                    }
-                                    None => walk.missing = true,
-                                }
-                            }
-                        }
-                        (walk.masks, walk.skipped) = compared::stop_masks();
-                        walk.seen = compared::stop();
-                        drop(prefix_batch);
-                        walk
-                    })
-                    .expect("a coverage walker thread")
-            })
-            .collect();
-        handles
-            .into_iter()
-            .map(|h| {
-                h.join()
-                    .unwrap_or_else(|panic| std::panic::resume_unwind(panic))
-            })
-            .collect()
-    })
+    compared::start();
+    let out = walk();
+    let (masks, skipped) = compared::stop_masks();
+    let seen = compared::stop();
+    let blocks = 0;
+    (
+        out,
+        Walk {
+            blocks,
+            seen,
+            masks,
+            skipped,
+        },
+    )
 }
 
-/// **Every field the parser carries is compared by the shared instrument
-/// on every open word's own window, or pinned above.** The window is
-/// `second::east_indies_closing_window`, retained after item 1441 closed
-/// the second pair (formerly its word window since item 1106). The third map's,
-/// `third::sahara_word_window`, was walked beside it from the nineteenth
-/// pass until item 1206 closed that map at its end. The second pair's
-/// East Indies word's block and two on either side, on its widening
-/// (run414 since item 1115, at 6151 since item 1120; run419 at 6321 since
-/// item 1127; run420 at 6609 since item 1143, and at 6743 since item
-/// 1156; run425 at 7382 since item 1164, and at 7512 since item 1174;
-/// run439 at 8519 since item 1185; run480 at 10985 since item 1243), and
-/// since item 1221 the third map at
-/// Toughest's, `sahara_toughest::great_sahara_toughest_15378_window` on
-/// run471 walked from run470's start, and East Indies' from run346's —
-/// walked with the
-/// recorder on; a machine without the
-/// captures says so. What this checks that the `UNREAD` pin cannot: that a key
-/// which is *parsed* is also *compared*, per record, with both sides
-/// present — the gap five landings in two tranches turned on.
-#[test]
-fn every_parsed_field_is_compared_by_the_instrument_or_pinned() {
-    // Each result owns detailed divergence maps that this instrument-coverage
-    // assertion does not read; a walker drops each before the next window,
-    // since retaining them all until the pin walk needlessly raised the peak.
-    //
-    // **The walk is parallel, by module** (item 4072, Loop 4042): walked one
-    // window at a time it was 2,519 s of a whole gate's 2,519 s `rondata`
-    // library on `dc1e1fd39` — 2,411 CPU-seconds for 436 windows, every
-    // other test done by second 1,070 and seven of eight slots idle for the
-    // last 1,449 (`docs/TEST_PERFORMANCE.md`, "The rondata library's
-    // length"). Windows of one module stay together and in this order on one
-    // walker, so a walker's replay prefix (`harness::prefix`) sees exactly
-    // the sequence the serial walk did within each module; the registrations
-    // and mask words are unions, so the merged walk is the serial walk's. A
-    // window is still one line: `w!(module::function)`, pushed here and
-    // nowhere else.
+/// The windows both readers of the instrument take, in the order a walk of them
+/// all walks: those of one module together. **A window is one line**, pushed
+/// here and nowhere else, with a widening's test of its own beside its function.
+pub(super) const WINDOWS: &[Named] = &{
     macro_rules! w {
         ($m:ident :: $f:ident) => {
-            (stringify!($m), (|| super::$m::$f()) as Window)
+            Named {
+                module: stringify!($m),
+                function: stringify!($f),
+                walk: || super::$m::$f(),
+            }
         };
     }
-    let windows: &[(&str, Window)] = &[
+    [
         w!(second::east_indies_closing_window),
         w!(sahara_toughest::great_sahara_toughest_15378_window),
         w!(third_pair::french_east_indies_scholar_window),
@@ -4650,33 +4573,140 @@ fn every_parsed_field_is_compared_by_the_instrument_or_pinned() {
         w!(french_word::french_frame_14604_window),
         w!(french_word::french_last_blocks_window),
         w!(aztec_alltech_pair::aztec_alltech_frame_4382_window),
-    ];
-    let walks = walk_by_module(windows, coverage_walkers());
-    let missing = walks.iter().any(|w| w.missing);
-    let closing_blocks = walks.iter().find_map(|w| w.closing).unwrap_or(0);
-    let total_blocks: usize = walks.iter().map(|w| w.blocks).sum();
+    ]
+};
+
+/// The walkers the coverage walk runs: `RON_TEST_CPU`, the CPU slots the
+/// isolated runner reserved for this test (`tools/isolated_tests.py`, the
+/// profile row's `cpu`), else the host's parallelism, at most four.
+pub(super) fn coverage_walkers() -> usize {
+    std::env::var("RON_TEST_CPU")
+        .ok()
+        .and_then(|v| v.parse::<usize>().ok())
+        .filter(|&n| n > 0)
+        .unwrap_or_else(|| std::thread::available_parallelism().map_or(1, |n| n.get().min(4)))
+}
+
+/// Walk `windows` on `walkers` threads, each taking the next run of
+/// consecutive windows that share a module, in order, under its own replay
+/// prefix batch, a window under a recorder of its own. Each walker thread
+/// carries the test thread's name, which the fixture audit records as the
+/// requesting test. What each window registered, in `windows`' order; `None`
+/// where its captures are not on this machine.
+pub(super) fn walk_by_module(windows: &[&Named], walkers: usize) -> Vec<Option<Walk>> {
+    let mut groups: Vec<std::ops::Range<usize>> = Vec::new();
+    for (index, window) in windows.iter().enumerate() {
+        match groups.last_mut() {
+            Some(group) if windows[group.start].module == window.module => group.end = index + 1,
+            _ => groups.push(index..index + 1),
+        }
+    }
+    let next = std::sync::atomic::AtomicUsize::new(0);
+    let name = std::thread::current()
+        .name()
+        .unwrap_or("unnamed")
+        .to_owned();
+    let mut walks: Vec<(usize, Option<Walk>)> = std::thread::scope(|scope| {
+        let handles: Vec<_> = (0..walkers.clamp(1, groups.len().max(1)))
+            .map(|_| {
+                std::thread::Builder::new()
+                    .name(name.clone())
+                    .spawn_scoped(scope, || {
+                        let prefix_batch = super::harness::prefix::Scope::enter();
+                        let mut walks = Vec::new();
+                        while let Some(group) =
+                            groups.get(next.fetch_add(1, std::sync::atomic::Ordering::Relaxed))
+                        {
+                            prefix_batch.begin_group();
+                            for index in group.clone() {
+                                prefix_batch.set_has_next_window(index + 1 < group.end);
+                                // The report holds detailed maps this does not read:
+                                // only its blocks outlive the window.
+                                let (blocks, walk) =
+                                    registered(|| (windows[index].walk)().map(|w| w.blocks));
+                                walks.push((index, blocks.map(|blocks| Walk { blocks, ..walk })));
+                            }
+                        }
+                        drop(prefix_batch);
+                        walks
+                    })
+                    .expect("a coverage walker thread")
+            })
+            .collect();
+        handles
+            .into_iter()
+            .flat_map(|h| {
+                h.join()
+                    .unwrap_or_else(|panic| std::panic::resume_unwind(panic))
+            })
+            .collect()
+    });
+    walks.sort_by_key(|(index, _)| *index);
+    walks.into_iter().map(|(_, walk)| walk).collect()
+}
+
+/// **Every field the parser carries is compared by the shared instrument
+/// on every open word's own window, or pinned above.** The window is
+/// `second::east_indies_closing_window`, retained after item 1441 closed
+/// the second pair (formerly its word window since item 1106). The third map's,
+/// `third::sahara_word_window`, was walked beside it from the nineteenth
+/// pass until item 1206 closed that map at its end. The second pair's
+/// East Indies word's block and two on either side, on its widening
+/// (run414 since item 1115, at 6151 since item 1120; run419 at 6321 since
+/// item 1127; run420 at 6609 since item 1143, and at 6743 since item
+/// 1156; run425 at 7382 since item 1164, and at 7512 since item 1174;
+/// run439 at 8519 since item 1185; run480 at 10985 since item 1243), and
+/// since item 1221 the third map at
+/// Toughest's, `sahara_toughest::great_sahara_toughest_15378_window` on
+/// run471 walked from run470's start, and East Indies' from run346's —
+/// walked with the
+/// recorder on; a machine without the
+/// captures says so. What this checks that the `UNREAD` pin cannot: that a key
+/// which is *parsed* is also *compared*, per record, with both sides
+/// present — the gap five landings in two tranches turned on.
+#[test]
+fn every_parsed_field_is_compared_by_the_instrument_or_pinned() {
+    // **The walk is parallel, by module** (item 4072, Loop 4042): walked one
+    // window at a time it was 2,519 s of a whole gate's 2,519 s `rondata`
+    // library on `dc1e1fd39` — 2,411 CPU-seconds for 436 windows, every
+    // other test done by second 1,070 and seven of eight slots idle for the
+    // last 1,449 (`docs/TEST_PERFORMANCE.md`, "The rondata library's
+    // length"). Windows of one module stay together and in this order on one
+    // walker, so a walker's replay prefix (`harness::prefix`) sees exactly
+    // the sequence the serial walk did within each module; the registrations
+    // and mask words are unions, so the merged walk is the serial walk's. A
+    // window is still one line of [`WINDOWS`].
+    let walks = walk_by_module(&WINDOWS.iter().collect::<Vec<_>>(), coverage_walkers());
+    super::oracle::profile_report();
+    judge(&walks);
+}
+
+/// The compared pin and its two companions, against what each of [`WINDOWS`]
+/// registered: walked here, or read off the row its own widening left
+/// (`super::coverage_rows`). **One judge, two sources.**
+pub(super) fn judge(walks: &[Option<Walk>]) {
+    assert_eq!(walks.len(), WINDOWS.len(), "a window has no answer");
+    let mut total_blocks = 0;
+    let mut closing_blocks = 0;
     let mut masks: BTreeMap<String, (u64, u64)> = BTreeMap::new();
     let mut skipped: BTreeSet<(String, String)> = BTreeSet::new();
     let mut seen: BTreeSet<String> = BTreeSet::new();
-    for walk in walks {
-        for (word, (dump, read)) in walk.masks {
-            let both = masks.entry(word).or_default();
+    for (window, walk) in WINDOWS.iter().zip(walks) {
+        let Some(walk) = walk else {
+            eprintln!("skipping: the open words' captures are not all on disk");
+            return;
+        };
+        if window.function == CLOSING {
+            closing_blocks = walk.blocks;
+        }
+        total_blocks += walk.blocks;
+        for (word, (dump, read)) in &walk.masks {
+            let both = masks.entry(word.clone()).or_default();
             both.0 |= dump;
             both.1 |= read;
         }
-        skipped.extend(walk.skipped);
-        seen.extend(walk.seen);
-    }
-    super::oracle::profile_report();
-    // **A window is one line** (parked 1959, the thirty-first pass): 1905
-    // and 1868 each added a binding and a slot to a 49-tuple pattern, both
-    // merged clean, and the destructuring came out one `Some(_)` short — a
-    // compile red no lane gate could see (`a0bcf9f9`). The windows are
-    // walked as a slice now; a new one is pushed here and nowhere else.
-
-    if missing {
-        eprintln!("skipping: the open words' captures are not all on disk");
-        return;
+        skipped.extend(walk.skipped.iter().cloned());
+        seen.extend(walk.seen.iter().cloned());
     }
     assert!(
         closing_blocks >= 4,

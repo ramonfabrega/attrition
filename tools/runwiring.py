@@ -35,7 +35,7 @@ PLACES = (
     ('widening test', '.rs', r'fn run{n}_s_\w+_is_widened_whole'),
     ('WIDENINGS', 'WIDENINGS', r'run{n}'),
     ('GROUND_INEXACT', 'GROUND_INEXACT', r'run{n}'),
-    ('coverage driver', 'every_parsed_field_is_compared_by_the_instrument_or_pinned', r'run{n}'),
+    ('coverage driver', 'WINDOWS', r'run{n}'),
     ('compared pin window', 'UNCOMPARED_BY_THE_INSTRUMENT', r'run{n}'),
     ('AI_WORDS', 'AI_WORDS', r'run{n}'),
     ('floors', 'FLOORS', r'run{n}'),
@@ -55,7 +55,7 @@ CHAPTER_PLACES = (
     ('GOLDEN_WORD pin', 'GOLDEN_WORD_CHAPTER_{W}', r'.'),
     ('WIDENINGS', 'WIDENINGS', r'chapter_{w}_s_window'),
     ('GOLDEN_WORDS row', 'GOLDEN_WORDS', r'"ch{n}"'),
-    ('coverage driver', 'every_parsed_field_is_compared_by_the_instrument_or_pinned', r'ch{n}|chapter_{w}'),
+    ('coverage driver', 'WINDOWS', r'ch{n}|chapter_{w}'),
     ('runs ledger', 'RUNS.md', r'chapter {n}\b|chapter {h}\b'),
 )
 ONES = ('zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen '

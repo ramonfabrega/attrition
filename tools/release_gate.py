@@ -688,6 +688,12 @@ def row_readers(root=ROOT):
     return sorted(names)
 
 
+def last_readers():
+    """The tests that read what a run's other tests leave (`isolated_tests.LAST`)."""
+    from isolated_tests import LAST
+    return LAST
+
+
 # **Old tests that run in the whole gates alone** (DECISIONS 225 §4, its second
 # place), by exact name, each with the readers that stand for it alone at a
 # landing's gate, a lane's or a scoped booking's (`*`: every battery's).
@@ -2403,6 +2409,10 @@ def gate(install, *, report_dir=None, require_fixtures=False, test_threads=2, ru
                 timed = sum(name in skips for name in row_readers())
                 print(f"Lane readers: {len(readers_left) + timed} tests that read a walk's rows left to the booking gate; "
                       f'the timings file names {timed} of them, the rest are counted apart (item 5769)', flush=True)
+                # And the reader of the windows' rows (item 5780), which in a lane's gate
+                # would walk every window whose widening the lane leaves.
+                readers_left += [name for name in last_readers() if name not in skips
+                                 and not any(f in name for f in kept_filters)]
             paperwork = lane_paperwork(timings, budget, kept)
         elif scope is not None and tier == 1 and widened:
             timings = TIMINGS.read_text()
