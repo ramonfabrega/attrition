@@ -13,7 +13,8 @@ last write (its steps' sum on a log older than that line), the
 process creations a second over the gate (`Host creations:`, the column
 `cr/s`; the host outage of 2026-12-21), the release
 and clock steps' minutes where the gate printed `Gate minutes:`, and the verdict —
-green, red with the failed tests named, `stopped (exit N)` for a gate the
+green, red with the failed tests named (or bare, where the gate says its own
+red and no test's), `stopped (exit N)` for a gate the
 driver ended by a signal, `unfinished` for a wrapper or direct run without
 its terminal status, or `no receipt` for a log without step receipts. The totals under the
 table are what a pass's measurement table carries. A missing fixture is
@@ -106,6 +107,27 @@ def _scope(lines):
     return 'whole'
 
 
+# What a gate says of its own red where no test is named and no `gate exit`
+# follows: a lane's verdict, and `release_gate.py`'s last line where it refused
+# or stopped on a report (the pass of 2026-12-30: a lane red in its walk, or on a
+# base that moved, read green off `7 of 7 ran`).
+OWN_VERDICT = 'Lane verdict: red'
+OWN_ERROR = 'release_gate.py: error:'
+
+
+def _own_error(lines, receipts):
+    """Whether the gate ended on its own error: past its receipts, or ahead of
+    its first step's line. One between is a suite's print."""
+    if receipts:
+        return any(line.startswith(OWN_ERROR) for line in lines[receipts[-1][0]:])
+    for line in lines:
+        if line.startswith('queue ledger: '):
+            return False
+        if line.startswith(OWN_ERROR):
+            return True
+    return False
+
+
 def row(path):
     path = Path(path)
     text = path.read_text(errors='replace')
@@ -127,7 +149,8 @@ def row(path):
     # Labelled diagnostics still identify direct runs that need a closing line.
     direct = (not runner and scope != 'lane' and text.startswith('Gate pid: ')
               and (after_offline > 0 or '\nGate pid: ' in text or '[mock gate] Gate pid: ' in text))
-    unfinished = not ended and (wrapped or direct)
+    own_error = _own_error(lines, receipts)
+    unfinished = not ended and not own_error and (wrapped or direct)
     # A worker can die before printing the offline summary. Even an exit
     # line cannot turn its mock release into a real one. Keep the outer
     # gate's early failure receipt when it stopped at the offline step.
@@ -193,13 +216,16 @@ def row(path):
     if receipts:
         ran, total = out['steps'].split(' of ')
         red = (ran != total or ran == '0' or 'not reached' in detail or out['failed'] or ' FAILED ' in summary
-               or last.get('exit', '0') != '0' or out['exit'] not in (None, '0'))
+               or last.get('exit', '0') != '0' or out['exit'] not in (None, '0') or own_error
+               or any(line.startswith(OWN_VERDICT) for line in lines[block_start:]))
         # Three names and a count: gate-4435.log's 282 widenings made one
         # row of 30 kB (the pass of 2026-11-20). `failed` keeps them all.
         named = ', '.join(out['failed'][:3])
         if len(out['failed']) > 3:
             named += f" and {len(out['failed']) - 3} more"
         out['verdict'] = ('red: ' + named if out['failed'] else 'red') if red else 'green'
+    elif own_error:
+        out['verdict'] = 'red'
     # `gate_run.sh`'s own last line outranks every receipt above it. A gate
     # the driver stopped (a signal: 130, 137, 143) never printed its
     # receipts, and the ones in its log are the fixtures' of the tools' own

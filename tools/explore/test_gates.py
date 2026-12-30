@@ -141,6 +141,42 @@ class DirectLogs(unittest.TestCase):
         self.assertIsNone(row['sha'])
 
 
+class TheGateS_OwnRed(unittest.TestCase):
+    """Reader g's G7 (the pass of 2026-12-30): a lane that leaves the client runs
+    no clock step, so its red release step is its last, `7 of 7 ran`; with no test
+    named and no `gate exit` line, 102, 103 and 125 read `green`."""
+    HEAD = 'Gate pid: 5 - kill this gate by its pid\nLane suite: 12 tests\nqueue ledger: 3241 numbers\n'
+    MOCK = ('[mock gate] Lane verdict: red on the worker\'s own (1): x\n'
+            'Lane verdict: red on the worker\'s own (1): of a suite\'s own print\n'
+            'Gate steps: 9 of 9 ran (pins, release)\nOffline tests: 2039 ran in 238.73s with 6 workers, 7 skipped\n')
+    RECEIPT = 'Gate minutes: release 3.0\nGate steps: 7 of 7 ran (pins, offline, clippy, fmt, survey, guard, release)\n'
+    GREEN = 'Lane verdict: green, nothing red\n'
+
+    def verdict(self, text):
+        with tempfile.TemporaryDirectory() as d:
+            path = Path(d) / 'gate-1.log'
+            path.write_text(text)
+            return gates.row(path)['verdict']
+
+    def test_a_lane_s_red_of_no_test_is_red(self):
+        for line in ('Lane verdict: red in the walk ahead of the tests (103), and no test ran: 1 kept row(s) are not',
+                     "Lane verdict: red on an exit not the tests' (102): the release step exited 102"):
+            with self.subTest(line):
+                self.assertEqual(self.verdict(self.HEAD + self.MOCK + line + '\n' + self.RECEIPT), 'red')
+        self.assertEqual(self.verdict(self.HEAD + self.MOCK + self.GREEN + self.RECEIPT), 'green')
+
+    def test_the_gate_s_own_error_is_red(self):
+        moved = 'usage: release_gate.py [-h]\nrelease_gate.py: error: the base moved under this branch\n'
+        # After its receipts, and before its first step.
+        self.assertEqual(self.verdict(self.HEAD + self.MOCK + self.RECEIPT + moved), 'red')
+        self.assertEqual(self.verdict('Gate pid: 5\n' + moved), 'red')
+        direct = 'Gate pid: 5\nBooking gate scoped to abc: 3 timed tests left\n' + self.MOCK + self.RECEIPT
+        self.assertEqual(self.verdict(direct + moved), 'red')
+        # One that a suite printed is not the gate's: this one was killed in its offline step.
+        self.assertEqual(self.verdict(self.HEAD + moved + self.MOCK + self.GREEN + self.RECEIPT), 'green')
+        self.assertEqual(self.verdict(self.HEAD + moved), 'no receipt')
+
+
 class TheTable(unittest.TestCase):
     def test_minutes_include_the_failed_step_but_no_unreached_step(self):
         # Direct branch 5276. The release suite ran, then its fixture
