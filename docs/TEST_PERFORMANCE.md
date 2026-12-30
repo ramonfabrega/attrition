@@ -2140,3 +2140,50 @@ of the run is `moved` in the record, and a record that holds one keys nothing.
 **The sandbox was tried first and holds less.** Under `sandbox-exec` a refused read reaches the test as an ordinary
 error, which many tests here take for "missing, skipping"; a file that is not there is never refused, `ENOENT` coming
 back before the policy is asked; `SIGKILL` on a denial names neither path nor test; and the host's log gave no line.
+
+## The finished walk, measured and read (the pass of 2026-12-30; DECISIONS 225)
+
+**Measured** on the gated tip `769586d0c` with no lane out: the gate tree's own walker, twelve threads, under the host's
+budget, five readers reading beside it.
+
+| the 368, one walker | wall | CPU-s | peak | instructions |
+|---|---|---|---|---|
+| a landing's ask, `16 on units, guys, world, leaders, builds` | 258 s | 2,946 | 1.76 GB | 41.99 × 10¹² |
+| dense | 448 s | 5,064 | 1.85 GB | 70.32 × 10¹² |
+| `100000 on` every line, with its asks and two readers | 232 s | not timed | 1.70 GB | not timed |
+
+368 rows at each and none red. The landing's walk was projected at 228 s and read 285 s beside three lanes (item 5768).
+All twelve lines on every state at a landing is 190 s more. The third row is the floor: ticking and two states a line.
+
+**Rows are kept, and were unchecked.** `walk/reader.rs` (`rows_in`) keeps what it walks under `target/release/walks` and
+takes a row again whenever its head is equal, so a gate at an unchanged walker walks nothing: the drain's second whole
+gate read the first's rows, its readers 174 CPU-seconds of a library of 15,384. The pass's cold dense rows are those
+kept rows byte for byte, 368 of 368; a row of the landing's ask differs from its dense one. No gate makes that
+comparison yet (item 5769: a whole gate cold and compared, a landing's eight rows again).
+
+**Nothing makes a walk dense.** The stride is `RON_WALK_STRIDE` as the shell has it; any width over 1 is legal; a green
+prints none. The third row above is the proof: the tenth battery's two readers pass on rows of two states a line. The
+old tests cannot be thinned, which is one reason none has left a gate (item 5776 bounds the stride).
+
+**Where the drain's library went, by family** (`gate-drain-1247b`, user plus system, the rows kept so no walk in it):
+
+| CPU-s | tests | what | at a landing's gate, by DECISIONS 225 |
+|---|---|---|---|
+| 174 | 186 | the readers | every gate; their walk is the gate's step, 2,946 where a row is not kept |
+| 4,504 | 273 | the old scores | tier 2 already, but the anchors; gone after the attacks |
+| 841 | 3 | the old `game_end` | tier 2 once its count is held and its winner seen red |
+| 2,275 | 27 | the old arms, ends, gates and orders held | tier 2 by family (225 §4) |
+| 1,297 | 551 | the batteries' other tests: forks, files, pages | as today |
+| 1,797 | 6 | `coverage` | as today; it falls when the captures are walked once |
+| 3,232 | 1,532 | `golden`, `harness`, the pairs, words, melees, the sample | as today |
+| 1,263 | 1,285 | the rest | as today |
+
+The library took 2,094 s of wall for those 15,384 CPU-seconds: 7.3 cores busy of sixteen. Beside it and one after
+another: the client 216 s, the four sweeps 692 s with their verifier on, the sim 125 s. **What packs the library so
+loosely is not measured**, and at twelve cores busy it would be 21 minutes for 35.
+
+**What the readers changed in this document's earlier sections.** "15 of 15 binaries" (item 5770) is 14 and an empty
+one: the clock's test is skipped where a clock step follows. "A kept verdict would be keyed on the record": the record
+is no key yet. A library loaded by dyld is in no row; a refused read is a file that stood; the variables are the
+runner's; a program earlier on `PATH` moves nothing (item 5778). "266 score tests" beside the 368 are 263 and three of
+no battery. The findings, each with its lines, are `docs/audit/2026-12-30-tests-walk-readings.md`.

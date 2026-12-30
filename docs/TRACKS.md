@@ -174,7 +174,10 @@ gate itself, Ramon's word; three gating
 seats since 2026-11-14, on a day's budget of about fourteen points: since
 2026-11-15, with parity's four lines whole, one lane on render, one on the
 client's input, and the driver's builders on the chain's leaders line. At
-most one lane holds an item the queue marks whole. No lane gates whole but
+most one lane holds an item the queue marks whole (entry 225 §7: three
+were seated at once on entry 224 §12's word and waited 208 minutes a landing
+for the one whole gate; the clause lapses when a landing has one gate, at
+the merge). No lane gates whole but
 a `structure` lane since entry 132 §6: a lane's gate runs its brief's
 filters and the booking gate, scoped, runs the corpus. The count is
 Ramon's, and a pass moves it only by recommending; he may add a fifth or

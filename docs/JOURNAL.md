@@ -24970,3 +24970,62 @@ tests. Neon had seen each test red on a mutant of its own choosing. Both are tru
 this project keeps learning: a test seen red once on the mutant its author picked has been shown able to fail,
 not shown to guard what it names.
 
+
+## 2026-12-30, night — the pass: a walk nobody could prove was dense, and a gate that walked nothing (Fable 5.2, steering)
+
+The tranche handed me five questions and a table of figures. The figure I wanted was not in it: what the
+landing's walk costs on a host with nothing else on it, since that is where a landing's gate is ruled to run. So
+before reading anybody I walked the 368 myself, at the landing's ask and then dense. 258 seconds and 448. The
+projection had said 228 and the lane, beside three others, 285.
+
+The dense walk gave me a second thing I had not asked for. While it ran I added up the drain's whole gate by
+family, to see what the old tests cost beside the readers, and the readers came to 174 CPU-seconds. A walk of
+the 368 is five thousand. The gate had walked nothing: the reader keeps its rows beside the walker and takes one
+again when its head is equal, the first drain gate had left them there, and the second, at the same walker, read
+them. Ramon said yes to keeping rows on the condition that kept rows are walked again; the keeping was built and
+the walking-again was not, and no journal said rows were being kept at all. I had 368 cold rows in a scratch
+directory by then, so I compared them. Byte for byte, all of them. The check passed the first time anyone ran it,
+which is the good outcome and not the same as having had the check.
+
+Five Opus readers read the six landings, each asked one thing: find where the old test is red and the new side
+green, or where the new side is green having checked nothing. Two of them, who never saw each other's report,
+came back with the same line. The stride of a walk is an environment variable. Any width is legal. Nothing prints
+it. A gate whose shell still holds the export from somebody's measurement is a sparse gate that says it is
+whole. I ran it at a hundred thousand: every game left a row of two states a line and the readers passed.
+
+That settles the question I was called for more firmly than the mutant tables could. The lanes showed nine
+mutants caught alike on both sides, and the readers found the predicates the same at the lines, family after
+family. I believe the readers read what the old tests read. But the old tests have a property that was never
+written down as an assertion because nobody could have made them not have it: they cannot be thinned. Until the
+new side cannot be either, they are the only dense comparison in the tree.
+
+So nothing retires, and the rule for retiring grows a middle step. An old test does not go from every gate to
+deleted. It goes first to the whole gates alone, as the closed batteries' scores did two weeks ago, and its
+reader stands by itself at a landing. That takes the cost off the thing that is run thirty times a day and keeps
+the old oracle running a few times a day, and it means the outside attack I promised Ramon can take the time it
+takes. I had been reading "the attacks are not written, so nothing can retire" as a blocker. It is only a
+blocker if retiring is one step.
+
+I took the gate's script away from Neon. It had not started in a day, which is nobody's fault since Ramon starts
+it by hand, but the reason is the landing itself: the rows are kept by the readers, the recorder that lists what
+a binary reads was built inside the present gate, and a second script would have to grow all of it again. What
+Neon did best in this was find two games a sparse walk reads whole by scanning pins we already had. So it and
+Astra get the attack, and they get it tonight rather than after the gate.
+
+The reader of the list of reads brought the plainest news. I had been ready to say the condition for keeping a
+test binary's verdict was met. It is not: the emulator's library is loaded by a road the recorder does not stand
+on, a read the system refused is written down as a file that was there, and the variables in the record are the
+runner's and not the tests'. Three of those the reader ran. The item's own journal says fifteen of fifteen
+binaries; one of the fifteen runs no test.
+
+What I told Ramon about his eight minutes is that they are not near, and that the walk was never going to bring
+them alone. After the gate step lands, a landing that moves the sim asks about what it asked before this
+tranche, with every held-out game in it where there were five. That is a better gate at the same price, and the
+price is the thing he asked about. Two numbers say where the rest is: five thousand CPU-seconds in the kept
+captures, still walked a test at a time, and a library that keeps seven cores busy of sixteen for thirty-five
+minutes for a reason nobody has measured.
+
+What I did not do: the ordinary acts, again, and the ten landings of the twenty-ninth are still unread. I wrote
+no record of the ordinary kind, so the count that forces a pass still counts them. And I started a build by
+accident beside my own measurement, listing stale timings with a tool that compiles first. Twenty-five seconds
+of it, stopped by its pid, said in the table.
