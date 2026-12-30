@@ -60,8 +60,12 @@ pub const TERMS: [&str; 3] = ["arms", "gates", "orders"];
 
 /// What a battery's readers ask beside what every row holds ([`Ask::also`]): the
 /// Disbands pressed at a city and the garrisons, of the orders; the computers'
-/// turns on slot 0 and the presses the original may refuse, of the gates.
-pub const ALSO: [&str; 4] = ["raze", "garrison", "turn", "press"];
+/// turns on slot 0 and the presses the original may refuse, of the gates; and the
+/// forty-sixth's three shapes of an order, a Disband of an Airbase (in `disband`'s
+/// place), a `move_to` with its `disembark` byte and a `come_out`.
+pub const ALSO: [&str; 7] = [
+    "raze", "garrison", "turn", "press", "airbase", "landed", "come_out",
+];
 
 /// The state a rider is shown, ahead of its frame's packages.
 struct At<'a> {

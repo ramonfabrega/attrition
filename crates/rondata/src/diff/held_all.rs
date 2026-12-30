@@ -34,6 +34,7 @@ const OWN: &[(usize, Asks)] = &[
     (43, || super::held_forty_third::tests::HELD.asks()),
     (44, || super::held_forty_fourth::tests::HELD.asks()),
     (45, super::held_forty_fifth::tests::asks),
+    (46, || super::held_forty_sixth::tests::HELD.asks()),
 ];
 
 /// The first battery whose kinds have arms to read (`held_orders::KINDS`).
