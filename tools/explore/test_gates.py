@@ -651,6 +651,7 @@ class TheLastGreenGate(unittest.TestCase):
         # The log's `gate exit` comes minutes after `release_gate.py`'s last
         # step, and a queued gate has not opened its log at all.
         import subprocess
+        import threading
         import time
         with tempfile.TemporaryDirectory() as d:
             d = Path(d).resolve()
@@ -672,15 +673,19 @@ class TheLastGreenGate(unittest.TestCase):
                     log = d / f'gate-{code}.log'
                     record = Path(f'{log}.pid')
                     # The gate before this one holds the gate tree's lock.
-                    holder = subprocess.Popen(['/usr/bin/lockf', '-k', str(d / '.git/gate-run.lock'), 'sleep', '2'])
-                    time.sleep(0.3)
+                    # It holds it till told, so a slow host's second is no red (gate-5781.log, 2026-12-30).
+                    holder = subprocess.Popen(['/usr/bin/lockf', '-k', str(d / '.git/gate-run.lock'), 'sh', '-c', 'echo held; read _'],
+                                              stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True)
+                    self.addCleanup(holder.kill)
+                    self.assertEqual(holder.stdout.readline(), 'held\n')
                     begun = time.monotonic()
                     gate = subprocess.Popen(['zsh', str(tools / 'gate_run.sh'), 'HEAD', log.name], cwd=d,
                                             env=dict(env, FAKE_EXIT=str(code)), stdout=subprocess.PIPE, text=True)
-                    while not record.exists() and time.monotonic() - begun < 1:
+                    while not record.exists() and time.monotonic() - begun < 30:
                         time.sleep(0.02)
                     self.assertTrue(record.exists(), 'a queued gate has recorded its pid')
                     self.assertFalse(log.exists(), 'and has not opened its log')
+                    threading.Timer(1, lambda: holder.communicate('go\n')).start()  # Under the wait below.
                     waited, said = self.wait(log, tools)
                     self.assertEqual(waited, code, said + (log.read_text() if log.exists() else ''))
                     self.assertEqual(log.read_text().splitlines()[-1], f'gate exit {code}')
