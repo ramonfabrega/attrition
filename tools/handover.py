@@ -269,6 +269,8 @@ def gated_tip(log):
         return None, name, f'{name} names no commit on its first line: it is not a log `tools/gate_run.sh` opened'
     if row['scope'] == 'lane':
         return None, name, f"{name} is a lane's gate, which ran no corpus"
+    if row['scope'] == 'unknown':
+        return None, name, f'{name} says no scope of its own, so nothing says what it ran'
     if row['exit'] != '0' or row['verdict'] != 'green':
         return None, name, (f"{name} does not end `gate exit 0` on a green receipt "
                             f"(its last line's exit: {row['exit']}; its receipt: {row['verdict']})")

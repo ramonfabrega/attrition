@@ -12,6 +12,7 @@ import unittest
 from unittest.mock import patch
 
 from explore import test_release_gate as mock
+import gates
 import isolated_tests
 import release_gate
 import walks
@@ -482,6 +483,19 @@ class Mode(unittest.TestCase):
                               readers=readers + ['diff::held_fortieth::tests::x']), 'landing')
         self.assertEqual(mode(whole_booking=False, skips=['c'], readers=readers), 'landing')
         self.assertEqual(mode(whole_booking=False, skips=readers[1:], readers=readers), 'off')
+
+    def test_every_gate_says_the_scope_its_log_is_read_by(self):
+        # `gates.py` reads it, and `archive_reap.py` deletes on `whole` (G8).
+        for options, scope in ((dict(), 'whole'), (dict(scope='HEAD'), 'scoped, 1570 left'),
+                               (dict(scope='HEAD', touched=['crates/sim/src/city.rs']), 'scoped, widened'),
+                               (dict(lane=True, whole=True), 'lane'), (dict(lane=True, tests=mock.WORD), 'lane')):
+            with self.subTest(**options):
+                timings = ''.join(f'2.00\tdiff::x::tests::t{n}\n' for n in range(1570))
+                said = gated(timings, **options)[1].splitlines()
+                self.assertEqual(gates._scope(said), scope)
+                self.assertEqual(gates._scope([line for line in said if 'scoped' not in line and 'suite' not in line
+                                               and 'whole:' not in line and 'every held-out' not in line]), 'unknown')
+        self.assertIn('Booking gate whole: every test and every held-out game, cold and dense', gated()[1])
 
     def test_a_whole_gate_is_not_run_combined(self):
         # It walks nothing ahead and compares no row, and its log would be a proof

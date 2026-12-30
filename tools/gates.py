@@ -7,7 +7,8 @@
     python3 tools/gates.py --minutes gate-5718.log    # the gate's own `Gate minutes:` line, to quote
 
 One row a log: whole or scoped (and whether the scope widened to every
-timed test), the minutes between the log's own `Gate start:` line and its
+timed test; `unknown` where the gate says neither, which is no proof of
+anything), the minutes between the log's own `Gate start:` line and its
 last write (its steps' sum on a log older than that line), the
 `Gate steps:`, `Admission wait:` and `Host load:` receipts, the host's
 process creations a second over the gate (`Host creations:`, the column
@@ -81,7 +82,16 @@ def _receipts(lines):
     return steps, last, after_offline
 
 
+# What a whole gate says of itself: its own line, and its walk's, which stood
+# alone in the logs of 2026-12-30.
+SAYS_WHOLE = ('Booking gate whole: ', 'Walk: every held-out game, cold and dense')
+
+
 def _scope(lines):
+    """The gate's scope as its own head says it, and `unknown` where it says
+    none: `whole` is a proof `archive_reap.py` deletes on, so it is read off a
+    line and never off a line's absence (the pass of 2026-12-30). Every whole
+    gate before item 5769 said none and reads `unknown`."""
     # Disk and builder output may precede the first PID. Never follow a
     # second PID into an offline test's own invocation.
     start = next((i for i, line in enumerate(lines) if line.startswith('Gate pid: ')), 0)
@@ -104,7 +114,9 @@ def _scope(lines):
                     else f'scoped, {left.group(1)} left' if left else 'scoped')
         if line.startswith('Lane suite:'):
             return 'lane'
-    return 'whole'
+        if line.startswith(SAYS_WHOLE):
+            return 'whole'
+    return 'unknown'
 
 
 # What a gate says of its own red where no test is named and no `gate exit`
@@ -267,7 +279,7 @@ def totals(rows):
     return dict(gates=len(rows), whole=sum(r['scope'] == 'whole' for r in rows),
                 scoped=sum(r['scope'].startswith('scoped') for r in rows),
                 widened=sum(r['scope'] == 'scoped, widened' for r in rows),
-                lane=sum(r['scope'] == 'lane' for r in rows),
+                lane=sum(r['scope'] == 'lane' for r in rows), unknown=sum(r['scope'] == 'unknown' for r in rows),
                 red=sum(r['verdict'].startswith('red') for r in rows),
                 no_receipt=sum(r['verdict'] == 'no receipt' for r in rows),
                 stopped=sum(r['verdict'].startswith('stopped') for r in rows),
@@ -299,7 +311,8 @@ def render(rows, totals):
                + (f", {t['stopped']} stopped" if t['stopped'] else '')
                + (f", {t['unfinished']} unfinished" if t['unfinished'] else '')
                + (f", {t['no_receipt']} without a receipt" if t['no_receipt'] else '')
-               + (f", {t['lane']} lane" if t['lane'] else '') + f"; {t['minutes']} minutes in all")
+               + (f", {t['lane']} lane" if t['lane'] else '')
+               + (f", {t['unknown']} of no said scope" if t['unknown'] else '') + f"; {t['minutes']} minutes in all")
     out.append(f"admission {t['admission_s']} s summed, longest {t['longest_s']} s; {t['past_cores']} ended past the cores"
                + (f"; {t['storms']} past {host_creations.STORM_RATE:,} creations/s (STORM)" if t['storms'] else ''))
     return '\n'.join(out) + '\n'
@@ -310,7 +323,7 @@ def last_green(rows):
     first: a scoped gate's base (`gate_run.sh … --scope last`). A gate is
     one here when `gate_run.sh` named its commit on the log's first line,
     its receipts read green and its last line is `gate exit 0`; a lane's
-    gate ran no corpus and is never one.
+    gate ran no corpus and is never one, nor is a log that says no scope.
 
     The pass of 2026-12-01 (DECISIONS 168 §5): the clause said "the tip
     the last whole gate ran on", written when every third landing gated
@@ -320,7 +333,7 @@ def last_green(rows):
     five client landings among them: 479.9 gate minutes against 294.9 for
     the seventeen before, which scoped to the booking before."""
     return [r['sha'] for r in sorted(rows, key=lambda r: -r['begun'])
-            if r['sha'] and r['exit'] == '0' and r['verdict'] == 'green' and r['scope'] != 'lane']
+            if r['sha'] and r['exit'] == '0' and r['verdict'] == 'green' and r['scope'] not in ('lane', 'unknown')]
 
 
 # **How many bookings stand past the last green gate** (the pass of

@@ -33,6 +33,7 @@ Host load: 9.6 at start, 24.0 at end, on 16 cores
 exit 0
 """
 WHOLE_RED = """Gate pid: 91737 — kill this gate by its pid, never by `pkill -f` on a name every lane shares (parked 1713)
+Booking gate whole: every test and every held-out game, cold and dense
 test_one ... ok
 test result: FAILED. 2 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.10s
 Test summary: rondata FAILED 2 passed / 1 failed
@@ -88,7 +89,7 @@ class DirectLogs(unittest.TestCase):
 
     def test_a_nested_lane_header_does_not_change_the_outer_scope(self):
         row = self.read('Gate pid: 100\n' + self.MOCK)
-        self.assertEqual((row['scope'], row['verdict']), ('whole', 'unfinished'))
+        self.assertEqual((row['scope'], row['verdict']), ('unknown', 'unfinished'))
 
     def test_labelled_gate_output_still_identifies_an_interrupted_offline_run(self):
         mock = ''.join('[mock gate] ' + line for line in self.MOCK.splitlines(keepends=True))
@@ -208,7 +209,7 @@ class TheTable(unittest.TestCase):
             path = Path(d) / 'gate-branch.log'
             path.write_text(NARROW + 'branch gate exit 1\n')
             self.assertEqual(gates.row(path)['verdict'], 'red')
-            path.write_text(GREEN.format(sha='a' * 40, begun=100, second='', end='branch gate exit 0\n'))
+            path.write_text(GREEN.format(sha='a' * 40, begun=100, second=WHOLE, end='branch gate exit 0\n'))
             row = gates.row(path)
             self.assertEqual(row['verdict'], 'unfinished')
             self.assertIsNone(row['exit'])
@@ -227,7 +228,7 @@ class TheTable(unittest.TestCase):
             path = Path(d) / 'gate-last.log'
             for code in (1, 2, 101):
                 with self.subTest(code=code):
-                    path.write_text(GREEN.format(sha='a' * 40, begun=100, second='',
+                    path.write_text(GREEN.format(sha='a' * 40, begun=100, second=WHOLE,
                                                  end=f'gate exit {code}\n'))
                     row = gates.row(path)
                     self.assertEqual(row['verdict'], 'red')
@@ -253,7 +254,7 @@ class TheTable(unittest.TestCase):
             real = 'Fixture audit: 270731 requests, 1 missing fixtures; /reports/fixture-coverage.json\n'
             for receipt, expected in ((real, 1), ('', None), (real.replace('1 missing', '0 missing'), 0)):
                 with self.subTest(receipt=receipt):
-                    path.write_text(GREEN.format(sha='c' * 40, begun=100, second=decoy + receipt,
+                    path.write_text(GREEN.format(sha='c' * 40, begun=100, second=WHOLE + decoy + receipt,
                                                  end='gate exit 0\n'))
                     row = gates.row(path)
                     self.assertEqual(row['verdict'], 'green')
@@ -281,7 +282,7 @@ class TheTable(unittest.TestCase):
         self.assertEqual(gates._scope(['Gate pid: 1', line]), 'scoped, tier 1, 95 left')
         self.assertEqual(gates._scope(['Gate pid: 1', 'Booking gate scoped to abc1234: every timed test — a merge']),
                          'scoped, widened')
-        self.assertEqual(gates._scope(['Gate pid: 1', 'Gate steps: 9']), 'whole')
+        self.assertEqual(gates._scope(['Gate pid: 1', 'Gate steps: 9']), 'unknown')
 
     def test_the_scope_is_read_past_whatever_the_gate_says_ahead_of_it(self):
         # gate-5769.log's own head (2026-12-30): item 5769's two lines put the
@@ -295,9 +296,27 @@ class TheTable(unittest.TestCase):
         steps = ['queue ledger: 3241 numbers ever booked', '[mock gate] Gate pid: 9']
         self.assertEqual(gates._scope(head + [scoped] + steps), 'scoped, tier 1, 250 left')
         self.assertEqual(gates._scope(head + [lane] + steps), 'lane')
-        # A whole gate says none, and what its steps print is none of its own.
-        self.assertEqual(gates._scope(head + steps + [scoped, lane]), 'whole')
-        self.assertEqual(gates._scope(head + ['Gate pid: 9', scoped]), 'whole')
+        # What a gate's steps print is none of its own, and a log that says no
+        # scope is no whole gate's (reader g's G8): a line reworded or moved
+        # below the first step would be a proof to delete on.
+        self.assertEqual(gates._scope(head + steps + [scoped, lane]), 'unknown')
+        self.assertEqual(gates._scope(head + ['Gate pid: 9', scoped]), 'unknown')
+        self.assertEqual(gates._scope(head + [scoped.replace('scoped to', 'under the scope')] + steps), 'unknown')
+        # A whole gate says so, in its own line and in its walk's.
+        for line in (WHOLE.strip(), 'Walk: every held-out game, cold and dense, ahead of the release tests'):
+            self.assertEqual(gates._scope(head[:3] + [line] + steps), 'whole')
+            self.assertEqual(gates._scope(head + steps + [line]), 'unknown')
+
+    def test_a_gate_of_no_said_scope_proves_nothing_and_is_counted(self):
+        with tempfile.TemporaryDirectory() as d:
+            for name, second in (('gate-a', ''), ('gate-b', WHOLE)):
+                (Path(d) / f'{name}.log').write_text(GREEN.format(sha=name[-1] * 40, begun=100, second=second,
+                                                                  end='gate exit 0\n'))
+            rows = gates.rows(sorted(Path(d).glob('*.log')))
+            self.assertEqual([(r['scope'], r['verdict']) for r in rows], [('unknown', 'green'), ('whole', 'green')])
+            self.assertEqual(gates.last_green(rows), ['b' * 40])
+            self.assertIn('2 gates: 1 whole, 0 scoped (0 widened), 0 red, 1 of no said scope;',
+                          gates.render(rows, gates.totals(rows)))
 
     def test_the_gate_s_own_minutes_line_and_no_mock_gate_s(self):
         """gate-5718.log, cut: the driver's grep pasted its 31 `[mock gate]` lines into the note (2026-12-28)."""
@@ -503,6 +522,7 @@ class TheTable(unittest.TestCase):
             self.assertEqual(gates.totals([row])['red'], 1)
 
 
+WHOLE = 'Booking gate whole: every test and every held-out game, cold and dense\n'
 GREEN = ('Gate tree: /x/.claude/worktrees/gate at {sha}\nGate start: {begun} 2026-12-01 00:00:00 -0500\n'
          'Gate pid: 1 — kill this gate by its pid\n{second}'
          'test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.10s\n'
@@ -520,7 +540,7 @@ class TheLastGreenGate(unittest.TestCase):
     def logs(self, d):
         a, b, c, e, f = ('a' * 40, 'b' * 40, 'c' * 40, 'e' * 40, 'f' * 40)
         scoped = 'Booking gate scoped to 0000000: 12 timed tests left to the next whole gate\n'
-        (Path(d) / 'gate-old-whole.log').write_text(GREEN.format(sha=a, begun=100, second='', end='gate exit 0\n'))
+        (Path(d) / 'gate-old-whole.log').write_text(GREEN.format(sha=a, begun=100, second=WHOLE, end='gate exit 0\n'))
         (Path(d) / 'gate-scoped.log').write_text(GREEN.format(sha=b, begun=200, second=scoped, end='gate exit 0\n'))
         (Path(d) / 'gate-red.log').write_text(
             f'Gate tree: /x at {c}\nGate start: 300 x\n' + WHOLE_RED + 'gate exit 1\n')
@@ -689,11 +709,11 @@ class TheLastGreenGate(unittest.TestCase):
             self.assertIn('gate exit 91 (--scope last: no green gate', text)
             # The whole gate on `first`, a later scoped one on `second`, and
             # the newest of all on a commit that is no ancestor of the tip.
-            (Path(logs) / 'gate-1.log').write_text(GREEN.format(sha=first, begun=100, second='', end='gate exit 0\n'))
+            (Path(logs) / 'gate-1.log').write_text(GREEN.format(sha=first, begun=100, second=WHOLE, end='gate exit 0\n'))
             (Path(logs) / 'gate-2.log').write_text(
                 GREEN.format(sha=second, begun=200, second=scoped, end='gate exit 0\n'))
             (Path(logs) / 'gate-3.log').write_text(
-                GREEN.format(sha=stranger, begun=300, second='', end='gate exit 0\n'))
+                GREEN.format(sha=stranger, begun=300, second=WHOLE, end='gate exit 0\n'))
             code, flags, _ = self.run_gate(repo, logs, '--scope', 'last', '--test-threads', '8')
             self.assertEqual((code, flags), (0, f'--scope {second} --test-threads 8 --tier 1'))
             # A booking gate is tier 1 unless it says otherwise (DECISIONS 189
@@ -703,7 +723,7 @@ class TheLastGreenGate(unittest.TestCase):
             code, flags, _ = self.run_gate(repo, logs, '--require-fixtures')
             self.assertEqual((code, flags), (0, '--require-fixtures'))
             # A green gate on the tip itself is not its own base.
-            (Path(logs) / 'gate-4.log').write_text(GREEN.format(sha=tip, begun=400, second='', end='gate exit 0\n'))
+            (Path(logs) / 'gate-4.log').write_text(GREEN.format(sha=tip, begun=400, second=WHOLE, end='gate exit 0\n'))
             self.assertEqual(self.run_gate(repo, logs, '--scope', 'last')[1], f'--scope {second} --tier 1')
             # A named base passes through as its commit; a stranger and a
             # name that is no commit are refused before any gate runs.
@@ -797,7 +817,7 @@ class UngatedUnderARunningGate(unittest.TestCase):
         return self.git('rev-parse', 'HEAD')
 
     def log(self, name, sha, begun, end, pid=None):
-        (self.logs / f'{name}.log').write_text(GREEN.format(sha=sha, begun=begun, second='', end=end))
+        (self.logs / f'{name}.log').write_text(GREEN.format(sha=sha, begun=begun, second=WHOLE, end=end))
         if pid is not None:
             (self.logs / f'{name}.log.pid').write_text(f'{pid}\n')
 

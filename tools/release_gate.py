@@ -2570,6 +2570,9 @@ def gate(install, *, report_dir=None, require_fixtures=False, test_threads=2, ru
                       if (lane or scope is not None or release_skips) else []))
     commands += ([release] + ([clock_command()] if clock_step else []) if lane
                  else [merge_pins_command(), release, clock_command()])
+    if booking_whole:
+        # `gates.py` reads `whole` off this line and off no line's absence.
+        print('Booking gate whole: every test and every held-out game, cold and dense', flush=True)
     if scope is not None:
         if widened and tier == 1:
             print(f"Booking gate scoped to {scope} (tier 1): {len(skips)} closed held-out score tests "

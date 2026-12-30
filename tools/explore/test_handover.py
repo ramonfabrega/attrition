@@ -325,11 +325,13 @@ class PushTests(unittest.TestCase):
         git('commit', '-q', '--allow-empty', '-m', 'a booking')
         return work, git
 
-    def log(self, d, name, sha, last='gate exit 0', steps='9 of 9 ran (pins, release)', lane=False):
+    def log(self, d, name, sha, last='gate exit 0', steps='9 of 9 ran (pins, release)', lane=False,
+            unsaid=False):
         path = os.path.join(d, name)
         with open(path, 'w') as f:
             f.write(f'Gate tree: /gate at {sha}\nGate start: 1 x\nGate pid: 7\n'
-                    + ('Lane suite: 3 filters\n' if lane else '')
+                    + ('Lane suite: 3 filters\n' if lane else '' if unsaid else
+                       'Booking gate whole: every test and every held-out game, cold and dense\n')
                     + f'Gate steps: {steps}\n{last}\n')
         return path
 
@@ -380,7 +382,8 @@ class PushTests(unittest.TestCase):
                     ('gate-not-reached.log', dict(steps='6 of 9 ran (pins); not reached: release'),
                      'green receipt'),
                     ('gate-in-flight.log', dict(last='test result: ok'), 'does not end `gate exit 0`'),
-                    ('gate-lane.log', dict(lane=True), "a lane's gate")):
+                    ('gate-lane.log', dict(lane=True), "a lane's gate"),
+                    ('gate-unsaid.log', dict(unsaid=True), 'says no scope of its own')):
                 code, lines = handover.push_gated(self.log(d, name, head, **kw), cwd=work,
                                                   integration='integration')
                 self.assertEqual(code, 1, name)
@@ -407,6 +410,7 @@ class PushTests(unittest.TestCase):
             sha, other = 'b' * 40, 'c' * 40
             self.log(d, 'gate-book-a.log', sha)
             self.log(d, 'gate-book-b.log', other, last='gate exit 1')
+            self.log(d, 'gate-book-c.log', 'd' * 40, unsaid=True)
             greens = handover.green_commits(d)
             self.assertEqual(greens, {sha})
             self.assertIn('is a gated tip', handover.pushed_line(sha, greens, 'integration'))
@@ -586,7 +590,8 @@ class PushThenTests(unittest.TestCase):
         path = os.path.join(self.dir, 'gate-drain.log')
         Path(path).write_text(
             f"Gate tree: /gate at {self.git('rev-parse', 'HEAD')}\nGate start: 1 x\nGate pid: 7\n"
-            + ('Booking gate scoped to abc (tier 1): 9 closed held-out score tests left\n' if scoped else '')
+            + ('Booking gate scoped to abc (tier 1): 9 closed held-out score tests left\n' if scoped else
+               'Booking gate whole: every test and every held-out game, cold and dense\n')
             + f'Gate steps: 9 of 9 ran (pins, release)\n{last}\n')
         return path
 

@@ -69,6 +69,8 @@ def gate(log):
     except OSError as e:
         return None, f'{log}: {e.strerror}'
     name = row['name']
+    if row['scope'] == 'unknown':
+        return None, f'{name} says no scope of its own, so nothing says it was whole'
     if row['scope'] != 'whole':
         return None, f"{name} is {row['scope']}: a scoped gate skips readers, and its audit overstates what is unread"
     if row['exit'] != '0' or row['verdict'] != 'green':
