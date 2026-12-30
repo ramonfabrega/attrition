@@ -52,7 +52,7 @@ In dependency order; **the roster is Ramon's** (DECISIONS 116, 128 §4). An item
 parenthesis: a `structure` item (`docs/STRUCTURE.md` §1), a `render` item (`docs/RENDERER.md` §6), a `start` item
 (`docs/START.md` §5), an `input` item (`docs/CLIENT_INPUT.md`) or a rules item, and **whole** or scoped, which is what its
 lane's gate reads (DECISIONS 133 §2). A residue or chapter item books only when another track's frame needs one.
-**The lanes** (the standing rules are `docs/LOOP.md`, "The lanes" and "The chain"; this line's retired clauses are `docs/audit/2026-11-09-loop-retired-clauses.md`): **5770 is out, and none is seated ahead of the pass; then 5774 and 5775; 5769 is Neon's, and 5767 it waited for is in; 5766 behind 5768, as rows** (224 §10, §12); no rules or client lane while the tests are the subject. Parity's next are then 5763, 5764 and 5748, each whole, one at a time; a term's and a reserve's ledger rows (A-25 the stance and the copied follow, A-21 the plunder, A-28's five) are built by no lane ahead of the pin. The client's next are ranked, a file family each: 5757, 5737, 5758, 5759. Drafts: `pass-1244/items-draft.md` Parts 1 and 2; each item's note is `handover/seat-1245/note-<N>.md`. **The capture lane is up and a row's item may take**; a stall before the window is sampled before it is relaunched (`docs/ORACLE.md`). **A booking is `book.py --message`, which makes the commit** (DECISIONS 209 §5), **behind `book.py <item> --before-merge`** (221 §5). **A fidelity item strikes ledger rows and leaves its row's state to the pass** (DECISIONS 206 §3). The fifth seat, the gate lane's, stands empty with no item, Ramon's (DECISIONS 198 §6).
+**The lanes** (the standing rules are `docs/LOOP.md`, "The lanes" and "The chain"; this line's retired clauses are `docs/audit/2026-11-09-loop-retired-clauses.md`): **none is out ahead of the pass; then 5774 and 5775; 5769 is Neon's, and 5767 it waited for is in; 5766 behind 5768, as rows** (224 §10, §12); no rules or client lane while the tests are the subject. Parity's next are then 5763, 5764 and 5748, each whole, one at a time; a term's and a reserve's ledger rows (A-25 the stance and the copied follow, A-21 the plunder, A-28's five) are built by no lane ahead of the pin. The client's next are ranked, a file family each: 5757, 5737, 5758, 5759. Drafts: `pass-1244/items-draft.md` Parts 1 and 2; each item's note is `handover/seat-1245/note-<N>.md`. **The capture lane is up and a row's item may take**; a stall before the window is sampled before it is relaunched (`docs/ORACLE.md`). **A booking is `book.py --message`, which makes the commit** (DECISIONS 209 §5), **behind `book.py <item> --before-merge`** (221 §5). **A fidelity item strikes ledger rows and leaves its row's state to the pass** (DECISIONS 206 §3). The fifth seat, the gate lane's, stands empty with no item, Ramon's (DECISIONS 198 §6).
 
 5769. **The gate's script reads the walker's rows, and a failed walk is red** (a structure item, scoped; Neon's, on
 `neon/gate-1229`; DECISIONS 224 §9, §13; behind 5767). `tools/gate.py` at `b5d7aae1f` is merged by nothing: a walker killed after
@@ -60,14 +60,6 @@ its last row lands green and kept; a test binary's verdict is kept by default, w
 writes the caller's HEAD over another tree; a run has one stride (`~/Library/Caches/attrition/pass-1229e/gate-reading.md`). The
 build: against the walker as 5767 lands it, its exit read and its hash tied to the commit, verdict-keeping off, the ask's stride a
 line, each finding red first. Its count is the reading's findings, 10 → 0, and the mutants its tests pass, 17 of 19 → 0.
-
-5770. **A test binary lists what it reads, and a read outside the list fails** (a structure item, whole; DECISIONS 224 §5). The
-fixture audit is test-only code in rondata; the client's 912 tests, the sim's 3,394 and the four sweeps write no row of it and open
-documents, sources, the export's index and the emulator's tables by plain paths (`handover/neon-for-steer-1229.md` §1.2). The
-build: one opener for a test's reads in each crate with tests, recording role and hash, refusing an undeclared path under a gate;
-the guards and the verifiers marked to run always. It keeps no verdict; it is what makes keeping one sound. Red first: a test
-reading an undeclared file under the gate. Its count is the gate's test binaries whose reads are listed, rondata's library alone →
-all.
 
 5775. **The hit test keeps the scene of the frame it was asked on** (a structure item, scoped; DECISIONS 224 §5; behind no walk).
 Item 5771 split one long test and found the other's cost in its stage; what holds the client's binary now is the twelve
