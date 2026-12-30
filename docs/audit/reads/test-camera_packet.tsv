@@ -1,8 +1,14 @@
 # What this binary's tests may read (tools/reads.py): role, path, `always` for its always-run tests alone.
-above	.
-above	pyproject.toml
+above	*
 child	python3
 child	uv
+env	HOME
+env	RON_CAMERA_GAMELOG
+env	RON_CAMERA_PACKET
+env	RON_INSTALL
+env	RUST_*
+env	TERM*
+environ	.
 home	.cache/uv/**
 home	.config/uv/*
 home	.local/lib/*

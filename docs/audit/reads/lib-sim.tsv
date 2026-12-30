@@ -1,9 +1,23 @@
 # What the sim's library tests may read (tools/reads.py): role, path, `always` for the guards alone.
-above	.
-above	pyproject.toml
+above	*
 cache	emu-cache/**
 child	python3
 child	uv
+env	HOME
+env	RON_DEBUG_MAKE
+env	RON_DEBUG_MEET
+env	RON_EMU_BIG_ROWS
+env	RON_EMU_CACHE
+env	RON_EMU_CACHE_DIR
+env	RON_EMU_CACHE_MAX_BYTES
+env	RON_EMU_TABLE
+env	RON_INSTALL
+env	RON_PROBE_4899
+env	RON_VERIFY_EMU
+env	RUST_*
+env	TERM*
+env	TMPDIR
+environ	.
 export	**	always
 home	.cache/uv/**
 home	.config/uv/*

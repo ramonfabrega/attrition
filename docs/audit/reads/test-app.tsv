@@ -1,6 +1,12 @@
 # What this binary's tests may read (tools/reads.py): role, path, `always` for its always-run tests alone.
-above	.	always
+above	*
 child	python3	always
+env	HOME
+env	RON_INSTALL	always
+env	RUST_*
+env	TERM*
+env	TMPDIR	always
+environ	.	always
 home	.terminfo/**
 home	Library/Python/3.14/lib/python/site-packages	always
 host	lib/*

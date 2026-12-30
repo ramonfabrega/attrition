@@ -211,7 +211,7 @@ def inputs(raw, where, environ=None):
         elif kind in ('env', 'environ'):
             if pid != reader.binary:
                 continue
-            key = (kind, 'env', name or '*')
+            key = (kind, kind, name or '.')
         elif kind == 'child':
             seen = 'child' if (int(value) if int(value) > 0 else pid) in started else 'opaque'
             key = (seen, seen, program(name))
@@ -519,7 +519,7 @@ def judged(binary, executable, raw, filed, tests, environ, code):
         if calls := unseen(executable):
             red = RED
             said.append(f'{binary}: calls {", ".join(calls)}, which tools/reads/recorder.c does not stand in front of')
-    except (Broken, OSError, subprocess.CalledProcessError) as error:
+    except (Broken, OSError, RuntimeError, subprocess.CalledProcessError) as error:
         return 125, [f'Reads: {binary}: {error}']
     raw = [raw] if isinstance(raw, (str, Path)) else raw
     if red:
@@ -528,6 +528,11 @@ def judged(binary, executable, raw, filed, tests, environ, code):
         for record in raw:
             os.unlink(record)
     return red or code, said
+
+
+def seen_by(record, environ, marks):
+    return {(kind, role, name, reader in marks)
+            for kind, role, name, _, reader, _ in inputs(rows(record), roots(environ), environ)}
 
 
 def learn(binary, records, environ, lists=None):
@@ -542,11 +547,12 @@ def learn(binary, records, environ, lists=None):
     everyone = Listed([(role, name) for role, name, everyones in old if everyones and '*' in name])
     theirs = Listed([(role, name) for role, name, everyones in old if not everyones and '*' in name])
     fresh, marked_fresh = set(), set()
-    for record in records:
-        for kind, role, name, _, reader, _ in inputs(rows(record), roots(environ), environ):
+    many = len(records)
+    for asked in each(seen_by, records, [environ] * many, [marks] * many):
+        for kind, role, name, by_marked in asked:
             if sealed(role, name) or everyone.holds(kind, role, name):
                 continue
-            if reader not in marks:
+            if not by_marked:
                 fresh.add((role, name))
             elif not theirs.holds(kind, role, name):
                 marked_fresh.add((role, name))

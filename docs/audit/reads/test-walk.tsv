@@ -1,9 +1,15 @@
 # What this binary's tests may read (tools/reads.py): role, path, `always` for its always-run tests alone.
-above	.
+above	*
 child	walk
+env	HOME
+env	RUST_*
+env	TERM*
+env	TMPDIR
+environ	.
 home	.terminfo/**
 host	lib/*
 host	private/etc/**
 host	private/var/**
+install	.
 target	release/*
 temp	.

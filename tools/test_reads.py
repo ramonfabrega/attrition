@@ -31,6 +31,10 @@ class Recorded(unittest.TestCase):
         self.data.write_text('told\n')
         (self.lists / 'always.tsv').write_text('')
 
+    def empty(self):
+        (self.lists / 'lib-x.tsv').write_text('')
+        return self.lists
+
     def run_script(self, script, listed='', marked='', tests=('one',)):
         """`script`'s exit under the gate's judge, and what the judge said of
         `ron-data`, the variables and the children: Python's own reads of its
@@ -149,16 +153,19 @@ class Recorded(unittest.TestCase):
 
     def test_a_variable_the_binary_asks_for_is_red_until_listed(self):
         source = self.room / 'asks.c'
-        source.write_text('#include <stdlib.h>\nint main(void) { return getenv("RON_ASKED") != 0; }\n')
+        source.write_text('#include <stdlib.h>\n#include <crt_externs.h>\n'
+                          'int main(void) { return getenv("RON_ASKED") != 0 || !*_NSGetEnviron(); }\n')
         asks = self.room / 'asks'
         subprocess.run(['/usr/bin/cc', '-o', str(asks), str(source)], check=True)
         raw = self.room / 'asks.rows'
         environ = {k: v for k, v in os.environ.items() if k != 'RON_ASKED'}
         self.assertEqual(subprocess.run(reads.recorded([asks], raw), env=environ).returncode, 0)
-        for listed, code in (('tree\ta\n', reads.RED), ('env\tRON_ASKED\n', 0)):
+        for listed, code in (('environ\t.\n', reads.RED), ('env\tRON_ASKED\nenviron\t.\n', 0)):
             (self.lists / 'lib-x.tsv').write_text(listed)
             red, said = reads.settle('lib-x', raw, self.room / 'x.tsv.gz', [], environ, lists=self.lists)
             self.assertEqual((red, any('asks for env\tRON_ASKED' in line for line in said)), (code, bool(code)), said)
+        self.assertTrue(any('takes the whole environment environ\t.' in line for line in reads.settle(
+            'lib-x', raw, self.room / 'y.tsv.gz', [], environ, lists=self.empty())[1]))
         self.assertIn('env\tenv\tRON_ASKED\tunset\n', gzip.decompress((self.room / 'x.tsv.gz').read_bytes()).decode())
 
     def test_what_a_run_made_itself_is_no_input(self):
