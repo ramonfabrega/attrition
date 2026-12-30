@@ -2,8 +2,8 @@
 """What a test binary reads, listed; and a read outside the list is red (item 5770, DECISIONS 224 §5).
 
     python3 tools/reads.py run lib-sim target/release/deps/sim-… [libtest arguments]
-    python3 tools/reads.py learn lib-sim <record.rows>     # rewrite the list from a whole run
-    python3 tools/reads.py show lib-sim <record.rows>      # what the run read, a line a read
+    python3 tools/reads.py learn lib-sim <record.rows.gz>  # rewrite the list from a whole run
+    python3 tools/reads.py show lib-sim <record.rows.gz>   # what the run read, a line a read
 
 **The list** is `docs/audit/reads/<binary>.tsv`, a line a read: the role and
 the path under that role's root (`tree`, `install`, `ron-data`, …: `roots`).
@@ -11,7 +11,7 @@ the path under that role's root (`tree`, `install`, `ron-data`, …: `roots`).
 whole tree. A third word, `always`, keeps a row for the tests of
 `always.tsv`: the guards read the whole repository, and no other test may read
 it under their rows. A list is what a binary MAY read. **The record** a run leaves
-(`<output>/reads/<binary>.tsv`, never committed) is what it did read, each
+(`<output>/reads/<binary>.tsv.gz`, never committed) is what it did read, each
 with its hash, and is what a kept verdict would be keyed on.
 
 **How a read is seen.** `tools/reads/recorder.c` stands in front of the libc
@@ -42,8 +42,10 @@ frameworks cache for themselves is none.
 `why`. A row whose test the binary no longer has is red.
 """
 import argparse
+from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor
 import fnmatch
 import functools
+import gzip
 import hashlib
 import os
 from pathlib import Path
@@ -113,7 +115,7 @@ def placed(path, where):
 def rows(record):
     """The recorder's rows. One it cannot parse is a broken record."""
     out = []
-    with open(record) as stream:
+    with (gzip.open if str(record).endswith('.gz') else open)(record, 'rt') as stream:
         for number, line in enumerate(stream, 1):
             cells = line.rstrip('\n').split('\t')
             try:
@@ -138,6 +140,7 @@ def program(name):
 LINKED = ('/var', '/tmp', '/etc')
 
 
+@functools.lru_cache(maxsize=2**18)
 def spelled(path):
     path = os.path.normpath(path)
     path = path[1:] if path.startswith('//') else path
@@ -183,13 +186,19 @@ def inputs(raw, where, environ=None):
     reader = Readers(raw)
     above = {str(up) for up in ROOT.parents}
     made = {spelled(name) for kind, _, _, _, name in raw if kind == 'made'}
+    # Where this run writes its own evidence, whichever process made it.
+    own.update(spelled(environ[name]) for name in PER_RUN if environ.get(name))
 
-    def ours(path):
+    @functools.lru_cache(maxsize=2**18)
+    def under(path, _rows):
         while path not in ('/', ''):
             if path in own:
                 return True
             path = os.path.dirname(path)
         return False
+
+    def ours(path):
+        return under(path, len(own))
 
     started = {pid for kind, pid, *_ in raw if kind == 'start'}
     for kind, pid, value, thread, name in raw:
@@ -390,20 +399,27 @@ def system_build():
 def write_record(path, took, environ):
     """The run's own record: kind, role, path, value."""
     lines = {('system', 'host', 'build', system_build())}
+    saw = {}
+    for kind, role, name, value, *_ in took:
+        if kind == 'file' and saw.setdefault((role, name), value) != value:
+            saw[role, name] = '-'  # Two processes of the run saw two files.
     for name in environ:
         if name.startswith(ENV_PREFIXES):
             lines.add(('env', 'env', name, valued('env', name, None, environ)))
-    had = {}
+    wanted = {}
     for kind, role, name, value, _, absolute in took:
         if sealed(role, name):
             continue
         if role in ('child', 'opaque', 'path') or kind == 'environ':
             lines.add((kind, role, name, '-'))
-        elif (key := (kind, role, name, value)) not in had:
-            had[key] = valued(kind, name if kind == 'env' else value, absolute, environ)
-            lines.add((kind, role, name, had[key]))
+        else:
+            told = name if kind == 'env' else saw[role, name] if kind == 'file' else value
+            wanted[kind, role, name] = (kind, told, absolute, environ)
+    with ThreadPoolExecutor(max_workers=8) as pool:
+        lines.update((*key, value) for key, value in zip(wanted, pool.map(lambda asked: valued(*asked), wanted.values())))
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(''.join('\t'.join(line) + '\n' for line in sorted(lines)))
+    with gzip.open(path, 'wt', compresslevel=1) as stream:
+        stream.writelines('\t'.join(line) + '\n' for line in sorted(lines))
     return len(lines), sorted(f'{role}\t{name}' for _, role, name, value in lines if value == 'moved')
 
 
@@ -443,6 +459,29 @@ def binary_name(target):
     return f"{'lib' if kind in ('lib', 'rlib') else kind}-{target['name']}"
 
 
+def settle_one(binary, record, environ, listed, marked):
+    """One process's `(complaints, what it took)`, no line of the second twice."""
+    took = inputs(rows(record), roots(environ), environ)
+    complaints = [] if listed is None else judge(binary, took, listed, marked)
+    return complaints, {(kind, role, path, value, None, absolute) for kind, role, path, value, _, absolute in took}
+
+
+def each(act, *columns):
+    """`map`, in processes where there are many records to read."""
+    if len(columns[0]) < 16:
+        return list(map(act, *columns))
+    with ProcessPoolExecutor(max_workers=8) as pool:
+        return list(pool.map(act, *columns, chunksize=4))
+
+
+def pack(record):
+    """A red run's rows, kept for `learn` at a twentieth of their size."""
+    with open(record, 'rb') as rows_, gzip.open(f'{record}.gz', 'wb', compresslevel=1) as packed:
+        while part := rows_.read(2**20):
+            packed.write(part)
+    os.unlink(record)
+
+
 def settle(binary, raw, filed, tests, environ, lists=None):
     """`(exit, [line, …])`: judge a finished run's rows and file its record.
     `raw` is the run's one record, or the list of them."""
@@ -454,14 +493,16 @@ def settle(binary, raw, filed, tests, environ, lists=None):
     raw = [raw] if isinstance(raw, (str, Path)) else list(raw)
     if not raw:
         raise Broken('no process of it left a record')
-    where = roots(environ)
-    took = [row for record in raw for row in inputs(rows(record), where, environ)]
+    listed = load(declared) if declared.is_file() else None
+    many = len(raw)
+    results = each(settle_one, [binary] * many, raw, [environ] * many, [listed] * many, [marked] * many)
+    took = sorted(set().union(*(took for _, took in results)), key=repr)
     count, moved = write_record(Path(filed), took, environ)
-    if not declared.is_file():
+    if listed is None:
         complaints.append(f'{binary}: no list of what it reads (docs/audit/reads/{binary}.tsv); '
-                          f'`python3 tools/reads.py learn {binary} {raw[0]}` writes one from this run')
+                          f'`python3 tools/reads.py learn {binary} {Path(raw[0]).parent}/*.rows.gz` writes one from this run')
     else:
-        complaints += judge(binary, took, load(declared), marked)
+        complaints += dict.fromkeys(said for of_one, _ in results for said in of_one)
     said = [f'Reads: {binary}: {count} inputs, {len(moved)} moved under the run, {len(complaints)} outside its list']
     said += [f'{binary}: moved under the run: {name}' for name in moved[:20]]
     return (RED if complaints else 0), said + complaints
@@ -480,6 +521,12 @@ def judged(binary, executable, raw, filed, tests, environ, code):
             said.append(f'{binary}: calls {", ".join(calls)}, which tools/reads/recorder.c does not stand in front of')
     except (Broken, OSError, subprocess.CalledProcessError) as error:
         return 125, [f'Reads: {binary}: {error}']
+    raw = [raw] if isinstance(raw, (str, Path)) else raw
+    if red:
+        each(pack, raw)
+    else:
+        for record in raw:
+            os.unlink(record)
     return red or code, said
 
 
@@ -526,7 +573,7 @@ def main(argv=None):
         return 0
     executable, *arguments = args.rest
     out = ROOT / 'target/reads'
-    raw, filed = out / f'{args.binary}.rows', out / f'{args.binary}.tsv'
+    raw, filed = out / f'{args.binary}.rows', out / f'{args.binary}.tsv.gz'
     out.mkdir(parents=True, exist_ok=True)
     raw.unlink(missing_ok=True)
     ran = subprocess.run(recorded([executable, *arguments], raw), cwd=ROOT).returncode

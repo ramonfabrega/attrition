@@ -1,10 +1,12 @@
 """Tests of tools/reads.py: each way a run reads the host, red when no list holds it."""
+import gzip
 import os
 from pathlib import Path
 import subprocess
 import sys
 import tempfile
 import unittest
+import unittest.mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import reads  # noqa: E402
@@ -41,8 +43,8 @@ class Recorded(unittest.TestCase):
         ran = subprocess.run(reads.recorded([PYTHON, '-I', '-S', '-c', script], raw), env=environ,
                              capture_output=True, text=True)
         self.assertEqual(ran.returncode, 0, ran.stderr)
-        red, said = reads.settle('lib-x', raw, self.room / 'x.tsv', tests, environ, lists=self.lists)
-        self.record = (self.room / 'x.tsv').read_text()
+        red, said = reads.settle('lib-x', raw, self.room / 'x.tsv.gz', tests, environ, lists=self.lists)
+        self.record = gzip.decompress((self.room / 'x.tsv.gz').read_bytes()).decode()
         return red, '\n'.join(said)
 
     def test_an_undeclared_file_is_red_and_a_declared_one_is_not(self):
@@ -111,14 +113,27 @@ class Recorded(unittest.TestCase):
                 self.assertIn(f'starts `{program}`, whose reads cannot be seen', said)
                 self.assertIn(f'opaque\topaque\t{program}\t-\n', self.record)
 
+    def test_a_green_run_leaves_its_record_alone_and_a_red_one_its_rows_too(self):
+        raw = self.room / 'x.rows'
+        (self.lists / 'lib-x.tsv').write_text('tree\ta\n')
+        environ = {**os.environ, 'HOME': str(self.home)}
+        with unittest.mock.patch.object(reads, 'LISTS', self.lists), \
+                unittest.mock.patch.object(reads, 'unseen', return_value=[]):
+            for name, code in (('a', 0), ('b', reads.RED)):
+                raw.write_text('start\t1\t0\t\t61\nabsent\t1\t-\t\t' + f'{reads.ROOT}/{name}'.encode().hex() + '\n')
+                self.assertEqual(reads.judged('lib-x', PYTHON, raw, self.room / 'x.tsv.gz', [], environ, 0)[0], code)
+                self.assertFalse(raw.exists())
+                self.assertEqual((self.room / 'x.rows.gz').exists(), code == reads.RED)
+        self.assertEqual(len(reads.rows(self.room / 'x.rows.gz')), 2)
+
     def test_a_recorder_that_did_not_load_is_an_infrastructure_exit(self):
         raw = self.room / 'none.rows'
         for left in (None, ''):
             if left is not None:
                 raw.write_text(left)
-            code, said = reads.judged('lib-x', PYTHON, raw, self.room / 'x.tsv', ['one'], dict(os.environ), 0)
+            code, said = reads.judged('lib-x', PYTHON, raw, self.room / 'x.tsv.gz', ['one'], dict(os.environ), 0)
             self.assertEqual(code, 125, said)
-            self.assertFalse((self.room / 'x.tsv').exists())
+            self.assertFalse((self.room / 'x.tsv.gz').exists())
     def test_a_read_on_a_thread_a_test_started_is_the_test_s(self):
         read = f'open({str(self.data)!r}).read()'
         script = ('import ctypes,threading\n'
@@ -131,6 +146,20 @@ class Recorded(unittest.TestCase):
         red, said = self.run_script(script)
         self.assertEqual(red, reads.RED)
         self.assertIn('`one` reads ron-data\ttold.txt', said)
+
+    def test_a_variable_the_binary_asks_for_is_red_until_listed(self):
+        source = self.room / 'asks.c'
+        source.write_text('#include <stdlib.h>\nint main(void) { return getenv("RON_ASKED") != 0; }\n')
+        asks = self.room / 'asks'
+        subprocess.run(['/usr/bin/cc', '-o', str(asks), str(source)], check=True)
+        raw = self.room / 'asks.rows'
+        environ = {k: v for k, v in os.environ.items() if k != 'RON_ASKED'}
+        self.assertEqual(subprocess.run(reads.recorded([asks], raw), env=environ).returncode, 0)
+        for listed, code in (('tree\ta\n', reads.RED), ('env\tRON_ASKED\n', 0)):
+            (self.lists / 'lib-x.tsv').write_text(listed)
+            red, said = reads.settle('lib-x', raw, self.room / 'x.tsv.gz', [], environ, lists=self.lists)
+            self.assertEqual((red, any('asks for env\tRON_ASKED' in line for line in said)), (code, bool(code)), said)
+        self.assertIn('env\tenv\tRON_ASKED\tunset\n', gzip.decompress((self.room / 'x.tsv.gz').read_bytes()).decode())
 
     def test_what_a_run_made_itself_is_no_input(self):
         made = str(self.home / 'ron-data/made')

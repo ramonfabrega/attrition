@@ -24,11 +24,11 @@
 #include <copyfile.h>
 #include <crt_externs.h>
 #include <dirent.h>
-#include <dlfcn.h>
 #include <errno.h>
 #include <fcntl.h>
 #include <limits.h>
 #include <mach-o/dyld.h>
+#include <mach-o/getsect.h>
 #include <pthread.h>
 #include <spawn.h>
 #include <stdarg.h>
@@ -72,7 +72,7 @@ static void lost(void) {
   write(2, said, sizeof said - 1);
   _exit(125);
 }
-static const struct mach_header *main_image;
+static uintptr_t code_from, code_to;
 
 // Rows already written, by hash. No lock: a child between fork and exec
 // calls through here, and a lock another thread held would never open.
@@ -458,9 +458,10 @@ INTERPOSE(my_mkstemp, mkstemp);
 
 // Only what the binary itself asks: the system's libraries ask for dozens of
 // their own switches, and those come with the system.
+// Its code's bounds are read once: a replay asks for a variable on every tick,
+// and `dladdr` there took a 247 s test to 830.
 static int by_the_binary(void *from) {
-  Dl_info info;
-  return dladdr(from, &info) && info.dli_fbase == (const void *)main_image;
+  return (uintptr_t)from >= code_from && (uintptr_t)from < code_to;
 }
 
 static char *my_getenv(const char *name) {
@@ -531,14 +532,16 @@ static int my_execvp(const char *path, char *const argv[]) {
 INTERPOSE(my_execvp, execvp);
 
 __attribute__((constructor)) static void begin(void) {
-  main_image = _dyld_get_image_header(0);
+  unsigned long size = 0;
+  code_from = (uintptr_t)getsegmentdata(_NSGetMachExecuteHeader(), "__TEXT", &size);
+  code_to = code_from + size;
   const char *to = getenv("ATTRITION_READS_TO");
   if (!to) return;
   strlcpy(out_path, to, sizeof out_path);
   if (record() < 0) lost();
   char self[PATH_MAX] = "";
-  uint32_t size = sizeof self;
-  _NSGetExecutablePath(self, &size);
+  uint32_t room = sizeof self;
+  _NSGetExecutablePath(self, &room);
   char parent[32];
   snprintf(parent, sizeof parent, "%d", getppid());
   row("start", parent, self, 0);

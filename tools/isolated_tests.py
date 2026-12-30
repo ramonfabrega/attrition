@@ -582,7 +582,7 @@ def isolated(binary, output, directory, slots=DEFAULT_LIBRARY_SLOTS, skips=(), s
         if not row['success'] and row['exit'] != 101:
             return row['exit'] or 125
     code, said = reads.judged('lib-rondata', binary, sorted((output / 'reads').glob('*.rows')),
-                              output.parent / 'reads/lib-rondata.tsv', all_tests, child_environment(),
+                              output.parent / 'reads/lib-rondata.tsv.gz', all_tests, child_environment(),
                               0 if success else 101)
     print('\n'.join(said), flush=True)
     return code
@@ -700,7 +700,7 @@ def run_beside(executable, target, number, output, directory, test_threads, sele
         rc = 125
         note = f'{target["src_path"]} exited 0 but printed {seen} verdicts; one binary, one verdict (Loop 4042)'
     if rc in (0, reads.TESTS_FAILED):
-        rc, said = reads.judged(name, executable, raw, output / 'reads' / f'{name}.tsv', discover(executable), env, rc)
+        rc, said = reads.judged(name, executable, raw, output / 'reads' / f'{name}.tsv.gz', discover(executable), env, rc)
         note = '\n'.join(said)
     return dict(executable=executable, name=target['name'], src_path=target['src_path'], log=str(log),
                 exit=rc, verdicts=seen, start=begun - origin, end=time.monotonic() - origin, note=note)
