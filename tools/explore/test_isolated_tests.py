@@ -15,6 +15,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import isolated_tests as runner
 import resource_budget as budget
 import drain_replay
+import pool_replay
 from explore.gate_fixtures import MockGateCase
 import importlib.util
 _spec = importlib.util.spec_from_file_location('release_gate', Path(__file__).resolve().parents[1] / 'release_gate.py')
@@ -968,6 +969,285 @@ class Width(unittest.TestCase):
                     self.assertEqual((row['reservation_mib'], row['limit_mib']), (memory, 4608))
 
 
+STUB = """#!{python}
+import os, sys, time
+name = [a for a in sys.argv[1:] if not a.startswith('--')][0]
+with open({spans!r}, 'a') as spans:
+    spans.write(f"{{name}} {{os.environ['RON_TEST_CPU']}} 1 {{time.time()!r}}\\n")
+print('running 1 test', flush=True)
+if {go!r}:
+    while not (os.path.exists({go!r}) or os.path.exists({go!r} + name)):
+        time.sleep(0.02)
+else:
+    time.sleep(0.8 if name.startswith('wide') else {nap!r})
+with open({spans!r}, 'a') as spans:
+    spans.write(f"{{name}} {{os.environ['RON_TEST_CPU']}} -1 {{time.time()!r}}\\n")
+print('test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 9 filtered out; finished in 0.10s')
+"""
+
+
+class Lent(unittest.TestCase):
+    """Item 5779: a whole gate's library held 8 of 8 seats for 34 minutes on a
+    host of twelve fast cores and four slow. Beside its eight by right the pool is lent
+    up to four while the host holds fewer than twelve, and a job that asks finds the host as the
+    eight-wide pool leaves it. Real supervisors over a budget of their own."""
+
+    def setUp(self):
+        self.dir = tempfile.TemporaryDirectory()
+        self.addCleanup(self.dir.cleanup)
+        self.d = Path(self.dir.name)
+        self.budget = self.d / 'budget'
+
+    def library(self, names, *, lend, slots=8, nap=0.6, tests=None, beside=None, started=None, go='', seats_beside=0):
+        """`(rows, summary, the printed lines, the most seats at once by the stubs' own spans)`;
+        `beside(spans)` runs on a thread of its own from the start. With `go`, a stub runs
+        until the file `go`, or `go` and its own name, is there."""
+        spans = self.d / 'spans'
+        binary = self.d / 'stub'
+        binary.write_text(STUB.format(python=sys.executable, spans=str(spans), nap=nap, go=str(go)))
+        binary.chmod(0o755)
+        spans.write_text('')
+        profile = self.d / 'profile.json'
+        row = {'elapsed': 1, 'rss_bytes': 2**20}
+        profile.write_text(json.dumps({'tree': 'fixture', 'tests': {n: dict(row, **(tests or {}).get(n, {})) for n in names}}))
+        said = io.StringIO()
+        thread = __import__('threading').Thread(target=beside, args=(spans,)) if beside else None
+        out = self.d / f'out-{time.monotonic_ns()}'
+        with patch.object(runner, 'PROFILE', profile), patch.object(runner, 'discover', side_effect=[list(names), []]), \
+                patch.object(runner.reads, 'recorded', side_effect=lambda command, raw: [str(part) for part in command]), \
+                contextlib.redirect_stdout(said):
+            if thread:
+                thread.start()
+            code = runner.isolated(binary, out, self.budget, slots, groups={}, lend=lend, started=started,
+                                   beside=seats_beside)
+        if thread:
+            thread.join(20)
+        self.assertEqual(code, 0, said.getvalue())
+        rows = {row['name']: row for row in map(json.loads, (out / 'measurements.jsonl').read_text().splitlines())}
+        self.assertEqual(sorted(rows), sorted(names), 'every test once')
+        return rows, json.loads((out / 'summary.json').read_text()), said.getvalue(), self.most(spans)
+
+    @staticmethod
+    def edges(spans):
+        return sorted((float(at), int(edge) * int(cpu), name) for name, cpu, edge, at in
+                      map(str.split, spans.read_text().splitlines()))
+
+    def most(self, spans):
+        held = most = 0
+        for _, change, _ in self.edges(spans):
+            held += change
+            most = max(most, held)
+        return most
+
+    @staticmethod
+    def until(holds, seconds=15):
+        end = time.monotonic() + seconds
+        while time.monotonic() < end:
+            if holds():
+                return True
+            time.sleep(0.02)
+        return False
+
+    NAMES = [f't{n:02d}' for n in range(24)]
+
+    def test_twelve_run_at_once_on_an_idle_host_where_eight_did(self):
+        _, summary, said, most = self.library(self.NAMES, lend=0)
+        self.assertEqual((most, summary['pool']['lent_processes']), (8, 0))
+        self.assertIn('8 by right, none lent', said)
+        rows, summary, said, most = self.library(self.NAMES, lend=4)
+        self.assertEqual(most, 12)
+        lent = sum(row['lent'] for row in rows.values())
+        self.assertGreaterEqual(lent, 4)
+        self.assertEqual({row['cpu_slots'] for row in rows.values()}, {1})
+        # The receipt and the gate's line say the widths it ran at.
+        pool = summary['pool']
+        self.assertEqual((pool['slots'], pool['lend'], pool['lent_processes']), (8, 4, lent))
+        self.assertGreater(pool['seconds_at']['12'], 0.5)
+        line = next(line for line in said.splitlines() if line.startswith('Library pool: '))
+        self.assertRegex(line, r'^Library pool: \d+\.\d\d cores busy on the mean over \d+ s, \d+\.\d\d seats held, '
+                               rf'12 at the most; 8 by right, up to 4 lent: {lent} processes lent a seat')
+
+    def test_none_is_lent_past_the_host_s_twelve_fast_cores(self):
+        # Seats 13 to 16 slow every process there by 23 % for 8 % more work (5779a).
+        for held, most in ((2, 10), (4, 8)):
+            with self.subTest(held=held):
+                lane = budget.Lease(self.budget, held, 1024)
+                self.assertTrue(lane.try_acquire())
+                *_, seen = self.library(self.NAMES[:16], lend=4, nap=0.5)
+                lane.close()
+                self.assertEqual(seen, most)
+
+    def test_a_job_that_asks_is_admitted_at_once_and_the_pool_falls_back_to_eight(self):
+        for lend, slots, count, admitted in ((4, 8, 28, True), (0, 12, 12, False)):
+            with self.subTest(lend=lend, slots=slots):
+                seen, go = {}, self.d / f'go-{lend}-'
+                def running(spans):
+                    lines = [line.split() for line in spans.read_text().splitlines()]
+                    return {name for name, _, edge, _ in lines if edge == '1'} - {name for name, _, edge, _ in lines if edge == '-1'}
+                def beside(spans):
+                    lane = budget.Lease(self.budget, budget.CPU - 8, 32768)
+                    try:
+                        self.until(lambda: len(running(spans)) == 12)
+                        seen['first'] = running(spans)
+                        # All that the eight-wide pool leaves of the twenty.
+                        seen['at once'] = lane.try_acquire()
+                        for name in seen['first']:
+                            Path(f'{go}{name}').touch()
+                        # The lane stays until every other has run beside it.
+                        if admitted:
+                            self.until(lambda: len(running(spans) - seen['first']) == 8)
+                        go.touch()
+                        self.until(lambda: len(spans.read_text().splitlines()) == 2 * count)
+                    finally:
+                        go.touch()
+                        lane.close()
+                self.library([f't{n:02d}' for n in range(count)], lend=lend, slots=slots, beside=beside, go=go)
+                self.assertEqual((len(seen['first']), seen['at once']), (12, admitted))
+                if admitted:
+                    # What was lent ends by itself and is not followed: once the twelve are gone, eight at the most.
+                    held = most = 0
+                    left = set(seen['first'])
+                    for name, _, edge, _ in map(str.split, (self.d / 'spans').read_text().splitlines()):
+                        held += int(edge)
+                        left -= {name} if edge == '-1' else set()
+                        most = most if left else max(most, held)
+                    self.assertEqual(most, 8)
+
+    def test_a_seat_is_lent_only_where_nobody_waits_or_drains_and_the_cores_and_memory_are_there(self):
+        d = self.budget
+        self.assertEqual(budget.room(d), budget.LEND_TO)
+        lane = budget.Lease(d, 6, 1024)
+        self.assertTrue(lane.try_acquire())
+        self.assertEqual(budget.room(d), budget.LEND_TO - 6)
+        # A pool's own seats are its own count's, whether or not the host has admitted them.
+        self.assertEqual(budget.room(d, pool=('mine', 4)), budget.LEND_TO - 10)
+        self.assertEqual(budget.room(d, pool=('mine', 8)), 0)
+        with budget.waits(d):
+            self.assertEqual(budget.room(d), 0)
+        drain = budget.Lease(d, budget.CPU, budget.MEMORY_MIB)
+        self.assertFalse(drain.try_drain())
+        self.assertEqual(budget.room(d), 0)
+        drain.close()
+        lane.close()
+        # Memory: the largest ask of a gate's step stays free after a lent seat's own.
+        spare = 1024
+        lane = budget.Lease(d, 1, budget.MEMORY_MIB - budget.LEND_FREE_MIB - spare)
+        self.assertTrue(lane.try_acquire())
+        self.assertGreater(budget.room(d, spare), 0)
+        self.assertEqual(budget.room(d, spare + 256), 0)
+        too_big = budget.Lease(d, 0, spare + 256, lend=1)
+        self.assertFalse(too_big.try_acquire())
+        self.assertEqual(budget.lent(d), [])
+        fits = budget.Lease(d, 0, spare, lend=1)
+        self.assertTrue(fits.try_acquire())
+        # Reserved as any other's: what is left of the budget is the 32 GiB kept, and no more.
+        self.assertFalse(budget.Lease(d, 1, budget.LEND_FREE_MIB + 256).try_acquire())
+        step = budget.Lease(d, 8, budget.LEND_FREE_MIB)
+        self.assertTrue(step.try_acquire())
+        for lease in (step, fits, lane):
+            lease.close()
+        with patch.object(budget, 'admission_off', return_value=True):
+            self.assertEqual(budget.room(d), 0)
+
+    def test_a_drain_waits_for_a_lent_seat_and_names_it(self):
+        lent = budget.Lease(self.budget, 0, 256, lend=1)
+        lent.command = ['a lent test']
+        self.assertTrue(lent.try_acquire())
+        drain = budget.Lease(self.budget, budget.CPU, budget.MEMORY_MIB)
+        self.addCleanup(drain.close)
+        self.assertFalse(drain.try_drain())
+        self.assertEqual([owner['command'] for owner in drain.holders().values()], ['a lent test'])
+        lent.close()
+        self.assertTrue(drain.try_drain())
+
+    def test_a_job_asking_for_a_lent_seat_alone_runs_nothing_where_none_is_lent(self):
+        lane = budget.Lease(self.budget, budget.LEND_TO, 1024)
+        self.assertTrue(lane.try_acquire())
+        self.addCleanup(lane.close)
+        mark = self.d / 'ran'
+        done = subprocess.run([sys.executable, budget.__file__, '--directory', str(self.budget), '--cpu', '0', '--lend', '1',
+                               '--memory-mib', '256', '--', 'touch', str(mark)], capture_output=True, text=True, timeout=15)
+        self.assertEqual((done.returncode, mark.exists()), (budget.LENT_NONE, False), done.stderr)
+        self.assertFalse((self.budget / budget.LEDGER).exists())
+
+    def test_a_unit_refused_its_lent_seat_is_run_by_right(self):
+        # The peek says there is one and the lease finds none, every time.
+        lane = budget.Lease(self.budget, budget.LEND_TO - 8, 1024)
+        self.assertTrue(lane.try_acquire())
+        self.addCleanup(lane.close)
+        with patch.object(runner, 'room', return_value=1):
+            rows, summary, _, most = self.library(self.NAMES[:12], lend=1, nap=0.3)
+        self.assertEqual((most, sum(row['lent'] for row in rows.values())), (8, 0))
+        self.assertGreater(summary['pool']['refused'], 0)
+
+    def test_the_test_that_books_the_pool_is_given_its_width_once(self):
+        wide = {'wide': {'cpu': 12, 'elapsed': 9, 'rss_bytes': 1024 * 2**20}, 'wide_eight': {'cpu': 8, 'elapsed': 8}}
+        names = ['wide', 'wide_eight', *self.NAMES[:4]]
+        # `coming`: the lane beside, which starts once this one runs, is counted before it is there.
+        for held, coming, lent in ((0, 0, 4), (2, 0, 2), (4, 0, 0), (0, 4, 0), (0, 2, 2)):
+            with self.subTest(held=held, coming=coming):
+                lanes = []
+                if held:
+                    lanes.append(budget.Lease(self.budget, held, 1024))
+                    self.assertTrue(lanes[0].try_acquire())
+                started = __import__('threading').Event()
+                order = {}
+                def beside(spans):
+                    started.wait(15)
+                    # The lane beside starts after it, and its four seats are there.
+                    order['running'] = spans.read_text().startswith('wide ')
+                    lane = budget.Lease(self.budget, 4, 6144)
+                    order['admitted'] = lane.try_acquire()
+                    lane.close()
+                rows, summary, said, _ = self.library(names, lend=4, tests=wide, beside=beside, started=started,
+                                                      seats_beside=coming)
+                for lane in lanes:
+                    lane.close()
+                told = {line.split()[0]: int(line.split()[1]) for line in (self.d / 'spans').read_text().splitlines()}
+                self.assertEqual((told['wide'], rows['wide']['cpu_slots'], rows['wide']['lent']), (8 + lent, 8 + lent, lent))
+                # Its whole ceiling is booked where it is offered more, as `--library-slots 12` books it.
+                self.assertEqual((rows['wide']['reservation_mib'], rows['wide']['limit_mib']), (1536 if lent else 1024, 1536))
+                # `cpu: 8` is eight, whatever the host has.
+                self.assertEqual((told['wide_eight'], rows['wide_eight']['lent']), (8, 0))
+                self.assertEqual(order, {'running': True, 'admitted': True})
+                self.assertIn(f'; wide ran {8 + lent} wide', said)
+
+
+class PoolReplay(unittest.TestCase):
+    """`tools/pool_replay.py` packs a finished gate's processes into another pool."""
+
+    NONE = (0.0001, 0, 0)
+
+    def jobs(self, count, **fields):
+        return [dict(dict(name=f't{n}', seconds=10.0, cpu=10.0, seats=1, widest=1, mib=256, peak=100), **fields)
+                for n in range(count)]
+
+    def test_the_widths_and_what_holds_a_seat_back(self):
+        jobs = self.jobs(24)
+        self.assertAlmostEqual(pool_replay.replay(jobs, self.NONE)['seconds'], 30, places=2)
+        lent = pool_replay.replay(jobs, self.NONE, lend=4)
+        self.assertAlmostEqual(lent['seconds'], 20, places=2)
+        self.assertEqual(set(lent['at']), {12})
+        # A lane of four beside it leaves no seat of the twelve; twelve by right takes its four all the same.
+        self.assertAlmostEqual(pool_replay.replay(jobs, self.NONE, lend=4, other=(4, 0))['seconds'], 30, places=2)
+        self.assertAlmostEqual(pool_replay.replay(jobs, self.NONE, fixed=12, other=(4, 0))['seconds'], 20, places=2)
+        # Eight unmeasured tests book 64 GiB, and no lend may leave less than 32.
+        booked = pool_replay.replay(self.jobs(24, mib=8192), self.NONE, lend=4)
+        self.assertAlmostEqual(booked['seconds'], 30, places=2)
+        self.assertGreater(booked['refused'], 0)
+
+    def test_a_crowded_host_costs_every_process_and_the_binaries_beside(self):
+        ran = pool_replay.replay(self.jobs(12), (5.0, 4, 256), fixed=12, crowd=(0.2, 0.1))
+        self.assertAlmostEqual(ran['beside'], 6.0, places=2)
+        self.assertAlmostEqual(ran['seconds'], 11.0, places=2)
+        self.assertAlmostEqual(ran['cpu'], 12 * (5 * 1.1 + 5), places=2)
+
+    def test_the_test_that_books_the_pool_is_given_what_is_idle_once(self):
+        wide = self.jobs(1, seats=8, widest=12, cpu=80.0)
+        self.assertAlmostEqual(pool_replay.replay(wide, self.NONE, lend=4)['seconds'], 10 * pool_replay.WIDE_SECONDS, places=2)
+        self.assertAlmostEqual(pool_replay.replay(wide, (99, 4, 0), lend=4)['seconds'], 10, places=2)
+
+
 class Lanes(Listing, unittest.TestCase):
     """Loop 4042's remainder: on `0e28830d6`'s whole gate the release step
     was 1,711 s — the build 2 s, then the nine non-`rondata` binaries one
@@ -1410,9 +1690,9 @@ class Groups(unittest.TestCase):
         # byte each, and the group still reserves from its own peak.
         seen = []
         real = runner.wrapper
-        def spy(directory, memory, cpu=1, limit=None, timeout=None):
+        def spy(directory, memory, cpu=1, limit=None, timeout=None, pool=None):
             seen.append((memory, limit))
-            return real(directory, memory, cpu=cpu, limit=limit, timeout=timeout)
+            return real(directory, memory, cpu=cpu, limit=limit, timeout=timeout, pool=pool)
         with patch.object(runner, 'wrapper', side_effect=spy):
             code, rows, *_ = self.run_library(['a', 'b', 'c', 'd'], {'g': ['a', 'b'], 'h': ['c', 'd']},
                                               peaks={'g': 789})

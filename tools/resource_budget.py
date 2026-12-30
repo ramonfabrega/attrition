@@ -36,6 +36,20 @@ import time
 CPU = 20
 MEMORY_MIB = 98304
 QUANTUM_MIB = 256
+# **A seat may be lent** (item 5779). The library's pool is eight seats by right
+# and up to four more while the host leaves them idle. A lent seat is a lock of its
+# own (`lent-N.lock`), never one of the twenty, so a job that asks is admitted as
+# if it were not there. It is given only where nobody waits, no drain is under way,
+# the seats held and lent stay at the host's twelve fast cores (seats 13 to 16 give it 8 %
+# more work and slow every process there by 23 %: 5779a), and `LEND_FREE_MIB`
+# stays free after its memory, which is reserved as any other's is: the largest
+# lease a gate or `check.sh` asks for never waits on a lent one. A lent seat is not
+# taken back: its process ends by itself, and is not followed by another.
+LEND_TO = 12
+LEND_FREE_MIB = 32768
+# `supervise`'s exit when a job that asked for a lent seat alone was given none: it
+# never waits, and nothing was run.
+LENT_NONE = 75
 # A changed budget is a new directory: a worktree on the old code keeps its own
 # policy and never shares leases with this one (the second gate of the fortieth
 # pass refused `resources-v2`'s 32 by design).
@@ -131,13 +145,18 @@ def check_policy(directory):
 
 
 class Lease:
-    def __init__(self, directory, cpu, memory_mib):
-        if not 1 <= cpu <= CPU or not 1 <= memory_mib <= MEMORY_MIB:
+    """`cpu` seats by right and `memory_mib`, all or none; and up to `lend` lent
+    seats, as many as the host leaves idle at that moment (`lent` says how many).
+    A lease of no seat by right is refused where none is lent."""
+
+    def __init__(self, directory, cpu, memory_mib, lend=0):
+        if not 0 <= cpu <= CPU or not 0 <= lend <= CPU or not cpu + lend or not 1 <= memory_mib <= MEMORY_MIB:
             raise ValueError('reservation exceeds fixed host budget')
         self.directory = Path(directory)
         self.directory.mkdir(parents=True, exist_ok=True, mode=0o700)
         check_policy(self.directory)
         self.cpu = cpu
+        self.lend, self.lent = lend, 0
         self.memory = math.ceil(memory_mib / QUANTUM_MIB)
         ensure_nofile(max(4096, self.cpu + self.memory + 64))
         self.fds = []
@@ -150,6 +169,9 @@ class Lease:
         # on (item 5368); `supervise` sets them, a bare `Lease` leaves them.
         self.command = None
         self.cwd = None
+        # The pool it runs for, and the seats that pool holds by its own count,
+        # this lease's by right among them (`_room`).
+        self.pool, self.pool_seats = None, 0
 
     def describe(self, child=None):
         with (self.directory / 'admission.lock').open('a') as mutex:
@@ -159,11 +181,16 @@ class Lease:
     def _describe(self, child=None):
         record = dict(lease=self.identity, supervisor_pid=os.getpid(), child_pid=child,
                       cpu=self.cpu, memory_mib=self.memory * QUANTUM_MIB, since=round(time.time(), 1))
+        if self.lent:
+            record['lent'] = self.lent
+        if self.pool:
+            record['pool'] = self.pool
         if self.command is not None:
             # `_status` reads 4,096 bytes of a slot: the record stays short.
             record.update(command=' '.join(self.command)[:300], cwd=(self.cwd or '')[-200:])
         data = json.dumps(record).encode()
-        cpu_fds = list(self.drained['cpu'].values()) if self.drain_fd is not None else self.fds[:self.cpu]
+        cpu_fds = list(self.drained['cpu'].values()) if self.drain_fd is not None else (
+            self.fds[:self.cpu] + self.fds[self.cpu + self.memory:])
         for fd in cpu_fds:
             os.ftruncate(fd, 0)
             if os.pwrite(fd, data, 0) != len(data):
@@ -183,19 +210,18 @@ class Lease:
                     return False
             for kind, needed, total in [('cpu', self.cpu, CPU),
                                         ('memory', self.memory, MEMORY_MIB // QUANTUM_MIB)]:
-                found = 0
-                for i in range(total):
-                    fd = os.open(self.directory / f'{kind}-{i}.lock', os.O_RDWR | os.O_CREAT, 0o600)
-                    try:
-                        fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
-                    except BlockingIOError:
-                        os.close(fd)
-                        continue
-                    self.fds.append(fd)
-                    found += 1
-                    if found == needed:
-                        break
-                if found != needed:
+                taken = _take(self.directory, kind, needed, total)
+                self.fds += taken
+                if len(taken) != needed:
+                    self._close()
+                    return False
+            if self.lend:
+                # Its own locks say whose they are before the seats are counted.
+                self._describe()
+                self.lent = min(self.lend, _room(
+                    self.directory, pool=(self.pool, self.pool_seats) if self.pool else None))
+                self.fds += _take(self.directory, 'lent', self.lent, LEND_TO)
+                if not self.cpu and not self.lent:
                     self._close()
                     return False
             self._describe()
@@ -244,12 +270,12 @@ class Lease:
 
     def holders(self, directory=None):
         """The other leases holding a CPU slot now, by identity, each with
-        the record its slot carries (`status`). Every lease holds a CPU slot
-        (`cpu >= 1`), so a lease holding memory is among them. A slot whose
+        the record its slot carries (`status`, `lent`). Every lease holds a CPU
+        slot or a lent one, so a lease holding memory is among them. A slot whose
         record cannot be read yet (the window before `_describe`) is left out:
         it is a lease admitted a moment ago, not one the drain has waited on."""
         found = {}
-        for row in status(directory or self.directory):
+        for row in status(directory or self.directory) + lent(directory or self.directory):
             owner = row['owner']
             if isinstance(owner, dict) and owner.get('lease') and owner['lease'] != self.identity:
                 found.setdefault(owner['lease'], owner)
@@ -279,6 +305,7 @@ class Lease:
         for fd in self.fds:
             os.close(fd)
         self.fds = []
+        self.lent = 0
         self.drained = {'cpu': {}, 'memory': {}}
         if self.whole_drain is not None:
             self.whole_drain.close()
@@ -299,11 +326,87 @@ def status(directory=DEFAULT):
         return _status(directory)
 
 
-def _status(directory):
-    held = []
-    for index in range(CPU):
+def lent(directory=DEFAULT):
+    """The lent seats held now, as `status` reports the others."""
+    try:
+        mutex = (Path(directory) / 'admission.lock').open('r')
+    except FileNotFoundError:
+        return []
+    with mutex:
+        fcntl.flock(mutex, fcntl.LOCK_SH)
+        return _status(directory, 'lent', LEND_TO)
+
+
+def _take(directory, kind, needed, total):
+    """Up to `needed` free locks of a kind, held. The caller holds `admission.lock`."""
+    fds = []
+    for index in range(total):
+        if len(fds) == needed:
+            break
+        fd = os.open(Path(directory) / f'{kind}-{index}.lock', os.O_RDWR | os.O_CREAT, 0o600)
         try:
-            fd = os.open(Path(directory) / f'cpu-{index}.lock', os.O_RDONLY)
+            fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError:
+            os.close(fd)
+            continue
+        fds.append(fd)
+    return fds
+
+
+def _quiet(path):
+    """Whether nobody holds this lock: a waiter (`waiting.lock`), a drain."""
+    with path.open('a') as probe:
+        try:
+            fcntl.flock(probe, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError:
+            return False
+    return True
+
+
+def _room(directory, memory_mib=0, pool=None):
+    """How many seats may be lent now, to a lease that has its memory already or to
+    one of `memory_mib` more. `pool` is `(tag, seats)`: what the asking pool holds by
+    its own count, in place of its leases here, since one it has started and the host
+    has not yet admitted is in no lock. The caller holds `admission.lock`."""
+    directory = Path(directory)
+    if not all(_quiet(directory / name) for name in ('waiting.lock', 'drain.lock')):
+        return 0
+    held = _status(directory) + _status(directory, 'lent', LEND_TO)
+    tag, own = pool or (None, 0)
+    seats = LEND_TO - own - sum(tag is None or (row['owner'] or {}).get('pool') != tag for row in held)
+    if seats <= 0:
+        return 0
+    free = (MEMORY_MIB // QUANTUM_MIB - len(_status(directory, 'memory', MEMORY_MIB // QUANTUM_MIB))) * QUANTUM_MIB
+    return seats if free - memory_mib >= LEND_FREE_MIB else 0
+
+
+def room(directory=DEFAULT, memory_mib=0, pool=None):
+    """The seats the host would lend a lease of `memory_mib` now: a peek, which the
+    lease itself settles. None where admission is off, since nobody can be asked."""
+    if admission_off():
+        return 0
+    directory = Path(directory)
+    directory.mkdir(parents=True, exist_ok=True, mode=0o700)
+    ensure_nofile()
+    with (directory / 'admission.lock').open('a') as mutex:
+        fcntl.flock(mutex, fcntl.LOCK_EX)
+        return _room(directory, memory_mib, pool)
+
+
+@contextlib.contextmanager
+def waits(directory):
+    """Held while a job waits for admission, so that no seat is lent meanwhile."""
+    Path(directory).mkdir(parents=True, exist_ok=True, mode=0o700)
+    with (Path(directory) / 'waiting.lock').open('a') as waiting:
+        fcntl.flock(waiting, fcntl.LOCK_SH)
+        yield
+
+
+def _status(directory, kind='cpu', total=CPU):
+    held = []
+    for index in range(total):
+        try:
+            fd = os.open(Path(directory) / f'{kind}-{index}.lock', os.O_RDONLY)
         except FileNotFoundError:
             continue
         try:
@@ -346,7 +449,7 @@ def sample_rss(root, directory):
     if os.getpid() not in table:
         raise RuntimeError('RSS sampler cannot see its own process')
     roots = {root}
-    for slot in status(directory):
+    for slot in status(directory) + lent(directory):
         owner = slot['owner']
         # A lease is locked before its owner record lands (Loop 2788, the
         # thirty-eighth pass): a sampler that meets that window, or an
@@ -456,7 +559,8 @@ def describe_holder(owner, now=None):
     age = f', {now - since:.0f} s in' if isinstance(since, (int, float)) else ''
     where = f' in {owner["cwd"]}' if owner.get('cwd') else ''
     what = owner.get('command') or 'a lease with no command on record'
-    return (f'supervisor {owner.get("supervisor_pid")} ({owner.get("cpu")} CPU, '
+    lent = f' and {owner["lent"]} lent' if owner.get('lent') else ''
+    return (f'supervisor {owner.get("supervisor_pid")} ({owner.get("cpu")} CPU{lent}, '
             f'{owner.get("memory_mib")} MiB{age}): {what}{where}')
 
 
@@ -485,13 +589,19 @@ def yield_drain(lease, directory, cancelled, patience, count, poll=1.0):
 
 
 def supervise(command, *, directory=DEFAULT, cpu=1, memory_mib=MEMORY_MIB, limit_mib=None, timeout=1800,
-              drain=False, drain_patience=DRAIN_PATIENCE, drain_yields=DRAIN_YIELDS):
+              drain=False, drain_patience=DRAIN_PATIENCE, drain_yields=DRAIN_YIELDS, lend=0, pool=None,
+              pool_seats=0):
+    """Run `command` under a lease. With `lend`, up to that many lent seats beside the
+    `cpu` by right, settled once at admission, and the child told the width it got
+    (`RON_TEST_CPU`); with no seat by right it is lent one now or exits `LENT_NONE`."""
     if not math.isfinite(timeout) or timeout <= 0:
         raise ValueError('execution timeout must be positive and finite')
     limit_mib = memory_mib if limit_mib is None else limit_mib
     if not memory_mib <= limit_mib <= MEMORY_MIB:
         raise ValueError('RSS limit must cover the reservation and fit the host budget')
-    lease = Lease(directory, cpu, memory_mib)
+    lease = Lease(directory, cpu, memory_mib, lend)
+    given = 0
+    asking = contextlib.ExitStack()
     child = None
     cancelled = False
     peak = combined_peak = 0
@@ -518,15 +628,19 @@ def supervise(command, *, directory=DEFAULT, cpu=1, memory_mib=MEMORY_MIB, limit
             # reader of item 5368): the record names none and the run goes on,
             # as it did before a lease named its directory.
             cwd = None
-        lease.command, lease.cwd = list(command), cwd
+        lease.command, lease.cwd, lease.pool, lease.pool_seats = list(command), cwd, pool, pool_seats
+        got = off or (not cpu and lease.try_acquire())
+        if not cpu and (off or not got):
+            return LENT_NONE
         waiting = False
         draining_since = time.monotonic()
         yields = 0
-        while not off and not (lease.try_drain() if drain else lease.try_acquire()):
+        while not (got or (lease.try_drain() if drain else lease.try_acquire())):
             if not waiting:
                 print(f'resource budget: supervisor {os.getpid()} waiting for shared admission'
                       + (' (draining: each slot it takes it keeps)' if drain else ''), file=sys.stderr)
                 waiting = True
+                asking.enter_context(waits(directory))
             if cancelled:
                 return 130
             if drain and yields < drain_yields and time.monotonic() - draining_since > drain_patience:
@@ -536,8 +650,10 @@ def supervise(command, *, directory=DEFAULT, cpu=1, memory_mib=MEMORY_MIB, limit
                 draining_since = time.monotonic()
                 continue
             time.sleep(0.2)
+        asking.close()
         if cancelled:
             return 130
+        given = lease.lent
         admitted = time.monotonic()
         admitted_wall = time.time()
         if waiting:
@@ -545,7 +661,9 @@ def supervise(command, *, directory=DEFAULT, cpu=1, memory_mib=MEMORY_MIB, limit
             # lines (item 5298): a queue is not a hang.
             print(f'resource budget: supervisor {os.getpid()} admitted after {admitted - requested:.1f} s',
                   file=sys.stderr)
-        env = dict(os.environ, RON_TEST_MEMCAP_GIB=str(math.ceil(limit_mib / 1024)), **{INSIDE: str(cpu)})
+        env = dict(os.environ, RON_TEST_MEMCAP_GIB=str(math.ceil(limit_mib / 1024)), **{INSIDE: str(cpu + given)})
+        if lend:
+            env['RON_TEST_CPU'] = str(cpu + given)
         child = subprocess.Popen(['/usr/bin/nice', '-n', '10', *command],
                                  start_new_session=True, pass_fds=lease.fds, env=env)
         lease.describe(child.pid)
@@ -587,23 +705,25 @@ def supervise(command, *, directory=DEFAULT, cpu=1, memory_mib=MEMORY_MIB, limit
                     child.wait()
                     raise
         finally:
+            asking.close()
             lease.close()
             for sig, handler in previous.items():
                 signal.signal(sig, handler)
             finished = time.monotonic()
             timing = dict(wait_seconds=(admitted if admitted is not None else finished) - requested,
                           run_seconds=finished - admitted if admitted is not None else 0,
-                          admitted=admitted is not None, cpu_slots=cpu, reservation_mib=memory_mib,
+                          admitted=admitted is not None, cpu_slots=cpu, lent=given, reservation_mib=memory_mib,
                           admission='off' if off else ('drain' if drain else 'on'))
             print('resource budget timing: ' + json.dumps(timing), file=sys.stderr)
-            append_ledger(directory, dict(
-                lease=lease.identity, supervisor_pid=os.getpid(),
-                since=round(admitted_wall, 1) if admitted_wall is not None else None,
-                end=round(time.time(), 1), wait_seconds=round(timing['wait_seconds'], 1),
-                run_seconds=round(timing['run_seconds'], 1), admitted=timing['admitted'],
-                cpu=cpu, memory_mib=memory_mib, admission=timing['admission'], timeout=timeout,
-                exit=child.returncode if child is not None else None,
-                command=' '.join(command)[:300], cwd=(lease.cwd or '')[-200:]))
+            if admitted is not None or cpu:  # a lent seat refused is no lease and no wait
+                append_ledger(directory, dict(
+                    lease=lease.identity, supervisor_pid=os.getpid(),
+                    since=round(admitted_wall, 1) if admitted_wall is not None else None,
+                    end=round(time.time(), 1), wait_seconds=round(timing['wait_seconds'], 1),
+                    run_seconds=round(timing['run_seconds'], 1), admitted=timing['admitted'],
+                    cpu=cpu, lent=given, memory_mib=memory_mib, admission=timing['admission'], timeout=timeout,
+                    exit=child.returncode if child is not None else None,
+                    command=' '.join(command)[:300], cwd=(lease.cwd or '')[-200:]))
             print(f'resource budget: sampled peak {peak // 1024} MiB; combined peak {combined_peak // 1024} MiB', file=sys.stderr)
 
 
@@ -676,6 +796,7 @@ def fanout(wanted, *, label=None, memory_mib_each=FANOUT_MIB_EACH, directory=Non
         cwd = None
     requested = time.monotonic()
     waiting = False
+    asking = contextlib.ExitStack()
     lease = None
     while lease is None:
         # The free slots, read once under the shared mutex `status` takes
@@ -694,7 +815,9 @@ def fanout(wanted, *, label=None, memory_mib_each=FANOUT_MIB_EACH, directory=Non
                 print(f'resource budget: fan-out {os.getpid()} waiting for shared admission ({label})',
                       file=log, flush=True)
                 waiting = True
+                asking.enter_context(waits(directory))
             time.sleep(poll)
+    asking.close()
     admitted = time.monotonic()
     admitted_wall = time.time()
     if waiting:
@@ -721,6 +844,12 @@ def main():
     parser.add_argument('--directory', type=Path, default=DEFAULT)
     parser.add_argument('--status', action='store_true', help='show kernel-held CPU slots and reported owners')
     parser.add_argument('--cpu', type=int, default=1)
+    parser.add_argument('--lend', type=int, default=0, metavar='N',
+                        help='up to N lent seats beside --cpu, as the host leaves them idle; with --cpu 0 one is '
+                             f'lent now or the exit is {LENT_NONE}')
+    parser.add_argument('--pool', metavar='TAG', help='the pool this runs for, which counts its own seats (`room`)')
+    parser.add_argument('--pool-seats', type=int, default=0, metavar='N',
+                        help='with --lend: the seats that pool holds, --cpu among them')
     parser.add_argument('--memory-mib', type=int, default=MEMORY_MIB)
     parser.add_argument('--limit-mib', type=int, help='hard sampled RSS ceiling; defaults to reservation')
     parser.add_argument('--timeout', type=float,
@@ -735,7 +864,7 @@ def main():
     parser.add_argument('command', nargs=argparse.REMAINDER)
     args = parser.parse_args()
     if args.status:
-        print(json.dumps(status(args.directory), indent=2))
+        print(json.dumps(status(args.directory) + [dict(slot, lent=True) for slot in lent(args.directory)], indent=2))
         return 0
     command = args.command[1:] if args.command[:1] == ['--'] else args.command
     if args.timeout is None:
@@ -754,7 +883,8 @@ def main():
     try:
         code = supervise(command, directory=args.directory, cpu=args.cpu,
                          memory_mib=args.memory_mib, limit_mib=args.limit_mib, timeout=args.timeout,
-                         drain=args.drain)
+                         drain=args.drain, lend=args.lend, pool=args.pool,
+                         pool_seats=args.pool_seats)
     except (OSError, ValueError, RuntimeError, subprocess.SubprocessError) as exc:
         print(f'resource budget: {exc}', file=sys.stderr)
         code = 125
