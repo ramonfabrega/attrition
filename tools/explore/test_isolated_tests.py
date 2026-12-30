@@ -1186,9 +1186,10 @@ class PoolReplay(unittest.TestCase):
         self.assertGreater(booked['refused'], 0)
 
     def test_a_crowded_host_costs_every_process_and_the_binaries_beside(self):
-        ran = pool_replay.replay(self.jobs(12), (5.0, 4, 256), lend=4, crowd=0.2)
+        ran = pool_replay.replay(self.jobs(12), (5.0, 4, 256), lend=4, crowd=(0.2, 0.1))
         self.assertAlmostEqual(ran['beside'], 6.0, places=2)
         self.assertAlmostEqual(ran['seconds'], 11.0, places=2)
+        self.assertAlmostEqual(ran['cpu'], 12 * (5 * 1.1 + 5), places=2)
 
     def test_the_test_that_books_the_pool_is_given_what_is_idle_once(self):
         wide = self.jobs(1, seats=8, widest=12, cpu=80.0)

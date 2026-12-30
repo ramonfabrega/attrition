@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Replay a gate's library over its own durations, at the widths asked (item 5779).
 
-    python3 tools/pool_replay.py <gate report dir> [--reserve measured] [--crowd 0.2]
+    python3 tools/pool_replay.py <gate report dir> [--reserve measured] [--crowd 0.23 0.155]
 
 No test runs. A finished gate's `isolated/rondata/measurements.jsonl` holds each
 process's seconds, CPU, seats and reservation, and `isolated/lanes.json` the binaries
@@ -15,7 +15,7 @@ first one-seat process waiting, and is given only where the host's memory holds 
 reservation too. `--other` is another job's lease through the run (a lane's gate).
 
 The gates' seconds were taken at twelve seats held (eight, and four beside), the
-host's fast cores. `--crowd` is what a process's seconds and CPU grow by at sixteen,
+host's fast cores. `--crowd` is what a process's seconds and its CPU grow by at sixteen,
 measured on a slice (`docs/TEST_PERFORMANCE.md`, "Shared isolated runner"); between
 the two it is on the line. The pool-wide test's seconds at twelve are item 4640's
 measures of it, as a ratio, and a width between is on the line between them.
@@ -39,7 +39,8 @@ from test_runtime import DEFAULT_LIBRARY_SLOTS as BASE, LENT_LIBRARY_SLOTS
 WIDE_SECONDS = 238.30 / 323.52
 WIDE_CPU = 2566.20 / 2472.66
 FAST_CORES = 12
-CROWD = 0.21
+CROWD = 0.23
+CROWD_CPU = 0.155
 
 
 def processes(report):
@@ -67,7 +68,7 @@ def measured(process):
     return dict(process, mib=group_memory(process['name'], {process['name']: process['peak']})[0])
 
 
-def replay(jobs, side, *, lend=0, fixed=None, other=(0, 0), crowd=0.0):
+def replay(jobs, side, *, lend=0, fixed=None, other=(0, 0), crowd=(0.0, 0.0)):
     """What the library takes: its `seconds` and `cpu`, the `beside` binaries' end, the
     seconds by seats the pool held (`at`), and the lends `refused` for memory. `side` is
     `(seconds, seats, MiB)`; `fixed` is a pool of that width by right (`--library-slots 12`)."""
@@ -106,12 +107,12 @@ def replay(jobs, side, *, lend=0, fixed=None, other=(0, 0), crowd=0.0):
                 break
             start(job, 0, 1)
         busy = other[0] + held('seats') + held('lent')
-        cost = 1 + crowd * max(0, busy - FAST_CORES) / (LEND_TO - FAST_CORES)
+        cost, dearer = (1 + more * max(0, busy - FAST_CORES) / (LEND_TO - FAST_CORES) for more in crowd)
         step = min(job['left'] for job in running) * cost
         seats = held('seats', ours) + held('lent')
         at[seats] = at.get(seats, 0.0) + step
         clock += step
-        cpu += held('cpu') * step
+        cpu += held('cpu') * step * dearer / cost
         for job in running:
             job['left'] -= step / cost
         if any(job['side'] and job['left'] < 1e-6 for job in running):
@@ -125,7 +126,8 @@ def main():
     parser.add_argument('report', type=Path, nargs='+')
     parser.add_argument('--reserve', choices=('profile', 'measured', 'both'), default='both')
     parser.add_argument('--lend', type=int, default=LENT_LIBRARY_SLOTS)
-    parser.add_argument('--crowd', type=float, default=CROWD, help='0 to suppose that a process takes what it took')
+    parser.add_argument('--crowd', type=float, nargs=2, default=(CROWD, CROWD_CPU), metavar=('SECONDS', 'CPU'),
+                        help='0 0 to suppose that a process takes what it took')
     parser.add_argument('--other', default='4:32768', help="the lane's lease beside it, seats:MiB")
     args = parser.parse_args()
     lane = tuple(map(int, args.other.split(':')))

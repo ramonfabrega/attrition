@@ -193,8 +193,11 @@ can still leave open streams, children waiting to be reaped, or test
 repositories on disk. The [resource checks](journal/2026-12-16-item-5286.md)
 compare the same cases before and after cleanup, including failure paths.
 
-The isolated library uses eight CPU slots by default. For a quiet host,
-`--library-slots 12` books twelve for field coverage, then uses the same
+The isolated library uses eight CPU slots by right, and by default is lent up
+to four more while the host leaves them idle ("Shared isolated runner"). Its
+log says what it held: `Library pool: 10.7 cores busy on the mean over …`, and
+`isolated/rondata/summary.json` the seconds at each width. `--library-slots 8`
+pins the eight. For a quiet host, `--library-slots 12` books twelve for field coverage, then uses the same
 pool for the remaining library tests. Wider field coverage reserves its
 entire 4,608 MiB ceiling. `--test-threads` selects the width of the other
 release binaries. Both pools participate in the shared 20-slot admission
@@ -505,7 +508,7 @@ Every cooperating worktree shares ~~`~/Library/Caches/attrition/resources-v1`:
 sixteen CPU slots and 32 GiB reserved RSS~~ `~/Library/Caches/attrition/resources-v3`:
 twenty CPU slots and 96 GiB reserved RSS (DECISIONS 78; Trial terms, below), with
 admission serialized by flock.
-Each suite uses at most eight isolated workers (below: what that costs). An immutable policy file rejects
+Each suite's library holds at most eight seats by right and four lent (item 5779, below). An immutable policy file rejects
 worktrees configured with different limits. Workloads run at nice+10, preserving
 the existing monitor's preference for interactive/capture work.
 Builds, clippy, survey and unknown executables reserve eight CPU slots and ~~all
@@ -544,16 +547,32 @@ check is the row `eight`, 2,027 and 2,023 s against the gates' own seconds. The 
 
 | The library's pool | Host otherwise idle | A lane's 4 seats and 32 GiB beside it |
 | --- | ---: | ---: |
-| eight, as the gate ran | 2,027 s, 7.56 cores | 2,027 s, 7.56 |
-| eight by right and up to four lent, 16 seats held on the host at most | 1,372 s, 11.21 | 1,637 s, 9.36 |
-| the same, an unmeasured test booked at 1.5 times its peak | 1,372 s, 11.21 | 1,633 s, 9.38 |
-| twelve by right (`--library-slots 12`) | 1,369 s, 11.24 | 1,404 s, 10.95 |
+| eight, as the gate ran | 2,027 s, 7.56 cores | 2,235 s, 7.33 |
+| eight by right and up to four lent | 1,583 s, 10.74 | 2,019 s, 8.81 |
+| twelve by right (`--library-slots 12`) | 1,581 s, 10.76 | 1,886 s, 10.26 |
 
-The binaries beside the library hold four seats of their own for its first 936 s in every row. The
-replay supposes a process takes the seconds it took at eight; what twelve cost each other is measured
-apart. **Memory is the next thing to bind**: 489 of the 1,300 are alone and unknown to the profile, so each
-books 8,192 MiB, and none of them passed 939 MiB (the median 87). Twelve such are the budget's whole
-96 GiB, and beside a lane's 32 GiB the replay refuses 266 lends for it.
+The binaries beside the library hold four seats of their own in every row, 937 s in the first and
+1,148 in the second. **The rows take in what a crowded host costs.** A slice of the real library (34 one-seat
+processes, 200 CPU-seconds, the same instructions within 0.5 %) ran beside a gate's eight walkers at four and at eight
+wide, in both orders: with sixteen seats held in place of twelve a process takes 23 % more seconds (505 for 410)
+and 15.5 % more CPU (464.5 for 402.1). The host has twelve fast cores; the last four seats give it about 8 % more
+work. So the lent pool shortens the library by 444 s and spends 1,677 CPU-seconds on it, and lending only up to twelve
+seats held (none while the binaries beside run) would take 1,633 s and spend none of it: `LEND_TO` is that
+one constant. With `--crowd 0 0`, a process taking what it took, the second row reads 1,372 s and 11.21 cores. IDLETEXT
+
+**A lent seat is no job's to wait for.** `resource_budget.LEND_TO` is sixteen: the seats held and lent on the host
+together. A lent seat is a lock of its own (`lent-N.lock`) outside the twenty, so a job that asks is
+admitted as beside the eight-wide pool, and what was lent runs to its end and is not followed: until then the host
+is that much over its budget, four seats at most a pool. None is lent while a job waits or a drain is under way, or
+where fewer than 32 GiB would stay free after its memory, which is reserved as any other's. A lent seat takes the
+first one-seat process waiting, never the head's turn. The field-coverage test is offered the four once, at its start,
+and runs at the width it got under its whole ceiling; a test the profile gives eight runs at eight. With admission off
+nobody can be asked and none is lent.
+
+**Memory was the next thing to bind.** 489 of the 1,300 ran alone and unknown to the profile, so each booked
+8,192 MiB, and none of them passed 939 MiB (the median 87): twelve such are the whole 96 GiB, and beside a lane's 32 the
+replay refused 808 lends for it. Such a test now books 1.5 times the peak a gate measured for it (`alone_mib` in the
+groups file, `tools/suite_groups.py --peaks`), under the unknown test's ceiling as before; one no gate has measured still books 8,192.
 
 
 ## The group unit (item 4216, DECISIONS 132 §11)

@@ -558,7 +558,8 @@ def describe_holder(owner, now=None):
     age = f', {now - since:.0f} s in' if isinstance(since, (int, float)) else ''
     where = f' in {owner["cwd"]}' if owner.get('cwd') else ''
     what = owner.get('command') or 'a lease with no command on record'
-    return (f'supervisor {owner.get("supervisor_pid")} ({owner.get("cpu")} CPU, '
+    lent = f' and {owner["lent"]} lent' if owner.get('lent') else ''
+    return (f'supervisor {owner.get("supervisor_pid")} ({owner.get("cpu")} CPU{lent}, '
             f'{owner.get("memory_mib")} MiB{age}): {what}{where}')
 
 
