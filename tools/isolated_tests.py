@@ -74,6 +74,7 @@ GROUPS = ROOT / 'docs/audit/2026-11-13-suite-groups.json'
 TEST_LINE = re.compile(r'^test (\S+) \.\.\. (ok|FAILED)$')
 GROUP_RESULT = re.compile(r'^test result: (ok|FAILED)\. (\d+) passed; (\d+) failed; (\d+) ignored; 0 measured; \d+ filtered out;')
 GROUP_FLOOR_SECONDS = 1800
+SECONDS = 'library-seconds.json'
 # Whether a group's tests share one kept walk (`harness::prefix`, stage 2 of
 # item 4216): what the runner says to a group's process as
 # `RON_SHARE_WALKS`. `RON_SUITE_SHARE_WALKS=on|off` overrides it for a run.
@@ -220,6 +221,29 @@ def weights(names, profile, timings=None):
             timings = {}
     return {name: seconds for name in names
             if (seconds := profile.get(name, {}).get('elapsed', timings.get(name))) is not None}
+
+
+def whole_gate_seconds(directory):
+    """What each test took in the last green run that left none out: `{name: seconds}`.
+    It stands in the budget's directory beside the ledger and in no tree, so a gate
+    refreshes it and changes no file. A host with none orders by `weights` alone."""
+    try:
+        return json.loads((Path(directory) / SECONDS).read_text())['seconds']
+    except (OSError, ValueError, KeyError, TypeError):
+        return {}
+
+
+def keep_seconds(directory, rows, output):
+    path = Path(directory) / SECONDS
+    doc = dict(report=str(output), at=round(time.time(), 1),
+               seconds={row['name']: round(row['elapsed'], 2) for row in rows if row.get('elapsed') is not None})
+    # Whole or not at all: two gates may end at once, and a third be reading.
+    scratch = path.with_name(f'{SECONDS}.{os.getpid()}')
+    try:
+        scratch.write_text(json.dumps(doc) + '\n')
+        scratch.replace(path)
+    except OSError as error:
+        print(f'library seconds not kept: {error}', file=sys.stderr, flush=True)
 
 
 def group_timeout(tests, weight):
@@ -633,9 +657,13 @@ def isolated(binary, output, directory, slots=DEFAULT_LIBRARY_SLOTS, skips=(), s
     def booked(unit):
         return group_memory(unit[0], peaks)[0] if unit[0] is not None else reservation(unit[1][0][1], profile, alone)
 
-    typical = statistics.median(weight.values()) if weight else 0
+    # The order alone is by the last whole gate's seconds (item 5783): the timings file is of
+    # 2026-10-15, and eight tests of 11 to 37 s that stand in it at 0.01 were the pool's tail.
+    # A group's allowance stays by `weights`.
+    expected = weight | {name: seconds for name, seconds in whole_gate_seconds(directory).items() if name in set(names)}
+    typical = statistics.median(expected.values()) if expected else 0
     def priority(unit):
-        return unit_width(unit) == slots, sum(weight.get(n, typical) for _, n in unit[1])
+        return unit_width(unit) == slots, sum(expected.get(n, typical) for _, n in unit[1])
 
     pending = sorted(units, key=priority, reverse=True)
     last = [unit for unit in pending if unit[1][0][1] in LAST]
@@ -743,6 +771,8 @@ def isolated(binary, output, directory, slots=DEFAULT_LIBRARY_SLOTS, skips=(), s
                 and binary_stamp(binary) == stamp)
     passed = sum(r['success'] for r in rows)
     success = complete and passed == len(names) and not cancelled
+    if success and not skipped:
+        keep_seconds(directory, rows, output)
     in_groups = sum(len(tests) for tests in grouped.values())
     summary = dict(complete=complete, success=success, passed=passed, failed=len(rows)-passed,
                    ignored=len(ignored), filtered=len(skipped), elapsed=time.monotonic()-start,

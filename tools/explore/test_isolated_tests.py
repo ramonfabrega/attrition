@@ -1006,7 +1006,7 @@ class Lent(unittest.TestCase):
         self.d = Path(self.dir.name)
         self.budget = self.d / 'budget'
 
-    def library(self, names, *, lend, slots=8, nap=0.6, tests=None, beside=None, started=None, go='', seats_beside=None):
+    def library(self, names, *, lend, slots=8, nap=0.6, tests=None, beside=None, started=None, go='', seats_beside=None, skips=()):
         """`(rows, summary, the printed lines, the most seats at once by the stubs' own spans)`;
         `beside(spans)` runs on a thread of its own from the start. With `go`, a stub runs
         until the file `go`, or `go` and its own name, is there."""
@@ -1027,12 +1027,12 @@ class Lent(unittest.TestCase):
             if thread:
                 thread.start()
             code = runner.isolated(binary, out, self.budget, slots, groups={}, lend=lend, started=started,
-                                   beside=seats_beside)
+                                   beside=seats_beside, skips=skips)
         if thread:
             thread.join(20)
         self.assertEqual(code, 0, said.getvalue())
         rows = {row['name']: row for row in map(json.loads, (out / 'measurements.jsonl').read_text().splitlines())}
-        self.assertEqual(sorted(rows), sorted(names), 'every test once')
+        self.assertEqual(sorted(rows), sorted(set(names) - set(skips)), 'every test once')
         return rows, json.loads((out / 'summary.json').read_text()), said.getvalue(), self.most(spans)
 
     @staticmethod
@@ -1117,9 +1117,23 @@ class Lent(unittest.TestCase):
         _, summary, said, _ = self.library([f't{n:02d}' for n in range(90)], lend=4, nap=0.25, beside=beside,
                                            started=started, seats_beside=lane)
         self.assertEqual(lent, {'beside 0': True, 'beside 1': True, 'after it': True})
-        self.assertEqual(max(most), 12)
-        self.assertEqual(max(map(int, summary['pool']['host_seconds_at'])), 12)
-        self.assertIn('; the host held 12 at the most, 0 s past twelve', said)
+        # No more, and not `= 12`: a look at the locks may fall where a process has just ended.
+        self.assertLessEqual(max(most), 12)
+        self.assertLessEqual(max(map(int, summary['pool']['host_seconds_at'])), 12)
+        self.assertRegex(said, r'; the host held 1[012] at the most, 0 s past twelve')
+
+    def test_the_pool_starts_its_longest_first_by_the_last_whole_gate_s_own_seconds(self):
+        # Eight score tests of 11 to 37 s stood at 0.01 s in the timings file, so they
+        # started last and ran the drain's last 40 s alone.
+        def order(*names, **how):
+            self.library(names, lend=0, slots=1, nap=0.05, tests={'wide_nap': {'elapsed': 0.01}, 'new': {'elapsed': 9}}, **how)
+            return [line.split()[0] for line in (self.d / 'spans').read_text().splitlines() if line.split()[2] == '1']
+        # A run that left a test out times nothing: a lane's gate.
+        order('t0', 'wide_nap', 'out', skips=['out'])
+        self.assertEqual(order('t0', 't1', 'wide_nap')[-1], 'wide_nap')
+        self.assertEqual(order('t0', 't1', 'wide_nap')[0], 'wide_nap')
+        # One that no gate has timed keeps its own row's place.
+        self.assertEqual(order('t0', 't1', 'new', 'wide_nap')[:2], ['new', 'wide_nap'])
 
     def test_the_seats_a_wide_unit_waits_for_are_lent_to_nobody(self):
         # A lane of four, six by right running and a unit of four next: the two
@@ -1289,6 +1303,7 @@ class Lent(unittest.TestCase):
         # `coming`: the lane beside, which starts once this one runs, is counted before it is there.
         for held, coming, lent in ((0, 0, 4), (2, 0, 2), (4, 0, 0), (0, 4, 0), (0, 2, 2)):
             with self.subTest(held=held, coming=coming):
+                self.budget = self.d / f'budget-{held}-{coming}'  # Its own: the run before orders the next.
                 lanes = []
                 if held:
                     lanes.append(budget.Lease(self.budget, held, 1024))
