@@ -1,4 +1,4 @@
-# Every rondata release test's peak resident set alone, 2026-12-29, tools/suite_timings.py (tree fbcb3fc3).
+# Every rondata release test's peak resident set alone, 2026-12-30, tools/suite_timings.py (tree 6d39007c).
 # /usr/bin/time -l, one test per process, --test-threads 1; MiB then the test; -1 when unread.
 5189	free::ages::the_draw_list_across_the_ages_resolves
 4480	diff::coverage::every_parsed_field_is_compared_by_the_instrument_or_pinned
@@ -2473,6 +2473,7 @@
 79	input::tests::the_order_kinds_on_disk
 79	diff::held_thirty_sixth::tests::the_thirty_sixth_rows_are_each_end_arm_on_the_huge_map_with_eight_seats
 79	diff::held_thirty_seventh::tests::the_thirty_seventh_rows_are_each_unfired_way_on_the_huge_map_with_eight_seats
+79	diff::held_gates::tests::a_typed_line_is_read_as_playback_reads_it
 78	diff::held_out::tests::row_2028_s_jet_fighter_brings_the_jet_fighter_bomber
 78	diff::held_thirty_fifth::tests::the_thirty_fifth_rows_are_the_rule_s_on_the_huge_map_with_eight_seats
 78	diff::held_eighteenth::tests::the_eighteenth_rows_are_the_rule_s_on_the_huge_map_with_eight_seats
@@ -2584,6 +2585,7 @@
 72	diff::sample::tests::the_sample_s_garrison_order_keeps_the_active_siege_packing_cast
 72	diff::sample::tests::the_sample_s_ranges_to_5350_name_each_first_parting
 72	diff::sample::tests::the_sample_s_unit_hotkey_matches_before_and_after_the_package
+72	diff::held_gates::tests::a_taken_number_is_seen_from_any_seat
 71	diff::checksum_lines::candidates::parked_4999a_is_the_stable_placed_first
 71	diff::held_out::tests::row_110_s_special_forces_jam_the_tower_on_run1742_s_ranges
 71	diff::held_out::tests::row_133_s_aa_gun_bears_on_a_target_slot_off_the_map_on_run1797
@@ -2612,6 +2614,7 @@
 71	diff::sample::tests::the_sample_s_ranges_from_8001_to_10000_name_each_first_parting
 71	diff::sample::tests::the_sample_s_regrown_figure_matches_its_recorded_move
 71	diff::sample::tests::the_sample_s_start_is_the_playback_s
+71	diff::held_gates::tests::a_spaniard_who_loses_electronics_opens_the_map_s_gate
 70	diff::checksum_lines::deaths::the_disbanded_scout_and_dog_match_the_whole_packet
 70	diff::held_out::tests::row_133_s_flamethrower_drops_the_helicopter_its_attack_move_found_on_run1797
 70	diff::held_out::tests::row_133_s_redoubt_kills_with_the_explosive_death_on_run1797_s_ranges
@@ -2663,6 +2666,9 @@
 69	diff::held_out::tests::row_97_s_flamethrower_staggers_off_a_dead_tank_s_slot_on_run2066
 69	diff::sample::tests::the_sample_s_group_orders_and_first_steps_match_the_recorded_muster
 69	diff::shutdown::tests::the_closing_dump_lags_one_tick_on_one_unit
+68	walk::reader::tests::a_dense_reader_refuses_a_sparse_row
+68	walk::tests::a_head_holds_what_a_walk_opens_of_the_install_and_nothing_else
+68	walk::tests::a_file_changed_under_its_walk_is_a_passing_red
 68	diff::held_out::tests::row_100_s_jet_fighter_missile_walks_its_recycled_spline_on_run1721_s_ranges
 68	diff::held_out::tests::row_100_s_jet_fighter_turns_through_set_angle_at_its_airbase_on_run1721_s_ranges
 68	diff::held_out::tests::row_100_s_strategic_bomber_drops_its_slot_s_last_accuracy_on_run1721_s_ranges
@@ -2845,6 +2851,7 @@
 52	load::tests::the_nation_free_upgrade_blocks_name_the_units_they_hand_out
 51	artdata::tests::a_military_type_s_female_entry_is_no_piece_of_its
 51	load::tests::the_tree_files_ages_epochs_and_governments
+51	walk::writes::no_rider_asks_the_sim_what_writes
 50	diff::golden::chapter_two_s_hoplite_captain_refused_a_cell_three_searches_reached
 49	diff::golden::chapter_seven_b_s_pair_is_one_game_until_the_gate
 49	diff::golden::chapter_seven_s_pair_is_one_game_until_the_gate
@@ -2877,6 +2884,7 @@
 20	diff::floors::tests::a_closed_ai_word_names_its_endpoint_and_an_open_one_its_window
 20	diff::floors::tests::the_widening_behind_each_pinned_word_exists
 20	gamelog::tests::frame_visitor_matches_direct_blocks_and_limits_by_record
+19	walk::writes::the_sim_holds_no_cell_that_is_not_ruled
 19	diff::pivot_tables::release::the_original_s_release_agrees_on_every_cell_for_piece_143
 19	trace::tests::every_site_s_address_is_the_function_its_label_names
 19	lobby::tests::the_names_of_every_capture_on_disk
@@ -2906,6 +2914,7 @@
 15	diff::held_forty_third::tests::the_forty_third_s_files_carry_the_declared_lobby_and_orders
 15	diff::pivot_tables::release::the_original_s_release_agrees_on_every_cell_for_item_4159r5
 15	diff::held_forty_sixth::tests::the_forty_sixth_s_files_carry_the_declared_lobby_and_orders
+15	diff::held_forty_fifth::tests::the_forty_fifth_s_files_are_one_stream_pumped_or_laid
 14	capture::archive::tests::publication_never_overwrites_and_interrupted_partial_is_preserved
 14	diff::testkit::whole_capture::tests::rolling_pairs_preserve_duplicate_gap_empty_and_file_boundaries
 14	diff::held_forty_first::tests::the_forty_first_s_files_carry_the_declared_lobby_and_orders
@@ -2929,6 +2938,7 @@
 13	diff::pivot_tables::release::the_original_s_release_agrees_on_every_cell_for_piece_157
 13	diff::pivot_tables::release::the_original_s_release_agrees_on_every_cell_for_the_dragoon
 13	diff::pivot_tables::release::the_original_s_release_agrees_on_every_cell_for_piece_297
+13	diff::held_all::a_game_is_asked_one_thing
 12	input::tests::a_move_to_s_last_byte_marks_every_order
 12	diff::held_thirty_ninth::tests::the_thirty_ninth_held_out_games_score_as_pinned_row_2027
 12	capture::indexed::tests::streamed_records_equal_full_parse_with_siblings_and_duplicate_frames
@@ -2950,6 +2960,8 @@
 12	diff::held_thirty_ninth::tests::the_thirty_ninth_held_out_games_score_as_pinned_row_2026
 12	diff::held_thirty_ninth::tests::the_thirty_ninth_held_out_games_score_as_pinned_row_2029
 12	diff::held_thirty_ninth::tests::the_thirty_ninth_held_out_games_score_as_pinned_row_2031
+11	diff::held_out::tests::a_leaf_in_a_battery_s_own_module_is_read
+11	diff::held_out::tests::a_battery_s_leaf_tests_stand_in_its_own_module_a_row_a_place
 11	diff::pivot_tables::release::the_original_s_release_agrees_on_every_cell_for_item_5134
 11	diff::pivot_tables::release::the_original_s_release_agrees_on_every_cell_for_piece_2122_s_walk
 11	diff::pivot_tables::release::the_original_s_release_agrees_on_every_cell_for_piece_208
@@ -3011,6 +3023,9 @@
 11	diff::pivot_tables::release::the_original_s_release_agrees_on_every_cell_for_piece_1546
 11	diff::pivot_tables::release::the_original_s_release_agrees_on_every_cell_for_piece_1898
 11	diff::pivot_tables::release::the_original_s_release_agrees_on_every_cell_for_piece_841
+11	walk::reader::tests::a_sparse_row_holds_a_whole_pin_and_no_other
+10	walk::reader::tests::a_dense_row_answers_a_landing_s_reader
+10	diff::game_end::tests::a_row_s_end_is_held_to_the_original_s_tick
 10	diff::pivot_tables::launch::every_held_bay_arm_key_agrees_at_every_heading
 10	input::tests::a_follow_of_a_dead_unit_at_the_head_gives_the_march_again
 10	input::tests::an_eject_from_an_ally_s_building_wants_an_order_before_it
@@ -3041,6 +3056,18 @@
 10	diff::pivot_tables::launch::the_original_s_release_agrees_at_every_heading_for_item_4159r5
 10	diff::pivot_tables::launch::the_original_s_release_agrees_at_every_heading_for_item_4574
 10	diff::pivot_tables::launch::the_original_s_release_agrees_at_every_heading_for_item_4618
+10	walk::reader::tests::a_walker_s_sources_hold_its_build_s_own_files
+10	walk::reader::tests::a_reader_refuses_every_row_but_its_own
+10	walk::tests::an_ask_reads_back_as_it_was_written
+10	walk::tests::the_reads_list_is_what_the_head_holds
+10	diff::game_end::tests::the_ends_pins_are_the_closed_rows
+10	walk::reader::tests::a_walker_older_than_its_source_is_refused
+10	walk::tests::a_walk_s_panic_is_its_error
+10	diff::held_all::every_battery_s_rows_are_read
+10	walk::tests::a_stride_is_dense_or_a_landing_s
+10	walk::reader::tests::a_walker_s_environment_is_the_gate_s
+10	walk::reader::tests::the_walker_s_crates_are_its_manifest_s
+9	a_game_that_fails_is_its_own_red_row
 9	diff::held_forty_sixth::tests::the_forty_sixth_s_files_are_minted
 9	diff::held_forty_sixth::tests::the_forty_sixth_held_out_line_reads_as_pinned
 9	diff::pivot_tables::launch::the_desert_fighter_and_the_culverin_mahout_agree_at_every_heading

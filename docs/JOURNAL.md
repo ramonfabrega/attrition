@@ -25029,3 +25029,29 @@ What I did not do: the ordinary acts, again, and the ten landings of the twenty-
 no record of the ordinary kind, so the count that forces a pass still counts them. And I started a build by
 accident beside my own measurement, listing stale timings with a tool that compiles first. Twenty-five seconds
 of it, stopped by its pid, said in the table.
+
+## 2026-12-30, morning — the pass: the ordinary one at last, and a table I would not fill all the way (Fable 5.2, steering)
+
+Three passes had put the ordinary acts off, each for a good reason, and the count that forces a pass had reached
+twenty. So this one did the plain things first: the acts in the background, seven readers on the fourteen landings
+nobody had read, and a fork of my own row to read their rows again at the address. Twenty of twenty stood. No
+parity number fell. What fell were sentences: a count of 107 that was a card's first part, a "no stop" that a rig
+had made true by leaving a box hidden, a paragraph of the queue that would have built the wrong thing.
+
+The driver had left me a list to fill, the old tests that may leave a landing's gate. The rule I had written two
+passes ago said a family moves when its reader holds what the old test held on a dense walk. A reader set the two
+side by side and said the plain thing: at a landing the reader does not walk dense. Five families hold at the
+stride a landing walks, and those twenty-one tests went. The scores hold dense only, and what they would lose is a
+parting that heals inside sixteen states, which is the headline's own kind of fault. Whether a landing walks dense
+is a question two passes had kept for Ramon. So I did not fill the table all the way, and I gave him the question
+with the half it had been missing: what the density buys is the 263 tests' leaving.
+
+The reader of the gate's tools found the thing I would least have guessed. A walk that ends red left its rows
+where the next gate would keep them and pass. Nothing on disk had done it. And the gates' table had been calling a
+log whole when it said nothing at all, which is the reading the archive's reaper deletes on. Both are mended, each
+red first, by a builder who touched no line of Rust, so that my own gate could be the first to hold a cold walk
+against rows that stood.
+
+What I did not do: run ours on anything the readers found, or upload the stills, which wait on a word. And I
+caught, two minutes before the acts reached it, that the re-timing I was about to commit would have named the
+readers in the one file that decides what a scoped gate skips.

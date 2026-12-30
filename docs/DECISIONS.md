@@ -27950,7 +27950,9 @@ found by a reader and opened by the pass at its line.
   yet** (§8).
 
 **§4. An old test stands in one of three places**, which amends 224
-§7: retiring was one step there and is two here.
+§7: retiring was one step there and is two here. **Amended by 226 §2**:
+a family moves at the stride its reader stands at, and the table below
+is ruled there.
 1. **Beside its reader in every gate**, as all of them are today.
 2. **In the whole gates alone** (the drain's and the pass's; tier 2,
    as the closed batteries' scores have been since entry 189 §2),
@@ -28054,3 +28056,115 @@ F11, F24, F46 and F49; the stills. This pass wrote no record of the
 ordinary kind, so the backstop counts all sixteen landings and the
 next pass is that one. The mutants the readers named were not run:
 they are item 5776.
+
+## 226. The ordinary pass off the tests' tranche: twenty-one old tests leave a landing's gate, the scores stay until the walk beside them is dense, and a gate's tools are mended where a red could pass (2026-12-30)
+
+*The pass of 2026-12-30, fifty-fourth, from 09:48 −05:00, the `steer`
+row (4da249db) on Fable 5.2, called by the backstop at twenty landings.
+`commander` (864c5c33, Opus 5.6) had drained whole at `e38e3982f`
+(`gate-drain-1249.log`). Seven Opus 5.6 readers read the fourteen
+landings no reader had (the ten of 2026-12-29 and the tranche's four);
+a fork of the row read twenty of their rows again at both sites; two
+Opus 5.6 builders and a drive's writer built. The record is
+`docs/audit/2026-12-30-fable-pass-fifty-fourth.md`. No score moved.*
+
+**§1. What the readers found.** 5 `BLOCKS`, 29 `FIX-AFTER`, 1
+`UNSETTLED`, 26 notes; the fork ratified 20 of 20 and refused none. No
+booked parity number, pin or row state falls. Rows F10, F11, F24, F26,
+F45, F46 and F49 stay Divergent, each by an arm run in the original,
+and the inventory is unmoved. **Three booked counts are narrower than
+the sentences beside them**: item 5753's 107 of 107 typed lines are a
+card's first part, and a typed button's price is not built; the tips'
+window's 109 rows stand for tips with no scroll bar, and "a scroll bar
+adds no stop" was false; F11's "every arm that parted is built" does
+not hold under a hot key's pan. Item 5763's paragraph was wrong in two
+places and is rewritten: the fold before play is moved and not struck,
+and setup folds a second time. The ledger takes fourteen rows, A-29,
+38 → 52 open. Six items are drafted and unminted
+(`pass-1250/items-draft.md`), since no rules or client lane goes out
+while the tests are the subject.
+
+**§2. A family moves at the stride its reader stands at.** 225 §4's
+second place leaves a reader alone at a landing's gate, and a landing
+walks `16 on units, guys, world, leaders, builds`. So "held on a dense
+walk" is no term for it: the question is what the reader holds at that
+stride. By reader f, the old tests read beside their readers in
+source:
+
+| family | at a landing's stride | ruled |
+|---|---|---|
+| the scores, 263 | held dense only: the five strided lines are compared on every sixteenth state | stay beside their readers |
+| the three score games of no battery | no reader | stay tests |
+| the ends of the 179, `game_end`'s two | held; the reader is the stricter | the whole gates alone |
+| ends, 39 to 45, seven | held | the whole gates alone |
+| arms and gates, 43 to 45, six | held | the whole gates alone |
+| arms, 39 to 42, four | held, the handlers' count with them | the whole gates alone |
+| orders held, 43 and 44 | held, their predicates flipped at both sites (5776) | the whole gates alone |
+| orders held, the forty-fifth | held by reading; `spared`, `typed` and `toggle` red on the old side in no run | stays until item 5774 flips them |
+
+**Twenty-one old tests run in the whole gates alone**
+(`release_gate.WHOLE_GATES_ALONE`): 731 s timed one at a time. The two
+doubts the driver named are answered. The handlers' count of 39 to 42
+that an old test asks is the pins' and the digest's, read off no sim
+state, and the reader asks the same function at both strides; what is
+dense only is the reader's own addition. The ground guard is one path
+for every battery: one writer in the sim, one `Drop` on the old side,
+`bounded` on every reader.
+
+**The scores stay because what they would lose is the headline's.** A
+parting on a strided line that heals inside sixteen states is seen by
+the old test and by a dense row and by nothing at a landing's stride:
+item 5768 ran one, a call dropped from one arm, row 76 apart on state
+3971 alone, green on all 368 at a landing's ask. With the scores gone
+from a lane's whole gate such a landing books green and parity reads
+376 of 376 until the drain's gate. The closed batteries' old scores
+are tier 2 at a booking gate already (189 §2); a lane's whole gate is
+the one place a landing still meets them. **Whether a landing's walk
+is dense is Ramon's (224 §12), and this is that question with its
+other half**: dense where a branch moves the sim, 190 s more of walk
+and the 263 gone from the lane's gate, 3,730 s timed alone, nothing
+lost; sparse and gone, the same saving and a healed parting found at
+the drain; or as now.
+
+**§3. The gate's tools, where a red could pass or a proof was read
+that was none** (reader g; builder T, each red first). A walk that
+ends red leaves no row of its step standing: before, the next gate
+kept all 368 and was green. The list of §2 is a table, an old test
+beside the readers that stand for it, and refuses a reader as a key.
+The processes that read rows are counted against the readers the gate
+ran, where 127 of 128 passed. A whole gate refuses `--combined`, which
+walked sparse and compared nothing and read as whole. A gate's own
+`Lane verdict: red` reads red in the gates' table: ninety-six lane
+logs move, eighteen of them from green. **A log is whole where it says
+so and `unknown` where it says no scope**: 210 green logs from before
+item 5769 said nothing and were whole by default, the default
+`archive_reap.py` deletes on; one log on disk reads whole now,
+`gate-drain-1249`. **The suite's timings name no reader**: a reader's
+time alone is its games' walk or nothing, and a file that named the
+128 left those over a second out of a scoped gate. So 225 §5's "the
+readers run in every gate" stands as written. Owed, in `crates/` and
+so no pass's: the walk's key is guarded over the install alone (item
+5778).
+
+**§4. A lane that says `--no-widen` leaves the 128 readers, and that
+stands.** The word is a brief's, for a lane that moves no rule; a lane
+without it widens and reads them, and a whole lane walks. The booking
+gate reads all 128 at either tier, and since §3 a missing one is red
+there.
+
+**§5. The seats.** Item 5774 whole and 5778 scoped beside it, as the
+driver left them. **Item 5766 stays behind the tests**: Ramon's word
+on the subject stands (223 §6), 224 §10's registry check is built by
+nobody and is now the first sentence of its paragraph, and three of
+its gates' predicates are mended ahead of the pin (reader b). Two
+items are minted for what 225 §5 left between a landing's gate and
+eight minutes: 5779, what packs the library at 7.2 cores busy of
+sixteen, scoped; 5780, `coverage`'s two walks of every kept capture
+read from one, whole, behind 5774.
+
+**§6. Not done, said here.** The stills are drawn and not uploaded:
+the classifier refused the last pass's and the word on it is Ramon's.
+F2's three flips were run by nobody. Ours was run on none of the
+readers' findings. Act 8's scan was not run, the blind list's count
+not having moved. A gate killed by a signal it cannot catch still
+leaves its unjudged rows standing.
