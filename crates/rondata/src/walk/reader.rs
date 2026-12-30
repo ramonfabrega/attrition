@@ -854,6 +854,33 @@ mod tests {
         assert!(none);
     }
 
+    /// **What a build is made of beside its sources is among them** (item 5777): the lock,
+    /// the pinned toolchain, Cargo's own settings, and each manifest from the root's to
+    /// the four crates'. A profile or a dependency changed under `--lib` once left
+    /// yesterday's walker standing.
+    #[test]
+    fn a_walker_s_sources_hold_its_build_s_own_files() {
+        let me = std::env::current_exe().expect("a file");
+        let own = sources(me.parent().expect("a directory"), "rondata").expect("the library's");
+        let root = Path::new(concat!(env!("CARGO_MANIFEST_DIR"), "/../.."));
+        let real = |p: &str| std::fs::canonicalize(root.join(p)).ok();
+        let own: Vec<_> = own.iter().map(|s| real(s)).collect();
+        let manifests = CRATES.map(|c| format!("crates/{c}/Cargo.toml"));
+        let rest = [
+            "Cargo.lock",
+            "Cargo.toml",
+            "rust-toolchain.toml",
+            ".cargo/config.toml",
+        ];
+        for file in rest.into_iter().chain(manifests.iter().map(String::as_str)) {
+            let file = real(file);
+            assert!(
+                file.is_some() && own.contains(&file),
+                "{file:?} is no source"
+            );
+        }
+    }
+
     /// [`CRATES`] is what `crates/rondata` reaches by path, itself among them.
     #[test]
     fn the_walker_s_crates_are_its_manifest_s() {

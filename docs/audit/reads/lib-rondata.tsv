@@ -400,12 +400,16 @@ target	release/*
 target	release/deps/*
 target	release/walks/*
 temp	**
+tree	.cargo/config.toml
+tree	Cargo.lock
+tree	Cargo.toml
 tree	crates/**
 tree	docs/**	always
 tree	docs/RUNS.md
 tree	llvm-pdbutil	always
 tree	pyproject.toml
 tree	python
+tree	rust-toolchain.toml
 tree	tools/**	always
 tree	tools/emu/**
 tree	tools/gamelog/**

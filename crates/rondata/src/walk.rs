@@ -28,6 +28,22 @@ use std::fmt::Write as _;
 use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant};
 
+/// **What the walker is built from beside its sources**, read here and used nowhere so
+/// that rustc names them in its dep-info: Cargo then builds the walker again when one
+/// changes, and a reader finds a walker older than one stale (`reader::newer`; item
+/// 5777). Were they in `newer` alone, a manifest that changed in a comment would be
+/// newer than a walker Cargo sees no reason to build.
+const _: [&str; 8] = [
+    include_str!("../../../Cargo.lock"),
+    include_str!("../../../Cargo.toml"),
+    include_str!("../../../rust-toolchain.toml"),
+    include_str!("../../../.cargo/config.toml"),
+    include_str!("../../fixed/Cargo.toml"),
+    include_str!("../../render/Cargo.toml"),
+    include_str!("../../sim/Cargo.toml"),
+    include_str!("../Cargo.toml"),
+];
+
 /// The last line of a row walked to its end.
 pub const WHOLE: &str = "whole";
 /// What a red line opens with where the play did not make it: a walk past its limit,
