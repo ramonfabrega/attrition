@@ -359,6 +359,7 @@ pub(crate) fn ask(b: &Battery, k: usize, to: Option<i32>, kinds: &[&str]) -> Opt
         to,
         stride: Stride::dense(),
         kinds: kinds.iter().map(|k| (*k).to_owned()).collect(),
+        also: Vec::new(),
     })
 }
 
@@ -405,6 +406,7 @@ mod tests {
             to: None,
             stride,
             kinds: Vec::new(),
+            also: Vec::new(),
         };
         let front = Front {
             walker: 1,

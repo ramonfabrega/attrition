@@ -2396,6 +2396,7 @@ pub(crate) mod tests {
     use crate::diff::held_gates::{Gate, refuses_entrench, refuses_razed_farm, sent_on};
     use crate::diff::held_orders::{KINDS, SIX, effects, orders_walk};
     use crate::diff::held_out::{Toggle, building_orders_with, building_rule};
+    use crate::diff::held_rows::{Field, Held, openings, packages};
     use crate::diff::held_sixteenth::tests::{Desk, built, desk};
     use crate::diff::held_thirty_fifth::tests::value_page;
     use crate::diff::held_thirty_fourth::{VALUE_BASE_ROW, VALUE_SWEEP};
@@ -2404,6 +2405,7 @@ pub(crate) mod tests {
     use crate::diff::held_thirty_sixth::tests::{page_with, setting};
     use crate::lobby::Choices;
     use crate::recgame::{Order, RecGame};
+    use crate::walk::reader::{Row, number};
 
     /// The rule's 24 kinds in its order, and the purse's.
     fn kinds() -> Vec<&'static str> {
@@ -3099,6 +3101,179 @@ pub(crate) mod tests {
                 );
             }
         }
+    }
+
+    /// The battery as its rows' readers take it (item 5773). Its games' one ask is
+    /// [`Held::asks`]'.
+    pub(crate) const HELD: Held = Held {
+        battery: &FORTY_THIRD,
+        predicted: &FORTY_THIRD_PREDICTED,
+        falls: &FORTY_THIRD_FALLS,
+        arms: &FORTY_THIRD_ARMS,
+        skips: &FORTY_THIRD_SKIPS,
+        mlrs: &FORTY_THIRD_MLRS,
+        once: &[],
+        also: &["raze", "garrison", "turn", "press"],
+        gates: judge_gates,
+        orders: judge_orders,
+    };
+
+    /// [`the_forty_third_s_files_end_in_ours_as_predicted`], off the walk's rows.
+    #[test]
+    fn the_forty_third_s_rows_end_as_predicted() {
+        HELD.judged(|k, r| HELD.end(k, r));
+    }
+
+    /// [`the_forty_third_s_files_enter_each_kind_by_its_arm`], off the walk's rows.
+    #[test]
+    fn the_forty_third_s_rows_enter_each_kind_by_its_arm() {
+        HELD.enter_each_kind();
+    }
+
+    /// The row holds every opening, turn and press, each with its frame; which of
+    /// them a row answers for is said here.
+    fn judge_gates(k: usize, r: &Row) -> Vec<String> {
+        let mut wrong = HELD.bounded(k, r, "gates");
+        let term = FORTY_THIRD_BESIDE[k];
+        let turns = r.all("gates", "turn");
+        let (f, me, war) = FORTY_THIRD_TURN;
+        let with = if war { "at war" } else { "at peace" };
+        let turn = [f.to_string(), me.to_string(), with.to_owned()];
+        if matches!(term, Term::Leads { .. }) && turns != [turn] {
+            wrong.push(format!("its turns are {turns:?}"));
+        }
+        let declared = FORTY_THIRD_GATES[k];
+        assert!(!declared.is_empty(), "row {k}: no gate declared");
+        // The openings of the other rules are in the row, and no pin has them.
+        let (at, _) = openings(r, term.rule());
+        let Some((_, want)) = FORTY_THIRD_REFUSED.iter().find(|b| b.0 == k) else {
+            if at != declared {
+                wrong.push(format!("its gate opens on {at:?}"));
+            }
+            return wrong;
+        };
+        if !at.is_empty() {
+            wrong.push(format!("its rule is built, and it opens on {at:?}"));
+        }
+        let orders = orders_in(&file(k).expect("a row has its file"));
+        let mut refused: Vec<i32> = Vec::new();
+        for l in packages(r, ("gates", "press"), &orders, &[], &mut wrong) {
+            match l[2..] {
+                ["Entrench" | "Farm", "refused"] => refused.push(number(l[0])),
+                ["Entrench" | "Farm", "taken"] => {}
+                _ => wrong.push(format!("a press: {l:?}")),
+            }
+        }
+        // A Farm is refused ahead of the close declared; an Entrench is the
+        // opening itself.
+        let ahead = match term {
+            Term::Razed => refused.first() < declared.first(),
+            _ => refused.first() == declared.first(),
+        };
+        if refused != *want || !ahead {
+            wrong.push(format!("it is refused on {refused:?}"));
+        }
+        wrong
+    }
+
+    /// [`the_forty_third_s_files_open_their_gates`], off the walk's rows.
+    #[test]
+    fn the_forty_third_s_rows_open_their_gates() {
+        HELD.judged(judge_gates);
+    }
+
+    fn judge_orders(k: usize, r: &Row) -> Vec<String> {
+        let mut wrong = HELD.bounded(k, r, "orders");
+        let term = FORTY_THIRD_BESIDE[k];
+        let rec = file(k).expect("a row has its file");
+        let (orders, base) = (orders_in(&rec), building_part(k));
+        let mut of = |word| packages(r, ("orders", word), &orders, &base, &mut wrong);
+        let [toggles, garrisons, razes] = ["toggle", "garrison", "raze"].map(&mut of);
+        for l in &toggles {
+            let f: i32 = number(l[0]);
+            if !matches!(term, Term::Leads { off, on } if f == off || f == on) {
+                wrong.push(format!("{f}: the computers toggled"));
+            }
+        }
+        for l in &garrisons {
+            if l[2] != "an ally's" {
+                wrong.push(format!("{}: a garrison in {}", l[0], l[2]));
+            }
+        }
+        let mut strays: Vec<i32> = Vec::new();
+        for l in &razes {
+            match l[2..] {
+                ["no building" | "no city's building"] => strays.push(number(l[0])),
+                // A person is shown the Disband of a city with no member.
+                ["a city" | "a capital", "0", _, _] => {}
+                _ => wrong.push(format!("a Disband: {l:?}")),
+            }
+        }
+        let want = FORTY_THIRD_STRAYS.iter().find(|x| x.0 == k);
+        if strays != want.map_or(&[][..], |x| x.1) {
+            wrong.push(format!("the Disbands that meet no city: {strays:?}"));
+        }
+        // An Entrench's target is the file's own word, and asks no walk.
+        let mut entrenches = 0;
+        for o in orders.iter().filter(|o| o.0 <= HELD.last(k)) {
+            let (ox, whom) = match o.2[..] {
+                [
+                    _,
+                    Command::Spell {
+                        spell, ox, whom, ..
+                    },
+                ] if spell == sim::orders::spell::ENTRENCH && !base.contains(o) => (ox, whom),
+                _ => continue,
+            };
+            entrenches += 1;
+            if (ox, whom) != (-1, -1) {
+                wrong.push(format!("{}: an Entrench at a target", o.0));
+            }
+        }
+        let own = match term {
+            Term::Leads { .. } => 0,
+            Term::Lodged { .. } => 1,
+            Term::Razed => 2,
+            Term::Entrenched => 3,
+            other => panic!("{other:?} is the forty-fourth's"),
+        };
+        let n = [toggles.len(), garrisons.len(), razes.len(), entrenches];
+        for (t, &n) in n.iter().enumerate() {
+            if (n > 0) != (t == own) {
+                wrong.push(format!("its term's orders alone: {t}, {n}"));
+            }
+        }
+        wrong
+    }
+
+    /// [`the_forty_third_s_files_hold_only_what_a_person_can_send`], off the walk's
+    /// rows: **what a person can send**, where the forty-fourth's and the
+    /// forty-fifth's ask what the original takes.
+    #[test]
+    fn the_forty_third_s_rows_hold_only_what_a_person_can_send() {
+        HELD.judged(judge_orders);
+    }
+
+    /// The fields of a row no reader of the forty-third's turns red on: the
+    /// forty-fifth's four, the building human's one plain Disband, and what the
+    /// window and the package's own tests say of a razed city, which the
+    /// forty-fourth's asks.
+    const UNREAD: &[Field] = &[
+        ("arms", "arm", 1),
+        ("arms", "skipped", 1),
+        ("end", "fell", 4),
+        ("gates", "open", 3),
+        ("orders", "disband", 1),
+        ("orders", "disband", 2),
+        ("orders", "disband", 3),
+        ("orders", "raze", 5),
+        ("orders", "raze", 6),
+    ];
+
+    /// [`Held::every_field_is_read`].
+    #[test]
+    fn every_field_of_the_forty_third_s_rows_is_read() {
+        HELD.every_field_is_read(UNREAD);
     }
 
     /// **The forty-third's games score as pinned**: each row's file against

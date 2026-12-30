@@ -15,6 +15,8 @@ pub(super) use crate::walk::gates::{
     holds, hulls, map_bit, mine_of, mine_on_map, number_taken, planes_out, russian_towns,
     second_cities, sites, spies,
 };
+#[cfg(test)]
+pub(super) use crate::walk::gates::{refuses_entrench, refuses_razed_farm};
 use sim::cities::build::Ident;
 use sim::combat::Obj;
 use sim::orders::Body;
@@ -1029,37 +1031,6 @@ fn taken(s: &sim::Sim, frame: i32, held: &mut Held) -> Vec<Order> {
     };
     held.press = frame + PRESS_EVERY;
     package(frame, vec![b.index], Command::Disband { all: 0 })
-}
-
-/// Whether the original refuses an Entrench's package on `s`: its group
-/// names a General of slot 0's, and none of them stands on the seat's ground
-/// or an ally's (`GroupOut::validate_spell@007095e0`).
-#[cfg(test)]
-pub(super) fn refuses_entrench(s: &sim::Sim, cmds: &[Command]) -> bool {
-    let Some(Command::Group { objects, .. }) = cmds.first() else {
-        return false;
-    };
-    let led = generals(s);
-    let mut named = led.iter().filter(|g| objects.contains(&g.0)).peekable();
-    named.peek().is_some() && named.all(|g| abroad(s, g.1))
-}
-
-/// Whether the original refuses a Farm's package on `s` for the city it would
-/// stand in: that city holds a `DISBAND`, and the site's verdict is
-/// `RAZING_TOWN` (`BuildTypeData::blocked_location@006375b0`).
-#[cfg(test)]
-pub(super) fn refuses_razed_farm(s: &sim::Sim, cmds: &[Command]) -> bool {
-    let Some(&Command::Build { x, y, build, .. }) = cmds.last() else {
-        return false;
-    };
-    let ty = usize::try_from(build - crate::load::BASE_BUILDTYPES).ok();
-    let farm = |&t: &usize| s.tables.build_types.get(t).map(|b| b.ident) == Some(Ident::Farm);
-    let (Some(ty), at) = (ty.filter(farm), sim::Pos { x, y }) else {
-        return false;
-    };
-    let town = s.get_town(0, ty, at).map(|c| s.cities.cities[c].building);
-    town.is_some_and(|b| s.buildings[b].queue.count_disband() != 0)
-        && s.blocked_site(Some(0), ty, at, None) == sim::cities::place::Blocked::RazingTown
 }
 
 /// `Term::Entrenched`'s package on `frame`.
