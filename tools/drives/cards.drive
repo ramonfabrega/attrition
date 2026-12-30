@@ -1,0 +1,300 @@
+# cards.drive (the pass of 2026-12-30, docs/CLIENT_INPUT.md §154.5, §154.6, §145.6, §155.5, §157.4, §162.5,
+# §77.11, §115.10): the client items of the tranche of 2026-12-29. `windows.drive`'s page and person, a Greek,
+# but Infinite stores, cheap and fast research and the Information Age: the 28 of the Library are not had, so
+# a card has something to ask for and a Market stands before Coinage.
+#
+# 01 - 03 the tips' window by the keys alone (item 5765): Tab twice, the focus on Next; Space for the next tip,
+#         then back to the box and Space clears it; tip 13, whose text has the bar.
+# 04, 08 - 11, 13 the cards (item 5753): a greyed Market's, a technology's, a greyed one's, one under way, a
+#         queue's entry's; one the seat holds. 17, 20 the endless queue's and a missile's inside its silo.
+# 05, 07, 16, 21 what an armed option asks for (item 5754): a site, a repair, the rally point, a bombardment.
+# 06      the site's outline with the pointer on the bar: it is drawn over the buttons.
+# 12, 14, 22 the Market before Coinage; a sale the mouse holds, grey; under a nuclear embargo (item 5755).
+# 15, 18, 19, 29 a Caravan's trade (item 5756): given by the drag, the second city's green edge; an idle one's,
+#         refused by the minimap and by the drag; given on the minimap, both cities ringed white.
+# 23 - 25 Right held half a second at Map Scroll Speed 6, 0 and 12 (item 5752). The pictures say little: read
+#         the captions' cameras. From (10025, 3165), loc_x goes on by 1,900, 501 and 7,598.
+# 26 - 28 the bar closed by alt I over a city with three Citizens queued (item 5775): a press on the map moves
+#         the camera and unqueues nobody; one on the queue's last sends `Unqueue`; a right press where the
+#         menu's box for G would stand, (624, 1054), is the ground's, `MoveTo`.
+# 30, 31  the Caravan's card at Help Message Detail 1 and 3 (item 5753).
+# 32      the game resigned, London's bar dark, the pointer on its Citizen: the card, and no picture in the cell.
+#
+# From 18 on a finished SAM Installation stands at (1451, 799) of Athens' view, and nothing of it is drawn but
+# the road round it. The missile goes to the seat's own corner of the map: a neighbour's land is refused at
+# peace. Pixels past 04 are of these presses: an order more moves the Caravans and the builders.
+#
+# Not here: a sound (the drive prints none); Coinage's embargo on an ally; a line at a gatherer's cap (3015).
+#
+#   client --install <install> --lobby --frame 1 --no-audio --logs <empty dir> \
+#       --saves <dir> --drive tools/drives/cards.drive --drive-out <dir>
+focus on
+enter
+key Left
+key Left
+key Left
+key Left
+click left 400 93
+key Left
+key Left
+key Left
+click left 400 183
+click left 400 201
+key Left
+key Left
+key Left
+key Left
+key Left
+key Left
+key Left
+click left 400 237
+key Left
+key Left
+key Left
+key Left
+click left 400 255
+click left 400 255
+click left 400 327
+key Left
+key Left
+key Left
+key Left
+click left 400 939
+wheel -30
+click left 400 957
+wheel -60
+click left 400 651
+click left 400 831
+click left 400 615
+click left 400 993
+key Tab
+key Tab
+still 01-tips-focus-on-next
+key Space
+mods shift
+key Tab
+key Tab
+mods
+key Space
+still 02-tips-box-by-space
+key Tab
+key Tab
+key Space
+key Space
+key Space
+key Space
+key Space
+key Space
+key Space
+key Space
+key Space
+key Space
+key Space
+key Space
+still 03-tips-bar
+key Tab
+key Space
+tick 1000
+drag left 720 500 770 550
+click left 33 976
+move 159 936
+tick 600
+still 04-card-of-a-greyed-building
+click left 33 976
+move 1000 700
+tick 100
+still 05-site-asked
+move 96 1017
+still 06-its-outline-over-the-bar
+key Escape
+click left 222 976
+move 1000 700
+tick 100
+still 07-repair-asked
+key Escape
+click left 1081 298
+move 63 974
+tick 600
+still 08-card-of-a-technology
+move 102 974
+tick 600
+still 09-card-of-a-greyed-technology
+click left 63 974
+click left 63 1067
+click left 63 1036
+click left 63 1005
+move 63 974
+tick 600
+still 10-card-of-one-under-way
+move 806 1025
+tick 600
+still 11-card-of-a-queue-s-entry
+tick 5000
+click left 102 974
+tick 9000
+drag left 380 480 460 580
+click left 33 976
+click left 159 936
+click left 700 800
+tick 25000
+click left 697 788
+still 12-market-before-coinage
+click left 1081 298
+click left 102 1036
+move 63 1036
+tick 600
+still 13-card-of-one-held
+drag left 590 790 700 880
+click left 96 976
+click left 159 976
+click left 1180 800
+drag left 700 790 830 880
+click left 590 965
+click left 33 976
+click left 96 936
+click left 200 400
+click left 520 944
+click left 697 788
+click left 33 936
+tick 14000
+move 96 1017
+press left
+tick 100
+still 14-a-sale-held
+move 400 900
+release left
+move 1500 300
+wheel -8
+click left 799 654
+drag right 963 496 1512 750
+tick 100
+still 15-trade-by-the-drag
+move 1500 300
+wheel 8
+click left 960 437
+key r
+move 1300 700
+tick 100
+still 16-rally-asked
+key Escape
+tick 16000
+drag left 1100 740 1280 860
+click left 96 976
+click left 222 976
+click left 1450 800
+tick 100
+click left 1450 800
+click left 1210 782
+click left 33 936
+tick 100
+move 939 1004
+tick 600
+still 17-card-of-the-endless-queue
+click left 697 788
+click left 33 936
+tick 55000
+click left 561 822
+drag right 520 943 563 962
+tick 100
+still 18-an-idle-caravan-refused
+tick 6000
+move 1500 300
+wheel -8
+drag right 963 496 1512 750
+tick 100
+still 19-refused-by-the-drag
+move 1500 300
+wheel 8
+click left 1089 303
+click left 141 1036
+click left 1210 782
+move 978 932
+tick 600
+still 20-card-of-a-missile-inside
+key b
+move 1300 640
+tick 100
+still 21-bombard-asked
+click left 468 925
+tick 15000
+click left 697 788
+still 22-market-under-embargo
+click left 520 944
+down Right
+tick 500
+up Right
+still 23-half-a-second-at-6
+click left 520 944
+key F11
+click left 894 260
+click left 963 395
+click left 691 768
+tick 200
+down Right
+tick 500
+up Right
+still 24-half-a-second-at-0
+click left 520 944
+key F11
+click left 894 260
+click left 1048 395
+click left 691 768
+tick 200
+down Right
+tick 500
+up Right
+still 25-half-a-second-at-12
+click left 520 944
+key F11
+click left 894 260
+click left 958 768
+click left 691 768
+click left 960 437
+key v
+key v
+key v
+tick 200
+mods alt
+key i
+mods
+click left 1742 1000
+tick 100
+still 26-closed-bar-the-map-pressed
+click left 622 1063
+tick 200
+still 27-closed-bar-the-queue-pressed
+click left 1778 944
+drag left 1380 720 1520 870
+click right 624 1054
+tick 100
+still 28-closed-bar-the-ground-pressed
+mods alt
+key i
+mods
+tick 40000
+click left 1140 535
+drag right 520 943 389 968
+tick 100
+still 29-given-on-the-minimap
+key F11
+click left 630 260
+drag left 1082 603 1056 603
+click left 691 768
+click left 697 788
+move 33 936
+tick 600
+still 30-card-at-level-1
+key F11
+drag left 1056 603 1108 603
+click left 691 768
+move 33 936
+tick 600
+still 31-card-at-level-3
+resign
+tick 200
+key Escape
+click left 389 968
+click left 963 533
+move 33 936
+tick 600
+still 32-london-once-decided
