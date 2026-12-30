@@ -10,10 +10,10 @@ impl App {
         let size = self.size();
         let screen = size.unwrap_or((pinned_screen().scaled_xs, pinned_screen().scaled_ys));
         let viewer = Some(self.input.player);
-        let scene = self.world.runner.scene(viewer);
+        let scene = std::cell::OnceCell::new();
         let cells = frame::laid_cells(&self.world, &self.input, screen);
         let laid = hud::Laid {
-            scene: &scene,
+            scene: || scene.get_or_init(|| self.world.runner.scene(viewer)),
             sim: Some(self.world.runner.sim()),
             cells: &cells,
             bar: frame::bar_laid(&self.world, self.input.player),
