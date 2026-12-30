@@ -531,6 +531,9 @@ pub fn menu_beside(
     size: (i32, i32),
     cells: &[Cell],
 ) -> Vec<Button> {
+    if none_beside(input, sim, cells) {
+        return Vec::new();
+    }
     let mut v = menu(input, size);
     // Item 4887: `UnitOut::make_options@00615fc0` adds the build pages to
     // a citizen alone (types `0x32`, `0x33`), so with the walk a unit
@@ -542,9 +545,6 @@ pub fn menu_beside(
     // cells, not a box: where the bar lays a citizen's page cells, the
     // page they open is the way in, and the row keeps its key.
     if !input.building && cell_pages(cells) {
-        v.clear();
-    }
-    if page_laid(input, sim, cells) {
         v.clear();
     }
     if input.building {
@@ -568,10 +568,10 @@ pub fn roster_beside(
     size: (i32, i32),
     cells: &[Cell],
 ) -> Vec<RosterButton> {
-    let mut v = roster_menu(input, scene, sim, size);
-    if page_laid(input, sim, cells) {
-        v.clear();
+    if none_beside(input, sim, cells) {
+        return Vec::new();
     }
+    let mut v = roster_menu(input, scene, sim, size);
     v.retain(|b| every_member_offers(input, sim, b.ty(), Some(b.button.option)));
     v.retain(|b| {
         !cells
@@ -644,6 +644,13 @@ fn page_laid(input: &Input, sim: Option<&sim::Sim>, cells: &[Cell]) -> bool {
     let page = input.building && !input.roster.trains.is_empty() && typed;
     let group = !input.building && input.selection.len() > 1;
     laid && (page || group || build_page_laid(cells))
+}
+
+/// **No box of ours stands beside the cells**, the roster's or the menu's,
+/// whatever the scene holds: nothing is selected, or the page is laid. The
+/// hit test asks it before it builds one (item 5775).
+fn none_beside(input: &Input, sim: Option<&sim::Sim>, cells: &[Cell]) -> bool {
+    input.selection.is_empty() || page_laid(input, sim, cells)
 }
 
 /// Whether `cells` are a citizen's build page (item 5392) or the bar under
@@ -1186,18 +1193,45 @@ pub struct Under {
     pub right: Option<Event>,
 }
 
+/// **What a button's rectangle is laid by**: a [`View`] less its camera and
+/// its ground, which no button reads. The hit test is asked a pixel at a
+/// time and builds neither, and `scene` is asked only where an arm reads it
+/// (item 5775): what is built late cannot be stale, and nothing is kept.
+pub struct Laid<'a, S> {
+    pub scene: S,
+    pub sim: Option<&'a sim::Sim>,
+    pub cells: &'a [Cell],
+    pub bar: bool,
+}
+
+/// [`button_at`] under a [`View`], whose scene is built.
+fn button_in(input: &Input, size: (i32, i32), view: &View, at: (i32, i32)) -> Option<Under> {
+    let laid = Laid {
+        scene: || view.scene,
+        sim: view.sim,
+        cells: view.cells,
+        bar: view.bar,
+    };
+    button_at(input, size, laid, at)
+}
+
 /// **The button at `(x, y)`**: the bar's cells first (item 4845), then
 /// ours' boxes in the order they were drawn for, the roster's clear ones
 /// ahead of its greyed (item 4334), and the menu's last. The one finder
 /// [`event`] and the mouse's hit test both ask (item 5517), so a pixel is
 /// never a button to one and the world's to the other.
-pub fn button_at(
+pub fn button_at<'a>(
     input: &Input,
     size: (i32, i32),
-    view: &View,
+    laid: Laid<'a, impl Fn() -> &'a Scene>,
     (x, y): (i32, i32),
 ) -> Option<Under> {
-    let cells = view.cells;
+    let Laid {
+        scene,
+        sim,
+        cells,
+        bar,
+    } = laid;
     if let Some(c) = cells.iter().find(|c| c.rect.contains(x, y)) {
         return Some(Under {
             rect: c.rect,
@@ -1213,72 +1247,79 @@ pub fn button_at(
         ev: Some(ev),
         right: None,
     };
-    let keyed = keyed_boxes(view.bar);
-    let scene = view.scene;
-    market_menu(input, scene, size)
-        .into_iter()
-        .find(|b| keyed && hit(&b.rect))
-        .map(|b| clear(b.rect, b.event()))
+    // Every one of these stands down where the bar's art is laid.
+    let keyed = || {
+        let scene = scene();
+        let all = crate::input::DISBAND_ONE;
+        market_menu(input, scene, size)
+            .into_iter()
+            .find(|b| hit(&b.rect))
+            .map(|b| clear(b.rect, b.event()))
+            .or_else(|| {
+                city_menu(input, scene, size)
+                    .into_iter()
+                    .find(|b| hit(&b.rect))
+                    .map(|b| clear(b.rect, Event::CityGather(b.t)))
+            })
+            .or_else(|| {
+                spell_beside(input, scene, size, bar)
+                    .into_iter()
+                    .find(|b| hit(&b.rect))
+                    .map(|b| clear(b.rect, Event::Spell(b.t)))
+            })
+            .or_else(|| {
+                rename_beside(input, scene, size, bar)
+                    .filter(hit)
+                    .map(|r| clear(r, Event::Rename))
+            })
+            .or_else(|| {
+                garrison_beside(input, scene, size, bar)
+                    .filter(hit)
+                    .map(|r| clear(r, Event::Garrison))
+            })
+            .or_else(|| {
+                infinite_button(input, scene, size)
+                    .filter(hit)
+                    .map(|r| clear(r, Event::Infinite))
+            })
+            .or_else(|| {
+                stance_button(input, scene, size)
+                    .filter(hit)
+                    .map(|r| clear(r, Event::Stance))
+            })
+            .or_else(|| {
+                disband_button(input, scene, size)
+                    .filter(hit)
+                    .map(|r| clear(r, Event::Disband { all }))
+            })
+            .or_else(|| {
+                explore_beside(input, scene, size, bar)
+                    .filter(hit)
+                    .map(|r| clear(r, Event::AutoExplore))
+            })
+    };
+    if let Some(b) = keyed_boxes(bar).then(keyed).flatten() {
+        return Some(b);
+    }
+    if none_beside(input, sim, cells) {
+        return None;
+    }
+    let scene = scene();
+    let roster = roster_beside(input, scene, sim, size, cells);
+    let under = || roster.iter().filter(|b| hit(&b.rect));
+    under()
+        .find(|b| !b.greyed())
+        .map(|b| clear(b.rect, b.ev))
         .or_else(|| {
-            city_menu(input, scene, size)
-                .into_iter()
-                .find(|b| keyed && hit(&b.rect))
-                .map(|b| clear(b.rect, Event::CityGather(b.t)))
+            under().next().map(|b| Under {
+                rect: b.rect,
+                greyed: true,
+                ev: None,
+                right: None,
+            })
         })
         .or_else(|| {
-            spell_beside(input, scene, size, view.bar)
-                .into_iter()
-                .find(|b| hit(&b.rect))
-                .map(|b| clear(b.rect, Event::Spell(b.t)))
-        })
-        .or_else(|| {
-            rename_beside(input, scene, size, view.bar)
-                .filter(hit)
-                .map(|r| clear(r, Event::Rename))
-        })
-        .or_else(|| {
-            garrison_beside(input, scene, size, view.bar)
-                .filter(hit)
-                .map(|r| clear(r, Event::Garrison))
-        })
-        .or_else(|| {
-            infinite_button(input, scene, size)
-                .filter(|r| keyed && hit(r))
-                .map(|r| clear(r, Event::Infinite))
-        })
-        .or_else(|| {
-            stance_button(input, scene, size)
-                .filter(|r| keyed && hit(r))
-                .map(|r| clear(r, Event::Stance))
-        })
-        .or_else(|| {
-            let all = crate::input::DISBAND_ONE;
-            disband_button(input, scene, size)
-                .filter(|r| keyed && hit(r))
-                .map(|r| clear(r, Event::Disband { all }))
-        })
-        .or_else(|| {
-            explore_beside(input, scene, size, view.bar)
-                .filter(hit)
-                .map(|r| clear(r, Event::AutoExplore))
-        })
-        .or_else(|| {
-            let roster = roster_beside(input, scene, view.sim, size, cells);
-            let under = || roster.iter().filter(|b| hit(&b.rect));
-            under()
-                .find(|b| !b.greyed())
-                .map(|b| clear(b.rect, b.ev))
-                .or_else(|| {
-                    under().next().map(|b| Under {
-                        rect: b.rect,
-                        greyed: true,
-                        ev: None,
-                        right: None,
-                    })
-                })
-        })
-        .or_else(|| {
-            menu_beside(input, scene, view.sim, size, cells)
+            menu_beside(input, scene, sim, size, cells)
                 .into_iter()
                 .find(|b| hit(&b.rect))
                 .map(|b| clear(b.rect, b.event(input)))
@@ -1297,7 +1338,7 @@ pub fn event(
     view: &View,
 ) -> Option<Order> {
     let under = match ev {
-        Event::Press { x, y } => button_at(input, size, view, (x, y)),
+        Event::Press { x, y } => button_in(input, size, view, (x, y)),
         _ => None,
     };
     match under {
@@ -1311,7 +1352,7 @@ pub fn event(
 /// ([`Input::stopped`]). The window's gate, asked ahead of [`event`].
 pub fn stopped(input: &Input, size: (i32, i32), ev: Event, view: &View) -> bool {
     match ev {
-        Event::Press { x, y } => button_at(input, size, view, (x, y))
+        Event::Press { x, y } => button_in(input, size, view, (x, y))
             .and_then(|b| b.ev)
             .is_some_and(|ev| input.stopped(ev)),
         _ => input.stopped(ev),

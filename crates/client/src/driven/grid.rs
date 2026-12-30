@@ -283,9 +283,13 @@ pub(super) fn stood_with(p: &Packet, orders: &[rondata::recgame::Order]) -> Opti
     }
     // The frames short of the last go by the game alone (item 5771):
     // `World::run_to` also eases every figure's tilt a frame from
-    // `EASE_FROM` on, which is what the models are drawn by. Nothing asked
-    // here draws one, and run2365's 1,757 eased frames were 9 parts in 10
-    // of its stage. The last goes by `run_to`, for its places and its pings.
+    // `EASE_FROM` on, which only `Tilt::Eased` reads. A test here may draw
+    // the models (`the_mini_library_s_toggle_draws_the_same_under_a_press`
+    // does), and under `World`'s own `Tilt::Target` they stand on the
+    // frame's ground; one that sets `Tilt::Eased` on this driver would get
+    // the targets and no ease (item 5775). Run2365's 1,757 eased frames were
+    // 9 parts in 10 of its stage. The last goes by `run_to`, for its places
+    // and its pings.
     while d.app.world.runner.frame() + 1 < p.frame {
         d.app.world.runner.step();
     }
@@ -382,7 +386,9 @@ fn walk(p: &'static Packet) -> Option<Vec<MouseWindow>> {
 /// The box's first and last column and row, the last in.
 const MAP_BOX: [i32; 4] = [324, 908, 646, 1071];
 
-/// [`MAP_BOX`]'s rows `rows` on `p`: every pixel of them asked once.
+/// [`MAP_BOX`]'s rows `rows` on `p`: every pixel of them asked once. A row
+/// of the table off the box is no part's to ask, so each part is red on it
+/// (item 5775).
 fn the_map_s_window_at(p: &'static Packet, rows: std::ops::Range<i32>) {
     let home = std::env::var_os("HOME").unwrap_or_default();
     let name = format!("ron-data/mouse-capture/map-{}.tsv", p.run);
@@ -392,10 +398,12 @@ fn the_map_s_window_at(p: &'static Packet, rows: std::ops::Range<i32>) {
     let Some(d) = stood(p) else {
         return;
     };
+    let [left, top, right, bottom] = MAP_BOX;
     let (mut asked, mut part) = (0, BTreeMap::<(String, String), usize>::new());
     for l in text.lines().skip(1) {
         let f: Vec<&str> = l.split('\t').collect();
         let n = |i: usize| f[i].parse::<i32>().expect("a number");
+        assert!(top <= n(1) && n(3) <= bottom, "{name}: off the box: {l}");
         let own = n(1).max(rows.start)..(n(3) + 1).min(rows.end);
         for (x, y) in own.flat_map(|y| (n(0)..=n(2)).map(move |x| (x, y))) {
             let w = d.app.hit_test((x, y));
@@ -405,7 +413,6 @@ fn the_map_s_window_at(p: &'static Packet, rows: std::ops::Range<i32>) {
             }
         }
     }
-    let [left, _, right, _] = MAP_BOX;
     let whole = (right - left + 1) * (rows.end - rows.start);
     assert_eq!(
         (asked, part),
