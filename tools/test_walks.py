@@ -43,8 +43,8 @@ def row(asked, walker='w1', body=None, end='whole'):
 class Stub:
     """Writes asks and rows as the two programs do; a test bends one thing."""
 
-    def __init__(self, names=('row0001-run1', 'row0002-run2', 'row0003-run3'), of=None, dense=()):
-        self.names, self.of, self.dense = names, of or len(names), dense
+    def __init__(self, names=('row0001-run1', 'row0002-run2', 'row0003-run3'), of=None, dense=(), no_take=()):
+        self.names, self.of, self.dense, self.no_take = names, of or len(names), dense, no_take
         self.exits, self.leave_out, self.silent, self.text, self.asks_exit = [], set(), set(), {}, 0
         self.calls, self.envs, self.walker = [], [], 'w1'
         self.reads_more, self.walked = set(), set()  # Games whose walk opens an undeclared file.
@@ -58,7 +58,9 @@ class Stub:
             into.mkdir()
             for name in self.names:
                 stride = walks.DENSE if name in self.dense else env['RON_WALK_STRIDE']
-                (into / f'{name}.ask').write_text(ask(name, stride))
+                text = ask(name, stride)
+                (into / f'{name}.ask').write_text(text.replace(f'take /t/{name}.log', 'take none')
+                                                  if name in self.no_take else text)
             out.append(f'test {walks.ASKS_TEST} ... ASKS {len(self.names)} of {self.of}')
             code = self.asks_exit
         else:
@@ -351,15 +353,44 @@ class Word(Case):
         logs = [self.dir / f'{name}.said' for name in ('a', 'b', 'c')]
         for log, stride in zip(logs, ('1', '1', None)):
             log.write_text(f'WALK STRIDE {stride}\n' if stride else '')
-        self.assertEqual(walks.readers_said(self.dir, '1'), (0, 'Walk: 2 test processes read rows, each at `1`'))
+        self.assertEqual(walks.readers_said(self.dir, '1', 2), (0, 'Walk: 2 test processes read rows, each at `1`'))
         logs[0].write_text(f"WALK STRIDE 1\n{walks.PARTINGS}: these rows are sampled\n")
-        self.assertIn("; 1 readers did not ask the walk's partings", walks.readers_said(self.dir, '1')[1])
-        self.assertEqual(walks.readers_said(self.dir, LANDING)[0], 125)
-        self.assertEqual(walks.readers_said(self.dir / 'none', '1')[0], 125)
+        self.assertIn("; 1 readers did not ask the walk's partings", walks.readers_said(self.dir, '1', 2)[1])
+        self.assertEqual(walks.readers_said(self.dir, LANDING, 2)[0], 125)
+        self.assertEqual(walks.readers_said(self.dir / 'none', '1', 2)[0], 125)
         logs[1].write_text(f'WALK STRIDE {LANDING}\n')
-        code, line = walks.readers_said(self.dir, '1')
+        code, line = walks.readers_said(self.dir, '1', 2)
         self.assertEqual(code, 125)
         self.assertIn('1 process(es) read rows at `16 on', line)
+
+    def test_a_reader_that_read_no_row_is_counted(self):
+        # Reader g's G4: 127 of 128 was green, and a reader that returns early
+        # or whose asks come back empty is a green test.
+        for name in ('a', 'b'):
+            (self.dir / f'{name}.said').write_text('WALK STRIDE 1\n')
+        for due in (3, 1):
+            self.assertEqual(walks.readers_said(self.dir, '1', due),
+                             (125, f'Walk: 2 test processes read rows and {due} hold a test that does '
+                                   '(`release_gate.row_readers`, less those the gate leaves)'))
+
+    def test_the_processes_due_are_the_readers_the_gate_ran(self):
+        due, names = isolated_tests.reading_processes, ['a::one', 'a::two', 'b::one', 'b::other', 'c::one']
+        manifest = {'tests': names, 'groups': {'game:x': ['a::one', 'a::two', 'b::other']}}
+        readers = ['a::one', 'a::two', 'b::one', 'c::one']
+        self.assertEqual(due(manifest, [], readers), 3)  # One process holds two of them.
+        self.assertEqual(due(manifest, ['c::one'], readers), 2)
+        self.assertEqual(due(manifest, readers, readers), 0)
+        # One the binary does not hold is still due: it said nothing.
+        self.assertEqual(due(manifest, [], readers + ['d::renamed']), 4)
+        self.assertEqual(due(manifest | {'groups': {}}, []), len(release_gate.row_readers()))
+
+    def test_a_game_asked_with_no_take_is_named(self):
+        stub = Stub(no_take={'row0002-run2'})
+        self.step(stub)
+        self.assertIn('Walk: asked with no take, so no sums are scored: 1: row0002-run2\n', self.printed.getvalue())
+        self.printed.truncate(0)
+        self.step(Stub())
+        self.assertNotIn('no take', self.printed.getvalue())
 
 
 class Verdict(unittest.TestCase):

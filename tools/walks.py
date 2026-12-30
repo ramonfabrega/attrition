@@ -279,6 +279,9 @@ class Step:
                 raise Red(INFRASTRUCTURE, f'{name} is asked another stride than `{word}`')
         if open_rows:
             self.say(f"Walk: asked dense, a pin that moves, parts or is none: {len(open_rows)}: {', '.join(open_rows[:20])}")
+        bare = [name for name, asked in found.items() if '\ntake none\n' in asked]
+        if bare:
+            self.say(f"Walk: asked with no take, so no sums are scored: {len(bare)}: {', '.join(bare)}")
         self.batteries = int(said[2])
         for one in unasked:
             self.say(f'Walk: not asked: {one}')
@@ -464,9 +467,11 @@ class Step:
             kept=len(kept), checked=checked, cpu=round(self.cpu, 1), wall=round(self.wall, 1), red=red), indent=2) + '\n')
 
 
-def readers_said(directory, word):
+def readers_said(directory, word, due):
     """`(exit, line)`: every test process that read rows said the stride it
-    read them at, and it is the gate's word. Each has a file of its own under
+    read them at, it is the gate's word, and they are as many as the `due` that
+    hold a reader: one that returned early, or whose asks came back empty, is a
+    green test that says nothing. Each has a file of its own under
     `RON_WALK_SAID`: in its log the words would stand inside a verdict's line,
     which `isolated_tests.Verdicts` then does not read."""
     said, unasked = {}, 0
@@ -481,5 +486,8 @@ def readers_said(directory, word):
             f'{len(names)} process(es) read rows at `{stride}` ({names[0]})' for stride, names in others.items()))
     if word not in said:
         return INFRASTRUCTURE, f'Walk: no test process said it read a row at `{word}`'
+    if len(said[word]) != due:
+        return INFRASTRUCTURE, (f'Walk: {len(said[word])} test processes read rows and {due} hold a test that does '
+                                '(`release_gate.row_readers`, less those the gate leaves)')
     return 0, (f'Walk: {len(said[word])} test processes read rows, each at `{word}`'
                + (f'; {unasked} readers did not ask the walk\'s partings, off sampled rows' if unasked else ''))

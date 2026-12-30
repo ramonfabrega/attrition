@@ -746,6 +746,17 @@ def walk_ahead(mode, artifacts, library, output, directory, slots, revision, den
     return 0, said['RON_WALK_STRIDE']
 
 
+def reading_processes(manifest, skips, readers=None):
+    """How many of the library's processes hold a test that reads a walk's rows:
+    `release_gate.row_readers` less those skipped, a group's in one. A reader the
+    binary does not hold is counted, and is then one that said nothing."""
+    if readers is None:
+        from release_gate import row_readers
+        readers = row_readers()
+    group = {name: key for key, tests in manifest['groups'].items() for name in tests}
+    return len({(name in group, group.get(name, name)) for name in readers if name not in set(skips)})
+
+
 def release(output, directory, slots, test_threads, skips=(), exclude_packages=(), walk='off', walk_dense=()):
     selection = (['--exact'] + [arg for name in skips for arg in ('--skip', name)]) if skips else []
     output.mkdir(parents=True, exist_ok=False)
@@ -833,7 +844,8 @@ def release(output, directory, slots, test_threads, skips=(), exclude_packages=(
             if binary_stamp(executable) != stamps[executable]:
                 rc = 125
             if word is not None and rc in (0, reads.TESTS_FAILED):
-                code, line = walks.readers_said(output / 'walk-said', word)
+                due = reading_processes(json.loads((output / 'rondata/manifest.json').read_text()), skips)
+                code, line = walks.readers_said(output / 'walk-said', word, due)
                 print(line, flush=True)
                 rc = code or rc
             exits_by[executable] = rc
