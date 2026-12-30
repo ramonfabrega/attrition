@@ -88,6 +88,40 @@ GROUP_SECONDS_FACTOR = 4
 # widenings write under `RON_WINDOW_ROWS`, a directory each run makes new. It is
 # in no group, and walks for itself what has no row.
 LAST = WINDOW_TESTS[1:]
+# **The two windows of `coverage`'s list that no widening replays** (DECISIONS 227),
+# which that reader walks in every run. Each was an open word's window and is kept for
+# the compared pin alone since the word closed, so no test of its module replays it: the
+# second East Indies pair's last blocks (item 1441), and the Great Sahara's group
+# record and attack order at Toughest (item 1528).
+NO_WIDENING = ('east_indies_closing_window', 'great_sahara_toughest_15378_window')
+WINDOWS_SAID = re.compile(r"Windows: \d+ of \d+ read off their widenings' rows, (\d+) walked in \d+ s, \d+ at once(?:: (.*))?")
+# The exit of a run whose every widening ran and that walked another window, or
+# read a row of one of the two.
+NO_ROW = 104
+
+
+def windows_red(said):
+    """What is wrong with the reader's line in a run that left no widening out;
+    None where the windows it walked are `NO_WIDENING`. It names the first eight."""
+    found = WINDOWS_SAID.fullmatch(said)
+    if found is None:
+        return f"Windows red: the reader's line is not one that says what it walked: {said}"
+    named = [name for name in (found[2] or '').split(', ') if name not in ('', '…')]
+    more = [name for name in named if name not in NO_WIDENING]
+    unnamed = int(found[1]) - len(named)
+    if more or unnamed:
+        return (f"Windows red: every widening ran, and these had no row and were walked: {', '.join(more)}"
+                f"{' and ' if more and unnamed else ''}{f'{unnamed} more' if unnamed else ''}; the widening of each is "
+                'red, gone, ignored or holds no pins')
+    if rows := [name for name in NO_WIDENING if name not in named]:
+        return f"Windows red: {', '.join(rows)} has a widening's row now, and `isolated_tests.NO_WIDENING` says it has none"
+    return None
+
+
+def lane_s_own(names):
+    """The red tests no lane's gate forgives (`release_gate.COMMANDERS_LINES`)."""
+    from release_gate import COMMANDERS_LINES
+    return [name for name in names if name.rsplit('::', 1)[-1] not in COMMANDERS_LINES]
 
 
 def load_groups(path=None, environ=None):
@@ -525,7 +559,7 @@ def pool_line(summary):
 
 
 def isolated(binary, output, directory, slots=DEFAULT_LIBRARY_SLOTS, skips=(), stop=None, started=None, groups=None, peaks=None,
-             lend=0, beside=0):
+             lend=0, beside=0, every_widening=False):
     """`stop` and `started` are the release step's lanes (Loop 4042): a
     signal here stops the lane beside the library too, and `started` is set
     once the head of the queue — the widest, longest test — is running, so
@@ -537,7 +571,10 @@ def isolated(binary, output, directory, slots=DEFAULT_LIBRARY_SLOTS, skips=(), s
     start as they would without it, and it is asked for again at each unit, so the
     pool falls back to `slots` when another job comes. The test that books the whole
     pool and could run wider is offered them once, at its start. `beside` is the
-    seats of the lane that waits on `started`: they count as held until it is there."""
+    seats of the lane that waits on `started`: they count as held until it is there.
+
+    `every_widening` says the gate leaves no widening out, so a window walked for want
+    of a row is red but for `NO_WIDENING` (`windows_red`)."""
     output.mkdir(parents=True, exist_ok=False)
     (output / 'tests').mkdir()
     stamp = binary_stamp(binary)
@@ -697,9 +734,12 @@ def isolated(binary, output, directory, slots=DEFAULT_LIBRARY_SLOTS, skips=(), s
     print(pool_line(summary), flush=True)
     print(f"test result: {'ok' if success else 'FAILED'}. {passed} passed; {len(rows)-passed} failed; "
           f"{len(ignored)} ignored; 0 measured; {len(skipped)} filtered out; finished in {summary['elapsed']:.2f}s", flush=True)
+    bare = None
     if set(LAST) & set(names):
         said = windows / 'said'
-        print(said.read_text().strip() if said.is_file() else 'Windows: their reader said nothing', flush=True)
+        line = said.read_text().strip() if said.is_file() else 'Windows: their reader said nothing'
+        bare = windows_red(line) if every_widening else None
+        print('\n'.join([line, *([bare] if bare else [])]), flush=True)
     for row in rows:
         # Loop 3167: a test the budget stopped under a limit its own profile
         # row set is a stale row, not a 137 — say so, with the remedy.
@@ -720,6 +760,10 @@ def isolated(binary, output, directory, slots=DEFAULT_LIBRARY_SLOTS, skips=(), s
                               output.parent / 'reads/lib-rondata.tsv.gz', all_tests, child_environment(),
                               0 if success else 101, processes=len(units))
     print('\n'.join(said), flush=True)
+    # A red widening's window has no row either, and that red is its test's: this
+    # exit is for the run whose tests, or a lane's forgiving, would pass.
+    if bare and code in (0, reads.TESTS_FAILED) and not lane_s_own([r['name'] for r in rows if not r['success']]):
+        return NO_ROW
     return code
 
 
@@ -910,7 +954,8 @@ def reading_processes(manifest, skips, readers=None):
     return len({(name in group, group.get(name, name)) for name in readers if name not in set(skips)})
 
 
-def release(output, directory, slots, test_threads, skips=(), exclude_packages=(), walk='off', walk_dense=(), lend=0):
+def release(output, directory, slots, test_threads, skips=(), exclude_packages=(), walk='off', walk_dense=(), lend=0,
+            every_widening=False):
     selection = (['--exact'] + [arg for name in skips for arg in ('--skip', name)]) if skips else []
     output.mkdir(parents=True, exist_ok=False)
     env = child_environment()
@@ -991,7 +1036,7 @@ def release(output, directory, slots, test_threads, skips=(), exclude_packages=(
             begun = time.monotonic() - origin
             try:
                 rc = isolated(Path(executable), output / 'rondata', directory, slots, skips=skips,
-                              stop=stop, started=started, lend=lend,
+                              stop=stop, started=started, lend=lend, every_widening=every_widening,
                               beside=max((target_budget(t, test_threads)[0] for _, t in beside), default=0))
             finally:
                 started.set()
@@ -1099,9 +1144,12 @@ def main():
                         help="walk every held-out game ahead of the tests (tools/walks.py); off: each reader its own")
     parser.add_argument('--walk-dense', nargs='*', default=[], metavar='RUN',
                         help="the runs whose pins the branch moves, asked on every state; or `all`")
+    parser.add_argument('--every-widening', action='store_true',
+                        help="the gate leaves no widening's test out: red where the windows' reader walked one for want of a row")
     args = parser.parse_args()
     return release(args.output.resolve(), args.resource_directory, args.slots, args.test_threads, args.skip,
-                   exclude_packages=args.exclude_package, walk=args.walk, walk_dense=args.walk_dense, lend=args.lend)
+                   exclude_packages=args.exclude_package, walk=args.walk, walk_dense=args.walk_dense, lend=args.lend,
+                   every_widening=args.every_widening)
 
 
 if __name__ == '__main__':

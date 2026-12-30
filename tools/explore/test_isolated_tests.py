@@ -4,6 +4,7 @@ import io
 import json
 import os
 from pathlib import Path
+import re
 import subprocess
 import sys
 import tempfile
@@ -1180,6 +1181,23 @@ class Lent(unittest.TestCase):
         self.assertEqual((most, sum(row['lent'] for row in rows.values())), (8, 0))
         self.assertGreater(summary['pool']['refused'], 0)
 
+    def test_the_windows_reader_has_its_old_test_s_row_and_is_offered_its_width(self):
+        # It walks what has no row, 436 windows at a `coverage_rows::` lane, and
+        # had no row in the profile: one seat (the pass of 2026-12-30, third).
+        profile = json.loads(runner.PROFILE.read_text())['tests']
+        old, reader = runner.WINDOW_TESTS
+        self.assertEqual(profile.get(reader), profile[old])
+        self.assertEqual([runner.width(reader, profile, slots) for slots in (8, 12)], [8, 12])
+        self.assertEqual(runner.reservation(reader, profile), runner.reservation(old, profile))
+        self.assertEqual(runner.execution_timeout(reader), 3600)
+        # The queue's last is offered the lent seats as its head is.
+        row = dict(profile[reader], rss_bytes=1024 * 2**20)
+        rows, _, said, _ = self.library([reader, *self.NAMES[:4]], lend=4, tests={reader: row}, nap=0.2)
+        self.assertEqual((rows[reader]['cpu_slots'], rows[reader]['lent']), (12, 4))
+        self.assertIn(f"; {reader.rsplit('::', 1)[1]} ran 12 wide", said)
+        order = [line.split()[0] for line in (self.d / 'spans').read_text().splitlines()]
+        self.assertEqual(order[-2:], [reader, reader])
+
     def test_the_test_that_books_the_pool_is_given_its_width_once(self):
         wide = {'wide': {'cpu': 12, 'elapsed': 9, 'rss_bytes': 1024 * 2**20}, 'wide_eight': {'cpu': 8, 'elapsed': 8}}
         names = ['wide', 'wide_eight', *self.NAMES[:4]]
@@ -1516,9 +1534,9 @@ for name in names:
     rows = os.environ.get('RON_WINDOW_ROWS')
     if name.startswith('leaves'):
         open(f'{rows}/{name}.row', 'w').close()
-    if '::coverage_rows::' in name:
+    if '::coverage_rows::' in name and os.environ.get('FAKE_SAID') != '':
         with open(f'{rows}/said', 'w') as said:
-            said.write(f'Windows: {sorted(os.listdir(rows))}')
+            said.write(os.environ.get('FAKE_SAID') or f'Windows: {sorted(os.listdir(rows))}')
     if os.environ.get('FAKE_SHARE'):
         with open(os.environ['FAKE_SHARE'], 'a') as share:
             share.write(f"{name} {os.environ.get('RON_SHARE_WALKS')}\n")
@@ -1532,7 +1550,7 @@ class Groups(unittest.TestCase):
     process. Red first: the runner knew no unit but one test a process, so
     `group_units`, `run_group` and the rows' `group` did not exist."""
 
-    def run_library(self, names, groups, ignored=(), peaks=None, lend=0):
+    def run_library(self, names, groups, ignored=(), peaks=None, lend=0, **how):
         """The runner over the fake binary; `(exit, rows by name, the
         lines each test's process wrote, what the runner printed)`."""
         with tempfile.TemporaryDirectory() as d:
@@ -1547,7 +1565,7 @@ class Groups(unittest.TestCase):
                     patch.object(runner, 'discover', side_effect=[list(names), list(ignored)]), \
                     patch.object(runner, 'ONE', runner.re.compile(r'^test result: ok\. 1 passed; 0 failed;', runner.re.M)), \
                     contextlib.redirect_stdout(said):
-                code = runner.isolated(binary, d / 'out', d / 'budget', 4, groups=groups, peaks=peaks, lend=lend)
+                code = runner.isolated(binary, d / 'out', d / 'budget', 4, groups=groups, peaks=peaks, lend=lend, **how)
             rows = {}
             for line in (d / 'out' / 'measurements.jsonl').read_text().splitlines():
                 row = json.loads(line)
@@ -1613,6 +1631,68 @@ class Groups(unittest.TestCase):
         code, rows, _, said, *_ = self.run_library([reader], {})
         self.assertEqual((code, len(rows)), (0, 1), said)
         self.assertNotIn('Windows:', self.run_library(['a', 'b'], {})[3])
+
+    # Off the drain's own log (`gate-drain-1251.log`).
+    SAID = ("Windows: 434 of 436 read off their widenings' rows, 2 walked in 3 s, 1 at once: "
+            'east_indies_closing_window, great_sahara_toughest_15378_window')
+
+    def test_a_window_walked_where_every_widening_ran_is_red_by_name(self):
+        # DECISIONS 227 (reader b's b7): a widening deleted, ignored or stripped of
+        # its guard turned its window into a walked one, and the gate was green.
+        reader, = runner.LAST
+        more = self.SAID.replace('434', '433').replace(' 2 walked', ' 3 walked')
+        nine = self.SAID.replace('434', '427').replace(' 2 walked', ' 9 walked') + ''.join(f', w{n}_window' for n in range(6)) + ', …'
+        one = self.SAID.replace('434', '435').replace(' 2 walked', ' 1 walked').replace(', great_sahara_toughest_15378_window', '')
+        for said, code, names in (
+                (self.SAID, 0, None),
+                (more + ', bantu_gap_978c_window', 104, 'bantu_gap_978c_window'),
+                (self.SAID.replace('east_indies_closing', 'bantu_gap_978c'), 104, 'bantu_gap_978c_window'),
+                (self.SAID.replace(' 2 walked', ' 3 walked'), 104, 'were walked: 1 more;'),
+                (nine, 104, 'w0_window, w1_window, w2_window, w3_window, w4_window, w5_window and 1 more'),
+                (one, 104, 'great_sahara_toughest_15378_window'),
+                ('Windows: of another shape', 104, 'of another shape'),
+                ('', 104, 'said nothing')):
+            for every in (True, False):
+                with self.subTest(said=said, every=every), patch.dict(os.environ, FAKE_SAID=said):
+                    seen, _, _, printed, *_ = self.run_library(['a', reader], {}, every_widening=every)
+                    self.assertEqual(seen, code if every else 0, printed)
+                    red = [line for line in printed.splitlines() if line.startswith('Windows red: ')]
+                    self.assertEqual(len(red), int(bool(code) and every), printed)
+                    if red:
+                        self.assertIn(names, red[0])
+
+    def test_a_red_test_s_exit_stands_where_no_lane_forgives_it(self):
+        # A red widening leaves no row, and its window is walked for that: the red
+        # is its own. A commander's line a lane forgives hides no missing row.
+        reader, = runner.LAST
+        more = self.SAID.replace(' 2 walked', ' 3 walked') + ', bantu_gap_978c_window'
+        with patch.dict(os.environ, FAKE_SAID=more):
+            seen = self.run_library(['fails', reader], {}, every_widening=True)
+            self.assertEqual(seen[0], 101)
+            self.assertIn('Windows red: ', seen[3])
+            with patch.object(runner, 'lane_s_own', side_effect=lambda names: []):
+                self.assertEqual(self.run_library(['fails', reader], {}, every_widening=True)[0], 104)
+        import release_gate
+        theirs = f'diff::floors::{sorted(release_gate.COMMANDERS_LINES)[0]}'
+        self.assertEqual(runner.lane_s_own([theirs, 'diff::x::fails']), ['diff::x::fails'])
+        self.assertIn('Windows red:', release_gate.EXIT_MEANINGS[runner.NO_ROW])
+        # Nobody asks a run without the reader.
+        self.assertEqual(self.run_library(['a'], {}, every_widening=True)[0], 0)
+
+    def test_the_two_windows_with_no_widening_are_the_source_s(self):
+        # Every other line of the list is a window some test of its module replays.
+        import release_gate
+        diff = runner.ROOT / 'crates/rondata/src/diff'
+        listed = re.findall(r'^\s*w!\((\w+)::(\w+)\),$', (diff / 'coverage.rs').read_text(), re.M)
+        self.assertGreater(len(listed), 400)
+        bodies = {module: '\n'.join(release_gate.tests_of((diff / f'{module}.rs').read_text()).values())
+                  for module in {module for module, _ in listed}}
+        self.assertEqual({window for module, window in listed if f'{window}()' not in bodies[module]},
+                         set(runner.NO_WIDENING))
+        self.assertIsNone(runner.windows_red(self.SAID))
+        # And the line is written as it is read.
+        self.assertIn('"Windows: {} of {} read off their widenings\' rows, {} walked in {:.0} s, {} at once{}{}{}"',
+                      (diff / 'coverage_rows.rs').read_text())
 
     def test_a_failing_test_is_its_own_red_and_the_rest_of_its_group_still_run(self):
         code, rows, ran, said, summary, _ = self.run_library(

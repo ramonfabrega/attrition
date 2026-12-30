@@ -33,8 +33,10 @@ The lane gate's release step runs:
     seconds a window the coverage driver is handed, and four to five
     times that inside a whole gate at `--test-threads 8`, which is why its
     budget is `test_runtime.py`'s 3600 s and not the default 1800):
-    those, and the whole suite, are the booking gate's. A worker whose
-    landing reads a new key passes `--tests coverage::` and runs them.
+    those, and the whole suite, are the booking gate's, and the second is
+    the whole gates' alone (DECISIONS 227). A worker whose landing reads a
+    new key passes `--tests coverage::` and runs the first and the reader
+    that stands for the second (`WINDOWS_READERS`).
 
 A branch that can move a timed pin widens the lane gate to the whole
 suite (`lane_widens`, Loop 2415); since the fifty-fifth pass a pair
@@ -697,21 +699,21 @@ def last_readers():
 # **Old tests that run in the whole gates alone** (DECISIONS 225 §4, its second
 # place), by exact name, each with the readers that stand for it alone at a
 # landing's gate, a lane's or a scoped booking's (`*`: every battery's).
-# `whole_gates_faults` holds each reader to `row_readers`, or to `PINS_ALONE`
-# beside one of those, and each old name to a test in the source that is no
-# reader. A pass moves a family here; the five families below are DECISIONS 226's, held
-# assertion for assertion at a landing's stride: the ends of the closed games,
-# the ends and the arms of the thirty-ninth to the forty-fifth, the gates of the
-# last three, and the orders of the forty-third and the forty-fourth.
+# `whole_gates_faults` holds each reader to `row_readers`, to `PINS_ALONE`
+# beside one of those, or to `WINDOWS_READERS`, and each old name to a test in the
+# source that is no reader. A pass moves a family here: the ends of the closed
+# games, the ends and the arms of the thirty-ninth to the forty-fifth, the gates
+# of the last three and the orders of the forty-third and the forty-fourth by
+# DECISIONS 226, held assertion for assertion at a landing's stride; and by
+# DECISIONS 227 the orders of the forty-fifth, the four families of the
+# forty-sixth, the ends of the thirty-seventh and the thirty-eighth, and
+# `coverage`'s own walk of every window.
 #
-# **Not here, by the same ruling:**
+# **Not here, by the ruling of 226:**
 # - the 263 `...held_out_games_score_as_pinned...`: their reader holds what they
-#   hold on a dense row only (DECISIONS 226);
+#   hold on a dense row only;
 # - the three score games of no battery, `held_fought`'s one and `held_orders`'
-#   two: they have no reader (DECISIONS 226);
-# - `diff::held_forty_fifth::tests::the_forty_fifth_s_files_hold_only_what_the_original_takes`:
-#   three of its predicates (`spared`, `typed`, `toggle`) have been seen red on
-#   the old side in no run (DECISIONS 226).
+#   two: they have no reader.
 WHOLE_GATES_ALONE = {
     'diff::game_end::tests::every_game_the_original_closes_ends_on_its_tick_in_ours': (
         'diff::held_all::*::the_rows_end_as_the_original_s_games_do',
@@ -781,38 +783,141 @@ WHOLE_GATES_ALONE = {
     'diff::held_forty_fourth::tests::the_forty_fourth_s_files_hold_only_what_the_original_takes': (
         'diff::held_forty_fourth::tests::the_forty_fourth_s_rows_hold_only_what_the_original_takes',
     ),
+    'diff::held_thirty_seventh::tests::the_thirty_seventh_s_files_end_in_ours_as_predicted': (
+        'diff::held_thirty_seventh::tests::the_thirty_seventh_s_rows_end_as_predicted',
+    ),
+    'diff::held_thirty_eighth::tests::the_thirty_eighth_s_files_end_in_ours_as_predicted': (
+        'diff::held_thirty_eighth::tests::the_thirty_eighth_s_rows_end_as_predicted',
+    ),
+    'diff::held_forty_fifth::tests::the_forty_fifth_s_files_hold_only_what_the_original_takes': (
+        'diff::held_forty_fifth::tests::the_forty_fifth_s_rows_hold_only_what_the_original_takes',
+    ),
+    'diff::held_forty_sixth::tests::the_forty_sixth_s_files_end_in_ours_as_predicted': (
+        'diff::held_forty_sixth::tests::the_forty_sixth_s_rows_end_as_predicted',
+    ),
+    'diff::held_forty_sixth::tests::the_forty_sixth_s_files_enter_each_kind_by_its_arm': (
+        'diff::held_forty_sixth::tests::the_forty_sixth_s_rows_enter_each_kind_by_its_arm',
+        'diff::held_forty_sixth::tests::the_forty_sixth_s_rows_enter_the_original_s_handlers',
+    ),
+    'diff::held_forty_sixth::tests::the_forty_sixth_s_files_open_their_gates': (
+        'diff::held_forty_sixth::tests::the_forty_sixth_s_rows_open_their_gates',
+    ),
+    'diff::held_forty_sixth::tests::the_forty_sixth_s_files_hold_only_what_the_original_takes': (
+        'diff::held_forty_sixth::tests::the_forty_sixth_s_rows_hold_only_what_the_original_takes',
+        'diff::held_forty_sixth::tests::the_forty_sixth_s_rows_hold_the_orders_past_the_parting',
+    ),
+    'diff::coverage::every_parsed_field_is_compared_by_the_instrument_or_pinned': (
+        'diff::coverage_rows::every_parsed_field_is_compared_by_a_widening_or_pinned',
+    ),
 }
 # A test that walks nothing and holds a pin its readers do not.
 PINS_ALONE = ('diff::game_end::tests::the_ends_pins_are_the_closed_rows',)
+# **A reader of the run's own rows, and the one old test it stands for** (DECISIONS
+# 227): it reads what the widenings of its own run left (item 5780), so it says no
+# walk's stride and is none of `row_readers`, and the runner starts it last
+# (`isolated_tests.LAST`). It stands for no other test, and nothing else for its own.
+WINDOWS_READERS = {
+    'diff::coverage_rows::every_parsed_field_is_compared_by_a_widening_or_pinned':
+        'diff::coverage::every_parsed_field_is_compared_by_the_instrument_or_pinned',
+}
+
+
+def named_whole(name, filters):
+    """The filters that are a test's own name: the whole of it, or its last parts."""
+    return [f for f in filters if f'::{name}'.endswith(f'::{f}')]
+
+
+def old_named(word):
+    """The old tests a lane's word runs: those a filter of it matches, and
+    of a windows' reader's own only by its name. Any other filter that matches
+    one (`coverage::`, which a brief names) asks for its reader."""
+    of_windows = set(WINDOWS_READERS.values())
+    return [name for name in WHOLE_GATES_ALONE
+            if (named_whole(name, word) if name in of_windows else any(f in name for f in word))]
+
+
+def windows_readers_left(filters):
+    """The windows' readers a gate that leaves widenings out leaves with
+    them: each would walk every window whose widening is left (item 5780). A
+    filter that matches the reader, or its old test in part, keeps it."""
+    return [reader for reader, old in WINDOWS_READERS.items()
+            if not any(f in reader or (f in old and not named_whole(old, [f])) for f in filters)]
+
+
+TAKES_WINDOWS = re.compile(r'\A\s*let dir = directory\(\);\n'
+                           r'\s*let \(walks, \w+\) = taken\(WINDOWS, dir\.as_deref\(\)\).*^\s*judge\(&walks\);\s*\Z', re.S | re.M)
+WALKS_WINDOWS = re.compile(r'^\s*let walks = walk_by_module\(&WINDOWS\.iter\(\)\.collect::<Vec<_>>\(\), \w+\(\)\);\n'
+                           r'.*^\s*judge\(&walks\);\s*\Z', re.S | re.M)
+# A macro's module is kept under its variable's name, which is no test's.
+MODULE = re.compile(r'^( *)(?:\$\()?(?:pub(?:\([^)\n]*\))? )?mod (\$?\w+) \{$', re.M)
+
+
+def tests_of(text):
+    """`{[<module>::]<name>: body}` of a source file's tests, the modules those
+    that stand open around each."""
+    modules = []
+    for module in MODULE.finditer(text):
+        end = re.compile(rf'^{module[1]}\}}', re.M).search(text, module.end())
+        modules.append((module.start(), end.start() if end else len(text), module[2]))
+    return {'::'.join([*(name for start, end, name in modules if start < test.start() < end), test[2]]): test[3]
+            for test in ROW_TEST.finditer(text)}
 
 
 def tests_in_source(root=ROOT):
-    """`{file stem: names}` of `rondata::diff`'s tests."""
+    """The whole paths of `rondata::diff`'s tests, `diff::<file>::[<module>::]<name>`."""
     diff = Path(root) / 'crates/rondata/src/diff'
-    return {path.stem: {name for _, name, _ in ROW_TEST.findall(path.read_text())} for path in diff.glob('*.rs')}
+    return {f'diff::{path.stem}::{name}' for path in diff.glob('*.rs') for name in tests_of(path.read_text())}
 
 
 def not_in_source(names=WHOLE_GATES_ALONE, root=ROOT):
-    """Those of `names` that are no test's: `diff::<file>::[tests::]<name>`."""
+    """Those of `names` that are no test's whole path."""
     found = tests_in_source(root)
-    return [n for n in names if len(n.split('::')) < 3 or n.split('::')[0] != 'diff'
-            or n.split('::')[-1] not in found.get(n.split('::')[1], ())]
+    return [n for n in names if n not in found]
+
+
+def windows_faults(reader, old, read):
+    """Where a windows' reader and its old test do not come to one judge over
+    one list of windows; `read` gives the text of a file of `diff/`."""
+    def body(name):
+        _, stem, *rest = name.split('::')
+        text = read(f'{stem}.rs')
+        return text, tests_of(text).get('::'.join(rest), '')
+    (text, takes), (_, walks) = body(reader), body(old)
+    own = re.search(rf'^use super::{old.split("::")[1]}::\{{([^}}]*)\}};', text, re.M)
+    shared = {'WINDOWS', 'judge'} <= set(re.findall(r'\w+', own[1])) if own else False
+    return ([f"{reader}: takes no windows' rows to its old test's judge"] if not shared or not TAKES_WINDOWS.search(takes)
+            else []) + ([] if WALKS_WINDOWS.search(walks) else [f'{old} does not end in the judge of every window'])
 
 
 def whole_gates_faults(table=None, root=ROOT):
     """What is wrong with `WHOLE_GATES_ALONE`: an old name that is no test's or
     is a reader, which would then run at no landing's gate; an entry with no
-    reader; and a name given for one that reads no row."""
+    reader; a name given for one that reads no row; and a windows' reader that
+    is not what `WINDOWS_READERS` says of it or stands for another's old test."""
     table = WHOLE_GATES_ALONE if table is None else table
-    readers = row_readers(root)
-    faults = [f'{n}: no test in the source' for n in not_in_source([*table, *PINS_ALONE], root)]
+    readers, diff = row_readers(root), Path(root) / 'crates/rondata/src/diff'
+    pairs = WINDOWS_READERS.items()
+    names = dict.fromkeys([*table, *PINS_ALONE, *(name for pair in pairs for name in pair)])
+    gone = not_in_source(names, root)
+    faults = [f'{n}: no test in the source' for n in gone]
+    for reader, old in pairs:
+        if reader not in last_readers():
+            faults.append(f'{reader} is not in `isolated_tests.LAST`: it would start before its rows are there')
+        if not {reader, old} & set(gone):
+            faults += windows_faults(reader, old, lambda name: (diff / name).read_text())
     for old, stand in table.items():
         found = {name: fnmatch.filter(readers, name) for name in stand}
-        if old in readers:
+        if old in readers or old in WINDOWS_READERS:
             faults.append(f'{old} is a reader itself')
-        if not any(found.values()):
+        own = {reader for reader, its in pairs if its == old}
+        if own and set(stand) != own:
+            faults.append(f"{old} has not its reader of the windows' rows alone beside it")
+        if not own and not any(found.values()):
             faults.append(f'{old} has no reader of a row')
-        faults += [f'{old}: {name} reads no row' for name, of in found.items() if not of and name not in PINS_ALONE]
+        faults += [f'{old}: {name} stands for {WINDOWS_READERS[name]} alone' for name in stand
+                   if name in WINDOWS_READERS and name not in own]
+        faults += [f'{old}: {name} reads no row' for name, of in found.items()
+                   if not of and name not in PINS_ALONE and name not in WINDOWS_READERS]
     return faults
 
 
@@ -980,20 +1085,21 @@ def lane_widens(paths, row_only=()):
 # `diff/` does not either. The booking gate's `--scope` keeps the path rule
 # — a wrong triple is its to catch — and the policy receipt names the rows.
 # The fifty-sixth pass (Loop 3608's sequel): every stand-up of the fifty-sixth
-# tranche also added one `|| super::<pair>::<window>(),` line to the coverage
+# tranche also added one window's line (`w!(<pair>::<window>),`; item 5780a) to the coverage
 # driver and two literal rows to the test kit — the pair's `WIDENINGS` tuple
 # and its `AiWord` — so the two paths widened every one of them and zero of
 # twenty lane gates kept the fast suite (release 16–24 minutes in every
 # journal; the dry run over the tranche's merges says eight of twenty would
-# under this reading). The window line is read by the `coverage::` pins the
-# lane's `--tests` names, the test-kit rows by the fast floors guards every
-# lane gate runs; a removed line, a helper, a `use` or a field of another
+# under this reading). The window line is read by the windows' reader, which a
+# lane's `coverage::` keeps and its merge's booking gate runs whatever the word
+# (that gate widens on the path; DECISIONS 227), the test-kit rows by the fast
+# floors guards every lane gate runs; a removed line, a helper, a `use` or a field of another
 # name is an edit.
 ROW_LISTS = {
     'crates/rondata/src/diff.rs': re.compile(r'^(?:pub )?mod [a-z0-9_]+;$|^#\[cfg\(test\)\]$'),
     'crates/rondata/src/diff/battery.rs': re.compile(r'^\s*\(\d+, \d+, \d+\),$|^\s*//.*$'),
     'crates/rondata/src/ledger.rs': re.compile(r'^\s*\($|^\s*"[^"]*",$|^\s*\),$|^\s*//.*$'),
-    'crates/rondata/src/diff/coverage.rs': re.compile(r'^\s*\|\| super::[a-z0-9_]+::[a-z0-9_]+\(\),$|^\s*//.*$'),
+    'crates/rondata/src/diff/coverage.rs': re.compile(r'^\s*w!\([a-z0-9_]+::[a-z0-9_]+\),$|^\s*//.*$'),
     'crates/rondata/src/diff/testkit.rs': re.compile(
         r'^\s*//.*$|^\s*$|^\s*\($|^\s*\),$|^\s*AiWord \{$|^\s*\},$'
         r'|^\s*"[^"]*",$|^\s*\("[^"]*", \d+\),$|^\s*\d[\d_]*,$|^\s*None,$'
@@ -2139,6 +2245,7 @@ EXIT_MEANINGS = {
     124: "a supervisor's timeout (`resource budget: execution timeout`)",
     102: 'a read outside a list (docs/audit/reads)',
     103: 'a kept row that is not what its walk says again (`tools/walks.py`)',
+    104: "a window its widening left no row for, or a widening for one that had none (the `Windows red:` line)",
     125: "a supervisor's own failure: the `resource budget:` lines above `Test summary:` say which",
     130: 'a cancel',
     137: 'a kill: memcap or a supervisor\'s RSS ceiling (`resource budget: RSS`)',
@@ -2353,7 +2460,7 @@ def gate(install, *, report_dir=None, require_fixtures=False, test_threads=2, ru
                              "take `ccc update <your ref>` and gate again (Loop 3341, item 3366)")
     skips, widened, touched, paperwork, row_only, sim_source = [], [], None, [], [], []
     game_end = coverage = None
-    owes, dense_runs, readers_left, old_left = {}, [], [], []
+    owes, dense_runs, readers_left, windows_left, old_left = {}, [], [], [], []
     # The budget the release step used: None where it skipped nothing
     # (`--whole`, a widened lane or scope, the whole booking gate).
     budget, kept = None, PAPERWORK_GUARDS
@@ -2403,27 +2510,29 @@ def gate(install, *, report_dir=None, require_fixtures=False, test_threads=2, ru
             timings = TIMINGS.read_text()
             kept_filters = tests + (list(SIM_WIDENINGS + SIM_START) if sim_source else [])
             skips = lane_skips(timings, kept_filters, budget, kept)
+            # The lane's as the scoped booking gate's, which left the old walk by
+            # its timing and then walked 260 windows by the reader (DECISIONS 227).
+            windows_left = windows_readers_left(kept_filters)
             if lane:
                 readers_left = [name for name in row_readers() if name not in skips and not is_kept(name, kept)
                                 and not any(f in name for f in kept_filters)]
                 timed = sum(name in skips for name in row_readers())
                 print(f"Lane readers: {len(readers_left) + timed} tests that read a walk's rows left to the booking gate; "
-                      f'the timings file names {timed} of them, the rest are counted apart (item 5769)', flush=True)
-                # And the reader of the windows' rows (item 5780), which in a lane's gate
-                # would walk every window whose widening the lane leaves.
-                readers_left += [name for name in last_readers() if name not in skips
-                                 and not any(f in name for f in kept_filters)]
+                      f'the timings file names {timed} of them, the rest are counted apart (item 5769)'
+                      + ("; and the reader of the windows' rows (DECISIONS 227)" if windows_left else ''), flush=True)
+            readers_left += [name for name in windows_left if name not in skips]
             paperwork = lane_paperwork(timings, budget, kept)
         elif scope is not None and tier == 1 and widened:
             timings = TIMINGS.read_text()
             skips = tier1_skips(timings, closed_prefixes=settled_closed_prefixes(
                 pushed=pushed_closed_prefixes()))
     if lane or scope is not None:
-        named = [name for name in WHOLE_GATES_ALONE if any(f in name for f in own_word)]
+        # Of the word as the gate runs it: a filter dropped for the branch names nothing.
+        named = old_named([f for f in own_word if f in tests])
         old_left = [name for name in WHOLE_GATES_ALONE if name not in named]
         if WHOLE_GATES_ALONE:
-            print(f'Old tests: {len(old_left)} of {len(WHOLE_GATES_ALONE)} left to the whole gates, their readers '
-                  'standing alone here (DECISIONS 225 §4)'
+            print(f'Old tests: {len(old_left)} of {len(WHOLE_GATES_ALONE)} left to the whole gates; a landing\'s '
+                  'gate has their readers alone (DECISIONS 225 §4)'
                   + (f"; {len(named)} the word names run here: {', '.join(named)}" if named else ''), flush=True)
     sim_left = sim_crate_left(touched, lane=lane, whole=whole)
     sim_clause = ("; the sim crate's test binaries left to the booking gate — no path under "
@@ -2523,7 +2632,8 @@ def gate(install, *, report_dir=None, require_fixtures=False, test_threads=2, ru
         # of them can move a pin; every third landing, and the drain, take
         # the whole gate with no --scope. Forgives nothing, as ever.
         policy['scope'] = {'base': scope, 'widened': widened, 'tier': tier, 'skipped': len(skips),
-                           'budget_seconds': budget, 'timings': str(TIMINGS.relative_to(ROOT))}
+                           'budget_seconds': budget, 'readers_left': len(readers_left),
+                           'timings': str(TIMINGS.relative_to(ROOT))}
     if lane:
         policy['lane'] = {'tests': tests, 'timings': str(TIMINGS.relative_to(ROOT)), 'no_widen': bool(no_widen),
                           'whole': bool(whole),
@@ -2572,6 +2682,8 @@ def gate(install, *, report_dir=None, require_fixtures=False, test_threads=2, ru
                     '--output', str(report_dir / 'isolated'), '--test-threads', str(test_threads),
                     '--slots', str(library_slots), '--lend', str(library_lend), '--walk', walk]
                    + (['--walk-dense', *dense_runs] if dense_runs else [])
+                   # No budget, no timed test left, and so no widening.
+                   + (['--every-widening'] if budget is None else [])
                    + [a for p in left_packages for a in ('--exclude-package', p)]
                    + [arg for name in release_skips for arg in ('--skip', name)])
     else:
@@ -2598,6 +2710,7 @@ def gate(install, *, report_dir=None, require_fixtures=False, test_threads=2, ru
                     f"{', …' if len(widened) > 1 else ''})"
                     if widened else
                     f"{len(skips)} timed tests left to the next whole gate" +
+                    (", and the reader of the windows' rows with them (DECISIONS 227)" if windows_left else '') +
                     (f"; {scope} is not a ref here, so nothing widened" if touched is None else ''))), flush=True)
     if lane and whole:
         old = f' but {len(old_left)} old one{"s" if len(old_left) != 1 else ""} left to the whole gates' if old_left else ''

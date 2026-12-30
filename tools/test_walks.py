@@ -5,6 +5,7 @@ import io
 import json
 import os
 from pathlib import Path
+import re
 import subprocess
 import sys
 import tempfile
@@ -15,6 +16,7 @@ from explore import test_release_gate as mock
 import gates
 import isolated_tests
 import release_gate
+import test_runtime
 import walks
 
 LANDING = walks.landing_stride()
@@ -424,7 +426,7 @@ class Verdict(unittest.TestCase):
             self.assertEqual(os.environ['RON_WALK_STRIDE'], LANDING)
 
 
-def gated(timings=None, touched=(), whole_gates_alone=None, **options):
+def gated(timings=None, touched=(), whole_gates_alone=None, row_only=(), **options):
     """`(what the release step is given, what the gate said, its policy)`, every
     child of the gate stubbed. `timings`: the timings file's text."""
     gate, calls = mock.gate, []
@@ -440,7 +442,7 @@ def gated(timings=None, touched=(), whole_gates_alone=None, **options):
             if '--release' in command:
                 mock.release_ran(kwargs)
         patches = [patch.object(gate, 'branch_paths', return_value=list(touched)),
-                   patch.object(gate, 'row_only_edits', return_value=set())]
+                   patch.object(gate, 'row_only_edits', return_value=set(row_only))]
         if timings is not None:
             patches += [patch.object(gate, 'TIMINGS', path / 'timings.txt'), patch.object(gate, 'ROOT', path)]
         if whole_gates_alone is not None:
@@ -522,12 +524,40 @@ class Mode(unittest.TestCase):
     def test_a_test_left_to_the_whole_gates_is_one_in_the_source(self):
         self.assertEqual(release_gate.not_in_source(), [])
         old = 'diff::held_fortieth::tests::the_fortieth_held_out_games_score_as_pinned_row_2032'
-        one = next(n for n in release_gate.tests_in_source()['held_fortieth'] if 'held_out_games_score' in n)
-        self.assertEqual(release_gate.not_in_source([f'diff::held_fortieth::tests::{one}']), [])
+        one = next(n for n in sorted(release_gate.tests_in_source()) if n.startswith(old[:-len('_row_2032')]))
+        self.assertEqual(release_gate.not_in_source([one]), [])
         self.assertEqual(release_gate.not_in_source([old + 'x', 'the_fortieth']), [old + 'x', 'the_fortieth'])
+        # At its whole path: the file and the last name alone passed the first of
+        # these (the pass of 2026-12-30, third, reader b's b1).
+        for wrong in (self.WINDOWS_OLD.replace('coverage::', 'coverage::tests::'), one.replace('tests::', ''),
+                      one.replace('tests::', 'tests::tests::'), 'diff::held_all::the_rows_score_as_pinned'):
+            self.assertEqual(release_gate.not_in_source([wrong]), [wrong])
+        self.assertEqual(release_gate.not_in_source([self.WINDOWS_OLD, *test_runtime.WINDOW_TESTS]), [])
+
+    def test_a_test_s_path_is_the_modules_open_around_it(self):
+        text = ('#[test]\nfn at_the_top() {\n    x();\n}\n'
+                'mod closed {\n    #[test]\n    fn one() {\n        x();\n    }\n}\n'
+                'macro_rules! many {\n    #[test]\n    fn of_no_module() {\n        x();\n    }\n}\n'
+                '#[cfg(test)]\npub(crate) mod tests {\n    mod inner {\n        #[test]\n        #[ignore]\n'
+                '        fn two() {\n            x();\n        }\n    }\n    #[test]\n    fn three() {\n        x();\n    }\n}\n')
+        with tempfile.TemporaryDirectory() as d:
+            diff = Path(d) / 'crates/rondata/src/diff'
+            diff.mkdir(parents=True)
+            (diff / 'a.rs').write_text(text)
+            self.assertEqual(release_gate.tests_in_source(d), {
+                'diff::a::at_the_top', 'diff::a::closed::one', 'diff::a::of_no_module',
+                'diff::a::tests::inner::two', 'diff::a::tests::three'})
+
+    def test_a_reader_s_name_is_a_test_s_whole_path(self):
+        # The batteries' are a macro's, by their ordinals.
+        plain = [n for n in release_gate.row_readers() if not n.startswith('diff::held_all::')]
+        self.assertGreater(len(plain), 30)
+        self.assertEqual(release_gate.not_in_source(plain), [])
 
     OLD = 'diff::held_fortieth::tests::the_fortieth_s_files_end_in_ours_as_predicted'
     READER = 'diff::held_fortieth::tests::the_fortieth_s_rows_end_as_predicted'
+    WINDOWS_OLD = 'diff::coverage::every_parsed_field_is_compared_by_the_instrument_or_pinned'
+    WINDOWS_READER = 'diff::coverage_rows::every_parsed_field_is_compared_by_a_widening_or_pinned'
 
     def test_every_test_left_to_the_whole_gates_has_its_reader(self):
         faults = release_gate.whole_gates_faults
@@ -545,16 +575,84 @@ class Mode(unittest.TestCase):
             with self.subTest(why, table=table):
                 self.assertRegex('; '.join(faults(table)), why)
 
+    def test_the_windows_reader_stands_for_its_own_old_test_and_no_other(self):
+        # DECISIONS 227, the third class: a reader of the run's own rows, which is no
+        # walk's reader and no pin alone.
+        faults, own = release_gate.whole_gates_faults, {self.WINDOWS_OLD: (self.WINDOWS_READER,)}
+        self.assertEqual(faults(own), [])
+        self.assertNotIn(self.WINDOWS_READER, release_gate.row_readers())
+        for table, why in (({self.WINDOWS_READER: (self.READER,)}, 'is a reader itself'),
+                           ({self.WINDOWS_READER: (self.WINDOWS_READER,)}, 'is a reader itself'),
+                           ({self.OLD: (self.WINDOWS_READER,)}, 'stands for .*instrument_or_pinned alone'),
+                           ({self.OLD: (self.READER, self.WINDOWS_READER)}, 'stands for .*instrument_or_pinned alone'),
+                           ({self.WINDOWS_OLD: (self.READER,)}, 'has not its reader of the windows'),
+                           ({self.WINDOWS_OLD: (self.WINDOWS_READER, self.READER)}, 'has not its reader of the windows'),
+                           ({self.WINDOWS_OLD: ()}, 'has not its reader of the windows'),
+                           ({self.WINDOWS_OLD: (self.WINDOWS_READER + 'x',)}, 'reads no row')):
+            with self.subTest(why, table=table):
+                self.assertRegex('; '.join(faults(table)), why)
+
+    def test_the_windows_reader_is_held_to_the_source_the_runner_and_the_judge(self):
+        faults, own = release_gate.whole_gates_faults, {self.WINDOWS_OLD: (self.WINDOWS_READER,)}
+        path = self.WINDOWS_READER.replace('coverage_rows::', 'coverage_rows::tests::')
+        for reader, old, why in (
+                (path, self.WINDOWS_OLD, f'{path}: no test in the source'),
+                (self.WINDOWS_READER, self.WINDOWS_OLD + 'x', f'{self.WINDOWS_OLD}x: no test in the source'),
+                # A walk's reader, and a test of the same file that takes no rows.
+                (self.READER, self.WINDOWS_OLD, 'is not in `isolated_tests.LAST`'),
+                (self.READER, self.WINDOWS_OLD, 'takes no windows\' rows'),
+                ('diff::coverage_rows::tests::two_registrations_part_by_name', self.WINDOWS_OLD, 'takes no windows\' rows'),
+                (self.WINDOWS_READER, self.OLD, f'{self.OLD} does not end in the judge')):
+            with self.subTest(why, reader=reader), patch.object(release_gate, 'WINDOWS_READERS', {reader: old}):
+                self.assertRegex('; '.join(faults(own)), re.escape(why))
+        with patch.object(isolated_tests, 'LAST', ()):
+            self.assertRegex('; '.join(faults(own)), 'is not in `isolated_tests.LAST`')
+
+    def test_a_windows_reader_s_body_is_read_line_for_line(self):
+        source = Path(release_gate.ROOT) / 'crates/rondata/src/diff'
+        texts = {name: (source / name).read_text() for name in ('coverage.rs', 'coverage_rows.rs')}
+        judged = 'let walks = walk_by_module(&WINDOWS.iter()'
+
+        def said(name, old, new, last=True):
+            self.assertIn(old, texts[name])
+            at = texts[name].rindex(old) if last else texts[name].index(old)
+            changed = dict(texts, **{name: texts[name][:at] + new + texts[name][at + len(old):]})
+            return release_gate.windows_faults(self.WINDOWS_READER, self.WINDOWS_OLD, changed.get)
+        self.assertEqual(release_gate.windows_faults(self.WINDOWS_READER, self.WINDOWS_OLD, texts.get), [])
+        for name, old, new, last in (
+                ('coverage_rows.rs', '    judge(&walks);', '    // judge(&walks);', True),
+                ('coverage_rows.rs', '    judge(&walks);', '    judge(&walks[..1]);', True),
+                ('coverage_rows.rs', '    judge(&walks);\n', '    judge(&walks);\n    drop(walks);\n', True),
+                ('coverage_rows.rs', 'taken(WINDOWS, dir.as_deref())', 'taken(&WINDOWS[..1], dir.as_deref())', True),
+                ('coverage_rows.rs', 'let dir = directory();', 'let dir = None;', True),
+                ('coverage_rows.rs', 'WINDOWS, Walk, coverage_walkers, judge,', 'WINDOWS, Walk, coverage_walkers,', False),
+                ('coverage_rows.rs', '{Named, WINDOWS, Walk,', '{Named, Walk,', False)):
+            with self.subTest(name=name, new=new):
+                self.assertEqual(said(name, old, new, last), [f"{self.WINDOWS_READER}: takes no windows' rows to its old test's judge"])
+        for old, new in (('    judge(&walks);\n}', '    judge(&walks);\n    more();\n}'), (judged, judged + '.take(1)')):
+            with self.subTest(new=new):
+                self.assertEqual(said('coverage.rs', old, new), [f'{self.WINDOWS_OLD} does not end in the judge of every window'])
+
     def test_the_families_the_pass_ruled_are_the_list(self):
         # DECISIONS 226: the ends' two, the ends of seven batteries, the arms of
-        # seven, the gates of three, the orders of two. No score test, and not the
-        # forty-fifth's orders.
+        # seven, the gates of three, the orders of two. DECISIONS 227: the ends of
+        # three more, the arms and the gates of one, the orders of two, and the walk
+        # of the windows. No score test.
         listed = release_gate.WHOLE_GATES_ALONE
-        self.assertEqual(len(listed), 21)
+        self.assertEqual(len(listed), 29)
         self.assertEqual([n for n in listed if 'held_out_games_score_as_pinned' in n], [])
-        self.assertNotIn('diff::held_forty_fifth::tests::the_forty_fifth_s_files_hold_only_what_the_original_takes', listed)
+        ordinals = {family: sorted(n.split('::')[1].removeprefix('held_') for n in listed if family in n)
+                    for family in ('_s_files_end_in_ours', '_s_files_enter_each_kind', '_s_files_open_their_gates',
+                                   '_s_files_hold_only_what')}
+        self.assertEqual({family: len(found) for family, found in ordinals.items()},
+                         {'_s_files_end_in_ours': 10, '_s_files_enter_each_kind': 8, '_s_files_open_their_gates': 4,
+                          '_s_files_hold_only_what': 4})
+        self.assertEqual(ordinals['_s_files_hold_only_what'], ['forty_fifth', 'forty_fourth', 'forty_sixth', 'forty_third'])
+        self.assertEqual(listed[self.WINDOWS_OLD], (self.WINDOWS_READER,))
+        self.assertEqual(release_gate.WINDOWS_READERS, {self.WINDOWS_READER: self.WINDOWS_OLD})
         for name, readers in listed.items():
-            self.assertTrue(name.startswith('diff::game_end::') or readers[0].split('::')[1] == name.split('::')[1], name)
+            self.assertTrue(name in (self.WINDOWS_OLD,) or name.startswith('diff::game_end::')
+                            or {r.split('::')[1] for r in readers} == {name.split('::')[1]}, name)
 
     def test_which_gate_runs_a_listed_test(self):
         table = {self.OLD: (self.READER,)}
@@ -563,7 +661,7 @@ class Mode(unittest.TestCase):
                 (dict(lane=True, tests=mock.WORD), False, 'Old tests: 1 of 1 left to the whole gates'),
                 (dict(lane=True, tests=mock.WORD, touched=['crates/sim/src/city.rs']), False, 'Old tests: 1 of 1 left'),
                 (dict(lane=True, tests=mock.WORD + ['the_fortieth_s_files_end']), True, 'Old tests: 0 of 1 left to the whole '
-                 'gates, their readers standing alone here (DECISIONS 225 §4); 1 the word names run here: ' + self.OLD),
+                 'gates; a landing\'s gate has their readers alone (DECISIONS 225 §4); 1 the word names run here: ' + self.OLD),
                 (dict(scope='HEAD'), False, 'Old tests: 1 of 1 left'),
                 (dict(scope='HEAD', touched=['crates/sim/src/city.rs']), False, 'Old tests: 1 of 1 left'),
                 (dict(scope='HEAD', tier=1, touched=['crates/sim/src/city.rs']), False, 'Old tests: 1 of 1 left'),
@@ -575,6 +673,67 @@ class Mode(unittest.TestCase):
                 self.assertEqual(self.OLD not in of(command, '--skip'), runs)
                 self.assertIn(says, said)
         self.assertNotIn('Old tests', said)
+
+    KEYS = 'diff::coverage::every_key_the_dump_prints_is_read_or_pinned'
+
+    def windows_gate(self, **options):
+        """`(the old walk runs, the reader runs, the log, its command)`."""
+        log = mock.GREEN_LOG.replace('test result', ''.join(
+            f'test {name} ... ok\n' for name in (self.KEYS, self.WINDOWS_OLD, self.WINDOWS_READER)) + 'test result', 1)
+        timings = f'43.40\t{self.KEYS}\n265.80\t{self.WINDOWS_OLD}\n'
+        with patch.object(mock, 'GREEN_LOG', log), patch.object(mock.release_ran, '__defaults__', (log, True)):
+            command, said, _ = gated(timings, whole_gates_alone={self.WINDOWS_OLD: (self.WINDOWS_READER,)}, **options)
+        left = of(command, '--skip')
+        return self.WINDOWS_OLD not in left, self.WINDOWS_READER not in left, said, command
+
+    def test_which_gate_walks_the_windows_and_which_reads_their_rows(self):
+        # DECISIONS 227: `coverage::` is a brief's own word and a part of the old
+        # name alone, so it ran the old walk and left the reader (reader b's b2).
+        word, moved = mock.WORD + ['coverage::'], ['crates/rondata/src/gamelog.rs']
+        module = ['crates/rondata/src/diff/coverage.rs', 'crates/rondata/src/diff/a_new_pair.rs']
+        last = self.WINDOWS_OLD.rsplit('::', 1)[1]
+        for name, options, old, reader in (
+                ('the word, documents', dict(lane=True, tests=word, touched=['docs/AI.md']), False, False),
+                ('the word, widened', dict(lane=True, tests=word, touched=moved), False, True),
+                ('the word, not widened', dict(lane=True, tests=word, touched=moved, no_widen=True), False, True),
+                ('the word, a window\'s line', dict(lane=True, tests=word, touched=module, row_only=module), False, True),
+                ('another word, a window\'s line', dict(lane=True, tests=mock.WORD, touched=module, row_only=module), False, False),
+                ('its merge\'s scoped gate', dict(scope='HEAD', touched=module, row_only=module), False, True),
+                ('the old by its name', dict(lane=True, tests=mock.WORD + [self.WINDOWS_OLD], touched=moved, no_widen=True), True, False),
+                ('and by its last part', dict(lane=True, tests=mock.WORD + [last], touched=moved, no_widen=True), True, False),
+                ('the old by its name, widened', dict(lane=True, tests=mock.WORD + [last], touched=moved), True, True),
+                ('the reader\'s module', dict(lane=True, tests=mock.WORD + ['coverage_rows::'], touched=moved, no_widen=True), False, True),
+                ('another word', dict(lane=True, tests=mock.WORD, touched=moved, no_widen=True), False, False),
+                ('a whole lane', dict(lane=True, whole=True, touched=moved), False, True),
+                ('scoped, no pin moved', dict(scope='HEAD', touched=['docs/AI.md']), False, False),
+                ('scoped, tier 1, no pin moved', dict(scope='HEAD', tier=1, touched=['docs/AI.md']), False, False),
+                ('scoped, widened', dict(scope='HEAD', touched=moved), False, True),
+                ('scoped, tier 1, widened', dict(scope='HEAD', tier=1, touched=moved), False, True),
+                ('whole', dict(), True, True)):
+            with self.subTest(name):
+                ran_old, ran_reader, said, command = self.windows_gate(**options)
+                self.assertEqual((ran_old, ran_reader), (old, reader))
+                # A gate that leaves no widening out has its bare windows held by name.
+                self.assertEqual('--every-widening' in command, name in (
+                    'the word, widened', "its merge's scoped gate", 'the old by its name, widened', 'a whole lane',
+                    'scoped, widened', 'scoped, tier 1, widened', 'whole'))
+                # The line says what the gate does.
+                if options:
+                    self.assertIn(f'Old tests: {int(not old)} of 1 left to the whole gates', said)
+                    self.assertEqual('the word names run here' in said, old)
+                # A gate that leaves the reader says so, where it says what it leaves.
+                line = next((l for l in said.splitlines() if l.startswith(('Booking gate scoped', 'Lane readers:'))), '')
+                self.assertEqual("the reader of the windows' rows" in line, not reader, line)
+
+    def test_an_old_test_the_word_no_longer_names_is_not_said_to_run(self):
+        # The filter a gate drops for the branch (`Lane coverage:`) names nothing.
+        old = 'diff::sahara_coverage::tests::an_old_one'
+        command, said, _ = gated(f'9.00\t{old}\n', whole_gates_alone={old: (self.READER,)}, lane=True,
+                                 tests=mock.WORD + ['coverage::'], touched=['docs/AI.md'])
+        self.assertIn(old, of(command, '--skip'))
+        self.assertIn('Lane coverage: coverage:: left', said)
+        self.assertNotIn('the word names run here', said)
+        self.assertIn('Old tests: 1 of 1 left', said)
 
     def test_a_lane_that_moves_the_gate_s_own_verifies(self):
         owed = release_gate.verifiers_owed
