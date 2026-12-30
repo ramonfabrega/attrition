@@ -1,5 +1,5 @@
 //! **What a held-out battery's tests read off its games' rows** (`rondata::walk`;
-//! items 5767 and 5773): the ends, the arms, the gates, the orders held and the
+//! items 5767, 5772 and 5773): the ends, the arms, the gates, the orders held and the
 //! sums, by the battery's pins as data. What a term's orders must be is the
 //! battery's own ([`Held::orders`]), and so are the gates of one whose rules are
 //! built ([`Held::gates`]).
@@ -17,16 +17,56 @@ type Counts = &'static [(&'static str, usize)];
 /// A field of a row: its section, its line's word and its place behind it.
 pub(crate) type Field = (&'static str, &'static str, usize);
 
+/// Each fallen slot of a game, its `defeat_type` and its `defeated_by`.
+type Fallen = &'static [(usize, i32, i32)];
+
+/// The packages the stream skips of each game, by kind.
+pub(crate) enum Skips {
+    /// So many.
+    Count(&'static [Counts; 8]),
+    /// Each by its frame.
+    On(&'static [&'static [(&'static str, &'static [i32])]; 8]),
+}
+
+/// The kinds a battery's arms are read of, and what it holds of them beside the pins.
+pub(crate) struct Kinds {
+    pub all: fn() -> Vec<&'static str>,
+    /// The files each acts on, and the takes the original enters it on, at least.
+    pub least: usize,
+    /// Those the stream skips every package of: they act on no file, and the
+    /// original alone is their witness.
+    pub untaken: &'static [&'static str],
+    /// Whether game `k` ends an alliance, by one `declare` and no other kind.
+    pub breaks: Option<fn(usize) -> bool>,
+}
+
+impl Kinds {
+    /// The forty-third's and every later battery's.
+    pub(crate) const LATER: Kinds = Kinds {
+        all: reader::kinds,
+        least: 2,
+        untaken: &[],
+        breaks: None,
+    };
+}
+
+/// The gates or the orders of a battery that holds none.
+pub(crate) fn unheld(_: usize, _: &Row) -> Vec<String> {
+    Vec::new()
+}
+
 /// A battery's pins and its two own readers.
 pub(crate) struct Held {
     pub battery: &'static Battery,
     /// The last frame ours ends each game on, −1 where it does not, and how.
     pub predicted: &'static [(i32, u8, u8, i32, i32); 8],
-    pub falls: &'static [&'static [(usize, i32, i32)]; 8],
+    /// None for a battery that pins only the lowest loser's.
+    pub falls: Option<&'static [Fallen; 8]>,
     pub arms: &'static [&'static [(&'static str, Counts)]; 8],
-    pub skips: &'static [Counts; 8],
+    pub skips: Skips,
     pub mlrs: &'static [&'static [i32]; 8],
-    /// The kinds one file's arm is enough of; every other acts on two or more.
+    pub kinds: Kinds,
+    /// The kinds one file's arm is enough of; every other acts on [`Kinds::least`].
     pub once: &'static [&'static str],
     /// What its readers ask beside every row's lines (`crate::walk::ALSO`).
     pub also: &'static [&'static str],
@@ -40,7 +80,7 @@ impl Held {
     pub(crate) fn asks(&self) -> Vec<(usize, crate::walk::Ask)> {
         let to = |k: usize| Some(self.predicted[k].0).filter(|&f| f >= 0);
         let ask = |k| {
-            let mut ask = reader::ask(self.battery, k, to(k), &reader::kinds())?;
+            let mut ask = reader::ask(self.battery, k, to(k), &(self.kinds.all)())?;
             ask.also = self.also.iter().map(|w| (*w).to_owned()).collect();
             Some((k, ask))
         };
@@ -102,8 +142,10 @@ impl Held {
         if got != want {
             wrong.push(format!("{got:?}, not {want:?}"));
         }
-        if e.fell != self.falls[k] {
-            wrong.push(format!("fell {:?}, not {:?}", e.fell, self.falls[k]));
+        if let Some(want) = self.falls.map(|f| f[k])
+            && e.fell != want
+        {
+            wrong.push(format!("fell {:?}, not {want:?}", e.fell));
         }
         wrong
     }
@@ -117,14 +159,37 @@ impl Held {
             wrong.push(format!("the MLRS packages are {mlrs:?}"));
         }
         let skips = r.all("arms", "skipped");
-        for kind in reader::kinds() {
-            let skipped = skips.iter().filter(|l| l[1] == kind).count();
-            let want = self.skips[k].iter().find(|s| s.0 == kind);
-            if skipped != want.map_or(0, |s| s.1) {
-                wrong.push(format!("the stream skips {skipped} {kind}"));
+        let have = self.arms_of(r);
+        for kind in (self.kinds.all)() {
+            let skipped = skips.iter().filter(|l| l[1] == kind);
+            let skipped: Vec<i32> = skipped.map(|l| number(l[0])).collect();
+            let as_pinned = match self.skips {
+                Skips::Count(pins) => {
+                    let want = pins[k].iter().find(|s| s.0 == kind);
+                    skipped.len() == want.map_or(0, |s| s.1)
+                }
+                Skips::On(pins) => {
+                    let want = pins[k].iter().find(|s| s.0 == kind);
+                    skipped == want.map_or(&[][..], |s| s.1)
+                }
+            };
+            if !as_pinned {
+                wrong.push(format!("the stream skips {kind} on {skipped:?}"));
+            }
+            let arms = have.iter().find(|a| a.0 == kind);
+            let arms = arms.map_or(&[][..], |a| &a.1);
+            let sent: usize = arms.iter().map(|a| a.1).sum();
+            if self.kinds.untaken.contains(&kind) && skipped.len() != sent {
+                wrong.push(format!("the stream takes {kind}"));
+            }
+            if let Some(breaks) = self.kinds.breaks {
+                let ended = arms.iter().find(|a| a.0 == "an alliance ended");
+                let n = ended.map_or(0, |a| a.1);
+                if n != usize::from(kind == "declare" && breaks(k)) {
+                    wrong.push(format!("{n} alliances ended by a {kind}"));
+                }
             }
         }
-        let have = arms_of(r);
         let want = self.arms[k].iter().map(|a| (a.0, a.1.to_vec()));
         let want: Vec<_> = want.collect();
         if have != want {
@@ -134,19 +199,75 @@ impl Held {
         wrong
     }
 
-    /// The arms of every row, and each kind acting on two files or more.
+    /// Row `r`'s arms by kind, in the kinds' order, each arm with its count.
+    fn arms_of<'r>(&self, r: &'r Row) -> Vec<(&'static str, Vec<(&'r str, usize)>)> {
+        let mut out: Vec<(&'static str, Vec<(&str, usize)>)> = Vec::new();
+        let given = r.all("arms", "arm");
+        for kind in (self.kinds.all)() {
+            let mut arms: Vec<(&str, usize)> = Vec::new();
+            for l in given.iter().filter(|l| l[1] == kind) {
+                match arms.iter_mut().find(|a| a.0 == l[2]) {
+                    Some(a) => a.1 += 1,
+                    None => arms.push((l[2], 1)),
+                }
+            }
+            if !arms.is_empty() {
+                out.push((kind, arms));
+            }
+        }
+        out
+    }
+
+    /// The files `kind` is to be on.
+    fn least(&self, kind: &str) -> usize {
+        match self.once.contains(&kind) {
+            true => 1,
+            false => self.kinds.least,
+        }
+    }
+
+    /// The arms of every row, and each kind acting on as many files as it is to.
     pub(crate) fn enter_each_kind(&self) {
         self.judged(|k, r| self.arms(k, r));
         let rows = self.walked(&mut Vec::new());
-        for kind in reader::kinds().into_iter().filter(|_| rows.len() == 8) {
+        let all = (self.kinds.all)().into_iter();
+        let taken = all.filter(|k| !self.kinds.untaken.contains(k));
+        for kind in taken.filter(|_| rows.len() == 8) {
             let acts = |r: &Row| {
-                let arms = arms_of(r).into_iter().find(|a| a.0 == kind);
+                let arms = self.arms_of(r).into_iter().find(|a| a.0 == kind);
                 arms.is_some_and(|a| a.1.iter().any(|a| !IDLE.contains(&a.0)))
             };
             let n = rows.iter().filter(|(_, r)| acts(r)).count();
-            let least = 2 - usize::from(self.once.contains(&kind));
-            assert!(n >= least, "{kind} acts on {n} files");
+            assert!(n >= self.least(kind), "{kind} acts on {n} files");
         }
+    }
+
+    /// **The original enters each kind on as many of the eight takes as it is to, and
+    /// `count` handlers between them, ahead of the state each parts on**
+    /// (`handlers::takes_enter`): the digest is the original's, the parting the
+    /// walk's; and the same of the pins' own partings.
+    pub(crate) fn enters(&self, count: usize) {
+        use super::handlers::{own_takes_enter, takes_enter};
+        let mut wrong = Vec::new();
+        let rows = self.walked(&mut wrong);
+        assert!(wrong.is_empty(), "{}", wrong.join("\n"));
+        if rows.len() < 8 {
+            return;
+        }
+        let parting = |(k, r): &(usize, Row)| {
+            let score = r.score().expect("a score");
+            let first = score.2.iter().map(|f| f.1.0).min();
+            (format!("run{}", self.battery.run_of(*k)), first)
+        };
+        let bounds: Vec<(String, Option<i32>)> = rows.iter().map(parting).collect();
+        let (once, rest): (Vec<&str>, Vec<&str>) = (self.kinds.all)()
+            .into_iter()
+            .partition(|k| self.once.contains(k));
+        for (least, kinds) in [(1, once), (self.kinds.least, rest)] {
+            wrong.extend(takes_enter(&bounds, &kinds, least, count));
+            wrong.extend(own_takes_enter(self.battery, &kinds, least, count));
+        }
+        assert!(wrong.is_empty(), "{}", wrong.join("\n"));
     }
 
     /// The gate of `own`, the row's term's rule, opens on `at` and on one frame or
@@ -196,6 +317,12 @@ impl Held {
     /// **Each field of a row is seen red in a reader by another value in it**, on
     /// some line of some game's, or is named in `unread`. No walk.
     pub(crate) fn every_field_is_read(&self, unread: &[Field]) {
+        self.fields_are_read(&crate::walk::RIDERS, unread);
+    }
+
+    /// [`Self::every_field_is_read`] of `sections` alone: of a battery that holds no
+    /// gate and no order, the riders' lines of them are nobody's.
+    pub(crate) fn fields_are_read(&self, sections: &[&str], unread: &[Field]) {
         let faults = |k: usize, r: &Row| {
             !(self.sums(k, r).is_empty()
                 && self.end(k, r).is_empty()
@@ -213,7 +340,8 @@ impl Held {
                 "row {} is red as it stands",
                 self.battery.table[*k].row
             );
-            for (at, field, other) in r.perturbed() {
+            let of = |p: &((String, String), usize, Row)| sections.contains(&p.0.0.as_str());
+            for (at, field, other) in r.perturbed().into_iter().filter(of) {
                 let red = read.entry((at.0, at.1, field)).or_insert(false);
                 *red = *red || faults(*k, &other);
             }
@@ -225,25 +353,6 @@ impl Held {
             .collect();
         assert!(rows.is_empty() || blind == unread, "{blind:?}");
     }
-}
-
-/// Row `r`'s arms by kind, in the kinds' order, each arm with its count.
-fn arms_of(r: &Row) -> Vec<(&'static str, Vec<(&str, usize)>)> {
-    let mut out: Vec<(&'static str, Vec<(&str, usize)>)> = Vec::new();
-    let given = r.all("arms", "arm");
-    for kind in reader::kinds() {
-        let mut arms: Vec<(&str, usize)> = Vec::new();
-        for l in given.iter().filter(|l| l[1] == kind) {
-            match arms.iter_mut().find(|a| a.0 == l[2]) {
-                Some(a) => a.1 += 1,
-                None => arms.push((l[2], 1)),
-            }
-        }
-        if !arms.is_empty() {
-            out.push((kind, arms));
-        }
-    }
-    out
 }
 
 /// The frames `own`'s gate opens on, and the other rules' openings.
