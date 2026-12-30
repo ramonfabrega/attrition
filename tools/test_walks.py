@@ -602,5 +602,28 @@ class Mode(unittest.TestCase):
         self.assertEqual(release_gate.walk_red(log), 'the workspace built 0 walkers, not one')
 
 
+class Timings(unittest.TestCase):
+    """The suite's timings file names no test that reads a walk's rows
+    (DECISIONS 226 §3): a reader's time alone is its games' walk or nothing,
+    and a file that named the 128 left those over a second out of a scoped
+    gate, where entry 225 §5 has every reader run."""
+
+    def test_the_re_timing_leaves_the_readers_out(self):
+        import suite_timings
+        readers = release_gate.row_readers()
+        names = [('b', readers[0]), ('b', 'diff::floors::a_floor'), ('b', readers[-1])]
+        self.assertEqual(suite_timings.untimed_by_design(names, readers), [('b', 'diff::floors::a_floor')])
+
+    def test_the_timings_file_names_no_reader(self, text=None):
+        import suite_timings
+        named = set(suite_timings.timed(release_gate.TIMINGS.read_text() if text is None else text))
+        self.assertEqual(sorted(named & set(release_gate.row_readers())), [])
+
+    def test_a_file_that_names_a_reader_is_red(self):
+        reader = release_gate.row_readers()[0]
+        with self.assertRaises(AssertionError):
+            self.test_the_timings_file_names_no_reader(text=f'1.50\t{reader}\n')
+
+
 if __name__ == '__main__':
     unittest.main()

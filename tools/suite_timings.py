@@ -174,6 +174,17 @@ def render(rows, when, tree, wall_note=''):
     return '\n'.join(head + [f'{s:.2f}\t{n}' for s, n in rows]) + '\n'
 
 
+def untimed_by_design(names, readers):
+    """`names` less the tests that read a walk's rows (DECISIONS 226 §3). What
+    one takes alone is its games' walk or nothing, by whether a row stands,
+    so its time measures no test; and a file that named them put those over
+    a second in a scoped gate's skips, an arbitrary part of the 128, where
+    entry 225 §5 has the readers run in every gate. No row of the file names
+    one, and `merged` drops a row that does."""
+    readers = set(readers)
+    return [(b, n) for b, n in names if n not in readers]
+
+
 def stale_only(names, text):
     """The `(binary, name)` pairs the timings file's text has never timed."""
     known = timed(text)
@@ -222,6 +233,7 @@ def main(argv=None):
     for b in binaries:
         ignored = set(list_tests(b, ignored=True))
         names += [(b, n) for n in list_tests(b) if n not in ignored]
+    names = untimed_by_design(names, release_gate.row_readers())
     if args.stale:
         known = timed(timings.read_text())
         stale = sorted(n for _, n in names if n not in known)
