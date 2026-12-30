@@ -2,9 +2,11 @@
 writer and its walker stubbed: no game is played here."""
 import contextlib
 import io
+import os
 from pathlib import Path
 import tempfile
 import unittest
+from unittest.mock import patch
 
 import isolated_tests
 import release_gate
@@ -277,18 +279,46 @@ class Word(Case):
         self.assertEqual(LANDING, '16 on units, guys, world, leaders, builds')
 
     def test_every_process_that_reads_rows_says_the_gate_s_word(self):
-        logs = [self.dir / name for name in ('a', 'b', 'c')]
+        logs = [self.dir / f'{name}.said' for name in ('a', 'b', 'c')]
         for log, stride in zip(logs, ('1', '1', None)):
-            log.write_text(f'WALK STRIDE {stride}\ntest x ... ok\n' if stride else 'test y ... ok\n')
-        self.assertEqual(walks.readers_said(logs, '1'), (0, 'Walk: 2 test processes read rows, each at `1`'))
+            log.write_text(f'WALK STRIDE {stride}\n' if stride else '')
+        self.assertEqual(walks.readers_said(self.dir, '1'), (0, 'Walk: 2 test processes read rows, each at `1`'))
         logs[0].write_text(f"WALK STRIDE 1\n{walks.PARTINGS}: these rows are sampled\n")
-        self.assertIn("; 1 readers did not ask the walk's partings", walks.readers_said(logs, '1')[1])
-        self.assertEqual(walks.readers_said(logs, LANDING)[0], 125)
-        self.assertEqual(walks.readers_said(logs[2:], '1')[0], 125)
+        self.assertIn("; 1 readers did not ask the walk's partings", walks.readers_said(self.dir, '1')[1])
+        self.assertEqual(walks.readers_said(self.dir, LANDING)[0], 125)
+        self.assertEqual(walks.readers_said(self.dir / 'none', '1')[0], 125)
         logs[1].write_text(f'WALK STRIDE {LANDING}\n')
-        code, line = walks.readers_said(logs, '1')
+        code, line = walks.readers_said(self.dir, '1')
         self.assertEqual(code, 125)
         self.assertIn('1 process(es) read rows at `16 on', line)
+
+
+class Verdict(unittest.TestCase):
+    """What a reader says does not stand in its verdict's line (the driver, off
+    gate-5776: `test … ... WALK STRIDE 1`, then `ok` alone)."""
+
+    def rows(self, between):
+        with tempfile.TemporaryDirectory() as d:
+            log = Path(d) / 'log'
+            log.write_text(f'\nrunning 2 tests\ntest a::reads_rows ... {between}ok\ntest a::other ... FAILED\n\n'
+                           'test result: FAILED. 1 passed; 1 failed; 0 ignored; 0 measured; 9 filtered out; finished in 1s\n'
+                           '        1.00 real         1.00 user         0.10 sys\n   1048576  maximum resident set size\n')
+            verdicts = isolated_tests.Verdicts(log)
+            verdicts.poll()
+            rows = isolated_tests.group_rows('g', ['a::reads_rows', 'a::other'], verdicts, exit_code=101, began=0.0,
+                                             stamp_held=True, common={})
+            return [(row['success'], row['exit'], row['not_run']) for row in rows]
+
+    def test_words_inside_a_verdict_s_line_cost_that_verdict_beside_a_red(self):
+        self.assertEqual(self.rows(''), [(True, 0, False), (False, 101, False)])
+        # The parser is not loosened: this is why the words have a file.
+        self.assertEqual(self.rows('WALK STRIDE 1\n'), [(False, 125, True), (False, 101, False)])
+
+    def test_the_runner_gives_every_reader_a_file_to_say_it_in(self):
+        with tempfile.TemporaryDirectory() as d, patch.dict('os.environ'), contextlib.redirect_stdout(io.StringIO()):
+            self.assertEqual(isolated_tests.walk_ahead('off', [], [('/lib', {})], Path(d), Path(d), 8, 'c1'), (0, None))
+            self.assertTrue(Path(os.environ['RON_WALK_SAID']).is_dir())
+            self.assertEqual(os.environ['RON_WALK_STRIDE'], LANDING)
 
 
 class Mode(unittest.TestCase):
@@ -333,7 +363,7 @@ class Mode(unittest.TestCase):
             self.assertEqual(of([path]), ['diff::held_all::'])
 
     def test_no_test_runs_after_a_red_walk(self):
-        with tempfile.TemporaryDirectory() as d, contextlib.redirect_stdout(io.StringIO()) as out:
+        with tempfile.TemporaryDirectory() as d, patch.dict('os.environ'), contextlib.redirect_stdout(io.StringIO()) as out:
             code, word = isolated_tests.walk_ahead('landing', [], [('/lib', {})], Path(d), Path(d), 8, 'c1')
         self.assertEqual((code, word), (125, None))
         self.assertIn('Walk red (125): the workspace built 0 walkers, not one\nWalk red: no test was run\n', out.getvalue())

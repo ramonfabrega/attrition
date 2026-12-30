@@ -2174,7 +2174,8 @@ the walker that build left leaves a row for each under the recorder and the budg
 - **Its reds are its own and no test runs after one**: 125 for a walker that did not exit 0, a game with no row, a row
   with no body or of another ask; 103 for a kept row that is not what its walk says again, and all that stood are then
   set aside; 102 for a read outside `docs/audit/reads/bin-walk.tsv`. A row a sim's panic made red is a game's.
-- **The stride is the gate's word**, whatever the shell held, and each test process that reads rows is held to it. At a
+- **The stride is the gate's word**, whatever the shell held, and each test process that reads rows is held to it
+  by what it says under `RON_WALK_SAID`. At a
   landing's a game is asked dense where its pin parts, where it has none, and where the branch moves its entry
   (`RON_WALK_DENSE`). A dense row answers a landing's ask on the states that asks for (`walk/reader.rs`,
   `into_a_landing_s`), so a landing after a whole gate walks nothing at the same walker; a sampled one answers no dense ask.

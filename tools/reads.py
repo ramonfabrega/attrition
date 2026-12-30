@@ -59,7 +59,7 @@ LISTS = ROOT / 'docs/audit/reads'
 RECORDER = ROOT / 'tools/reads/recorder.c'
 ENV_PREFIXES = ('RON_', 'ATTRITION_')
 # Which run this is and where it writes: that it is set is an input, the value is not.
-PER_RUN = ('RON_FIXTURE_AUDIT_DIR', 'ATTRITION_READS_TO', 'ATTRITION_GATE_RUN')
+PER_RUN = ('RON_FIXTURE_AUDIT_DIR', 'RON_WALK_SAID', 'ATTRITION_READS_TO', 'ATTRITION_GATE_RUN')
 # A dump of the archive is gigabytes: over this a file's identity stands for
 # its hash. A rewrite that kept size, time and inode would pass unseen.
 BIG = 64 * 2**20

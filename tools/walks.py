@@ -44,7 +44,7 @@ DRIFT = 103
 AGAIN = 8
 DENSE = '1'
 # The walk's own variables: a gate drops the shell's and says its own.
-VARIABLES = ('RON_WALK_STRIDE', 'RON_WALK_ROWS', 'RON_WALK_ASKS', 'RON_WALK_DENSE')
+VARIABLES = ('RON_WALK_STRIDE', 'RON_WALK_ROWS', 'RON_WALK_ASKS', 'RON_WALK_DENSE', 'RON_WALK_SAID')
 # What the walker is given of the gate's environment, by name.
 ENVIRONMENT = ('PATH', 'HOME', 'TMPDIR', 'USER', 'LANG', 'RON_INSTALL', 'RON_FIXTURE_AUDIT_DIR', 'RON_NO_ADMISSION')
 TIMEOUT = 5400
@@ -53,7 +53,7 @@ RESERVE_MIB, LIMIT_MIB = 4096, 16384
 ASKED = re.compile(r'\bASKS (\d+) of (\d+)$', re.M)  # after libtest's `test … ... `
 UNASKED = re.compile(r'\bUNASKED (.*)$', re.M)
 SAID = re.compile(r'^(\S+) (?:kept|[\d.]+ s: .*)$', re.M)
-STRIDE = re.compile(r'\bWALK STRIDE (.*)$', re.M)
+STRIDE = re.compile(r'^WALK STRIDE (.*)$', re.M)
 PARTINGS = "the walk's partings are not asked"  # `Held::enters`, off sampled rows.
 TIMES = re.compile(r'([\d.]+) real\s+([\d.]+) user\s+([\d.]+) sys')
 
@@ -433,11 +433,13 @@ class Step:
             kept=len(kept), checked=checked, cpu=round(self.cpu, 1), wall=round(self.wall, 1), red=red), indent=2) + '\n')
 
 
-def readers_said(logs, word):
+def readers_said(directory, word):
     """`(exit, line)`: every test process that read rows said the stride it
-    read them at, and it is the gate's word."""
+    read them at, and it is the gate's word. Each has a file of its own under
+    `RON_WALK_SAID`: in its log the words would stand inside a verdict's line,
+    which `isolated_tests.Verdicts` then does not read."""
     said, unasked = {}, 0
-    for log in logs:
+    for log in sorted(Path(directory).glob('*.said')):
         text = Path(log).read_text(errors='replace')
         unasked += text.count(PARTINGS)
         for stride in set(STRIDE.findall(text)):

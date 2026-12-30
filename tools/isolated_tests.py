@@ -710,7 +710,9 @@ def run_beside(executable, target, number, output, directory, test_threads, sele
 def walk_ahead(mode, artifacts, library, output, directory, slots, revision, dense=()):
     """The walk step (`tools/walks.py`): its exit, and the stride the tests are
     to say. The tests' processes take the walk's variables from this one's."""
-    os.environ.update(walks.words(mode, dense=dense))
+    said_to = output / 'walk-said'
+    said_to.mkdir()
+    os.environ.update(walks.words(mode, dense=dense), RON_WALK_SAID=str(said_to))
     if mode == 'off' or not library:
         print(f"Walk: none ahead of the tests ({'no reader of every game is among them' if library else 'no rondata library'}); "
               f"a reader that runs walks its own games, at `{os.environ['RON_WALK_STRIDE']}`", flush=True)
@@ -831,7 +833,7 @@ def release(output, directory, slots, test_threads, skips=(), exclude_packages=(
             if binary_stamp(executable) != stamps[executable]:
                 rc = 125
             if word is not None and rc in (0, reads.TESTS_FAILED):
-                code, line = walks.readers_said(sorted((output / 'rondata/tests').glob('*.log')), word)
+                code, line = walks.readers_said(output / 'walk-said', word)
                 print(line, flush=True)
                 rc = code or rc
             exits_by[executable] = rc

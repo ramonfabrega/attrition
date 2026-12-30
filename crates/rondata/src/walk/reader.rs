@@ -492,12 +492,22 @@ fn say(stride: Stride) {
     });
 }
 
-/// Prints `line` **green or red**: past `eprintln!`, whose words the harness keeps
-/// from a test that passes. A gate reads it (`tools/walks.py`).
+/// Says `line` **green or red**: past `eprintln!`, whose words the harness keeps from
+/// a test that passes. To a gate it goes in a file of this process's own under
+/// `RON_WALK_SAID` (`tools/walks.py`), since on the error stream it falls between
+/// libtest's `test … ... ` and its `ok`, and the gate then reads no verdict there.
 pub(crate) fn aloud(line: &str) {
     use std::io::Write;
-    // Nobody to hear it is no fault of the rows'.
-    let _ = std::io::stderr().write_all(format!("{line}\n").as_bytes());
+    let line = format!("{line}\n");
+    // Nobody to hear it is no fault of the rows'; a gate is red where none is heard.
+    let _ = match std::env::var_os("RON_WALK_SAID") {
+        Some(dir) => {
+            let path = PathBuf::from(dir).join(format!("{}.said", std::process::id()));
+            let file = File::options().append(true).create(true).open(path);
+            file.and_then(|mut file| file.write_all(line.as_bytes()))
+        }
+        None => std::io::stderr().write_all(line.as_bytes()),
+    };
 }
 
 /// What a walk is asked of battery `b`'s game `k`; `None` where this machine has
