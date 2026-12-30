@@ -61,7 +61,7 @@ const WALKED: &str = "the walker and a recording, for their digests";
 const READERS: &[(&str, usize, &str)] = &[
     ("artdata.rs", 16, INSTALL),
     ("bin/rondata.rs", 3, INSTALL),
-    ("bin/walk.rs", 1, OURS),
+    ("bin/walk.rs", 2, OURS),
     ("blind.rs", 2, OURS),
     ("capture/archive.rs", 10, ARCHIVE),
     ("capture/indexed.rs", 2, CACHE),

@@ -1666,8 +1666,10 @@ echo "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out
         self.assertIn('diff::coverage::every_key_the_dump_prints_is_read_or_pinned', skipped)
         self.assertIn('diff::coverage::every_parsed_field_is_compared_by_the_instrument_or_pinned', skipped)
         self.assertNotIn('diff::floors::tests::the_gate_has_a_bounded_test_width', skipped)
-        self.assertEqual(len(skipped), policy['lane']['skipped'])
-        self.assertGreater(len(skipped), 400)
+        # The tests that read a walk's rows are left too, counted apart (item 5769).
+        self.assertIn('diff::held_all::first::the_rows_score_as_pinned', skipped)
+        self.assertEqual(len(skipped), policy['lane']['skipped'] + policy['lane']['readers_left'])
+        self.assertGreater(policy['lane']['skipped'], 400)
         self.assertEqual(command[:7], ['zsh','tools/memcap.sh','20','cargo','test','--release','--no-fail-fast'])
         self.assertEqual(command[command.index('--'):command.index('--') + 3],
                          ['--', '--test-threads=4', '--exact'])
@@ -4406,6 +4408,7 @@ class GameEndOnALane(unittest.TestCase):
         self.assertEqual(gate.game_end_moves('base', ['tools/brief.py'], run=self.git({})), [])
 
     LOG = ('test diff::game_end::tests::every_game_the_original_closes_ends_on_its_tick_in_ours ... ok\n'
+           'test diff::held_all::thirtieth::the_rows_end_as_the_original_s_games_do ... ok\n'
            + GREEN_LOG)
 
     def lane(self, game_end, tests=tuple(WORD), **kw):
@@ -4440,6 +4443,10 @@ class GameEndOnALane(unittest.TestCase):
         skipped, policy, out = self.lane(held)
         self.assertNotIn(name, skipped)
         self.assertIn('game_end::', policy['lane']['tests'])
+        # The battery's ends are read from its rows too (item 5768), and no other's.
+        self.assertIn('diff::held_all::thirtieth::', policy['lane']['tests'])
+        self.assertNotIn('diff::held_all::thirtieth::the_rows_end_as_the_original_s_games_do', skipped)
+        self.assertIn('diff::held_all::first::the_rows_end_as_the_original_s_games_do', skipped)
         self.assertIn('Lane game end: game_end:: kept — the branch can move its pins '
                       '(crates/rondata/src/diff/held_thirtieth.rs; DECISIONS 197 §2)', out)
         # A brief that still names it (a lane briefed before item 5363) is not asked.

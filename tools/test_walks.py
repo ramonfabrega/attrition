@@ -1,0 +1,376 @@
+"""The walk ahead of a gate's tests (`tools/walks.py`, item 5769), its asks'
+writer and its walker stubbed: no game is played here."""
+import contextlib
+import io
+import os
+from pathlib import Path
+import tempfile
+import unittest
+from unittest.mock import patch
+
+import isolated_tests
+import release_gate
+import walks
+
+LANDING = walks.landing_stride()
+
+
+def ask(name, stride):
+    return f'recording /r/{name}.rcx\ntake /t/{name}.log\nlast the close\nto the close\nstride {stride}\nkinds \nalso \n'
+
+
+def sums(stride, states=33, apart=None):
+    """`[sums]` whole on `states`, but for `{line: [(from, to), …]}`, dense."""
+    out = f'[sums]\nstates | {states}\n'
+    runs = ''
+    for line in ('units', 'ammo'):
+        every = 16 if stride != walks.DENSE and line == 'units' else 1
+        due = [s for s in range(states) if s % every == 0 or s == states - 1]
+        off = [s for s in due if any(a <= s <= z for a, z in (apart or {}).get(line, []))]
+        out += f'line | {line} | {every} | {len(due)} | {len(due) - len(off)}' + (f' | {off[0]} | 1 | 2' if off else '') + '\n'
+        runs += ''.join(f'apart | {line} | {a} | {z}\n' for a, z in (apart or {}).get(line, []) if off)
+    return out + runs + f'bound | {states - 1} | 0\n'
+
+
+def row(asked, walker='w1', body=None, end='whole'):
+    stride = asked.split('\nstride ')[1].split('\n')[0]
+    body = sums(stride) + '[end]\nover | 7\nbound | 7 | 0\n' if body is None else body
+    return f'walker {walker}\ninstall i1\nrecording-digest r1\ntake-digest t1\n{asked}{body}{end}\n'
+
+
+class Stub:
+    """Writes asks and rows as the two programs do; a test bends one thing."""
+
+    def __init__(self, names=('row0001-run1', 'row0002-run2', 'row0003-run3'), of=None, dense=()):
+        self.names, self.of, self.dense = names, of or len(names), dense
+        self.exits, self.leave_out, self.silent, self.text, self.asks_exit = [], set(), set(), {}, 0
+        self.calls, self.envs, self.walker = [], [], 'w1'
+
+    def __call__(self, command, log, env):
+        command = [str(word) for word in command]
+        self.envs.append(env)
+        out = []
+        if walks.ASKS_TEST in command:
+            into = Path(env['RON_WALK_ASKS'])
+            into.mkdir()
+            for name in self.names:
+                stride = walks.DENSE if name in self.dense else env['RON_WALK_STRIDE']
+                (into / f'{name}.ask').write_text(ask(name, stride))
+            out.append(f'test {walks.ASKS_TEST} ... ASKS {len(self.names)} of {self.of}')
+            code = self.asks_exit
+        else:
+            into, keep = Path(command[command.index('--out') + 1]), '--keep' in command
+            asks = [Path(word) for word in command if word.endswith('.ask')]
+            self.calls.append((into, [path.stem for path in asks]))
+            for path in asks:
+                name, asked, at = path.stem, path.read_text(), into / f'{path.stem}.row'
+                if keep and at.is_file() and self.stands(at.read_text(), asked):
+                    out.append(f'{name} kept')
+                    continue
+                if name not in self.leave_out:
+                    text = self.text.get(name)
+                    at.write_text(text(asked) if callable(text) else text or row(asked, self.walker))
+                if name not in self.silent:
+                    out.append(f'{name} 1.0 s: whole')
+            code = self.exits.pop(0) if self.exits else 0
+            out.append('        2.00 real        10.00 user         1.50 sys')
+        Path(log).write_text('\n'.join(out) + '\n')
+        return code
+
+    def stands(self, text, asked):
+        return walks.fault(text, asked) is None and text.startswith(f'walker {self.walker}\n') and text.endswith('whole\n')
+
+
+class Case(unittest.TestCase):
+    def setUp(self):
+        self.dir = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        self.rows, self.n = self.dir / 'walks', 0
+        self.printed = io.StringIO()
+        self.enterContext(contextlib.redirect_stdout(self.printed))
+
+    def step(self, stub, mode='landing', revision='c1', env=None, dense=()):
+        self.n += 1
+        step = walks.Step(library='/lib', walker='/walk', install='/game', rows=self.rows,
+                          output=self.dir / f'out{self.n}', revision=revision, slots=8,
+                          env={'HOME': '/h', 'RON_ODD': '1', **(env or {})}, execute=stub, dense=dense,
+                          wrap=lambda cpu, memory, limit, timeout: [],
+                          judged=lambda *a: (0, [f'Reads: {a[0]}']))
+        return step, step.run(mode)
+
+    def red(self, stub, says, exit=125, **options):
+        with self.assertRaises(walks.Red) as raised:
+            self.step(stub, **options)
+        self.assertEqual(raised.exception.exit, exit, raised.exception)
+        self.assertRegex(str(raised.exception), says)
+        return raised.exception
+
+
+class Walked(Case):
+    def test_a_landing_walks_what_does_not_stand_and_hands_the_tests_its_rows(self):
+        stub = Stub()
+        _, said = self.step(stub)
+        self.assertEqual(said, {'RON_WALK_STRIDE': LANDING, 'RON_WALK_ROWS': str(self.rows)})
+        self.assertEqual(stub.calls, [(self.rows, list(stub.names))])
+        self.assertIn("3 of the batteries' 3 games asked: 3 walked, 0 kept; 12 CPU-seconds", self.printed.getvalue())
+        # The walker is given the gate's environment by name.
+        self.assertNotIn('RON_ODD', stub.envs[1])
+        self.assertEqual((stub.envs[1]['HOME'], stub.envs[1]['MallocLargeCache']), ('/h', '0'))
+
+    def test_a_walker_killed_after_its_last_row_is_red(self):
+        stub = Stub()
+        stub.exits = [137]
+        self.red(stub, r'the walker exited 137; its last line: row0003-run3 1.0 s: whole')
+        self.assertEqual(len(list(self.rows.glob('*.row'))), 3)
+
+    def test_a_row_missing_is_red(self):
+        stub = Stub()
+        stub.leave_out = {'row0002-run2'}
+        self.red(stub, r'^1 of 3 games asked have no row of this walk .*row0002-run2: it has no row')
+
+    def test_a_row_the_walker_says_nothing_of_is_red(self):
+        stub = Stub()
+        stub.silent = {'row0002-run2'}
+        self.red(stub, 'row0002-run2: the walker says 0 words of it')
+
+    def test_a_row_with_no_body_cut_short_or_another_s_is_red(self):
+        for text, why in ((lambda a: row(a, body=''), 'no body'), (lambda a: row(a, end='[arms]'), 'cut short'),
+                          (lambda a: row(a.replace('/t/', '/u/')), 'another ask'), ('', 'another ask')):
+            stub = Stub()
+            stub.text = {'row0001-run1': text if text else lambda _: ''}
+            with self.subTest(why):
+                self.red(stub, f'row0001-run1: its row .*{why}')
+        stub = Stub()
+        stub.text = {'row0001-run1': lambda a: row(a, walker='w2')}
+        self.red(stub, 'of 2 walkers or installs')
+
+    def test_a_red_row_is_its_readers_and_no_failure_of_the_walk(self):
+        stub = Stub()
+        stub.text = {'row0001-run1': lambda a: row(a, body='', end='red the walk panicked: x')}
+        self.step(stub)
+        self.assertIn('1 came to nothing, which their readers say: row0001-run1', self.printed.getvalue())
+
+    def test_the_asks_are_counted_against_the_batteries_games(self):
+        self.red(Stub(of=4), '3 asks stand and 0 games have none, where their writer says ASKS 3 of 4')
+        stub = Stub()
+        stub.asks_exit = 101
+        self.red(stub, 'the asks were not written, exit 101')
+        self.assertEqual(stub.calls, [])
+
+    def test_a_walk_stopped_by_the_budget_says_the_walker_s_last_line_and_not_the_budget_s(self):
+        log = self.dir / 'log'
+        log.write_text('a 1.0 s: whole\ntime: signal: Invalid argument\nresource budget: RSS 9 MiB\n   3.00 real 1.00 user 1.00 sys\n\n')
+        self.assertEqual(walks.own_last_line(log), 'a 1.0 s: whole')
+
+
+class Kept(Case):
+    def edit(self, name, old, new):
+        path = self.rows / f'{name}.row'
+        text = path.read_text()
+        self.assertIn(old, text)
+        path.write_text(text.replace(old, new))
+
+    def beside(self):
+        return sorted(path.name.split('-')[1] for path in self.dir.glob('walks-*') if path.name != 'walks-asks')
+
+    def test_a_kept_row_with_one_field_edited_is_red_at_a_whole_gate_and_no_row_stands_after(self):
+        self.step(Stub())
+        self.edit('row0002-run2', 'over | 7', 'over | 8')
+        # A landing draws eight and these are three, so it is red as well.
+        for mode in ('cold', 'landing'):
+            with self.subTest(mode):
+                red = self.red(Stub(), r'^1 kept row\(s\) .*row0002-run2: it stood as `over \| 8`, and walked again it '
+                               r'is `over \| 7`', exit=walks.DRIFT, mode=mode)
+                self.assertEqual(self.beside(), sorted(['drift', {'cold': 'cold', 'landing': 'again'}[mode]]))
+                self.assertFalse(self.rows.exists())
+                self.assertIn(str(next(self.dir.glob('walks-drift-*'))), str(red))
+                # Put back for the other gate.
+                next(self.dir.glob('walks-drift-*')).rename(self.rows)
+                walks.shutil.rmtree(next(self.dir.glob('walks-*-*')))
+
+    def test_a_whole_gate_walks_every_game_dense_and_its_rows_stand(self):
+        self.step(Stub())
+        stub = Stub()
+        _, said = self.step(stub, mode='cold')
+        self.assertEqual((said['RON_WALK_STRIDE'], len(stub.calls), stub.calls[0][1]), ('1', 1, list(stub.names)))
+        self.assertIn('3 walked, 0 kept', self.printed.getvalue())
+        self.assertIn('3 rows stood and are what the cold walk says', self.printed.getvalue())
+        self.assertIn('\nstride 1\n', (self.rows / 'row0001-run1.row').read_text())
+        self.assertEqual(self.beside(), [])
+
+    def test_another_walker_s_row_stood_for_nothing(self):
+        self.step(Stub())
+        stub = Stub()
+        stub.walker = 'w2'
+        self.step(stub, mode='cold')
+        self.assertIn('no row stood to compare', self.printed.getvalue())
+
+    def test_a_landing_walks_eight_kept_rows_again_and_the_commit_draws_them(self):
+        names = tuple(f'row{n:04}-run{n}' for n in range(40))
+        self.step(Stub(names))
+        picked = {}
+        for revision in ('c1', 'c1', 'c2'):
+            stub = Stub(names)
+            self.step(stub, revision=revision)
+            (_, first), (into, second) = stub.calls
+            self.assertEqual((len(first), len(second)), (40, 8))
+            self.assertIn('-again-', into.name)
+            self.assertEqual(picked.setdefault(revision, second), second)
+        self.assertNotEqual(picked['c1'], picked['c2'])
+        self.assertIn('0 walked, 40 kept', self.printed.getvalue())
+        self.assertEqual(self.beside(), [])
+
+    def test_a_dense_row_and_a_landing_s_are_compared_on_the_states_both_have(self):
+        dense, sparse = ask('a', '1'), ask('a', LANDING)
+        for runs, same in (([], []), ([(3, 5)], []), ([(3, 5), (15, 17)], [(16, 16)]), ([(9, 20), (30, 32)], [(16, 16), (32, 32)])):
+            full = row(dense, body=sums('1', apart={'units': runs}))
+            part = row(sparse, body=sums(LANDING, apart={'units': same}))
+            if len(same) == 2:  # 16 and 32 are side by side on every sixteenth.
+                part = part.replace('apart | units | 16 | 16\napart | units | 32 | 32\n', 'apart | units | 16 | 32\n')
+            with self.subTest(runs):
+                self.assertIsNone(walks.differs(full, part))
+                self.assertIsNone(walks.differs(part, full))
+                self.assertIn('stood as `line | units', walks.differs(part.replace('units | 16 | 3 | ', 'units | 16 | 4 | '), full))
+                self.assertIn('ammo', walks.differs(full.replace('ammo | 1 | 33 | 33', 'ammo | 1 | 33 | 32'), part))
+
+
+class Dense(Case):
+    def test_a_row_the_writer_asks_dense_is_walked_so_and_a_moved_pin_s_is_held_to_it(self):
+        stub = Stub(dense={'row0002-run2'})
+        _, said = self.step(stub, dense=('run2',))
+        self.assertEqual((said['RON_WALK_DENSE'], stub.envs[0]['RON_WALK_DENSE']), ('run2', 'run2'))
+        self.assertIn('\nstride 1\n', (self.rows / 'row0002-run2.row').read_text())
+        self.assertIn('parts or is none: 1: row0002-run2', self.printed.getvalue())
+        self.red(Stub(), 'row0002-run2 is asked `16 on .*the branch moves its pin', dense=('run2',))
+
+    def test_a_dense_row_stands_for_a_landing_s_ask(self):
+        self.step(Stub(), mode='cold')
+        asked = ask('row0001-run1', LANDING)
+        text = (self.rows / 'row0001-run1.row').read_text()
+        self.assertIsNone(walks.fault(text, asked))
+        self.assertIsNotNone(walks.fault(text.replace('stride 1', f'stride {LANDING}'), walks.dense_of(asked)))
+        self.step(Stub())
+        self.assertIn('0 walked, 3 kept', self.printed.getvalue())
+        self.assertIn('3 kept rows walked again and the same', self.printed.getvalue())
+
+    def test_a_sampled_row_that_parts_is_walked_dense_and_stays_red(self):
+        def parting(asked):
+            stride = asked.split('\nstride ')[1].split('\n')[0]
+            runs = [(5, 32)] if stride == '1' else [(16, 32)]
+            return row(asked, body=sums(stride, apart={'units': runs}) + '[end]\nover | 7\n')
+        stub = Stub()
+        stub.text = {'row0003-run3': parting}
+        self.step(stub)
+        self.assertEqual([names for _, names in stub.calls], [list(stub.names), ['row0003-run3']])
+        self.assertIn('Walk: row0003-run3 parts, walked dense: units on 5', self.printed.getvalue())
+        self.assertEqual(walks.apart((self.rows / 'row0003-run3.row').read_text()), {'units': 5})
+        stub = Stub()
+        self.rows = self.dir / 'others'
+        stub.text = {'row0003-run3': lambda a: row(a) if '\nstride 1\n' in a else parting(a)}
+        self.red(stub, 'two walks of one game')
+
+
+class Word(Case):
+    def test_a_gate_says_its_own_stride_whatever_the_shell_held(self):
+        shell = {'HOME': '/h', 'RON_WALK_STRIDE': '100000 on units', 'RON_WALK_ROWS': '/old'}
+        env, dropped = walks.scrubbed(shell, 'cold')
+        self.assertEqual(env, {'HOME': '/h', 'RON_WALK_STRIDE': '1'})
+        self.assertEqual(dropped, ['RON_WALK_STRIDE=100000 on units', 'RON_WALK_ROWS=/old'])
+        self.assertEqual(walks.scrubbed(shell, 'landing')[0]['RON_WALK_STRIDE'], LANDING)
+        self.assertEqual(LANDING, '16 on units, guys, world, leaders, builds')
+
+    def test_every_process_that_reads_rows_says_the_gate_s_word(self):
+        logs = [self.dir / f'{name}.said' for name in ('a', 'b', 'c')]
+        for log, stride in zip(logs, ('1', '1', None)):
+            log.write_text(f'WALK STRIDE {stride}\n' if stride else '')
+        self.assertEqual(walks.readers_said(self.dir, '1'), (0, 'Walk: 2 test processes read rows, each at `1`'))
+        logs[0].write_text(f"WALK STRIDE 1\n{walks.PARTINGS}: these rows are sampled\n")
+        self.assertIn("; 1 readers did not ask the walk's partings", walks.readers_said(self.dir, '1')[1])
+        self.assertEqual(walks.readers_said(self.dir, LANDING)[0], 125)
+        self.assertEqual(walks.readers_said(self.dir / 'none', '1')[0], 125)
+        logs[1].write_text(f'WALK STRIDE {LANDING}\n')
+        code, line = walks.readers_said(self.dir, '1')
+        self.assertEqual(code, 125)
+        self.assertIn('1 process(es) read rows at `16 on', line)
+
+
+class Verdict(unittest.TestCase):
+    """What a reader says does not stand in its verdict's line (the driver, off
+    gate-5776: `test … ... WALK STRIDE 1`, then `ok` alone)."""
+
+    def rows(self, between):
+        with tempfile.TemporaryDirectory() as d:
+            log = Path(d) / 'log'
+            log.write_text(f'\nrunning 2 tests\ntest a::reads_rows ... {between}ok\ntest a::other ... FAILED\n\n'
+                           'test result: FAILED. 1 passed; 1 failed; 0 ignored; 0 measured; 9 filtered out; finished in 1s\n'
+                           '        1.00 real         1.00 user         0.10 sys\n   1048576  maximum resident set size\n')
+            verdicts = isolated_tests.Verdicts(log)
+            verdicts.poll()
+            rows = isolated_tests.group_rows('g', ['a::reads_rows', 'a::other'], verdicts, exit_code=101, began=0.0,
+                                             stamp_held=True, common={})
+            return [(row['success'], row['exit'], row['not_run']) for row in rows]
+
+    def test_words_inside_a_verdict_s_line_cost_that_verdict_beside_a_red(self):
+        self.assertEqual(self.rows(''), [(True, 0, False), (False, 101, False)])
+        # The parser is not loosened: this is why the words have a file.
+        self.assertEqual(self.rows('WALK STRIDE 1\n'), [(False, 125, True), (False, 101, False)])
+
+    def test_the_runner_gives_every_reader_a_file_to_say_it_in(self):
+        with tempfile.TemporaryDirectory() as d, patch.dict('os.environ'), contextlib.redirect_stdout(io.StringIO()):
+            self.assertEqual(isolated_tests.walk_ahead('off', [], [('/lib', {})], Path(d), Path(d), 8, 'c1'), (0, None))
+            self.assertTrue(Path(os.environ['RON_WALK_SAID']).is_dir())
+            self.assertEqual(os.environ['RON_WALK_STRIDE'], LANDING)
+
+
+class Mode(unittest.TestCase):
+    def test_which_gate_walks_what(self):
+        mode, readers = release_gate.walk_mode, ['diff::held_all::first::a', 'diff::held_all::first::b']
+        self.assertEqual(mode(whole_booking=True, skips=[], readers=readers), 'cold')
+        self.assertEqual(mode(whole_booking=False, skips=['diff::held_fortieth::tests::x'],
+                              readers=readers + ['diff::held_fortieth::tests::x']), 'landing')
+        self.assertEqual(mode(whole_booking=False, skips=['c'], readers=readers), 'landing')
+        self.assertEqual(mode(whole_booking=False, skips=readers[1:], readers=readers), 'off')
+
+    def test_the_readers_are_read_off_the_source(self):
+        names = release_gate.row_readers()
+        self.assertEqual(sum('::held_all::' in name for name in names), 2 * 46 + 1)
+        for one in ('diff::held_all::first::the_rows_score_as_pinned',
+                    'diff::game_end::tests::the_forty_fifth_s_rows_end_as_the_original_s_games_do',
+                    'diff::held_forty_third::tests::the_forty_third_s_rows_open_their_gates'):
+            self.assertIn(one, names)
+        self.assertNotIn('diff::held_all::a_game_is_asked_one_thing', names)
+
+    def test_a_test_left_to_the_whole_gates_is_one_in_the_source(self):
+        self.assertEqual(release_gate.not_in_source(), [])
+        old = 'diff::held_fortieth::tests::the_fortieth_held_out_games_score_as_pinned_row_2032'
+        one = next(n for n in release_gate.tests_in_source()['held_fortieth'] if 'held_out_games_score' in n)
+        self.assertEqual(release_gate.not_in_source([f'diff::held_fortieth::tests::{one}']), [])
+        self.assertEqual(release_gate.not_in_source([old + 'x', 'the_fortieth']), [old + 'x', 'the_fortieth'])
+
+    def test_a_lane_that_moves_the_gate_s_own_verifies(self):
+        owed = release_gate.verifiers_owed
+        self.assertEqual(owed(['docs/QUEUE.md', 'crates/sim/src/a.rs']), [])
+        for path in ('tools/release_gate.py', 'tools/isolated_tests.py', 'tools/reads.py', 'docs/audit/reads/lib-sim.tsv'):
+            self.assertEqual(owed(['docs/QUEUE.md', path]), [path])
+        self.assertTrue(owed(None))
+        line = release_gate.verifiers_line
+        self.assertIn('off, a whole booking gate runs them (RON_VERIFY_ORACLE,', line(False, [], True))
+        self.assertIn("the branch moves the gate's own (tools/reads.py)", line(True, ['tools/reads.py'], True))
+
+    def test_a_battery_s_readers_are_a_lane_s_where_its_pins_move(self):
+        of = release_gate.reader_filters
+        self.assertEqual(of(['crates/rondata/src/diff/held_fortieth.rs']), ['diff::held_all::fortieth::'])
+        for path in ('crates/rondata/src/diff/held_out.rs', release_gate.GAME_END_SOURCE, release_gate.UNREAD_BRANCH):
+            self.assertEqual(of([path]), ['diff::held_all::'])
+
+    def test_no_test_runs_after_a_red_walk(self):
+        with tempfile.TemporaryDirectory() as d, patch.dict('os.environ'), contextlib.redirect_stdout(io.StringIO()) as out:
+            code, word = isolated_tests.walk_ahead('landing', [], [('/lib', {})], Path(d), Path(d), 8, 'c1')
+        self.assertEqual((code, word), (125, None))
+        self.assertIn('Walk red (125): the workspace built 0 walkers, not one\nWalk red: no test was run\n', out.getvalue())
+        log = Path(tempfile.mkdtemp()) / 'log'
+        log.write_text(out.getvalue())
+        self.assertEqual(release_gate.walk_red(log), 'the workspace built 0 walkers, not one')
+
+
+if __name__ == '__main__':
+    unittest.main()

@@ -101,6 +101,7 @@ SUITES = (
     'test_nations_census',  # Loop 3972: the census's --check
     'test_paths',  # item 4008: the cited source paths, checked and moved
     'test_reads',  # item 5770: what a test binary reads, and a read outside its list
+    'test_walks',  # item 5769: the walk ahead of a gate's tests
     'test_shape',  # item 4008: the structure track's six counts
     'test_disk_inventory',  # DECISIONS 173 §3: the classes, a twin counted once, the budget's rows
     'test_archive_dedup',  # DECISIONS 173 §2: a second copy becomes a link after a byte compare

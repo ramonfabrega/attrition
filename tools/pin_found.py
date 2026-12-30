@@ -4,7 +4,9 @@
     python3 tools/pin_found.py crates/rondata/src/diff/held_thirty_third.rs <score log> [--ahead "<the reason>"]
 
 A battery's module declares each row `None` under a `// runNNNN: row R` line
-(DECISIONS 197 §4). Once its games are taken, its score test under
+(DECISIONS 197 §4). Once its games are taken, its reader
+(`diff::held_all::<ordinal>::the_rows_score_as_pinned`, dense, as an unpinned
+game's walk always is) or its score test under
 `--nocapture` prints one `HELD OUT row R runNNNN: states … agreed […] first
 […] over …` line a game, and this writes each as its row's as-found pin:
 `found` from the line, `moved: None`, and `last` the take's last state where

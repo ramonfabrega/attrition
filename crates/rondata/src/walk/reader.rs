@@ -205,9 +205,61 @@ impl Row {
         out
     }
 
-    /// `text` as a row, if `head` is what made it and its walk came to its end.
+    /// **A dense walk's row as a landing's ask has it**: each of [`super::LANDING`]'s
+    /// lines on the states that ask compares, its first parting the first of those
+    /// inside one of its runs apart. A parting between two of them is not in it, as it
+    /// is not in a landing's own row. Its runs go, and so do a parting's two values
+    /// (`?`) where the dense row's first is another state's.
+    fn into_a_landing_s(mut self) -> Row {
+        self.stride = Stride::Landing;
+        let states = self.all("sums", "states");
+        let Some(states) = states.first().map(|s| number::<i32>(s[0])) else {
+            return self;
+        };
+        let apart = self.all("sums", "apart").into_iter();
+        let runs: Vec<(String, i32, i32)> = apart
+            .map(|r| (r[0].to_owned(), number(r[1]), number(r[2])))
+            .collect();
+        let sampled = |name: &str| self.stride.of(name) != 1;
+        let mut lines = std::mem::take(&mut self.lines);
+        lines.retain(|(at, l)| !(at == "sums" && l[0] == "apart" && sampled(&l[1])));
+        for (_, l) in lines
+            .iter_mut()
+            .filter(|(at, l)| at == "sums" && l[0] == "line" && sampled(&l[1]))
+        {
+            let every = self.stride.of(&l[1]);
+            let due: Vec<i32> = (0..states)
+                .filter(|s| s % every == 0 || *s == states - 1)
+                .collect();
+            let off = |s: &&i32| {
+                let own = runs.iter().filter(|r| r.0 == l[1]);
+                own.into_iter().any(|r| (r.1..=r.2).contains(*s))
+            };
+            let off: Vec<i32> = due.iter().filter(off).copied().collect();
+            let count = [every.to_string(), due.len().to_string()];
+            let mut now = vec![l[0].clone(), l[1].clone()];
+            now.extend(count);
+            now.push((due.len() - off.len()).to_string());
+            if let Some(first) = off.first().map(ToString::to_string) {
+                let same = l.get(5) == Some(&first);
+                let values = if same {
+                    l[6..].to_vec()
+                } else {
+                    vec!["?".to_owned(); 2]
+                };
+                now.push(first);
+                now.extend(values);
+            }
+            *l = now;
+        }
+        self.lines = lines;
+        self
+    }
+
+    /// `text` as a row, if `head` is what made it and its walk came to its end; or
+    /// a dense walk's where `head` asks a landing's (`walk::answer`).
     pub(crate) fn parse(text: &str, head: &str) -> Result<Row, String> {
-        let Some(body) = text.strip_prefix(head) else {
+        let Some((body, from_dense)) = super::answer(text, head) else {
             let other = head.lines().zip(text.lines()).find(|(a, b)| a != b);
             return Err(match other {
                 Some((want, got)) => format!("a stale row: `{got}`, and here it is `{want}`"),
@@ -242,7 +294,12 @@ impl Row {
         }
         let stride = head.lines().find_map(|l| l.strip_prefix("stride "));
         let stride = stride.map_or(Ok(Stride::Dense), Stride::parse)?;
-        Ok(Row { stride, lines })
+        let row = Row { stride, lines };
+        Ok(if from_dense {
+            row.into_a_landing_s()
+        } else {
+            row
+        })
     }
 
     fn read(dir: &Path, ask: &Ask, head: &str) -> Result<Row, String> {
@@ -359,8 +416,8 @@ pub(crate) fn rows(asks: &[Ask]) -> Vec<Result<Row, String>> {
 fn rows_in(asks: &[Ask], given: Option<PathBuf>) -> Result<Vec<Result<Row, String>>, String> {
     let install = crate::testenv::install_root().ok_or("no install")?;
     let install = PathBuf::from(install);
-    if let Some(ask) = asks.first() {
-        say(ask.stride);
+    if !asks.is_empty() {
+        say(stride(std::env::var("RON_WALK_STRIDE").ok().as_deref()));
     }
     let walker = walker()?;
     let front = Front::of(&walker, &install)?;
@@ -427,23 +484,40 @@ fn stride(said: Option<&str>) -> Stride {
     said.map_or(Stride::Dense, of)
 }
 
-/// Prints the stride a process's rows are read at, once, **green or red**: past
-/// `eprintln!`, whose words the harness keeps from a test that passes.
+/// Prints the run's stride where a process reads rows, once.
 fn say(stride: Stride) {
-    use std::io::Write;
     static SAID: std::sync::Once = std::sync::Once::new();
     SAID.call_once(|| {
-        let line = format!("WALK STRIDE {}\n", stride.text());
-        // Nobody to hear it is no fault of the rows'.
-        let _ = std::io::stderr().write_all(line.as_bytes());
+        aloud(&format!("WALK STRIDE {}", stride.text()));
     });
+}
+
+/// Says `line` **green or red**: past `eprintln!`, whose words the harness keeps from
+/// a test that passes. To a gate it goes in a file of this process's own under
+/// `RON_WALK_SAID` (`tools/walks.py`), since on the error stream it falls between
+/// libtest's `test … ... ` and its `ok`, and the gate then reads no verdict there.
+pub(crate) fn aloud(line: &str) {
+    use std::io::Write;
+    let line = format!("{line}\n");
+    // Nobody to hear it is no fault of the rows'; a gate is red where none is heard.
+    let _ = match std::env::var_os("RON_WALK_SAID") {
+        Some(dir) => {
+            let path = PathBuf::from(dir).join(format!("{}.said", std::process::id()));
+            let file = File::options().append(true).create(true).open(path);
+            file.and_then(|mut file| file.write_all(line.as_bytes()))
+        }
+        None => std::io::stderr().write_all(line.as_bytes()),
+    };
 }
 
 /// What a walk is asked of battery `b`'s game `k`; `None` where this machine has
 /// no recording of it. Of the pins it takes the last state compared and `to`, the
 /// frame ours is said to end on, none where it is not over: where a walk stops is part
 /// of what made its row. The stride is the run's, `RON_WALK_STRIDE` as an ask writes
-/// it, dense with none: one for every reader, as the ask is one.
+/// it, dense with none; **and dense whatever the run's where a sampled row could not
+/// be judged** (DECISIONS 224 §6): a game whose pin parts, one with no pin, and one
+/// whose pin the branch moves, which the gate names (`RON_WALK_DENSE`: runs with a
+/// comma between, or `all`). One for every reader, as the ask is one.
 pub(crate) fn ask(b: &Battery, k: usize, to: Option<i32>, kinds: &[&str]) -> Option<Ask> {
     let (recording, take) = crate::diff::held_out::tests::paths(b, k);
     let closed = |t: &PathBuf| crate::diff::held_out::tests::closed_on(t);
@@ -451,13 +525,23 @@ pub(crate) fn ask(b: &Battery, k: usize, to: Option<i32>, kinds: &[&str]) -> Opt
         Some(pin) => pin.last,
         None => take.as_ref().and_then(closed),
     };
+    let whole = |s: &crate::diff::held_out::Score| s.first.is_empty();
+    let pin = b.scores[k].as_ref();
+    let parts = !pin.is_some_and(|p| whole(&p.moved.unwrap_or(p.found)));
+    let named = std::env::var("RON_WALK_DENSE").unwrap_or_default();
+    let run = format!("run{}", b.run_of(k));
+    let moved = named.split(',').any(|n| n == "all" || n == run);
     Some(Ask {
         name: format!("row{:04}-run{}", b.table[k].row, b.run_of(k)),
         recording: recording?,
         take,
         last,
         to,
-        stride: stride(std::env::var("RON_WALK_STRIDE").ok().as_deref()),
+        stride: if parts || moved {
+            Stride::Dense
+        } else {
+            stride(std::env::var("RON_WALK_STRIDE").ok().as_deref())
+        },
         kinds: kinds.iter().map(|k| (*k).to_owned()).collect(),
         also: Vec::new(),
     })
@@ -556,6 +640,59 @@ mod tests {
         assert!(parting(&row(&dense, ""), &dense).is_err());
         assert!(score(&healed.replace("| 4 | 6", "| 4 | 7")).is_err());
         assert!(score(&healed.replace("| 4 | 6", "| 5 | 7")).is_err());
+    }
+
+    /// **A dense row answers a landing's reader on the states that one asks for, and
+    /// a dense reader on every state.** Apart on 3 to 5, off the sixteen: green to the
+    /// first, red to the second. Apart on 15 to 17 as well: red to both. A landing's
+    /// own row answers no dense reader.
+    #[test]
+    fn a_dense_row_answers_a_landing_s_reader() {
+        use crate::diff::held_out::Score;
+        let whole = Score {
+            states: 34,
+            agreed: [34; 12],
+            first: &[],
+            over: None,
+        };
+        let head = |stride: Stride| format!("{HEAD}stride {}\n", stride.text());
+        let (dense, landing) = (head(Stride::Dense), head(Stride::Landing));
+        let text = |head: &str, leaders: &str, more: &str| {
+            let names = crate::checksum::CHECKSUM_LINES[..12].iter().map(|l| l.0);
+            let sums: String = names
+                .map(|l| match l {
+                    "leaders" => format!("line | leaders | {leaders}\n"),
+                    _ => format!("line | {l} | 1 | 34 | 34\n"),
+                })
+                .collect();
+            let rest = "[end]\n[arms]\n[gates]\n[orders]\n";
+            format!("{head}[sums]\nstates | 34\n{sums}{more}{rest}{WHOLE}\n")
+        };
+        let between = text(
+            &dense,
+            "1 | 34 | 31 | 3 | 7 | 8",
+            "apart | leaders | 3 | 5\n",
+        );
+        let own = Row::parse(&between, &dense).expect("a dense reader's");
+        let (_, agreed, first, _) = own.score().expect("a score");
+        let all = agreed.iter().filter(|a| **a == 34).count();
+        assert_eq!((all, first), (11, vec![("leaders", (3, Some(7), 8))]));
+        let theirs = Row::parse(&between, &landing).expect("a landing's reader's");
+        assert!(!theirs.dense() && theirs.parting().is_err());
+        assert_eq!(theirs.sampled(&whole), Vec::<String>::new());
+        assert_eq!(theirs.all("sums", "apart"), Vec::<Vec<&str>>::new());
+        let on = text(
+            &dense,
+            "1 | 34 | 28 | 3 | 7 | 8",
+            "apart | leaders | 3 | 5\napart | leaders | 15 | 17\n",
+        );
+        let theirs = Row::parse(&on, &landing).expect("a landing's reader's");
+        assert_eq!(theirs.sampled(&whole).len(), 1);
+        let line = theirs.all("sums", "line");
+        let line = line.iter().find(|l| l[0] == "leaders").expect("the line");
+        assert_eq!(line[..], ["leaders", "16", "4", "3", "16", "?", "?"]);
+        let why = Row::parse(&between.replace(&dense, &landing), &dense);
+        assert!(why.expect_err("a sampled row").contains("stale"));
     }
 
     /// **Sums compared on every sixteenth state hold a whole pin**: every line on

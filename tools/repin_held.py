@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """repin_held.py — a held-out row's `moved` score from the score test's own print.
 
-`rondata::diff::held_out`'s `…_held_out_games_score_as_pinned` prints one
+`rondata::diff::held_all`'s `the_rows_score_as_pinned` (dense rows; the old
+`…_held_out_games_score_as_pinned` too, while they stand) prints one
 line a row it scores,
 
     HELD OUT row 93 run1799: states 12001 agreed [4288, …] first [("units", (4288, Some(1), 2)), …] over None
@@ -13,7 +14,7 @@ the tranche of 2026-11-27, and a row another row's rule had moved past its
 first parting printed drift into three lanes' scores until one of them
 proved by mutation that the lines were its base's. This writes the literal:
 
-    RON_INSTALL=… cargo test --release -p rondata -- held_out_games_score_as_pinned --nocapture 2>&1 | tee run.log
+    RON_INSTALL=… cargo test --release -p rondata -- the_rows_score_as_pinned --nocapture 2>&1 | tee run.log
     python3 tools/repin_held.py run.log                 # every row the log moved: report
     python3 tools/repin_held.py run.log --row 93        # one row
     python3 tools/repin_held.py run.log --row 93 --write
@@ -394,7 +395,7 @@ def main(argv=None):
     args = ap.parse_args(argv)
     got = parse(Path(args.log).read_text(errors='replace'))
     if not got:
-        print(f'{args.log}: no `HELD OUT row` line; run the score test with --nocapture', file=sys.stderr)
+        print(f'{args.log}: no `HELD OUT row` line; run `the_rows_score_as_pinned` dense, with --nocapture (a sampled row has no score)', file=sys.stderr)
         return 2
     # Each row to its table's file: `held_out.rs`, or the one `FILES` names.
     keys = sorted(got)

@@ -1002,7 +1002,7 @@ reason, 168 §3):
      `~/ron-data/lab-experiments/2026-11-22-pass-third/bay-probe.patch`,
      and its count is read beside the run's exit code).
    - **The drift is re-pinned there** (DECISIONS 160 §3): the batteries'
-     `held_out_games_score_as_pinned` under `--nocapture`, then `python3
+     `the_rows_score_as_pinned`, dense, under `--nocapture`, then `python3
      tools/repin_held.py <log> --write`, so a drift line a lane's first
      score prints is its own build's.
 10. **Its seam table**: `RON_SEAMS_DIR=<the pass's directory> zsh

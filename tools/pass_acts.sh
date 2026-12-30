@@ -134,10 +134,16 @@ mark "held score"
 # test over a floor of 1,800 s, and twenty-one batteries' score tests ran past
 # it at two passes (2026-12-10, second: 159 of 168 rows printed; a driver's
 # three batteries in one call, 2026-12-11).
-CARGO_BUILD_JOBS=8 python3 tools/resource_budget.py --cpu 8 --memory-mib 32768 --timeout 7200 -- \
-  cargo test --jobs 8 --release -p rondata -- held_out_games_score_as_pinned --nocapture --test-threads 6 \
+# The readers of the walk's rows (`diff::held_all`, item 5769): every battery's,
+# dense, whatever the shell holds of a stride. A filter that selects no test
+# exits 0 from cargo; here it is red.
+env -u RON_WALK_STRIDE -u RON_WALK_ROWS -u RON_WALK_DENSE CARGO_BUILD_JOBS=8 \
+  python3 tools/resource_budget.py --cpu 8 --memory-mib 32768 --timeout 7200 -- \
+  cargo test --jobs 8 --release -p rondata -- the_rows_score_as_pinned --nocapture --test-threads 6 \
   > "$dir/held-score.log" 2>&1
-print "held score exit $?" >> "$acts"
+score=$?
+grep -q '^running [1-9]' "$dir/held-score.log" || { [ $score -ne 0 ] || score=4; print "held score RED: the filter selected no test" >> "$acts"; }
+print "held score exit $score" >> "$acts"
 grep -n '^test result' "$dir/held-score.log" >> "$acts"
 python3 tools/repin_held.py "$dir/held-score.log" > "$dir/repin-held.txt" 2>&1
 print "repin_held (no --write) exit $?: $(wc -l < "$dir/repin-held.txt" | tr -d ' ') lines" >> "$acts"

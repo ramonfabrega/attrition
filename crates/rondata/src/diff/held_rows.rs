@@ -266,7 +266,7 @@ impl Held {
         }
         assert!(wrong.is_empty(), "{}", wrong.join("\n"));
         if !dense {
-            eprintln!("the walk's partings are not asked: these rows are sampled");
+            reader::aloud("the walk's partings are not asked: these rows are sampled");
         }
         let (once, rest): (Vec<&str>, Vec<&str>) = (self.kinds.all)()
             .into_iter()

@@ -2158,15 +2158,34 @@ All twelve lines on every state at a landing is 190 s more. The third row is the
 **Rows are kept, and were unchecked.** `walk/reader.rs` (`rows_in`) keeps what it walks under `target/release/walks` and
 takes a row again whenever its head is equal, so a gate at an unchanged walker walks nothing: the drain's second whole
 gate read the first's rows, its readers 174 CPU-seconds of a library of 15,384. The pass's cold dense rows are those
-kept rows byte for byte, 368 of 368; a row of the landing's ask differs from its dense one. No gate makes that
-comparison yet (item 5769: a whole gate cold and compared, a landing's eight rows again).
+kept rows byte for byte, 368 of 368; a row of the landing's ask differs from its dense one. ~~No gate makes that
+comparison yet~~: the walk's step does (below).
+
+**The walk is a step of the gate** (item 5769; `tools/walks.py`, called by `tools/isolated_tests.py` between the
+workspace's build and the first test). The tests' own binary writes the asks and counts them against the batteries' 368;
+the walker that build left leaves a row for each under the recorder and the budget; the tests get `RON_WALK_ROWS`.
+
+| the gate | the step (`--walk`) | what is checked of a kept row |
+|---|---|---|
+| a booking's whole one | `cold`: every game, dense, in a directory of its own, whose rows then stand | every one |
+| a booking's scoped one, a lane's `--whole`, a lane widened | `landing`: the games whose rows do not stand | eight, walked again, drawn by the commit's hash |
+| a lane that names its tests | `off`: the readers are left with the timed tests; one the word keeps walks its own | none |
+
+- **Its reds are its own and no test runs after one**: 125 for a walker that did not exit 0, a game with no row, a row
+  with no body or of another ask; 103 for a kept row that is not what its walk says again, and all that stood are then
+  set aside; 102 for a read outside `docs/audit/reads/bin-walk.tsv`. A row a sim's panic made red is a game's.
+- **The stride is the gate's word**, whatever the shell held, and each test process that reads rows is held to it
+  by what it says under `RON_WALK_SAID`. At a
+  landing's a game is asked dense where its pin parts, where it has none, and where the branch moves its entry
+  (`RON_WALK_DENSE`). A dense row answers a landing's ask on the states that asks for (`walk/reader.rs`,
+  `into_a_landing_s`), so a landing after a whole gate walks nothing at the same walker; a sampled one answers no dense ask.
+- A sampled row that parts is walked again dense, for the state it parts on.
 
 **Nothing made a walk dense, and nothing bounded the stride.** ~~Any width over 1 is legal; a green prints none~~: since
 item 5776 two are legal, dense and `walk::LANDING`, any other `RON_WALK_STRIDE` is red, a sampled row's lines are held to
 the ask's stride and not to their own, and every process that reads rows prints `WALK STRIDE …`, green or red. The third
-row above was the proof: the tenth battery's two readers passed on rows of two states a line. What a gate asks is still
-the shell's until it sets the word itself (item 5769). **A pin a landing moves to whole still passes sampled**: that row
-is the gate's to ask dense.
+row above was the proof: the tenth battery's two readers passed on rows of two states a line. ~~What a gate asks is still
+the shell's; a pin a landing moves to whole still passes sampled~~: the gate says the word, and asks that row dense.
 
 **Where the drain's library went, by family** (`gate-drain-1247b`, user plus system, the rows kept so no walk in it):
 

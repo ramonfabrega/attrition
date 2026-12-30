@@ -77,8 +77,17 @@ fn parted(asks: &[(String, Ask)]) -> Vec<String> {
 }
 
 /// What a row's sums say against battery `b`'s pin of game `k`: a dense row by the
-/// scorer's own verdict, one compared on some states alone by [`Row::sampled`].
+/// scorer's own verdict, one compared on some states alone by [`Row::sampled`]. A
+/// dense row's score is printed as the old tests print it, which is what
+/// `tools/repin_held.py` and `tools/pin_found.py` write a pin from.
 pub(crate) fn judge_sums(b: &Battery, k: usize, row: &Row) -> Vec<String> {
+    let score = row.dense().then(|| row.score());
+    if let Some(Ok((states, agreed, first, over))) = &score {
+        let (row, run) = (b.table[k].row, b.run_of(k));
+        eprintln!(
+            "HELD OUT row {row} run{run}: states {states} agreed {agreed:?} first {first:?} over {over:?}"
+        );
+    }
     let Some(pin) = &b.scores[k] else {
         return vec![format!(
             "it is taken and {}[{k}] is unpinned",
@@ -88,11 +97,11 @@ pub(crate) fn judge_sums(b: &Battery, k: usize, row: &Row) -> Vec<String> {
     let last = pin.last.unwrap_or(b.frames);
     let want: Score = pin.moved.unwrap_or(pin.found);
     let mut wrong: Vec<String> = row.bounded("sums", last).into_iter().collect();
-    if !row.dense() {
+    let Some(score) = score else {
         wrong.extend(row.sampled(&want));
         return wrong;
-    }
-    match row.score() {
+    };
+    match score {
         Ok(got) => {
             let (fails, drift) = held_verdict(&want, &got);
             for d in &drift {
@@ -292,22 +301,30 @@ fn unlisted(source: &str, own: bool) -> bool {
 }
 
 /// **The asks as the walker's files**, under `RON_WALK_ASKS`: every held-out game's
-/// that this machine has a file of, at `RON_WALK_STRIDE`.
+/// that this machine has a file of, at `RON_WALK_STRIDE`. It counts them against the
+/// batteries' games, and a game not asked is one with no recording here, by name.
 #[test]
 #[ignore = "writes the asks a walk of every game takes; RON_WALK_ASKS names where"]
 fn the_asks_are_written() {
     let dir = std::env::var_os("RON_WALK_ASKS").expect("RON_WALK_ASKS names a directory");
     let dir = std::path::PathBuf::from(dir);
     std::fs::create_dir_all(&dir).expect("the directory");
-    let all: Vec<Ask> = (1..=BATTERIES.len())
-        .flat_map(asks)
-        .map(|(_, a)| a)
-        .collect();
-    for ask in &all {
-        let path = dir.join(format!("{}.ask", ask.name));
-        crate::walk::leave(&path, &ask.text()).expect("an ask");
+    let mut asked = 0;
+    for (b, n) in BATTERIES.iter().zip(1..) {
+        let all = asks(n);
+        for k in 0..8 {
+            if let Some((_, ask)) = all.iter().find(|(place, _)| *place == k) {
+                let path = dir.join(format!("{}.ask", ask.name));
+                crate::walk::leave(&path, &ask.text()).expect("an ask");
+                asked += 1;
+                continue;
+            }
+            let (recording, _) = super::held_out::tests::paths(b, k);
+            assert_eq!(recording, None, "run{} is not asked", b.run_of(k));
+            println!("UNASKED run{}: no recording of it here", b.run_of(k));
+        }
     }
-    println!("ASKS {}", all.len());
+    println!("ASKS {asked} of {}", BATTERIES.len() * 8);
 }
 
 /// The fields of a row's sums and end that neither reader turns red on, by section,
