@@ -9,7 +9,8 @@
 // A row is tab-separated: kind, pid, value, thread, name; thread and name in
 // hex. A value is what the call saw at that moment (`size:mtime:inode`), so a
 // file that changed under the run can be told from one that did not.
-//   start     a process this library stands in; name its executable
+//   start     a process this library stands in; value its parent's pid, name
+//             its executable
 //   file      opened to be read
 //   list      a directory opened to be listed
 //   stat      asked about and there
@@ -18,7 +19,7 @@
 //             its own work and no input
 //   env       value 1 set, 0 unset (asked by the binary itself)
 //   environ   the whole environment taken at once
-//   child     value the child's pid, 0 for this same pid (exec)
+//   child     value the child's pid; at an exec, this pid's parent with a minus
 // `tools/test_reads.py` holds `nm -u` of the binaries to the calls below.
 #include <copyfile.h>
 #include <crt_externs.h>
@@ -105,9 +106,9 @@ static char *hexed(char *to, const char *end, const char *s) {
 
 static void row(const char *kind, const char *value, const char *name, int once) {
   if (!out_path[0]) return;
-  if (once && !fresh(mix(mix(mix(14695981039346656037ull, kind), value), name))) return;
   char thread[64] = "";
   pthread_getname_np(pthread_self(), thread, sizeof thread);
+  if (once && !fresh(mix(mix(mix(mix(14695981039346656037ull, kind), value), name), thread))) return;
   char line[4 * PATH_MAX];
   int n = snprintf(line, 256, "%s\t%d\t%s\t", kind, getpid(), value);
   char *at = hexed(line + n, line + 512, thread);
@@ -448,7 +449,7 @@ static void child(pid_t pid, const char *path, char *const argv[]) {
     strlcat(name, "\x1f", sizeof name);
     strlcat(name, argv[i], sizeof name);
   }
-  snprintf(value, sizeof value, "%d", pid);
+  snprintf(value, sizeof value, "%d", pid ? pid : -getppid());
   row("child", value, name, 0);
 }
 
@@ -504,5 +505,7 @@ __attribute__((constructor)) static void begin(void) {
   char self[PATH_MAX] = "";
   uint32_t size = sizeof self;
   _NSGetExecutablePath(self, &size);
-  row("start", "-", self, 0);
+  char parent[32];
+  snprintf(parent, sizeof parent, "%d", getppid());
+  row("start", parent, self, 0);
 }

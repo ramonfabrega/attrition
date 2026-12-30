@@ -80,9 +80,10 @@ class Recorded(unittest.TestCase):
         middle = f'import subprocess,sys; subprocess.run([{PYTHON!r},"-I","-S","-c",{inner!r}],check=True)'
         script = f'import subprocess; subprocess.run([{PYTHON!r},"-I","-S","-c",{middle!r}],check=True)'
         listed = f'child\t{os.path.basename(PYTHON)}\n'
-        red, said = self.run_script(script, listed=listed)
+        red, said = self.run_script('import ctypes; ctypes.CDLL(None).pthread_setname_np(b"one"); ' + script,
+                                    listed=listed)
         self.assertEqual(red, reads.RED)
-        self.assertIn('reads ron-data\ttold.txt', said)
+        self.assertIn('`one` reads ron-data\ttold.txt', said)
         self.assertEqual(self.run_script(script, listed=listed + 'ron-data\ttold.txt\n')[0], 0)
 
     def test_a_child_that_cannot_be_seen_is_red_unless_its_test_runs_always(self):
@@ -113,10 +114,13 @@ class Judged(unittest.TestCase):
     def listed(self, *lines):
         return reads.Listed([tuple(line.split('\t')) for line in lines])
 
+    def rows(self, *lines):
+        return [(*line.split('\t')[:2], not line.endswith('\talways')) for line in lines]
+
     def test_a_variable_no_list_holds_is_red(self):
         took = [('env', 'env', 'RON_NEW', '1', 'one', None)]
-        self.assertIn('asks for env\tRON_NEW', reads.judge('b', took, self.listed(), {})[0])
-        self.assertEqual(reads.judge('b', took, self.listed('env\tRON_NEW'), {}), [])
+        self.assertIn('asks for env\tRON_NEW', reads.judge('b', took, self.rows(), {})[0])
+        self.assertEqual(reads.judge('b', took, self.rows('env\tRON_NEW'), {}), [])
 
     def test_a_directory_above_a_listed_file_may_be_asked_about_and_not_listed(self):
         listed = self.listed('tree\tdocs/a.md')
@@ -134,8 +138,14 @@ class Judged(unittest.TestCase):
     def test_a_long_test_name_is_met_by_what_a_thread_can_hold_of_it(self):
         name = 'm::' + 'a' * 80
         took = [('opaque', 'child', 'zsh', '9', name[:63], None)]
-        self.assertEqual(reads.judge('b', took, self.listed('child\tzsh'), {'b': {name: 'why'}}), [])
-        self.assertEqual(len(reads.judge('b', took, self.listed('child\tzsh'), {'b': {'m::b': 'why'}})), 1)
+        self.assertEqual(reads.judge('b', took, self.rows('child\tzsh'), {'b': {name: 'why'}}), [])
+        self.assertEqual(len(reads.judge('b', took, self.rows('child\tzsh'), {'b': {'m::b': 'why'}})), 1)
+
+    def test_a_guard_s_row_holds_no_other_test_s_read(self):
+        rows = self.rows('tree\tdocs/**\talways')
+        for reader, said in (('guard', 0), ('other', 1), ('', 1)):
+            took = [('file', 'tree', 'docs/a.md', '-', reader, None)]
+            self.assertEqual(len(reads.judge('b', took, rows, {'b': {'guard': 'why'}})), said, reader)
 
     def test_a_marked_test_that_is_gone_is_named(self):
         marked = {'b': {'kept': 'w', 'renamed': 'w'}}
@@ -147,7 +157,7 @@ class Judged(unittest.TestCase):
             raw.write_text('')
             with self.assertRaisesRegex(reads.Broken, 'never in the process'):
                 reads.rows(raw)
-            raw.write_text('start\t1\t-\t\t61\nfile\t1\n')
+            raw.write_text('start\t1\t0\t\t61\nfile\t1\n')
             with self.assertRaisesRegex(reads.Broken, 'not a row'):
                 reads.rows(raw)
 

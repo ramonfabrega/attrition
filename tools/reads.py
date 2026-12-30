@@ -8,7 +8,9 @@
 **The list** is `docs/audit/reads/<binary>.tsv`, a line a read: the role and
 the path under that role's root (`tree`, `install`, `ron-data`, …: `roots`).
 `*` stands for anything inside one path component and a closing `/**` for a
-whole tree. A list is what a binary MAY read. **The record** a run leaves
+whole tree. A third word, `always`, keeps a row for the tests of
+`always.tsv`: the guards read the whole repository, and no other test may read
+it under their rows. A list is what a binary MAY read. **The record** a run leaves
 (`<output>/reads/<binary>.tsv`, never committed) is what it did read, each
 with its hash, and is what a kept verdict would be keyed on.
 
@@ -52,13 +54,26 @@ ROOT = Path(__file__).resolve().parents[1]
 LISTS = ROOT / 'docs/audit/reads'
 RECORDER = ROOT / 'tools/reads/recorder.c'
 ENV_PREFIXES = ('RON_', 'ATTRITION_')
+# Where this one run writes: that it is set is an input, the path is not.
+PER_RUN = ('RON_FIXTURE_AUDIT_DIR', 'ATTRITION_READS_TO')
 # A dump of the archive is gigabytes: over this a file's identity stands for
 # its hash. A rewrite that kept size, time and inode would pass unseen.
 BIG = 64 * 2**20
 SEALED = ('/System/', '/usr/lib/', '/usr/share/', '/usr/libexec/', '/usr/bin/', '/usr/sbin/', '/bin/', '/sbin/',
           '/Library/Apple/', '/dev/')
 KINDS = ('start', 'file', 'list', 'stat', 'absent', 'made', 'env', 'environ', 'child')
-RED = 101
+# A read outside the list: an exit no failed test gives, so the gate reads it
+# as red and forgives nothing (`release_gate.lane_exit_verdict`).
+RED = 102
+TESTS_FAILED = 101
+
+
+# libc calls that take a path or start a program and that `recorder.c` does
+# not stand in front of: a binary that comes to import one is red until it does.
+UNSEEN = ('stat64', 'lstat64', 'fstatat64', 'getattrlistat', 'open_dprotected_np', 'openat_dprotected_np', 'freopen',
+          'scandir', 'fts_open', 'ftw', 'nftw', 'glob', 'getxattr', 'listxattr', 'statfs', 'statvfs', 'pathconf',
+          'renamex_np', 'renameatx_np', 'clonefileat', 'execl', 'execle', 'execlp', 'execvP', 'system', 'popen',
+          'syscall', 'environ')
 
 
 class Broken(ValueError):
@@ -77,16 +92,14 @@ def roots(environ=None):
              ('temp', os.path.abspath(temp)), ('temp', '/tmp'), ('home', home), ('host', '/')]
     out = []
     for role, root in named:
-        for spelled in dict.fromkeys((str(root), os.path.realpath(root))):
-            out.append((role, spelled.rstrip('/')))
+        for name in dict.fromkeys((spelled(str(root)), os.path.realpath(root))):
+            out.append((role, name.rstrip('/')))
     return out
 
 
 def placed(path, where):
     """`(role, relative path)`; a root itself is `.`."""
-    path = os.path.normpath(path)
-    if path.startswith('//'):
-        path = path[1:]
+    path = spelled(path)
     for role, root in where:
         if path == root:
             return role, '.'
@@ -118,12 +131,52 @@ def program(name):
     return os.path.basename(name.split('\x1f')[0])
 
 
-def inputs(raw, where):
+# macOS's own links at the root: one directory, two spellings.
+LINKED = ('/var', '/tmp', '/etc')
+
+
+def spelled(path):
+    path = os.path.normpath(path)
+    path = path[1:] if path.startswith('//') else path
+    return '/private' + path if any(path == top or path.startswith(top + '/') for top in LINKED) else path
+
+
+class Readers:
+    """Which test a row is owed to: its thread in the binary itself, and in a
+    child the thread that started it, through however many processes."""
+
+    def __init__(self, raw):
+        self.binary = next(pid for kind, pid, *_ in raw if kind == 'start')
+        self.by = {}
+        for kind, pid, value, thread, _ in raw:
+            if kind == 'child' and int(value) > 0:
+                self.by[int(value)] = (pid, thread)
+        for kind, pid, value, thread, _ in raw:
+            if pid != self.binary and kind in ('child', 'start') and (kind == 'start' or int(value) < 0):
+                # A fork keeps the thread's name; a started process has its own.
+                self.by.setdefault(pid, (abs(int(value)), thread if kind == 'child' else ''))
+
+    def __call__(self, pid, thread):
+        for _ in range(64):
+            if pid == self.binary:
+                return thread
+            if pid not in self.by:
+                return ''
+            pid, thread = self.by[pid]
+        return ''
+
+
+def inputs(raw, where, environ=None):
     """What the run took from outside itself, in the order it was first
-    asked: `[(kind, role, path, value, thread, absolute), …]`. A file or a
-    directory this run made, and all under it, is its own work from the row
-    that made it on."""
+    asked: `[(kind, role, path, value, reader, absolute), …]`, a line for each
+    test that asked. A file or a directory this run made, and all under it, is
+    its own work from the row that made it on. A program looked for along
+    `PATH` is `path` and its name, wherever each session's `PATH` has it."""
+    environ = os.environ if environ is None else environ
+    along = {spelled(entry) for entry in environ.get('PATH', '').split(':') if entry.startswith('/')}
+    programs = {program(name) for kind, _, _, _, name in raw if kind == 'child'}
     out, had, own = [], set(), set()
+    reader = Readers(raw)
 
     def ours(path):
         while path not in ('/', ''):
@@ -134,48 +187,51 @@ def inputs(raw, where):
 
     started = {pid for kind, pid, *_ in raw if kind == 'start'}
     for kind, pid, value, thread, name in raw:
+        absolute = None
         if kind == 'start':
-            continue
-        if kind in ('env', 'environ'):
-            key = (kind, 'env', name or '*')
-            absolute = None
-        elif kind == 'child':
-            seen = int(value) or pid
-            key = ('opaque' if seen not in started else 'child', 'child', program(name))
-            absolute = None
-            # Every test that starts an opaque child must be known, not the first.
-            if key[0] == 'opaque':
-                if (key, thread) not in had:
-                    had.add((key, thread))
-                    out.append((*key, value, thread, absolute))
+            if pid == reader.binary:
                 continue
+            absolute = os.path.realpath(name)
+            key = ('program', *placed(absolute, where))
+        elif kind in ('env', 'environ'):
+            if pid != reader.binary:
+                continue
+            key = (kind, 'env', name or '*')
+        elif kind == 'child':
+            key = ('child' if (int(value) if int(value) > 0 else pid) in started else 'opaque', 'child', program(name))
         else:
-            absolute = os.path.normpath(name)
+            absolute = spelled(name)
             if kind == 'made':
                 own.add(absolute)
                 continue
             if ours(absolute):
                 continue
-            key = (kind, *placed(absolute, where))
-        if key in had:
+            if kind in ('stat', 'absent') and os.path.basename(absolute) in programs and (
+                    os.path.dirname(absolute) in along):
+                key = (kind, 'path', os.path.basename(absolute))
+            else:
+                key = (kind, *placed(absolute, where))
+        who = reader(pid, thread)
+        if (key, who) in had:
             continue
-        had.add(key)
-        out.append((*key, value, thread, absolute))
+        had.add((key, who))
+        out.append((*key, value, who, absolute))
     return out
 
 
 # --- the list ---------------------------------------------------------------
 
 def load(path):
-    """A list's `[(role, pattern), …]`."""
+    """A list's `[(role, pattern, open to every test), …]`."""
     out = []
     for number, line in enumerate(Path(path).read_text().splitlines(), 1):
         if not line or line.startswith('#'):
             continue
         cells = line.split('\t')
-        if len(cells) != 2 or not all(cells):
-            raise Broken(f'{path}:{number}: a row is a role, a tab and a path')
-        out.append(tuple(cells))
+        if len(cells) not in (2, 3) or not all(cells) or cells[2:] not in ([], ['always']):
+            raise Broken(f'{path}:{number}: a row is a role, a tab and a path, and `always` where it is '
+                         f'for the tests of always.tsv alone')
+        out.append((cells[0], cells[1], len(cells) == 2))
     return out
 
 
@@ -236,25 +292,40 @@ def gone(binary, tests, marked):
     return sorted(set(marked.get(binary, {})) - set(tests))
 
 
+class Marks:
+    """Whether a reader is a test that runs always. A thread's name holds a
+    test's first 63 bytes, so a longer one is met by what it holds."""
+
+    def __init__(self, tests):
+        self.whole = set(tests)
+        self.cut = {os.fsdecode(os.fsencode(name)[:63]) for name in tests if len(os.fsencode(name)) > 63}
+
+    def __contains__(self, reader):
+        return reader in self.whole or reader in self.cut
+
+
+def sealed(role, path):
+    return role == 'host' and ('/' + path).startswith(SEALED)
+
+
 def judge(binary, took, listed, marked):
     """`[complaint, …]`: every read the list does not hold, by the test that
-    made it, and every opaque child of a test not marked to run always. A
-    thread's name is a test's first 63 bytes, so a mark is met by prefix."""
+    made it, and every opaque child of a test not marked to run always.
+    `listed` is the list's rows (`load`)."""
+    marks = Marks(marked.get(binary, {}))
+    everyone = Listed([(role, path) for role, path, everyones in listed if everyones])
+    marked_too = Listed([(role, path) for role, path, _ in listed])
+    asked = {'absent': 'asks for (and finds absent)', 'list': 'lists', 'env': 'asks for', 'program': 'runs',
+             'environ': 'takes the whole environment', 'stat': 'asks about', 'child': 'starts', 'opaque': 'starts'}
     out = []
-    names = tuple(marked.get(binary, {}))
-    for kind, role, path, _, thread, _ in took:
-        who = thread or 'a thread the test started'
-        if kind == 'opaque':
-            if not thread or not any(n == thread or (len(thread.encode()) >= 63 and n.startswith(thread))
-                                     for n in names):
-                out.append(f'{binary}: `{who}` starts `{path}`, whose reads cannot be seen: '
-                           f'mark the test in docs/audit/reads/always.tsv')
-        if role != 'host' or not ('/' + path).startswith(SEALED):
-            if not listed.holds(kind, role, path):
-                asked = {'absent': 'asks for (and finds absent)', 'list': 'lists', 'env': 'asks for',
-                         'environ': 'takes the whole environment', 'stat': 'asks about',
-                         'child': 'starts', 'opaque': 'starts'}.get(kind, 'reads')
-                out.append(f'{binary}: undeclared read: `{who}` {asked} {role}\t{path}')
+    for kind, role, path, _, reader, _ in took:
+        who = reader or 'a thread no test names'
+        always_runs = reader in marks
+        if kind == 'opaque' and not always_runs:
+            out.append(f'{binary}: `{who}` starts `{path}`, whose reads cannot be seen: '
+                       f'mark the test in docs/audit/reads/always.tsv')
+        if not sealed(role, path) and not (marked_too if always_runs else everyone).holds(kind, role, path):
+            out.append(f'{binary}: undeclared read: `{who}` {asked.get(kind, "reads")} {role}\t{path}')
     return out
 
 
@@ -274,7 +345,11 @@ def valued(kind, value, absolute, environ):
     what it was when it was opened: a record that holds one keys nothing."""
     if kind == 'env':
         name = value
+        if name in PER_RUN and name in environ:
+            return 'set'
         return 'unset' if name not in environ else 'sha256:' + hashlib.sha256(os.fsencode(environ[name])).hexdigest()
+    if kind == 'program':
+        return digest(absolute) if os.path.isfile(absolute) else 'moved'
     if kind == 'absent':
         return 'absent' if not os.path.lexists(absolute) else 'moved'
     try:
@@ -300,16 +375,18 @@ def write_record(path, took, environ):
     for name in environ:
         if name.startswith(ENV_PREFIXES):
             lines.add(('env', 'env', name, valued('env', name, None, environ)))
+    had = {}
     for kind, role, name, value, _, absolute in took:
-        if role == 'host' and ('/' + name).startswith(SEALED):
+        if sealed(role, name):
             continue
-        if role == 'child' or kind == 'environ':
+        if role in ('child', 'path') or kind == 'environ':
             lines.add((kind, role, name, '-'))
-        else:
-            lines.add((kind, role, name, valued(kind, name if kind == 'env' else value, absolute, environ)))
+        elif (key := (kind, role, name, value)) not in had:
+            had[key] = valued(kind, name if kind == 'env' else value, absolute, environ)
+            lines.add((kind, role, name, had[key]))
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(''.join('\t'.join(line) + '\n' for line in sorted(lines)))
-    return len(lines), sum(1 for line in lines if line[3] == 'moved')
+    return len(lines), sorted(f'{role}\t{name}' for _, role, name, value in lines if value == 'moved')
 
 
 # --- the run ----------------------------------------------------------------
@@ -335,6 +412,13 @@ def recorded(command, raw):
     return ['/usr/bin/env', f'ATTRITION_READS_TO={raw}', f'DYLD_INSERT_LIBRARIES={recorder()}', *map(str, command)]
 
 
+def unseen(executable):
+    """The `UNSEEN` calls `executable` imports."""
+    said = subprocess.run(['/usr/bin/nm', '-u', str(executable)], capture_output=True, text=True, check=True).stdout
+    imports = {line.strip().removeprefix('_').split('$')[0] for line in said.splitlines()}
+    return sorted(imports & set(UNSEEN))
+
+
 def binary_name(target):
     """`lib-sim`, `bin-client`, `test-sweep_a_f`: Cargo's own kind and name."""
     kind = target['kind'][0]
@@ -342,37 +426,68 @@ def binary_name(target):
 
 
 def settle(binary, raw, filed, tests, environ, lists=None):
-    """`(exit, [line, …])`: judge a finished run's rows and file its record."""
+    """`(exit, [line, …])`: judge a finished run's rows and file its record.
+    `raw` is the run's one record, or the list of them."""
     lists = LISTS if lists is None else Path(lists)
     marked = always(lists / 'always.tsv')
     complaints = [f'{binary}: `{name}` is marked to run always and is not in the binary'
                   for name in gone(binary, tests, marked)]
     declared = lists / f'{binary}.tsv'
-    took = inputs(rows(raw), roots(environ))
+    raw = [raw] if isinstance(raw, (str, Path)) else list(raw)
+    if not raw:
+        raise Broken('no process of it left a record')
+    where = roots(environ)
+    took = [row for record in raw for row in inputs(rows(record), where, environ)]
     count, moved = write_record(Path(filed), took, environ)
     if not declared.is_file():
         complaints.append(f'{binary}: no list of what it reads (docs/audit/reads/{binary}.tsv); '
-                          f'`python3 tools/reads.py learn {binary} {raw}` writes one from this run')
+                          f'`python3 tools/reads.py learn {binary} {raw[0]}` writes one from this run')
     else:
-        complaints += judge(binary, took, Listed(load(declared)), marked)
-    said = [f'Reads: {binary}: {count} inputs, {moved} moved under the run, {len(complaints)} outside its list']
+        complaints += judge(binary, took, load(declared), marked)
+    said = [f'Reads: {binary}: {count} inputs, {len(moved)} moved under the run, {len(complaints)} outside its list']
+    said += [f'{binary}: moved under the run: {name}' for name in moved[:20]]
     return (RED if complaints else 0), said + complaints
+
+
+def judged(binary, executable, raw, filed, tests, environ, code):
+    """A finished run's exit with its reads judged, and the lines to print. A
+    run that was stopped or never ran its tests keeps its own exit; a record
+    that cannot be read is an infrastructure failure."""
+    if code not in (0, TESTS_FAILED):
+        return code, []
+    try:
+        red, said = settle(binary, raw, filed, tests, environ)
+        if calls := unseen(executable):
+            red = RED
+            said.append(f'{binary}: calls {", ".join(calls)}, which tools/reads/recorder.c does not stand in front of')
+    except (Broken, OSError, subprocess.CalledProcessError) as error:
+        return 125, [f'Reads: {binary}: {error}']
+    return red or code, said
 
 
 def learn(binary, records, environ, lists=None):
     """The list as this run would have it: a pattern kept where it still held
-    something, and a line for every read no pattern holds."""
-    path = (LISTS if lists is None else Path(lists)) / f'{binary}.tsv'
+    something, and a line for every read no pattern holds, for the tests that
+    run always alone where no other asked."""
+    lists = LISTS if lists is None else Path(lists)
+    path = lists / f'{binary}.tsv'
     old = load(path) if path.is_file() else []
     heads = [line for line in path.read_text().splitlines() if line.startswith('#')] if path.is_file() else []
-    listed, fresh = Listed([row for row in old if '*' in row[1]]), set()
+    marks = Marks(always(lists / 'always.tsv').get(binary, {}))
+    everyone = Listed([(role, name) for role, name, everyones in old if everyones and '*' in name])
+    theirs = Listed([(role, name) for role, name, everyones in old if not everyones and '*' in name])
+    fresh, marked_fresh = set(), set()
     for record in records:
-        for kind, role, name, *_ in inputs(rows(record), roots(environ)):
-            if not (role == 'host' and ('/' + name).startswith(SEALED)) and not listed.holds(kind, role, name):
+        for kind, role, name, _, reader, _ in inputs(rows(record), roots(environ), environ):
+            if sealed(role, name) or everyone.holds(kind, role, name):
+                continue
+            if reader not in marks:
                 fresh.add((role, name))
-    lines = sorted(fresh | listed.used)
+            elif not theirs.holds(kind, role, name):
+                marked_fresh.add((role, name))
+    lines = [(*row, '') for row in fresh | everyone.used] + [(*row, 'always') for row in (marked_fresh - fresh) | theirs.used]
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(''.join(line + '\n' for line in heads + ['\t'.join(row) for row in lines]))
+    path.write_text(''.join(line + '\n' for line in heads + ['\t'.join(filter(None, row)) for row in sorted(lines)]))
     return lines
 
 
@@ -388,7 +503,7 @@ def main(argv=None):
         return 0
     if args.act == 'show':
         for record in args.rest:
-            for kind, role, name, _, thread, _ in inputs(rows(record), roots(environ)):
+            for kind, role, name, _, thread, _ in inputs(rows(record), roots(environ), environ):
                 print(kind, role, name, thread, sep='\t')
         return 0
     executable, *arguments = args.rest
@@ -399,9 +514,9 @@ def main(argv=None):
     ran = subprocess.run(recorded([executable, *arguments], raw), cwd=ROOT).returncode
     listing = subprocess.run([executable, '--list', '--format=terse'], capture_output=True, text=True, check=True)
     tests = [line.removesuffix(': test') for line in listing.stdout.splitlines()]
-    red, said = settle(args.binary, raw, filed, tests, environ)
+    code, said = judged(args.binary, executable, raw, filed, tests, environ, ran)
     print('\n'.join(said))
-    return ran or red
+    return code
 
 
 if __name__ == '__main__':
