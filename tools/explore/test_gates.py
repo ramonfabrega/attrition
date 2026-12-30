@@ -247,6 +247,22 @@ class TheTable(unittest.TestCase):
                          'scoped, widened')
         self.assertEqual(gates._scope(['Gate pid: 1', 'Gate steps: 9']), 'whole')
 
+    def test_the_scope_is_read_past_whatever_the_gate_says_ahead_of_it(self):
+        # gate-5769.log's own head (2026-12-30): item 5769's two lines put the
+        # scope fifth, the three lines read said `whole`, and a scoped gate's
+        # audit was then a proof to delete on.
+        head = ['Gate pid: 35970 — kill this gate by its pid', 'Reports: 3 gate report directories older than 1 days removed',
+                'Verifiers: off, a whole booking gate runs them (RON_VERIFY_ORACLE): this gate reads the caches unchecked',
+                'Walk: the held-out games whose rows do not stand, ahead of the release tests, at `16 on units`']
+        scoped = 'Booking gate scoped to ba8ce8c (tier 1): 250 closed held-out score tests left to tier 2 — core held-out'
+        lane = 'Lane suite: 12 tests'
+        steps = ['queue ledger: 3241 numbers ever booked', '[mock gate] Gate pid: 9']
+        self.assertEqual(gates._scope(head + [scoped] + steps), 'scoped, tier 1, 250 left')
+        self.assertEqual(gates._scope(head + [lane] + steps), 'lane')
+        # A whole gate says none, and what its steps print is none of its own.
+        self.assertEqual(gates._scope(head + steps + [scoped, lane]), 'whole')
+        self.assertEqual(gates._scope(head + ['Gate pid: 9', scoped]), 'whole')
+
     def test_the_gate_s_own_minutes_line_and_no_mock_gate_s(self):
         """gate-5718.log, cut: the driver's grep pasted its 31 `[mock gate]` lines into the note (2026-12-28)."""
         mock_line = ('[mock gate] Gate minutes: pins 0.0, offline 0.0, clippy 0.0, fmt 0.0, survey 0.0, guard 0.0, '

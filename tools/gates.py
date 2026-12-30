@@ -84,8 +84,10 @@ def _scope(lines):
     # Disk and builder output may precede the first PID. Never follow a
     # second PID into an offline test's own invocation.
     start = next((i for i, line in enumerate(lines) if line.startswith('Gate pid: ')), 0)
-    for i, line in enumerate(lines[start:start + 3]):
-        if i and line.startswith('Gate pid: '):
+    # Every line up to the first step's own, `queueledger.py`'s: a count of them
+    # read a scoped gate as whole once the gate said two lines more (item 5769).
+    for i, line in enumerate(lines[start:]):
+        if i and line.startswith(('Gate pid: ', 'queue ledger: ')):
             break
         # A tier-1 booking gate says its tier between the base and the colon
         # (`release_gate.py --tier 1`). Read without it, the line matched
