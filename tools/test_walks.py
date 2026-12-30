@@ -466,6 +466,56 @@ class Mode(unittest.TestCase):
         self.assertEqual(release_gate.not_in_source([f'diff::held_fortieth::tests::{one}']), [])
         self.assertEqual(release_gate.not_in_source([old + 'x', 'the_fortieth']), [old + 'x', 'the_fortieth'])
 
+    OLD = 'diff::held_fortieth::tests::the_fortieth_s_files_end_in_ours_as_predicted'
+    READER = 'diff::held_fortieth::tests::the_fortieth_s_rows_end_as_predicted'
+
+    def test_every_test_left_to_the_whole_gates_has_its_reader(self):
+        faults = release_gate.whole_gates_faults
+        self.assertEqual(faults(), [])
+        self.assertEqual(faults({self.OLD: (self.READER,)}), [])
+        pins = 'diff::game_end::tests::the_ends_pins_are_the_closed_rows'
+        self.assertEqual(faults({self.OLD: (self.READER, pins)}), [])
+        for table, why in (({self.READER: (self.READER,)}, 'is a reader itself'),
+                           ({'diff::held_all::first::the_rows_score_as_pinned': (self.READER,)}, 'is a reader itself'),
+                           ({'diff::held_fought::tests::the_fought_game_scores_as_pinned': ()}, 'no reader of a row'),
+                           ({self.OLD: (pins,)}, 'no reader of a row'),
+                           ({self.OLD: (self.READER + 'x',)}, 'reads no row'),
+                           ({self.OLD: (self.READER, 'diff::held_all::*::the_rows_end')}, 'reads no row'),
+                           ({self.OLD + 'x': (self.READER,)}, 'no test in the source')):
+            with self.subTest(why, table=table):
+                self.assertRegex('; '.join(faults(table)), why)
+
+    def test_the_families_the_pass_ruled_are_the_list(self):
+        # DECISIONS 226: the ends' two, the ends of seven batteries, the arms of
+        # seven, the gates of three, the orders of two. No score test, and not the
+        # forty-fifth's orders.
+        listed = release_gate.WHOLE_GATES_ALONE
+        self.assertEqual(len(listed), 21)
+        self.assertEqual([n for n in listed if 'held_out_games_score_as_pinned' in n], [])
+        self.assertNotIn('diff::held_forty_fifth::tests::the_forty_fifth_s_files_hold_only_what_the_original_takes', listed)
+        for name, readers in listed.items():
+            self.assertTrue(name.startswith('diff::game_end::') or readers[0].split('::')[1] == name.split('::')[1], name)
+
+    def test_which_gate_runs_a_listed_test(self):
+        table = {self.OLD: (self.READER,)}
+        for options, runs, says in (
+                (dict(lane=True, whole=True), False, 'Lane suite: every test but 1 old one left to the whole gates'),
+                (dict(lane=True, tests=mock.WORD), False, 'Old tests: 1 of 1 left to the whole gates'),
+                (dict(lane=True, tests=mock.WORD, touched=['crates/sim/src/city.rs']), False, 'Old tests: 1 of 1 left'),
+                (dict(lane=True, tests=mock.WORD + ['the_fortieth_s_files_end']), True, 'Old tests: 0 of 1 left to the whole '
+                 'gates, their readers standing alone here (DECISIONS 225 §4); 1 the word names run here: ' + self.OLD),
+                (dict(scope='HEAD'), False, 'Old tests: 1 of 1 left'),
+                (dict(scope='HEAD', touched=['crates/sim/src/city.rs']), False, 'Old tests: 1 of 1 left'),
+                (dict(scope='HEAD', tier=1, touched=['crates/sim/src/city.rs']), False, 'Old tests: 1 of 1 left'),
+                (dict(), True, 'Verifiers: on')):
+            with self.subTest(**options):
+                log = mock.GREEN_LOG.replace('test result', f'test {self.OLD} ... ok\ntest result', 1)
+                with patch.object(mock, 'GREEN_LOG', log), patch.object(mock.release_ran, '__defaults__', (log, True)):
+                    command, said, _ = gated(whole_gates_alone=table, **options)
+                self.assertEqual(self.OLD not in of(command, '--skip'), runs)
+                self.assertIn(says, said)
+        self.assertNotIn('Old tests', said)
+
     def test_a_lane_that_moves_the_gate_s_own_verifies(self):
         owed = release_gate.verifiers_owed
         self.assertEqual(owed(['docs/QUEUE.md', 'crates/sim/src/a.rs']), [])

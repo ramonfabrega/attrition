@@ -1702,7 +1702,7 @@ echo "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out
         # A sim edit widens, and runs everything.
         command, policy = self.release_command(touched=['crates/sim/src/fight.rs'], lane=True, tests=WORD)
         self.assertNotIn('sim', left_packages(command))
-        self.assertNotIn('--skip', command)
+        self.assertEqual(beyond_the_old(command), [])
         self.assertEqual(policy['lane']['sim_crate'], 'run')
         # `--lane --whole` runs every test; the booking gate is never cut.
         command, policy = self.release_command(touched=rows, row_only=rows[:3], lane=True, whole=True)
@@ -1736,7 +1736,7 @@ echo "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out
         # reads the branch's paths alone, widened or not.
         command, policy = self.release_command(touched=['crates/rondata/src/diff/harness.rs'],
                                                lane=True, tests=WORD)
-        self.assertNotIn('--skip', command)
+        self.assertEqual(beyond_the_old(command), [])
         self.assertEqual(command[command.index('--no-fail-fast'):command.index('--')],
                          ['--no-fail-fast', '--workspace', '--exclude', 'sim', '--exclude', 'client'])
         self.assertEqual(policy['lane']['sim_crate'], 'left to the booking gate')
@@ -1902,7 +1902,7 @@ echo "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out
                           'crates/sim/src/diplomacy.rs'])
         command, policy = self.release_command(touched=['crates/sim/src/diplomacy.rs', 'docs/AI.md'],
                                                lane=True, tests=WORD)
-        self.assertNotIn('--skip', command)
+        self.assertEqual(beyond_the_old(command), [])
         self.assertEqual(policy['lane']['skipped'], 0)
         self.assertEqual(policy['lane']['widened'], ['crates/sim/src/diplomacy.rs'])
         command, policy = self.release_command(touched=['crates/sim/src/sweep/x.rs'], lane=True, tests=WORD)
@@ -1964,7 +1964,7 @@ echo "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out
         self.assertEqual(policy['lane']['widened'], [])
         self.assertEqual(policy['lane']['row_only'], sorted(rows))
         command, policy = self.release_command(touched=touched, row_only=rows, scope='abc1234')
-        self.assertEqual(skips_of(command), [gate.CLOCK_TEST])
+        self.assertEqual(beyond_the_old(command), [gate.CLOCK_TEST])
         self.assertEqual(policy['scope']['widened'], sorted(rows))
 
     def test_a_pair_stand_up_s_window_line_and_test_kit_rows_do_not_widen_the_lane_gate(self):
@@ -2196,7 +2196,7 @@ echo "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out
         self.assertGreater(policy['scope']['skipped'], 400)
         self.assertNotIn('lane', policy)
         command, policy = self.release_command(touched=['crates/rondata/src/gamelog.rs'], scope='abc1234')
-        self.assertEqual(skips_of(command), [gate.CLOCK_TEST])
+        self.assertEqual(beyond_the_old(command), [gate.CLOCK_TEST])
         self.assertEqual(policy['scope']['widened'], ['crates/rondata/src/gamelog.rs'])
         with tempfile.TemporaryDirectory() as tmp:
             path=Path(tmp);(path/'Data').mkdir();(path/'Data/rules.xml').touch()
@@ -2839,7 +2839,7 @@ class WholeLaneGate(unittest.TestCase):
         # Not widened (a tools/ path), and still nothing skipped but the
         # clock, which runs as its own step after (the pass of 2026-11-23).
         command, policy = self.release_command(touched=['tools/retire.py'], lane=True, whole=True)
-        self.assertEqual(skips_of(command), [gate.CLOCK_TEST])
+        self.assertEqual(beyond_the_old(command), [gate.CLOCK_TEST])
         self.assertEqual(policy['lane']['skipped'], 0)
         self.assertTrue(policy['lane']['whole'])
         self.assertEqual(policy['lane']['tests'], [])
@@ -2868,9 +2868,10 @@ class WholeLaneGate(unittest.TestCase):
             self.assertEqual([gate.step_name(c) for c, _ in calls],
                              ['pins','offline','clippy','fmt','survey','guard','release','clock'])
             self.assertIn("Lane verdict: red only on the commander's lines (2)", said)
-            self.assertIn('Lane suite: every test, the timed ones included (--whole', said)
+            self.assertIn(f'Lane suite: every test but {len(gate.WHOLE_GATES_ALONE)} old ones left to the whole gates, the timed '
+                          'ones included (--whole', said)
             release = next(c for c, _ in calls if '--release' in c)
-            self.assertEqual(skips_of(release), [gate.CLOCK_TEST])  # the pass of 2026-11-23
+            self.assertEqual(beyond_the_old(release), [gate.CLOCK_TEST])  # the pass of 2026-11-23
 
     def test_whole_refuses_with_tests_with_no_widen_and_without_lane(self):
         for kw, says in (({'whole': True}, '--whole is a lane gate'),
@@ -3391,6 +3392,14 @@ def booking_calls(touched=(), *, release_log=None, fail=None, seen=None, clock_e
 
 def skips_of(command):
     return [command[i + 1] for i, a in enumerate(command) if a == '--skip']
+
+
+def beyond_the_old(command):
+    """What a landing's gate skips beside the old tests of the whole gates
+    (`WHOLE_GATES_ALONE`, DECISIONS 226), all of which it does skip."""
+    skipped = skips_of(command)
+    assert set(gate.WHOLE_GATES_ALONE) <= set(skipped), 'an old test is not left'
+    return [name for name in skipped if name not in gate.WHOLE_GATES_ALONE]
 
 
 def release_of(calls):
@@ -4407,6 +4416,7 @@ class GameEndOnALane(unittest.TestCase):
         self.assertIn('kept — the branch cannot be read', gate.game_end_line([gate.UNREAD_BRANCH]))
         self.assertEqual(gate.game_end_moves('base', ['tools/brief.py'], run=self.git({})), [])
 
+    PINS = 'diff::game_end::tests::the_ends_pins_are_the_closed_rows'
     LOG = ('test diff::game_end::tests::every_game_the_original_closes_ends_on_its_tick_in_ours ... ok\n'
            'test diff::held_all::thirtieth::the_rows_end_as_the_original_s_games_do ... ok\n'
            + GREEN_LOG)
@@ -4441,7 +4451,10 @@ class GameEndOnALane(unittest.TestCase):
         self.assertIn('Lane game end: game_end:: left to the booking gate', out)
         held = ['crates/rondata/src/diff/held_thirtieth.rs']
         skipped, policy, out = self.lane(held)
-        self.assertNotIn(name, skipped)
+        # The filter the gate keeps runs the pins and the readers; the old walk of
+        # every closed game is the whole gates' (DECISIONS 226).
+        self.assertIn(name, skipped)
+        self.assertNotIn(self.PINS, skipped)
         self.assertIn('game_end::', policy['lane']['tests'])
         # The battery's ends are read from its rows too (item 5768), and no other's.
         self.assertIn('diff::held_all::thirtieth::', policy['lane']['tests'])
@@ -4449,7 +4462,8 @@ class GameEndOnALane(unittest.TestCase):
         self.assertIn('diff::held_all::first::the_rows_end_as_the_original_s_games_do', skipped)
         self.assertIn('Lane game end: game_end:: kept — the branch can move its pins '
                       '(crates/rondata/src/diff/held_thirtieth.rs; DECISIONS 197 §2)', out)
-        # A brief that still names it (a lane briefed before item 5363) is not asked.
+        # A brief that still names it (a lane briefed before item 5363) is not asked,
+        # and its word runs the old one too.
         skipped, policy, out = self.lane([], tests=(*WORD, 'game_end::'))
         self.assertNotIn(name, skipped)
         self.assertIsNone(policy['lane']['game_end'])
@@ -4511,8 +4525,10 @@ class GameEndOnALane(unittest.TestCase):
     def test_every_booking_gate_runs_game_end_and_coverage(self):
         # Item 5363's first act: what a lane leaves is caught at the booking
         # gate. Whole, scoped (widened on a row's battery module or on
-        # `game_end.rs`) and tier 1 alike, the release step skips neither.
-        slow = ('diff::game_end::tests::every_game_the_original_closes_ends_on_its_tick_in_ours',
+        # `game_end.rs`) and tier 1 alike, the release step skips neither: of the
+        # ends, their pins and their readers, and the old walk at the whole one.
+        old = 'diff::game_end::tests::every_game_the_original_closes_ends_on_its_tick_in_ours'
+        slow = (self.PINS, 'diff::held_all::thirtieth::the_rows_end_as_the_original_s_games_do',
                 'diff::coverage::every_key_the_dump_prints_is_read_or_pinned',
                 'diff::coverage::every_parsed_field_is_compared_by_the_instrument_or_pinned')
         for touched, kw in ((['crates/rondata/src/diff/held_thirtieth.rs'], {}),
@@ -4525,6 +4541,7 @@ class GameEndOnALane(unittest.TestCase):
             skipped = set(skips_of(release_of(calls)))
             for name in slow:
                 self.assertNotIn(name, skipped, (touched, kw))
+            self.assertEqual(old in skipped, 'scope' in kw)
             self.assertIn(gate.CLOCK_TEST, skipped)
 
 
@@ -4692,7 +4709,7 @@ class Tier1Gate(unittest.TestCase):
         self.assertIsNone(error, out)
         names = [gate.step_name(c) for c in calls]
         release = calls[names.index('release')]
-        self.assertEqual(skips_of(release), [gate.CLOCK_TEST])
+        self.assertEqual(beyond_the_old(release), [gate.CLOCK_TEST])
         self.assertNotIn('(tier 1)', out)
 
     def test_every_battery_module_is_closed_or_kept_by_name(self):
