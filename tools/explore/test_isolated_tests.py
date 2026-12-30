@@ -77,13 +77,22 @@ class Reads(unittest.TestCase):
             self.assertIn(f'ATTRITION_READS_TO={output}/beside/lib-sim.rows', ran[0])
         self.assertEqual((row['exit'], row['note']), (runner.reads.RED, 'undeclared read: x'))
         self.assertEqual(judged.call_args.args[0], 'lib-sim')
-        self.assertEqual(row['ran'], 1)
+        self.assertEqual((row['ran'], row['left']), (1, 0))
 
-    def test_a_binary_that_ran_no_test_is_not_counted_as_held_to_its_list(self):
-        """Item 5778, D10: the clock's one test runs in a step of its own, unrecorded."""
-        self.assertEqual(runner.held([('lib-sim', 3), ('test-clock', 0), ('test-app', 1)]),
-                         'Reads: 2 of 3 binaries held to their lists; no test of these ran here: test-clock')
-        self.assertEqual(runner.held([('lib-sim', 3)]), 'Reads: 1 of 1 binaries held to their lists')
+    def test_a_binary_that_left_a_test_out_is_not_counted_as_held_to_its_list(self):
+        """Item 5778, D10: a whole gate runs five of the clock's six tests here, and
+        the one that plays a game in a step of its own, unrecorded."""
+        said = 'test result: ok. {} passed; 0 failed; 0 ignored; 0 measured; {} filtered out; finished in 0.00s\n'
+        with tempfile.TemporaryDirectory() as d:
+            rows = []
+            for name, ran, left in (('lib-sim', 3, 0), ('test-clock', 5, 1), ('bin-rondata', 0, 0)):
+                log = Path(d) / name
+                log.write_text('running\n' + said.format(ran, left))
+                rows.append((name, *runner.counted(log)))
+        self.assertEqual(rows, [('lib-sim', 3, 0), ('test-clock', 5, 1), ('bin-rondata', 0, 0)])
+        self.assertEqual(runner.held(rows), 'Reads: 1 of 3 binaries held to their lists by all their tests; '
+                         'tests left out: test-clock 1 of 6; with no test: bin-rondata')
+        self.assertEqual(runner.held(rows[:1]), 'Reads: 1 of 1 binaries held to their lists by all their tests')
 
 
 class GateProfile(unittest.TestCase):

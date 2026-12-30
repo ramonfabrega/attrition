@@ -2134,9 +2134,10 @@ without them: a cache one test fills and another reads is credited to the first 
 that changed between the call and the end), `refused`, `red`, and each `RON_VERIFY_` variable the run was given. That
 last is a rule: such a run is a cache's check, and the next one is to check it again.
 
-**What is held, and what grew.** The release step ends with two lines. `Reads: 14 of 15 binaries held to their lists`
-names the one that ran no test there: the clock's one test runs in the `clock` step by plain Cargo, unrecorded, so its
-list is held to nothing (`tools/reads.py run test-clock` judges it). `Lists: +N -M rows since <base>` counts the rows a
+**What is held, and what grew.** The release step ends with two lines. `Reads: 13 of 15 binaries held to their lists by all
+their tests` names the two others at a whole gate: `bin-rondata` has no test, and the clock's one game is played in the
+`clock` step by plain Cargo, unrecorded, so five tests that read nothing hold its list (`tools/reads.py run test-clock`
+judges it). `Lists: +N -M rows since <base>` counts the rows a
 branch added, and names each whole tree it opened to every test.
 
 **The archive is one root.** `ron-golden **` and `ron-data **` stand for rondata and the client: exact, the list was
