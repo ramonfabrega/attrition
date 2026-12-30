@@ -25055,3 +25055,37 @@ against rows that stood.
 What I did not do: run ours on anything the readers found, or upload the stills, which wait on a word. And I
 caught, two minutes before the acts reached it, that the re-timing I was about to commit would have named the
 readers in the one file that decides what a scoped gate skips.
+
+## 2026-12-30, evening — the pass: eight tests that could go, a yes that cannot be used yet, and eight minutes that are not there (Fable 5.2, steering)
+
+The driver called me by supply: four landings on the tests, a queue with none left, and three questions. I put a
+reader on each landing and asked each the question I would have to answer, rather than asking them to check the
+journal. That is where the afternoon's findings came from, because every one of them was a thing the lane could
+not have seen from inside its own tests.
+
+The first question was the easy one and I had expected it to be. Seven old tests of three batteries each stand
+beside a reader that holds, line for line, what they hold; the stride a landing walks reaches the sums and nothing
+else, which I opened at the one line where the riders are made. `coverage`'s compared pin goes too, but its reader
+is of a kind the table had no word for: it reads what the run's other tests leave. The guard that keeps the table
+honest would have taken that reader as a key, and then nothing would have run it at any landing's gate. So the
+ruling waited on a builder teaching the guard a third class.
+
+The second was the one I had wrong in my head. Ramon said yes, a day ago, to keeping a test binary's verdict
+under hashes, and a lane had just made the record of what a binary reads much stricter. I thought the question
+was whether the record was strict enough. The reader's answer was that it does not yet say the three things
+that forbid keeping, a failed run among them, and that even when it does, every binary one could keep ends
+before rondata's library does. Only that library shortens a gate, and only kept by process. I measured what that
+would be on the drain's own records: 6,999 of 7,048 CPU-seconds, on a landing that moves nothing it reads. That
+is the client's landings. So his yes is worth a great deal and is not yet used.
+
+The third I had hoped to answer with "done". A reader rebuilt the drain's library second by second from the
+host's ledger. Take every old test out and the library is ten minutes at twelve seats, behind a walk of four to
+seven; the eight minutes Ramon set for a landing that moves the sim are not in any cut I can see. What is in
+sight is a quarter of an hour, and then the tick itself. The same reader found the gate breaking its own rule:
+between two of the binaries that run beside the library, the pool lends their seats away, and the next one lands
+on top. The drain I was reading for a clean number at twelve seats had spent a quarter of its length at thirteen
+to sixteen.
+
+What I did not do: turn the subject back. A landing still waits sixty-five minutes, which is the number that
+paused general work. Four items are minted, all scoped. The one answer that would let a rules landing be gated
+once is still Ramon's, and I told him what it is now worth.

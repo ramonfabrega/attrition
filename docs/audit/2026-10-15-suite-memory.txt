@@ -1,4 +1,4 @@
-# Every rondata release test's peak resident set alone, 2026-12-30, tools/suite_timings.py (tree 6d39007c).
+# Every rondata release test's peak resident set alone, 2026-12-30, tools/suite_timings.py (tree 0093895c).
 # /usr/bin/time -l, one test per process, --test-threads 1; MiB then the test; -1 when unread.
 5189	free::ages::the_draw_list_across_the_ages_resolves
 4480	diff::coverage::every_parsed_field_is_compared_by_the_instrument_or_pinned
@@ -2960,6 +2960,7 @@
 12	diff::held_thirty_ninth::tests::the_thirty_ninth_held_out_games_score_as_pinned_row_2026
 12	diff::held_thirty_ninth::tests::the_thirty_ninth_held_out_games_score_as_pinned_row_2029
 12	diff::held_thirty_ninth::tests::the_thirty_ninth_held_out_games_score_as_pinned_row_2031
+12	diff::coverage_rows::tests::every_window_is_a_replay_of_its_own
 11	diff::held_out::tests::a_leaf_in_a_battery_s_own_module_is_read
 11	diff::held_out::tests::a_battery_s_leaf_tests_stand_in_its_own_module_a_row_a_place
 11	diff::pivot_tables::release::the_original_s_release_agrees_on_every_cell_for_item_5134
@@ -3024,6 +3025,9 @@
 11	diff::pivot_tables::release::the_original_s_release_agrees_on_every_cell_for_piece_1898
 11	diff::pivot_tables::release::the_original_s_release_agrees_on_every_cell_for_piece_841
 11	walk::reader::tests::a_sparse_row_holds_a_whole_pin_and_no_other
+11	diff::game_end::tests::a_closed_game_off_its_tick_is_named
+10	diff::coverage_rows::tests::a_reader_takes_a_whole_row_of_its_own_and_no_other
+10	diff::coverage_rows::tests::two_registrations_part_by_name
 10	walk::reader::tests::a_dense_row_answers_a_landing_s_reader
 10	diff::game_end::tests::a_row_s_end_is_held_to_the_original_s_tick
 10	diff::pivot_tables::launch::every_held_bay_arm_key_agrees_at_every_heading

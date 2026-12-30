@@ -252,7 +252,8 @@ is append-only and amended in place, as it always was.
 - 223 amended by 224 — The tests' two missing measures, a design in five parts, and Ramon's rulings on it: rows kept under hashes, one gate a landing (2026-12-29, afternoon)
 - 224 amended by 225 — Two outside readings of the tests' design: one start is not one trajectory, four hashes do not make a row, a sparse walk has missed whole games, and an old test retires by its assertions (2026-12-29, evening)
 - 225 amended by 226 — The finished walk, read: a landing's walk is 258 s, the kept rows had no check, nothing forces a dense walk, and an old test leaves a landing's gate before it leaves the tree (2026-12-30)
-- 226 standing — The ordinary pass off the tests' tranche: twenty-one old tests leave a landing's gate, the scores stay until the walk beside them is dense, and a gate's tools are mended where a red could pass (2026-12-30)
+- 226 amended by 227 — The ordinary pass off the tests' tranche: twenty-one old tests leave a landing's gate, the scores stay until the walk beside them is dense, and a gate's tools are mended where a red could pass (2026-12-30)
+- 227 standing — The ordinary pass off the third tranche on the tests: eight more old tests leave a landing's gate, no verdict is kept until the record forbids what it must, and the tests want four items more (2026-12-30)
 
 ## 1. Fidelity before divergence
 
@@ -28104,7 +28105,8 @@ source:
 | orders held, the forty-fifth | held by reading; `spared`, `typed` and `toggle` red on the old side in no run | stays until item 5774 flips them |
 
 **Twenty-one old tests run in the whole gates alone**
-(`release_gate.WHOLE_GATES_ALONE`): 731 s timed one at a time. The two
+(`release_gate.WHOLE_GATES_ALONE`; **twenty-nine since 227 §2**, the
+forty-fifth's orders among the eight): 731 s timed one at a time. The two
 doubts the driver named are answered. The handlers' count of 39 to 42
 that an old test asks is the pins' and the digest's, read off no sim
 state, and the reader asks the same function at both strides; what is
@@ -28169,3 +28171,213 @@ F2's three flips were run by nobody. Ours was run on none of the
 readers' findings. Act 8's scan was not run, the blind list's count
 not having moved. A gate killed by a signal it cannot catch still
 leaves its unjudged rows standing.
+
+## 227. The ordinary pass off the third tranche on the tests: eight more old tests leave a landing's gate, no verdict is kept until the record forbids what it must, and the tests want four items more (2026-12-30)
+
+*The pass of 2026-12-30, fifty-fifth, from 16:05 −05:00, the `steer`
+row (a487845a) on Fable 5.2, called by supply. `commander` (cccf4d29,
+Opus 5.6) had drained the third tranche on the tests whole at
+`ef2d9eb52` (`gate-drain-1251.log`), four landings. Four Opus 5.6
+readers read the four, a landing each; the pass opened the lines its
+rulings rest on; one Opus 5.6 builder built. The record is
+`docs/audit/2026-12-30-fable-pass-fifty-fifth.md`. No score moved.*
+
+**§1. What the readers found.** 0 `BLOCKS`, 20 `FIX-AFTER`, 0
+`UNSETTLED`, 12 notes. No booked number, pin or row state falls, and
+no file of the simulation or the client moved in the tranche. **Five
+sentences of the tranche are not so as written**: two cells of item
+5774's table of mutants (the old orders test of the forty-sixth stops
+at the parting, so its ground counts were small ones and never the
+row's 40,988; the old ends test gave four rows and not eight, since a
+panic in its first four ends it); item 5779's "373 s for 134
+CPU-seconds", which the drain measured as 362 s for 683; its `12 at
+the most`, which is the pool's own count and leaves out the binaries
+beside it (§4); and item 5780's "434 files", where 548 rows stood and
+114 widenings register on no line of the list.
+
+**§2. Eight more old tests run in the whole gates alone, 21 → 29**
+(225 §4's second place; `release_gate.WHOLE_GATES_ALONE` and the
+table beside it). By readers a and b, each old test read beside its
+reader in source, assertion for assertion, and no assertion not held.
+
+| family | old tests | its reader stands on | ruled |
+|---|---|---|---|
+| orders held, the forty-fifth | one | the row; `spared`, `typed` and `toggle` flipped at both sites, the same rows, frames and values (item 5774) | the whole gates alone |
+| the forty-sixth's ends, arms, gates and orders held | four | the row; each family red on both sides | the whole gates alone |
+| the ends of the thirty-seventh and the thirty-eighth | two | the row; neither old test holds the falls, so the reader's `None` skips nothing | the whole gates alone |
+| `coverage`'s compared pin | one | the rows its windows' own widenings leave in the run, 436 of 436 equal to the walk | the whole gates alone, once the guard knows its class |
+| the scores, 263; the three score games of no battery | | | as 226 §2 left them |
+
+- **The stride reaches the sums and nothing else.** The walker hands
+  it to the sums' rider alone (`walk.rs`, where the riders are made);
+  the end, the arms, the gates and the orders are shown every state to
+  their own bound. So these seven hold at a landing's stride what they
+  hold dense, which is 226 §2's term. The pass opened that line, and
+  the old orders test's horizon beside its reader's: one formula.
+- **224 §7.3 is read by family.** Of `spared`'s four predicates one
+  was flipped; each of the others is one word of the one compared
+  array. A pass that read the term by predicate would hold the
+  forty-fifth's test back; this one does not.
+- **The same two values were not seen for the forty-sixth's ground
+  guard**: the old side counts to the parting and the row to the
+  close. The count only grows against a pin of 0, so the reader is the
+  stricter, and the test moves.
+- **The four panics the lane left owing** are red in the reader on
+  the same row and frame by another word, by reading; no file reaches
+  one.
+- **A closed game named as off its tick is pinned to no tick**
+  (`game_end::OFF_TICK`): harmless while the list is empty, and it is
+  written into item 5766, which is the next to touch those pins.
+- **`coverage`'s reader is of a third class**: it reads what the
+  run's other tests leave and no walk's row, says no stride, and runs
+  when nothing else is pending. The guard took it for a reader of no
+  row, and would have taken it as a key, and the old test beside a
+  stranger's reader. It now refuses each (builder T, red first): a
+  name that is no test at its whole path, a reader out of the runner's
+  last places, a body that does not end in the old test's own judge,
+  any pair but its own, and the reader as a key.
+- **A lane's word `coverage::` keeps the reader and leaves the old
+  test**, which runs in a lane by its exact name alone; a scoped
+  booking gate that does not widen leaves the reader, as it left the
+  old test before item 5780 (it was walking 260 windows at one seat on
+  a merge that moved no pin); and the reader has a profile row, so
+  where it walks it is as wide as the old test was.
+- **In a gate that leaves no widening out the windows walked are the
+  known two, by name**, or the gate is red: before, a widening
+  deleted or stripped of its guard turned its window into a walked
+  one and the line's number fell in a green gate.
+- **A stand-up's one line no longer widens its lane's gate** (item
+  5780a): the row list's pattern for `coverage.rs` had matched none of
+  the 436 lines since the list took its present form, and its test was
+  fed the old shape from a string. A new window is read by the reader
+  in the lane that adds it where the word is `coverage::`, and in its
+  merge's booking gate whatever the word was.
+
+In the drain's seconds the eight are 2,270 of the library's 15,979
+CPU-seconds (492 and 1,778), and the twenty-one before them 2,744. The
+whole gates run all twenty-nine. **None goes to the third place**: 224
+§7.4 is unmet, Neon's and Astra's attacks not having been asked for
+(their lines wait on Ramon).
+
+**§3. No verdict is kept on the record of item 5778 yet, and when one
+is it is kept by process.** Reader c is the reader 225 §8 asked for.
+The record names libraries, refusals, the variables' values and the
+searches' places as the item says, each by a test on a real process.
+What stands between it and a kept verdict, in order:
+
+1. **The record says everything that forbids keeping.** It is silent
+   on a child the recorder cannot enter, on a marked test having run,
+   and on a red run: a process that exits 101 leaves a record with no
+   `unkept` row and no verdict in it.
+2. **The gate names the tests' environment, variable by variable**,
+   as it does the walker's (224 §4), and every variable given is
+   filed. Today a binary that takes the whole environment files it
+   with no value, a child's questions are dropped, and a record made
+   at one kind of gate can serve no other: the walk's stride and
+   rondata's whole skip list are given to binaries that read neither.
+   **A width is set aside by a written list, a reason each, its value
+   filed beside the key and not in it**; the memory cap and the
+   threads are no widths, since one test's verdict is theirs.
+3. **The marked tests run in a process of their own**, the
+   generators, the two determinism tests and the test of the gate's
+   own width among them: every binary seeds its maps from the host,
+   so a kept verdict of such a test is one sample of a test whose
+   point is to sample again.
+4. **A standing check stands and has been seen red** on an input left
+   out on purpose: at a whole gate, each unit whose kept record still
+   replays is run, its verdict compared test by test and its fresh
+   record with the kept one, and a row in one and not the other is an
+   input nobody records. The list of what the recorder does not see is
+   never finished (a hard link, a file's mode, an attribute, a
+   limit); this is what finds the next.
+
+**The use that is right is to replay the last green record against
+the host, row by row**, never to compare two records. **Only rondata's
+library shortens a gate, and only by process**: the binaries beside it
+end before it does, and as one record it lists the host's temporary
+directory. Measured by the pass on the drain's own records: of a
+tier-1 booking gate's library less §2's moves, 1,047 units and 7,048
+CPU-seconds, the units that hold a marked test or list that directory
+are 32 and 49. So a landing that moves nothing rondata reads, a
+client's among them, would skip 6,999 of 7,048. That is 223 §4.5's
+"with the walker unchanged", and Ramon's yes (223 §6.1) is not yet
+used.
+
+The driver's three facts: the walker's `368 moved` is a row read and
+then replaced by the same run where an older walker's rows stood, and
+is filed as `replaced`, never under the run's own directories, which
+140 test processes read as a true input; the coverage test's width is
+a width (2); and a read under a run's own directory must be of a path
+a process of that run made, or it is a complaint.
+
+**§4. What stands between a landing's gate and eight minutes**, in
+`gate-drain-1251.log`'s own records (reader d's packing of each
+process's seconds, the binaries beside the library holding four of
+the host's twelve seats as a gate is built; estimates but for the
+first row).
+
+| the library | as built, s | at twelve seats of its own, s |
+|---|---|---|
+| the drain's whole gate | 1,674, measured | 1,400 |
+| less the twenty-one of 226 | 1,483 | 1,154 |
+| less `coverage`'s compared pin | 1,322 | 992 |
+| less the 263 scores | about 900, and the binaries beside it end later: 1,005 | 600 |
+
+The seven of item 5774 are some 40 s more. Ahead of it the walk: 258
+s at a landing's stride, 448 dense (225 §1). Beside it: the offline
+step, 3.5 minutes, of which one module of 137 tests is 168 s alone.
+A scoped booking gate measured the same day, beside three lanes and
+with the verifiers off, was 855 s of library on 5,349 CPU-seconds
+behind a cold walk of 473 (`gate-5778`).
+
+- **Eight minutes for a landing that moves the sim is not reached by
+  any cut in sight.** With every old test gone the walk and the
+  library are a quarter of an hour between them. What is left then is
+  the tick's own speed, which 223 §6.3 keeps for Ramon.
+- **After the scores the library is no longer the release step's
+  length**: the binaries beside it are, one at a time. They join the
+  pool when they bind and not before.
+- **The gate breaks its own `LEND_TO`.** The binaries beside the
+  library are counted ahead only until the first starts; in the gap
+  between two the pool lends their four seats and the next lands on
+  top. The drain held 13 to 16 seats for 441 of its 1,674 s, alone on
+  the host, and every binary beside but the client's ran 4 to 19 %
+  slower than that morning. No verdict was near a timeout.
+- **The 683 CPU-seconds more than the morning's gate are the seats'
+  cost**, on 1.002 times the instructions: eight seats to twelve cost
+  2.6 % of CPU, which the replay books as nothing, and twelve to
+  sixteen 13 %. **`LEND_TO` at twelve stands** (item 5779a, the
+  driver's ruling), and the drain was no clean test of it.
+- **The tail is eight score tests the timings file has at 0.01 s**:
+  they start last, behind 581 processes of under a second.
+
+**§5. The subject stays the tests, and they want four items.** A
+landing of this tranche waited 64.8 minutes, where 223 §3 paused
+general work at 64. The items, each a reader's findings with a count:
+5781, the record forbids and the environment is named (§3's 1 and 2);
+5782, a unit of rondata's library keeps its verdict, built with the
+keeping off until a pass has read it (§3's 3 and 4), behind 5781;
+5783, the pool keeps to twelve and starts its longest first, and the
+offline step's long module is split (§4); 5784, a row's leaves are
+registered (224 §10), which is the first sentence of item 5766 made
+an item, so that the forty-seventh is declared as rows the day the
+subject turns. All four are scoped; three go out side by side and no
+whole lane is out. **One gate a landing (223 §6.2) is still built by
+nobody, and waits on the answer the scores wait on**: a whole item's
+lane runs a whole gate because that is the one place a landing meets
+the 263; with the walk dense where a branch moves the sim they leave,
+the lane gates scoped, and the booking gate is the landing's one.
+**Put to Ramon**: that answer; and that the subject turn back to
+parity and the client when item 5782 has been read, since what is
+left after it is the tick and no structure.
+
+**§6. Not done, said here.** No still was drawn: no file of the
+client or the renderer moved. Act 8's scan was not run, the blind
+list's count not having moved. No mutant was run by the pass; the
+rulings of §2 rest on two readers' tables and the lines the pass
+opened. Two latent holes of `coverage`'s reader stay in reader b's
+report, with no item: a window of two replays written with `?` would
+be counted as one, and one input of a replay is in no row's name;
+neither has a case today. `RON_VERIFY_WINDOW_ROWS`, which holds a row
+to its walk window by window, is set by no gate. Item 5774's journal
+keeps its two cells as written.
