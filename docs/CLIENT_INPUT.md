@@ -17785,7 +17785,7 @@ menu raised from the console, and each question's yes: one `resign` and the end 
     | Page Up, Page Down on an arrow | a page | nothing |
 
     So 5765's 23 → 0 is over the tips with no bar. The arrows and the track take a press too (run); ours' bar takes none (5751a).
-  - **A held button does not stay down with the pointer off it** (C7, `slide.py`): off it the button is drawn up, back over it down, and the release there clicks. The down art is drawn by the button's own bit
+  - **A held button does not stay down with the pointer off it** (C7, `slide.py`): off it the button is drawn up (lit still, where the pointer had lit it), back over it down, and the release there clicks. The down art is drawn by the button's own bit
     (`IFaceTipWin::on_button_redraw` :42 to :53, :86). Ours draws it held wherever the pointer is, and lights another the pointer slides on to, where the original's moves all go to the holder.
   - **The window can be dragged by its top strip** (C8, `drag.py`): the layout's `CLIENTDRAG="1"` makes a press on the top `border_thickness` rows, 8 here, a caption's (`Window::on_nc_hittest` :80), and a move of
     (40, 25) carries the window by it; at row 8 and below nothing. The style was set by hand and the rig stops at the redraw, so what is drawn while it moves is not run. Ours is centred for good.
