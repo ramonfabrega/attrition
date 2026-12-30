@@ -30,6 +30,9 @@ pub const WHOLE: &str = "whole";
 /// The riders, by their sections' names, in a row's order.
 pub const RIDERS: [&str; 5] = ["sums", "end", "arms", "gates", "orders"];
 
+/// Those that ride where an ask names kinds, and nowhere else.
+pub const TERMS: [&str; 3] = ["arms", "gates", "orders"];
+
 /// The state a rider is shown, ahead of its frame's packages.
 struct At<'a> {
     frame: i32,
@@ -104,7 +107,9 @@ pub struct Ask {
     pub to: Option<i32>,
     /// The states each line of the sums is compared on.
     pub stride: Stride,
-    /// The kinds whose arms are read (`arms::key`).
+    /// The kinds whose arms are read (`arms::key`). **With none the row has no arms,
+    /// no gates and no orders** ([`TERMS`]): they are what a battery of kinds is read
+    /// for, and the gates look for the four seats its lobbies have.
     pub kinds: Vec<String>,
 }
 
@@ -172,6 +177,14 @@ impl Stride {
 }
 
 impl Ask {
+    /// Whether the rider `name` is on this walk, so its section in the row.
+    fn rides(&self, name: &str) -> bool {
+        match name {
+            "sums" => self.take.is_some(),
+            _ => !(self.kinds.is_empty() && TERMS.contains(&name)),
+        }
+    }
+
     /// The ask as its file holds it.
     pub fn text(&self) -> String {
         let take = self.take.as_ref().map(|t| t.display().to_string());
@@ -382,7 +395,7 @@ fn walk(tables: &Tables, ask: &Ask, without: &[String]) -> Result<Body, String> 
     let sent = sent?;
 
     let mut riders: Vec<Box<dyn Rider + '_>> = Vec::new();
-    let asked = |name: &str| !without.iter().any(|w| w == name);
+    let asked = |name: &str| ask.rides(name) && !without.iter().any(|w| w == name);
     if let Some(take) = ask.take.as_ref().filter(|_| asked("sums")) {
         let last = ask.last.map_or(closing, |l| l.min(closing));
         riders.push(Box::new(sums::Sums::of(tables, take, last, &ask.stride)?));

@@ -193,8 +193,13 @@ impl Row {
             }
         }
         for rider in super::RIDERS {
-            let sums = rider == "sums" && head.contains("\ntake none\n");
-            if !sums && !body.lines().any(|l| l == format!("[{rider}]")) {
+            // As `Ask::rides` has it, by the head's own words.
+            let none = head.contains(match rider {
+                "sums" => "\ntake none\n",
+                _ if super::TERMS.contains(&rider) => "\nkinds \n",
+                _ => "\0",
+            });
+            if !none && !body.lines().any(|l| l == format!("[{rider}]")) {
                 return Err(format!("a row with no [{rider}]"));
             }
         }
@@ -429,6 +434,12 @@ mod tests {
         assert!(refused(&a_row().replace(WHOLE, ""), HEAD).contains("short"));
         assert!(refused(&a_row().replace("[gates]\n", ""), HEAD).contains("[gates]"));
         assert!(refused(&a_row(), "walker 1\n").contains("[sums]"));
+        // One asked no kinds has no terms, and is no row of an ask with some.
+        let bare = format!("{HEAD}kinds \n");
+        let ended = format!("{bare}[end]\nover | 7\n{WHOLE}\n");
+        assert!(Row::parse(&ended, &bare).is_ok());
+        assert!(refused(&ended.replace("kinds \n", ""), HEAD).contains("[arms]"));
+        assert!(refused(&ended.replace("[end]\n", ""), &bare).contains("[end]"));
         let red = a_row().replace(WHOLE, "red the walk panicked: x");
         assert_eq!(refused(&red, HEAD), "red the walk panicked: x");
     }
