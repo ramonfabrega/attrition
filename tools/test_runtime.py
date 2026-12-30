@@ -8,17 +8,22 @@ DEFAULT_LIBRARY_SLOTS = 8
 QUIET_LIBRARY_SLOTS = 12
 
 
+# `coverage`'s compared pin: its own walk of every window, and the reader of the
+# windows' rows, which walks what has none (item 5780) and may then be as long.
+WINDOW_TESTS = ('diff::coverage::every_parsed_field_is_compared_by_the_instrument_or_pinned',
+                'diff::coverage_rows::every_parsed_field_is_compared_by_a_widening_or_pinned')
+
+
 def bounded_test(name):
     """Measured repeated walks; other isolated tests keep the system policy."""
-    return (name == 'diff::coverage::every_parsed_field_is_compared_by_the_instrument_or_pinned'
-            or name.startswith('diff::third_pair::'))
+    return name in WINDOW_TESTS or name.startswith('diff::third_pair::')
 
 
 # The coverage walk ran 1613-1693 s in the fifty-eighth tranche's whole
 # gates and was killed at resource_budget's default 1800 s in two of the
 # fifty-ninth's (green alone in 345 s; Loop 3681): it alone gets an hour
 # until a pass measures it.
-LONG_TESTS = {'diff::coverage::every_parsed_field_is_compared_by_the_instrument_or_pinned': 3600}
+LONG_TESTS = dict.fromkeys(WINDOW_TESTS, 3600)
 
 
 def execution_timeout(name):

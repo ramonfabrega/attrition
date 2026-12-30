@@ -63,7 +63,7 @@ import reads
 import scoped_shadow
 import walks
 from resource_budget import DEFAULT, MEMORY_MIB, QUANTUM_MIB
-from test_runtime import (DEFAULT_LIBRARY_SLOTS, QUIET_LIBRARY_SLOTS, child_environment,
+from test_runtime import (DEFAULT_LIBRARY_SLOTS, QUIET_LIBRARY_SLOTS, WINDOW_TESTS, child_environment,
                           allocator_policy, execution_timeout)
 
 PROFILE = ROOT / 'docs/audit/2026-10-16-isolated-profile.json'
@@ -87,7 +87,7 @@ GROUP_SECONDS_FACTOR = 4
 # none of them is left: `coverage`'s compared pin off the rows its windows' own
 # widenings write under `RON_WINDOW_ROWS`, a directory each run makes new. It is
 # in no group, and walks for itself what has no row.
-LAST = ('diff::coverage_rows::every_parsed_field_is_compared_by_a_widening_or_pinned',)
+LAST = WINDOW_TESTS[1:]
 
 
 def load_groups(path=None, environ=None):

@@ -297,6 +297,22 @@ validation status. Warm coverage CPU falls21–25%; four/six-suite samples save
 is flat in the six-suite sample; no consistent memory-reduction claim.
 ~~Independent review of these optimizations remains owed.~~ (ruled 2026-11-14: see What stands)
 
+**A window is replayed once, by its own widening** (item 5780). `coverage`'s walk replays 436 windows and 434 of them
+are a widening's own (`diff::coverage::WINDOWS`). The two functions every widening replays through
+(`widen_on_siblings_with_checkpoints`, `widen_east_indies_on`) record what they register where `RON_WINDOW_ROWS` names a
+directory and the test holds its pins; the guard leaves a row a window when the test ends green
+(`diff::coverage_rows`): the window by all its replay was given, its blocks, the fields, the mask words' bits, the
+skipped keys. `every_parsed_field_is_compared_by_a_widening_or_pinned` reads them, walks what has none, and judges by
+the old test's own function.
+
+- **Rows are of one run**: `isolated_tests.isolated` makes the directory, each row is headed by the executable's device,
+  inode, size and time, and the reader (`isolated_tests.LAST`) starts when no other test is left.
+- **A missing row is walked and named; a row that is empty, cut short, or another executable's or window's is red.**
+  The runner prints the reader's line at the end of the library: `Windows: N of 436 read off their widenings' rows, M
+  walked in S s, W at once: …`. A gate that leaves widenings out pays for their windows there, and a lane's scoped gate
+  leaves the reader unless its word names it.
+- `RON_VERIFY_WINDOW_ROWS=1` has the reader walk all 436 besides and hold each row to its walk, field for field.
+
 ## Decoded containers and visibility ticking
 
 Owned decoding reuses optional heap values, arrays and tuples. Stable ordered
