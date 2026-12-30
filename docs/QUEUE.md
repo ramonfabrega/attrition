@@ -52,16 +52,7 @@ In dependency order; **the roster is Ramon's** (DECISIONS 116, 128 §4). An item
 parenthesis: a `structure` item (`docs/STRUCTURE.md` §1), a `render` item (`docs/RENDERER.md` §6), a `start` item
 (`docs/START.md` §5), an `input` item (`docs/CLIENT_INPUT.md`) or a rules item, and **whole** or scoped, which is what its
 lane's gate reads (DECISIONS 133 §2). A residue or chapter item books only when another track's frame needs one.
-**The lanes** (the standing rules are `docs/LOOP.md`, "The lanes" and "The chain"; this line's retired clauses are `docs/audit/2026-11-09-loop-retired-clauses.md`): **one whole lane at a time (225 §7): none is out and none of the tests' four is whole. 5781, 5783 and 5784 go out side by side, each scoped; 5782 behind 5781; Neon and Astra hold the attack by their lines and no lane waits on them; 5766 behind 5784, as rows** (224 §10, 227 §5); no rules or client lane while the tests are the subject. Parity's next are then 5763, 5764 and 5748, each whole, one at a time; a term's and a reserve's ledger rows (A-25 the stance and the copied follow, A-21 the plunder, A-28's five) are built by no lane ahead of the pin. The client's next are ranked, a file family each: 5757, 5737, 5758, 5759. Drafts: `pass-1244/items-draft.md` Parts 1 and 2, and `pass-1250/items-draft.md` Part 2, six; each item's note is `handover/seat-1245/note-<N>.md`. **The capture lane is up and a row's item may take**; a stall before the window is sampled before it is relaunched (`docs/ORACLE.md`). **A booking is `book.py --message`, which makes the commit** (DECISIONS 209 §5), **behind `book.py <item> --before-merge`** (221 §5). **A fidelity item strikes ledger rows and leaves its row's state to the pass** (DECISIONS 206 §3). The fifth seat, the gate lane's, stands empty with no item, Ramon's (DECISIONS 198 §6).
-
-5781. **The reads' record says everything that forbids keeping, and the gate names the tests' environment** (a structure item,
-scoped; DECISIONS 227 §3; in `tools/reads.py`, `tools/reads/recorder.c` and `tools/isolated_tests.py`). Reader c's rows
-(`gates/pass-1252-reader-c.md`), each a test on a real process, red first: rows `unkept opaque`, `unkept always`, `unkept failed`
-and a `verdict` row (C1; a process that exits 101 leaves none); the tests started under an environment named variable by variable,
-as `tools/walks.py` names the walker's, every variable given filed, a child's too, each binary given what its list names and
-skipped only names it holds (C2, C3); widths by a written list with a reason each; `capture::indexed`'s twelve tests a directory
-of their own (C4); a hard link the run made (C7); the walker's row `replaced`; a read under a run's own directory held to a path
-the run made. It keeps nothing. Its count is reader c's rows held by a test, 0 of 8 → 8.
+**The lanes** (the standing rules are `docs/LOOP.md`, "The lanes" and "The chain"; this line's retired clauses are `docs/audit/2026-11-09-loop-retired-clauses.md`): **one whole lane at a time (225 §7): none is out and none of the tests' four is whole. 5783 and 5782 are out, each scoped; Neon and Astra hold the attack by their lines and no lane waits on them; 5766 behind 5784, as rows** (224 §10, 227 §5); no rules or client lane while the tests are the subject. Parity's next are then 5763, 5764 and 5748, each whole, one at a time; a term's and a reserve's ledger rows (A-25 the stance and the copied follow, A-21 the plunder, A-28's five) are built by no lane ahead of the pin. The client's next are ranked, a file family each: 5757, 5737, 5758, 5759. Drafts: `pass-1244/items-draft.md` Parts 1 and 2, and `pass-1250/items-draft.md` Part 2, six; each item's note is `handover/seat-1245/note-<N>.md`. **The capture lane is up and a row's item may take**; a stall before the window is sampled before it is relaunched (`docs/ORACLE.md`). **A booking is `book.py --message`, which makes the commit** (DECISIONS 209 §5), **behind `book.py <item> --before-merge`** (221 §5). **A fidelity item strikes ledger rows and leaves its row's state to the pass** (DECISIONS 206 §3). The fifth seat, the gate lane's, stands empty with no item, Ramon's (DECISIONS 198 §6).
 
 5782. **A unit of rondata's library keeps its verdict while its last green record replays, and a whole gate checks every kept
 one** (a structure item, scoped; DECISIONS 227 §3, 224 §5, 223 §6.1; behind 5781). **Built with the keeping off**: a gate prints
@@ -80,14 +71,6 @@ a host never past twelve, and the replay given the gap and eight to twelve's 2.6
 seconds (eight `thirty_ninth` score tests stand at 0.01 s); `hang_report.py` lists the lent seats; a killed supervisor's lock is
 counted; `--peaks` keeps the larger. The offline step is 3.5 minutes at six jobs, one module of 137 tests 168 s alone. Its counts:
 seats held past twelve in a whole gate, 441 s → 0; the pool's tail, 42 s → 0; the offline step, 3.5 minutes → under 2.
-
-5784. **A row's leaves are registered, and the check that read each battery's module for them reads the registry** (a structure
-item, scoped; DECISIONS 224 §10, 223 §3; ahead of 5766; in `crates/rondata/src/diff/held_out.rs`). A battery declared as rows has
-no module, and two tests read modules: `a_battery_s_leaf_tests_stand_in_its_own_module_a_row_a_place` asks every battery past the
-forty-sixth for `held_<ordinal>.rs` and its lines `// row <N>'s leaves`, and `a_battery_with_a_row_s_leaf_test_is_spent` reads the
-sources for `fn row_<N>_s_`. The registry names each leaf's test by its row. Red first, each on the registry as it stands and on a
-table of two rows: a leaf absent, doubled, misplaced and unregistered. A battery's dense obligations on a ranges take stay tests of
-their own. No pin, floor or row moves. Its count is the four faults seen red, 0 of 4 → 4, and no module asked of the forty-seventh.
 
 5766. **Parity held out, forty-seventh, declared: a stance by a `0x49` past frame 0, a follow copied at an insert, the Despot's
 plunder, a `come_out` at a plane in flight** (a rules item, whole; RECGAME §256; a parity seat). **Behind item 5784; and

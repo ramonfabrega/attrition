@@ -1,5 +1,6 @@
 # What rondata's library tests may read (tools/reads.py): role, path, `always` for its always-run tests alone.
 # `refused temp/.`: `audit_write_errors_are_not_successes` opens a directory to be written, to be told no.
+# `env bar`: `llvm-objdump` asks for a variable of that name.
 above	.
 above	nowhere
 above	pyproject.toml
@@ -11,16 +12,37 @@ child	llvm-pdbutil	always
 child	python3
 child	uv
 child	walk
+env	ALL_PROXY
 env	ATTRITION_AGED_UP
 env	ATTRITION_IMPROVED
 env	ATTRITION_UPGRADE
+env	BUILD_BUILDID
+env	BUILD_ID
+env	CI
+env	CLICOLOR
+env	CLICOLOR_FORCE
+env	CONDA_PREFIX
 env	CORPUS_FLOOR_ONLY
 env	CORPUS_FLOOR_SPLIT
 env	CORPUS_FLOOR_THREADS
+env	EXPAT_*
+env	FORCE_COLOR
 env	HOME
+env	HTTPS_PROXY
+env	HTTP_PROXY
+env	HTTP_TIMEOUT
+env	JPY_SESSION_NAME
+env	LC_ALL
+env	LLVM_*
 env	LLVM_OBJDUMP
 env	NO_COLOR
+env	NO_PROXY
+env	OPENSSL_*
 env	PATH
+env	PIP_IS_CI
+env	PYTHON*
+env	PYX_*
+env	REQUEST_METHOD
 env	RONDATA_VERBOSE
 env	RON_4834_BEND
 env	RON_ADLER_SOLVE
@@ -355,18 +377,30 @@ env	RON_WAR_MEASURE
 env	RON_WINDOW_ROWS
 env	RUST_BACKTRACE
 env	RUST_LIB_BACKTRACE
+env	RUST_LOG
 env	RUST_MIN_STACK
 env	RUST_TEST_NOCAPTURE
 env	RUST_TEST_SHUFFLE
 env	RUST_TEST_SHUFFLE_SEED
 env	RUST_TEST_THREADS
 env	RUST_TEST_TIME_UNIT
+env	SSL_*
 env	STORES_TRACE
 env	TERM
 env	TERMINFO
 env	TERMINFO_DIRS
 env	TMPDIR
+env	UV_*
+env	VIRTUAL_ENV
 env	WORLD_FIRST
+env	XDG_*
+env	_RJEM_MALLOC_CONF
+env	__PYVENV_LAUNCHER__
+env	all_proxy
+env	bar
+env	http_proxy
+env	https_proxy
+env	no_proxy
 environ	.
 export	**	always
 export	decomp/funcs/**

@@ -11,8 +11,7 @@
 // file that changed under the run can be told from one that did not.
 //   start     a process this library stands in; value its parent's pid, name
 //             its executable
-//   given     a variable the binary was started with, value its hash: those of
-//             `RON_` and `ATTRITION_`, and those a path is placed by
+//   given     a variable the binary was started with, value its hash
 //   argument  one of the binary's own, value its place
 //   file      opened to be read
 //   library   loaded by dyld, which opens it by itself, at the start or later
@@ -22,8 +21,11 @@
 //   refused   there or not, the host would not say or not open it: value errno
 //   made      created, emptied, or renamed to by this process: from here on
 //             its own work and no input
-//   link      a symbolic link this process made: name it and what it leads to
-//   env       asked for by the binary itself: value the answer's hash, `unset`
+//   renamed   a file moved into place by this process: name it and its old one
+//   link      a link this process made: name it and what it leads to, value
+//             `hard` where it is a second name of the file
+//   env       asked for by the binary itself, or in a child by any code but
+//             the system's: value the answer's hash, `unset`
 //   setenv    set or unset by the process itself
 //   environ   the whole environment taken at once
 //   child     value the child's pid; at an exec, this pid's parent with a minus
@@ -62,6 +64,7 @@
       (const void *)(uintptr_t)&mine, (const void *)(uintptr_t)&real}
 
 extern const struct mach_header __dso_handle;
+extern const void *_dyld_get_shared_cache_range(size_t *length);
 static int out = -1;
 static char out_path[PATH_MAX];
 static struct stat out_is;
@@ -235,14 +238,20 @@ static void made(int dir, const char *path) {
   if (path) row("made", "-", whole(dir, path, room), 0);
 }
 
+static void paired(const char *kind, const char *value, int b, const char *to, int a, const char *from) {
+  char room[2 * PATH_MAX], pair[5 * PATH_MAX];
+  strlcpy(pair, whole(b, to, room), sizeof pair);
+  strlcat(pair, "\x1f", sizeof pair);
+  strlcat(pair, whole(a, from, room), sizeof pair);
+  row(kind, value, pair, 0);
+}
+
 // `path` is a link of this run's: what is read through it is what it leads to.
-static void linked(int dir, const char *path) {
+// Returns 0 where it is no symbolic link.
+static int linked(int dir, const char *path) {
   char room[2 * PATH_MAX], pair[5 * PATH_MAX], to[PATH_MAX];
   ssize_t n = readlinkat(dir, path, to, sizeof to - 1);
-  if (n < 0) {
-    made(dir, path);
-    return;
-  }
+  if (n < 0) return 0;
   to[n] = 0;
   const char *name = whole(dir, path, room);
   strlcpy(pair, name, sizeof pair);
@@ -257,6 +266,7 @@ static void linked(int dir, const char *path) {
   struct stat s;
   int r = stat(pair + from, &s);
   asked(AT_FDCWD, pair + from, r, errno, &s);
+  return 1;
 }
 
 // An open's row. `was` is whether the path stood before an O_CREAT.
@@ -461,10 +471,16 @@ static int my_copyfile(const char *from, const char *to, copyfile_state_t state,
 INTERPOSE(my_copyfile, copyfile);
 
 // A file moved into place carries what it held: its old name's row says
-// whether that was this run's work.
+// whether that was this run's work, and one that was a second name still is.
 static void moved(int a, const char *from, int b, const char *to, int r, int e) {
   asked(a, from, r, e, NULL);
-  if (!r) linked(b, to);
+  if (!r && !linked(b, to)) paired("renamed", "-", b, to, a, from);
+}
+
+// A hard link: `from` followed where the call follows it.
+static void second(int a, const char *from, int b, const char *to, int r, int e) {
+  asked(a, from, r, e, NULL);
+  if (!r && !linked(b, to)) paired("link", "hard", b, to, a, from);
 }
 
 static int my_rename(const char *from, const char *to) {
@@ -485,7 +501,7 @@ INTERPOSE(my_renameat, renameat);
 
 static int my_linkat(int a, const char *from, int b, const char *to, int flag) {
   int r = linkat(a, from, b, to, flag), e = errno;
-  moved(a, from, b, to, r, e);
+  second(a, from, b, to, r, e);
   errno = e;
   return r;
 }
@@ -493,7 +509,7 @@ INTERPOSE(my_linkat, linkat);
 
 static int my_link(const char *from, const char *to) {
   int r = link(from, to), e = errno;
-  moved(AT_FDCWD, from, AT_FDCWD, to, r, e);
+  second(AT_FDCWD, from, AT_FDCWD, to, r, e);
   errno = e;
   return r;
 }
@@ -501,7 +517,7 @@ INTERPOSE(my_link, link);
 
 static int my_symlink(const char *from, const char *to) {
   int r = symlink(from, to), e = errno;
-  if (!r) linked(AT_FDCWD, to);
+  if (!r && !linked(AT_FDCWD, to)) made(AT_FDCWD, to);
   errno = e;
   return r;
 }
@@ -537,8 +553,16 @@ INTERPOSE(my_mkstemp, mkstemp);
 // their own switches, and those come with the system.
 // Its code's bounds are read once: a replay asks for a variable on every tick,
 // and `dladdr` there took a 247 s test to 830.
+static int is_child;
+static uintptr_t system_from, system_to;
+
 static int by_the_binary(void *from) {
   return (uintptr_t)from >= code_from && (uintptr_t)from < code_to;
+}
+
+// A child's program may be a stub over a library of its own, as Python's is.
+static int asks(void *from) {
+  return by_the_binary(from) || (is_child && !((uintptr_t)from >= system_from && (uintptr_t)from < system_to));
 }
 
 static void hashed(char *to, size_t size, const char *text) {
@@ -550,7 +574,7 @@ static void hashed(char *to, size_t size, const char *text) {
 
 static char *my_getenv(const char *name) {
   char *r = getenv(name);
-  if (out_path[0] && by_the_binary(__builtin_return_address(0))) {
+  if (out_path[0] && asks(__builtin_return_address(0))) {
     char thread[64], value[96] = "unset";
     reader(thread, sizeof thread);
     // Asked on every tick: hashed where the answer is a new one.
@@ -719,14 +743,10 @@ INTERPOSE(my_dlopen, dlopen);
 
 // How the binary was started, which its runner alone would else say.
 static void started_with(void) {
-  static const char *const placed_by[] = {"HOME=", "PATH=", "TMPDIR=", "RON_", "ATTRITION_"};
   for (char **at = *_NSGetEnviron(); at && *at; at++) {
-    int ours = 0;
-    for (unsigned i = 0; i < sizeof placed_by / sizeof *placed_by; i++)
-      ours |= !strncmp(*at, placed_by[i], strlen(placed_by[i]));
     char name[PATH_MAX], value[96];
     size_t n = strcspn(*at, "=");
-    if (!ours || !(*at)[n] || n >= sizeof name) continue;
+    if (!(*at)[n] || n >= sizeof name) continue;
     strlcpy(name, *at, n + 1);
     hashed(value, sizeof value, *at + n + 1);
     row("given", value, name, 0);
@@ -753,6 +773,10 @@ __attribute__((constructor)) static void begin(void) {
   snprintf(parent, sizeof parent, "%d", getppid());
   struct stat s;
   int first = fstat(out, &s) == 0 && s.st_size == 0;
+  size_t length = 0;
+  is_child = !first;
+  system_from = (uintptr_t)_dyld_get_shared_cache_range(&length);
+  system_to = system_from + length;
   row("start", parent, self, 0);
   if (first) started_with();
   _dyld_register_func_for_add_image(loaded);

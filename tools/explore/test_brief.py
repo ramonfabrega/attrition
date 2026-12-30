@@ -1215,51 +1215,77 @@ class ARowsBriefSaysTheLaneSpendsItsBattery(unittest.TestCase):
 
 class ALeafStandsUnderItsRowsLine(unittest.TestCase):
     """Three lanes on the forty-sixth (2026-12-29) each appended its leaf test to `held_out.rs`, at one place,
-    and every merge conflicted there. From the forty-seventh on each row has its line in the battery's own file."""
+    and every merge conflicted there. From the forty-seventh on each row has its line in `held_leaves.rs`, in the
+    table and in `tests`, and no battery is asked for a module (item 5784)."""
 
     BATTERIES = {'held_forty_third': {r: False for r in range(2056, 2064)}}
-    MARKS = ''.join(f"    // row {r}'s leaves\n\n" for r in range(2056, 2064))
+    MARKS = ''.join(f"    // row {r}'s leaves\n" for r in range(2056, 2064))
 
-    def said(self, item, text):
-        return '\n'.join(brief.leaf_lines(item, brief.open_items_text(CLOSE_QUEUE), self.BATTERIES, {'held_forty_third': text}.get))
+    def said(self, item, text, batteries=None):
+        return '\n'.join(brief.leaf_lines(item, brief.open_items_text(CLOSE_QUEUE), batteries or self.BATTERIES, text))
 
     def test_a_battery_with_its_lines_names_the_file_and_each_of_the_lane_s_rows(self):
-        said = self.said(1133, self.MARKS)
-        for part in ('crates/rondata/src/diff/held_forty_third.rs', "`// row 2062's leaves`", "`// row 2063's leaves`", 'held_out::tests::window_agrees`',
-                     'never in `held_out.rs`'):
-            self.assertIn(part, said)
-        self.assertNotIn('// row 2056', said)
+        # A battery whose pins `book.battery_rows` cannot key is left out of its dict and has its lines still.
+        for batteries in (self.BATTERIES, {'held_sixth': {}}):
+            said = self.said(1133, self.MARKS, batteries)
+            for part in ('crates/rondata/src/diff/held_leaves.rs', "`// row 2062's leaves`", "`// row 2063's leaves`", '`LEAVES`',
+                         'held_out::tests::window_agrees`', 'never in `held_out.rs`', f'`{brief.PLACES_TEST}`'):
+                self.assertIn(part, said)
+            self.assertNotIn('// row 2056', said)
 
-    def test_a_battery_before_the_lines_and_an_item_of_no_row_say_nothing(self):
+    def test_a_battery_before_the_lines_an_item_of_no_row_and_a_whole_row_say_nothing(self):
         self.assertEqual(self.said(1133, '    // row 2062\n    None,\n'), '')  # a table's comment
         self.assertEqual(self.said(1131, self.MARKS), '')
+        self.assertNotIn('row 2062', self.said(1133, self.MARKS, {'held_forty_third': {2062: True, 2063: False}}))
 
-    def test_the_lane_that_declares_a_battery_lays_the_lines_and_leaves_spent(self):
+    def test_the_lane_that_declares_a_battery_lays_the_lines_and_no_module(self):
         # Item 5746's head and its rows, as the queue of 2026-12-29 books it.
         text = ('5746. **Parity held out, forty-seventh, to be declared: its four terms are the next pass\'s to rule** (a rules\n'
                 'item, whole). Eight new lobbies, rows 2088 to 2095, two a term.')
         said = '\n'.join(brief.declare_lines(5746, {5746: text}))
-        for part in ('crates/rondata/src/diff/held_forty_seventh.rs', "    // row 2088's leaves\n", "    // row 2095's leaves\n",
-                     '`a_battery_s_leaf_tests_stand_in_its_own_module_a_row_a_place`', '`SPENT`', 'first leaf'):
+        for part in (brief.LEAVES_RS, "    // row 2088's leaves\n", "    // row 2095's leaves\n", f'`{brief.PLACES_TEST}`',
+                     '`LEAVES`', 'twice', 'no module', '`SPENT`', 'first leaf'):
             self.assertIn(part, said)
+        self.assertNotIn('held_forty_seventh', said)
         self.assertEqual(said.count('// row '), 8)
         self.assertEqual(brief.declare_lines(1133, brief.open_items_text(CLOSE_QUEUE)), [])
 
-    def test_two_lanes_leaves_under_their_lines_merge_clean(self):
+    def test_the_names_the_brief_says_are_the_tree_s(self):
+        source = (ROOT / brief.LEAVES_RS).read_text()
+        self.assertIn('const LEAVES: &[Leaf] = &[\n', source)
+        self.assertIn('mod tests {', source)
+        self.assertIn(f'fn {brief.PLACES_TEST}()', (ROOT / 'crates/rondata/src/diff/held_out.rs').read_text())
+
+    def merged(self, base, leaf):
+        """`git merge-file` of two lanes' branches, a leaf of row 2088 and one of row 2089."""
         import subprocess
         import tempfile
-        lines = '\n'.join(brief.row_marks([2088, 2089, 2090]))
-        base = f'mod tests {{\n    fn other() {{}}\n\n{lines}\n}}\n'
-        def leaf(r):
-            return base.replace(f"    // row {r}'s leaves\n", f"    // row {r}'s leaves\n" f'\n    /// **Row {r}**: a leaf.\n    #[test]\n'
-                                f'    fn row_{r}_s_unit() {{\n        window_agrees(&B, 0, "run", 1, 2);\n    }}\n')
         with tempfile.TemporaryDirectory() as d:
-            for name, text in (('a', leaf(2088)), ('base', base), ('b', leaf(2089))):
+            for name, text in (('a', leaf(base, 2088)), ('base', base), ('b', leaf(base, 2089))):
                 (Path(d) / name).write_text(text)
-            got = subprocess.run(['git', 'merge-file', '-p', 'a', 'base', 'b'], cwd=d, capture_output=True, text=True)
+            return subprocess.run(['git', 'merge-file', '-p', 'a', 'base', 'b'], cwd=d, capture_output=True, text=True)
+
+    def test_two_lanes_leaves_under_their_lines_merge_clean(self):
+        lines = '\n'.join(brief.row_marks([2088, 2089, 2090]))
+        base = f'const LEAVES: &[Leaf] = &[\n    (23, "row_23_s_unit"),\n{lines}\n];\n\nmod tests {{\n{lines}\n}}\n'
+
+        def entry(r):
+            return f'    ({r}, "row_{r}_s_unit"),\n'
+
+        def test(r):
+            return f'    /// **Row {r}**: a leaf.\n    #[test]\n    fn row_{r}_s_unit() {{\n        window_agrees(&B, 0, "run", 1, 2);\n    }}\n'
+
+        def laid(text, r):
+            table, mark, tests = text.partition('mod tests {')
+            line = f"    // row {r}'s leaves\n"
+            return table.replace(line, line + entry(r)) + mark + tests.replace(line, line + test(r))
+
+        got = self.merged(base, laid)
         self.assertEqual(got.returncode, 0, got.stdout)
-        self.assertIn('fn row_2088_s_unit', got.stdout)
-        self.assertIn('fn row_2089_s_unit', got.stdout)
+        self.assertEqual(got.stdout, laid(laid(base, 2088), 2089))
+        # Without the lines, each at the end of the table and of the tests, both places conflict.
+        got = self.merged(base.replace(lines + '\n', ''), lambda text, r: text.replace('];', entry(r) + '];').replace('\n}\n', f'\n{test(r)}}}\n'))
+        self.assertNotEqual(got.returncode, 0)
 
 
 class ALeafWantsTwoTakes(unittest.TestCase):

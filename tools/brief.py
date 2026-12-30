@@ -920,31 +920,32 @@ def spent_lines(item, items, batteries, unspent):
     return out
 
 
-# Where a battery's leaf tests stand from the forty-seventh on (the pass of 2026-12-29): under a line of its row's own
-# in the battery's module, never appended to `held_out.rs`, where three lanes' leaves conflicted at every merge. The
-# line is `// row <N>'s leaves`: a battery's tables hold a bare `// row <N>` over each entry already.
-PLACES_TEST = 'a_battery_s_leaf_tests_stand_in_its_own_module_a_row_a_place'
+# Where a battery's leaf tests stand from the forty-seventh on (the pass of 2026-12-29; item 5784): under a line of
+# its row's own in `held_leaves.rs`, never appended to `held_out.rs`, where three lanes' leaves conflicted at every
+# merge. A row has the line twice there, in the table `LEAVES` and in `tests`, and no battery is asked for a module.
+# The line is `// row <N>'s leaves`: a battery's tables hold a bare `// row <N>` over each entry already.
+PLACES_TEST = 'a_battery_s_leaf_tests_are_registered_by_their_rows'
+LEAVES_RS = 'crates/rondata/src/diff/held_leaves.rs'
 DECLARES = re.compile(r'\d+\. \*\*Parity held out, ([\w-]+), to be declared\b')
 
 
 def row_marks(rows):
-    return [line for row in rows for line in (f"    // row {row}'s leaves", '')][:-1]
+    return [f"    // row {row}'s leaves" for row in rows]
 
 
 def leaf_lines(item, items, batteries, source):
-    """Where a row item's leaf test goes. `source(module)` is the module's text:
-    one that holds no line of the row (the forty-sixth and before) says nothing."""
-    mine, out = titled_rows(items[item]), []
-    for module, rows in batteries.items():
-        here = [n for n, whole in sorted(rows.items()) if n in mine and not whole]
-        here = [n for n in here if row_marks([n])[0] + '\n' in (source(module) or '')] if here else []
-        if here:
-            out += ['', "## Your leaf's place", '',
-                    f'A leaf test of yours stands in `crates/rondata/src/diff/{module}.rs`, straight under its row\'s line ('
-                    + ', '.join(f'`{row_marks([n])[0].strip()}`' for n in here) + '), and never in `held_out.rs`: it calls '
-                    '`super::super::held_out::tests::window_agrees` (or the battery\'s own walk) from there, so two lanes on one '
-                    f'battery merge clean. `{PLACES_TEST}` is red on one anywhere else.']
-    return out
+    """Where a row item's leaf test goes. `source` is `held_leaves.rs`' text:
+    a row it holds no line of (the forty-sixth's and before) says nothing."""
+    whole = {n for rows in batteries.values() for n, is_whole in rows.items() if is_whole}
+    here = [n for n in sorted(titled_rows(items[item])) if n not in whole and row_marks([n])[0] + '\n' in source]
+    if not here:
+        return []
+    return ['', "## Your leaf's place", '',
+            f"A leaf test of yours stands in `{LEAVES_RS}` and never in `held_out.rs`. Your row's line ("
+            + ', '.join(f'`{row_marks([n])[0].strip()}`' for n in here) + ') stands there twice, and you write straight under '
+            f'each: in the table `LEAVES`, `({here[0]}, "row_{here[0]}_s_…"),`, one line a test; and in `tests`, the test. It '
+            'calls `super::super::held_out::tests::window_agrees` (or walks its ranges take itself), so two lanes on one '
+            f'battery merge clean. `{PLACES_TEST}` is red on a leaf absent, doubled, misplaced or unregistered.']
 
 
 def declare_lines(item, items):
@@ -954,12 +955,12 @@ def declare_lines(item, items):
     span = m and re.search(r'\brows (\d{4}) to (\d{4})\b', paragraph)
     if not span:
         return []
-    module = f"held_{m[1].replace('-', '_')}"
     return ['', "## The rows' lines, for the lanes behind you", '',
-            f'At the end of the tests of `crates/rondata/src/diff/{module}.rs` lay a line a row, a blank line between, in the '
-            f"commit that puts the battery on `BATTERIES`: a row's leaf test is written under its own. `{PLACES_TEST}` is red "
-            'without them. Nothing goes on `SPENT`: its line is the first leaf\'s to add, never the declaration\'s '
-            '(DECISIONS 170 §3).', '', '```', *row_marks(range(int(span[1]), int(span[2]) + 1)), '```']
+            f'The battery is rows of data and has no module for its leaves (DECISIONS 223 §3). In `{LEAVES_RS}` lay these '
+            'lines twice, at the end of the table `LEAVES` and at the end of `tests`, in the commit that puts the battery on '
+            f"`BATTERIES`: a row's leaf goes under its own. `{PLACES_TEST}` is red without them. Nothing goes on `SPENT`: its "
+            "line is the first leaf's to add, never the declaration's (DECISIONS 170 §3).", '',
+            '```', *row_marks(range(int(span[1]), int(span[2]) + 1)), '```']
 
 
 # A ledger row's status once a lane has built it, as `tools/ledger.py` reads it.
@@ -1215,7 +1216,7 @@ def main():
             tree = book.Tree()
             rows = book.battery_rows(tree)
             return (close_lines(args.item, items, rows, lambda whole: book.kept_closed(tree, whole))
-                    + leaf_lines(args.item, items, rows, lambda module: tree.read(f'crates/rondata/src/diff/{module}.rs'))
+                    + leaf_lines(args.item, items, rows, tree.read(LEAVES_RS))
                     + spent_lines(args.item, items, rows, book.unspent(tree)) + declare_lines(args.item, items))
         except book.Refused as e:
             print(f"brief.py: what a battery's close and its first leaf owe is not read: {e}", file=sys.stderr)

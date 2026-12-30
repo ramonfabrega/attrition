@@ -2,6 +2,8 @@
 above	*
 child	walk
 env	HOME
+env	RON_FIXTURE_AUDIT_DIR
+env	RON_LOAD_MEMO
 env	RUST_*
 env	TERM*
 env	TMPDIR
