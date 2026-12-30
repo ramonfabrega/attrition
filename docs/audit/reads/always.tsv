@@ -69,6 +69,7 @@ lib-rondata	diff::floors::tests::the_pinned_shape_is_the_tree_s	a guard: reads t
 lib-rondata	diff::floors::tests::the_widening_behind_each_pinned_word_exists	a guard: reads the paperwork
 lib-rondata	diff::game_end::tests::the_handoff_s_game_end_line_is_the_pin	a guard: reads the paperwork
 lib-rondata	diff::harness::trunk::tests::the_verifier_refuses_a_rung_that_is_not_the_plain_walk_s_state	a verifier: holds a kept walk to a fresh one
+lib-rondata	diff::held_all::a_game_is_asked_one_thing	a guard: reads the sources
 lib-rondata	diff::held_out::tests::a_battery_past_its_trigger_has_its_successor_in_the_queue	a guard: reads the paperwork
 lib-rondata	diff::held_out::tests::a_battery_s_leaf_tests_stand_in_its_own_module_a_row_a_place	a guard: reads the sources
 lib-rondata	diff::held_out::tests::a_battery_with_a_row_s_leaf_test_is_spent	a guard: reads the sources
