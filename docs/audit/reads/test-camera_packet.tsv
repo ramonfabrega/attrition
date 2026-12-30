@@ -1,0 +1,34 @@
+# What this binary's tests may read (tools/reads.py): role, path, `always` for its always-run tests alone.
+above	.
+above	pyproject.toml
+child	python3
+child	uv
+home	.cache/uv/**
+home	.config/uv/*
+home	.local/lib/*
+home	.local/share/lib/*
+home	.local/share/uv/**
+home	.terminfo/**
+home	Library/Application Support/uv
+home	Library/Caches/uv
+home	lib/*
+home	pyproject.toml
+host	Library/Preferences/Logging/com.apple.diagnosticd.filter.plist
+host	Users/lib/*
+host	lib/*
+host	opt/homebrew/**
+host	private/etc/**
+install	riseofnations.exe
+path	uv
+ron-data	AppData/**
+ron-golden	run1484/map-18/frame-snapshot.bin
+temp	uv-*
+tree	crates
+tree	crates/render
+tree	pyproject.toml
+tree	python
+tree	tools/emu/**
+tree	tools/pyproject.toml
+tree	tools/recomp/**
+tree	tools/render
+tree	tools/render/packet_points.py

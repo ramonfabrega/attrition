@@ -119,6 +119,19 @@ class Recorded(unittest.TestCase):
             code, said = reads.judged('lib-x', PYTHON, raw, self.room / 'x.tsv', ['one'], dict(os.environ), 0)
             self.assertEqual(code, 125, said)
             self.assertFalse((self.room / 'x.tsv').exists())
+    def test_a_read_on_a_thread_a_test_started_is_the_test_s(self):
+        read = f'open({str(self.data)!r}).read()'
+        script = ('import ctypes,threading\n'
+                  'def helper():\n'
+                  f'    ctypes.CDLL(None).pthread_setname_np(b"helper"); {read}\n'
+                  'def test():\n'
+                  '    ctypes.CDLL(None).pthread_setname_np(b"one")\n'
+                  '    t = threading.Thread(target=helper); t.start(); t.join()\n'
+                  't = threading.Thread(target=test); t.start(); t.join()\n')
+        red, said = self.run_script(script)
+        self.assertEqual(red, reads.RED)
+        self.assertIn('`one` reads ron-data\ttold.txt', said)
+
     def test_what_a_run_made_itself_is_no_input(self):
         made = str(self.home / 'ron-data/made')
         script = (f'import os; os.mkdir({made!r}); open({made!r}+"/a","w").write("x"); '

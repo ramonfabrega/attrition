@@ -104,10 +104,44 @@ static char *hexed(char *to, const char *end, const char *s) {
   return to;
 }
 
+// The test a thread works for: its own name where libtest's main thread made
+// it, else the test of the thread that did, handed down at the creation.
+static __thread char owed[64];
+
+static void reader(char *to, size_t size) {
+  if (owed[0]) strlcpy(to, owed, size);
+  else pthread_getname_np(pthread_self(), to, size);
+}
+
+struct begun {
+  void *(*run)(void *);
+  void *with;
+  char owed[64];
+};
+
+static void *begin_thread(void *given) {
+  struct begun b = *(struct begun *)given;
+  free(given);
+  strlcpy(owed, b.owed, sizeof owed);
+  return b.run(b.with);
+}
+
+static int my_pthread_create(pthread_t *made, const pthread_attr_t *a, void *(*run)(void *), void *with) {
+  struct begun *b = pthread_main_np() ? NULL : calloc(1, sizeof *b);
+  if (!b) return pthread_create(made, a, run, with);
+  b->run = run;
+  b->with = with;
+  reader(b->owed, sizeof b->owed);
+  int r = pthread_create(made, a, begin_thread, b);
+  if (r) free(b);
+  return r;
+}
+INTERPOSE(my_pthread_create, pthread_create);
+
 static void row(const char *kind, const char *value, const char *name, int once) {
   if (!out_path[0]) return;
   char thread[64] = "";
-  pthread_getname_np(pthread_self(), thread, sizeof thread);
+  reader(thread, sizeof thread);
   if (once && !fresh(mix(mix(mix(mix(14695981039346656037ull, kind), value), name), thread))) return;
   char line[4 * PATH_MAX];
   int n = snprintf(line, 256, "%s\t%d\t%s\t", kind, getpid(), value);

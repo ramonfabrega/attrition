@@ -1,0 +1,9 @@
+# What this binary's tests may read (tools/reads.py): role, path, `always` for its always-run tests alone.
+above	.
+child	walk
+home	.terminfo/**
+host	lib/*
+host	private/etc/**
+host	private/var/**
+target	release/*
+temp	.

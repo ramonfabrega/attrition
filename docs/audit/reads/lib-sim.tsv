@@ -4,7 +4,6 @@ above	pyproject.toml
 cache	emu-cache/**
 child	python3
 child	uv
-opaque	zsh	always
 export	**	always
 home	.cache/uv/**
 home	.config/uv/*
@@ -27,6 +26,7 @@ install	ai/scripts/aibestbuildlibrary.bhs
 install	ai/scripts/defensive.bhs
 install	ai/scripts/economic.bhs
 install	riseofnations.exe
+opaque	zsh	always
 path	python3	always
 path	uv
 path	zsh	always

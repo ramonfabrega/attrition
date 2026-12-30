@@ -1,4 +1,26 @@
 # Tests that run whatever is kept: binary, test, why (tools/reads.py).
+bin-client	audio::tests::a_fight_is_heard_only_where_seen_and_near_the_camera	starts sh, which the recorder cannot enter
+bin-client	audio::tests::a_group_answers_in_the_voice_of_the_leader_the_original_picks	starts sh, which the recorder cannot enter
+bin-client	audio::tests::a_unit_answers_in_its_own_voice_and_a_fight_is_heard	starts sh, which the recorder cannot enter
+bin-client	audio::tests::an_order_is_heard_and_an_age_reached	starts sh, which the recorder cannot enter
+bin-client	audio::tests::no_sound_outlives_the_client	starts kill, which the recorder cannot enter
+bin-client	driven::effects::every_minted_kind_is_asked_for_its_effect	a guard: reads the sources
+bin-client	driven::endwin::closing_the_window_steps_no_decided_game	starts date, which the recorder cannot enter
+bin-client	gpu::tests::every_module_built_is_validated	a guard: reads the sources
+bin-client	input::tests::a_build_page_s_cells_are_the_original_s_k_of_m	a guard: reads the paperwork
+bin-client	kept::tests::a_game_is_named_as_the_original_names_it	starts date, which the recorder cannot enter
+bin-client	kept::tests::a_long_game_s_write_costs_the_frame_little	starts date, which the recorder cannot enter
+bin-client	kept::tests::a_name_that_stands_is_left_alone_and_the_profile_s_bit_is_asked	starts date, which the recorder cannot enter
+bin-client	kept::tests::every_end_closes_the_game_s_file	starts date, which the recorder cannot enter
+bin-client	kept::tests::the_running_file_is_never_a_minute_behind	starts date, which the recorder cannot enter
+bin-client	play::fidelity::fidelity_inventory_matches_the_queue	a guard: reads the paperwork
+bin-client	play::tests::a_row_out_of_the_rule_is_named	a guard: reads the sources
+bin-client	play::tests::the_handoff_s_play_line_is_the_pin	a guard: reads the paperwork
+bin-client	play::tests::the_play_list_is_as_pinned	a guard: reads the paperwork
+bin-client	play::tests::the_play_list_s_keys_cell_is_the_pin	a guard: reads the paperwork
+bin-client	surf::tests::internal_random_at_surf_init_is_the_map_s	a guard: reads the decompile export's index
+bin-client	trace::tests::a_written_trace_reads_back_as_its_clock	starts ps, which the recorder cannot enter
+bin-client	trace::tests::finish_stops_the_sampler_while_a_clone_lives	starts ps, which the recorder cannot enter
 lib-sim	cities::nations::tests::every_nation_field_in_tuning_has_an_audit_row	a guard: reads the paperwork
 lib-sim	cities::nations::tests::the_audit_guard_catches_a_false_row	a guard: reads the sources
 lib-sim	cities::nations::tests::the_audit_table_lists_the_roster_in_order	a guard: reads the paperwork
@@ -60,3 +82,6 @@ lib-sim	no_float::tests::the_scanner_knows_a_float_from_a_name_for_one	a guard: 
 lib-sim	no_float::tests::the_simulation_holds_no_floating_point	a guard: reads the sources
 lib-sim	sweep_guard::a_made_sweep_is_red_where_it_should_be	a guard: reads the repository
 lib-sim	sweep_guard::a_sweeps_own_write_names_the_ports	a guard: reads the sources
+test-app	a_game_starts_from_the_built_bundle_with_no_argument	starts Attrition, which the recorder cannot enter
+test-app	a_person_s_game_is_kept_at_its_end_and_when_the_client_is_killed	starts Attrition, which the recorder cannot enter
+test-clock	the_great_lakes_lobby_plays_under_the_clock_s_ceilings	times the host

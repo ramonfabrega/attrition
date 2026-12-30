@@ -35,7 +35,8 @@ the binary is red afterwards, naming the path and the test.
                       missing, the list says so by its name (`opaque`, `zsh`),
                       and the test that starts one must be in `always.tsv`
 It does not hold the clock, the process table or the network. Files of the
-sealed system volume are one row, the system's build.
+sealed system volume are one row, the system's build, and what Apple's
+frameworks cache for themselves is none.
 
 **`always.tsv`** names the tests that run whatever is kept: `binary`, `test`,
 `why`. A row whose test the binary no longer has is red.
@@ -129,7 +130,8 @@ def rows(record):
 
 
 def program(name):
-    return os.path.basename(name.split('\x1f')[0])
+    """A child's name, less the hash Cargo ends a test binary's with."""
+    return re.sub(r'-[0-9a-f]{16}\Z', '', os.path.basename(name.split('\x1f')[0]))
 
 
 # macOS's own links at the root: one directory, two spellings.
@@ -315,8 +317,13 @@ class Marks:
         return reader in self.whole or reader in self.cut
 
 
+# What Apple's frameworks keep for themselves, a compiled shader or a font
+# table: rebuilt at will, and rewritten under a run that draws.
+APPLE_CACHE = re.compile(r'private/var/folders/[^/]+/[^/]+/C(/com\.apple\..*)?\Z')
+
+
 def sealed(role, path):
-    return role == 'host' and ('/' + path).startswith(SEALED)
+    return role == 'host' and (('/' + path).startswith(SEALED) or bool(APPLE_CACHE.match(path)))
 
 
 def judge(binary, took, listed, marked):

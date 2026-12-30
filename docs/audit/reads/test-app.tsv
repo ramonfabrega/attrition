@@ -1,0 +1,17 @@
+# What this binary's tests may read (tools/reads.py): role, path, `always` for its always-run tests alone.
+above	.	always
+child	python3	always
+home	.terminfo/**
+home	Library/Python/3.14/lib/python/site-packages	always
+host	lib/*
+host	opt/homebrew/**
+host	opt/lib/*
+host	private/etc/**
+host	private/var/**
+install	riseofnations.exe	always
+opaque	Attrition	always
+path	python3	always
+target	release/*
+temp	.	always
+tree	crates/**	always
+tree	tools/**	always
