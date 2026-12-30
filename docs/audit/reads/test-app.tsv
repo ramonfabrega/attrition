@@ -3,10 +3,13 @@ above	*
 child	Python	always
 child	python3	always
 env	HOME
+env	LC_ALL
+env	PYTHON*
 env	RON_INSTALL	always
 env	RUST_*
 env	TERM*
 env	TMPDIR	always
+env	__PYVENV_LAUNCHER__
 environ	.	always
 home	.terminfo/**
 home	Library/Python/3.14/lib/python/site-packages	always

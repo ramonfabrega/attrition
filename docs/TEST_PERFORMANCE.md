@@ -2198,9 +2198,18 @@ is not what the process was given and that it did not set itself. `UNSEEN` is as
 the one that times the host. A later gate that keeps a verdict runs these in a process of their own and records the rest
 without them: a cache one test fills and another reads is credited to the first alone.
 
-**A row `unkept` in the record says why no verdict may be kept on it**, and a keeper reads those first: `moved` (a file
-that changed between the call and the end), `refused`, `red`, and each `RON_VERIFY_` variable the run was given. That
-last is a rule: such a run is a cache's check, and the next one is to check it again.
+**The record says what forbids keeping it** (item 5781), in rows `unkept <why> <how many>` that a keeper reads first: `failed`,
+`always` (tests of `always.tsv` that ran), `opaque`, `unsaid` (a verdict not told by its test's name), `moved` (a file that changed
+between the call and the end), `replaced` (one the run read and then put its own in the place of, as the walker does), `refused`,
+`red`, and each `RON_VERIFY_` variable: such a run is a cache's check, and the next one is to check it again. The rows `verdict`
+hold the exit, the counts and each test's own word. A read under a run's own directory (`PER_RUN`) is of a path a process of that
+run made, or it is a complaint; a hard link the run made is a read of its file; the host's temporary directory is listed by no test.
+
+**A test is given the variables named for it and no other**: `reads.ENVIRONMENT`, and the `env` rows of its binary's list, which
+hold what its children ask for too. Every one given is filed with its value's hash, and `environ` with the hash of the names. A
+test that needs a new variable is red (`asks for env NAME`) until its list has it; **a script's `os.environ` is not seen**, so a
+name only a Python child reads is added by hand. A binary beside the library skips only names it holds. A width
+(`reads.WIDTHS`, a reason each) is a row `width`, beside the key and not in it.
 
 **What is held, and what grew.** The release step ends with two lines. `Reads: 13 of 15 binaries held to their lists by all
 their tests` names the two others at a whole gate: `bin-rondata` has no test, and the clock's one game is played in the

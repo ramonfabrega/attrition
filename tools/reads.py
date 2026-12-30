@@ -84,8 +84,10 @@ PER_RUN = ('RON_FIXTURE_AUDIT_DIR', 'RON_WALK_SAID', 'RON_WINDOW_ROWS', 'ATTRITI
 # What every test process is given of its gate's environment, name by name (DECISIONS 227
 # §3), beside the variables its binary's list names: the host's own, the install, which a
 # script asks for where no `getenv` is seen, the allocator's (`test_runtime`), and
-# what Apple's shims for `cc` and `git` find their tools by.
-ENVIRONMENT = ('PATH', 'HOME', 'TMPDIR', 'USER', 'LANG', 'RON_INSTALL', 'MallocLargeCache', 'SDKROOT', 'DEVELOPER_DIR')
+# what Apple's shims for `cc` and `git` find their tools by. Without the last its
+# frameworks read a file of the user's in its place.
+ENVIRONMENT = ('PATH', 'HOME', 'TMPDIR', 'USER', 'LANG', 'RON_INSTALL', 'MallocLargeCache', 'SDKROOT', 'DEVELOPER_DIR',
+               '__CF_USER_TEXT_ENCODING')
 # libtest asks for these to colour a terminal, and they differ by who launched the gate.
 WITHHELD = ('TERM', 'TERMINFO', 'TERMINFO_DIRS')
 # What stands between the gate and the binary and sets variables of its own (`resource_budget.run`).

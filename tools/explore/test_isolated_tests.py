@@ -1588,7 +1588,8 @@ class Groups(unittest.TestCase):
 
     def setUp(self):
         # The stand-in asks for its own words, as rondata's list names rondata's.
-        named = patch.object(runner.reads, 'ENVIRONMENT', (*runner.reads.ENVIRONMENT, 'FAKE_RAN', 'FAKE_SAID', 'FAKE_SHARE'))
+        named = patch.object(runner.reads, 'ENVIRONMENT', (*runner.reads.ENVIRONMENT, 'FAKE_RAN', 'FAKE_SAID', 'FAKE_SHARE',
+                                                          'RON_SUITE_GROUP', 'RON_SUITE_GROUP_TESTS'))
         named.start()
         self.addCleanup(named.stop)
 
