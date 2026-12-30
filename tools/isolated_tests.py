@@ -68,6 +68,7 @@ from test_runtime import (DEFAULT_LIBRARY_SLOTS, QUIET_LIBRARY_SLOTS, child_envi
 
 PROFILE = ROOT / 'docs/audit/2026-10-16-isolated-profile.json'
 ONE = re.compile(r'^test result: ok\. 1 passed; 0 failed; 0 ignored; 0 measured; \d+ filtered out;', re.M)
+RAN = re.compile(r'^test result: (?:ok|FAILED)\. (\d+) passed; (\d+) failed; \d+ ignored; \d+ measured; (\d+) filtered out')
 VERDICT = re.compile(r'^test result: (?:ok|FAILED)\. \d+ passed; \d+ failed;', re.M)
 GROUPS = ROOT / 'docs/audit/2026-11-13-suite-groups.json'
 TEST_LINE = re.compile(r'^test (\S+) \.\.\. (ok|FAILED)$')
@@ -699,7 +700,7 @@ def isolated(binary, output, directory, slots=DEFAULT_LIBRARY_SLOTS, skips=(), s
             return row['exit'] or 125
     code, said = reads.judged('lib-rondata', binary, sorted((output / 'reads').glob('*.rows')),
                               output.parent / 'reads/lib-rondata.tsv.gz', all_tests, child_environment(),
-                              0 if success else 101)
+                              0 if success else 101, processes=len(units))
     print('\n'.join(said), flush=True)
     return code
 
@@ -793,6 +794,24 @@ def verdicts(log):
     return count
 
 
+def counted(log):
+    """`(tests that ran, tests left out)` of one binary, by its log."""
+    with log.open(errors='replace') as stream:
+        found = [RAN.match(line[:300]) for line in stream]
+    return (sum(int(one[1]) + int(one[2]) for one in found if one), sum(int(one[3]) for one in found if one))
+
+
+def held(binaries):
+    """The line that counts them, of `[(binary, tests ran, tests left out), …]`.
+    A list is held by the tests that ran: the clock's one game is played in a
+    step of its own, unrecorded, and its binary's other five read nothing."""
+    whole = [name for name, ran, left in binaries if ran and not left]
+    out = [f'{name} {left} of {ran + left}' for name, ran, left in binaries if left]
+    none = [name for name, ran, left in binaries if not ran and not left]
+    return f'Reads: {len(whole)} of {len(binaries)} binaries held to their lists by all their tests' + (
+        f"; tests left out: {', '.join(out)}" if out else '') + (f"; with no test: {', '.join(none)}" if none else '')
+
+
 def run_beside(executable, target, number, output, directory, test_threads, selection, env, stop, origin):
     """One binary of the lane beside the library, its output to its own log
     (printed whole once the library's block is done, so the gate's reader
@@ -818,8 +837,9 @@ def run_beside(executable, target, number, output, directory, test_threads, sele
     if rc in (0, reads.TESTS_FAILED):
         rc, said = reads.judged(name, executable, raw, output / 'reads' / f'{name}.tsv.gz', discover(executable), env, rc)
         note = '\n'.join(said)
+    ran, left = counted(log)
     return dict(executable=executable, name=target['name'], src_path=target['src_path'], log=str(log),
-                exit=rc, verdicts=seen, start=begun - origin, end=time.monotonic() - origin, note=note)
+                exit=rc, verdicts=seen, ran=ran, left=left, start=begun - origin, end=time.monotonic() - origin, note=note)
 
 
 def walk_ahead(mode, artifacts, library, output, directory, slots, revision, dense=()):
@@ -1005,6 +1025,11 @@ def release(output, directory, slots, test_threads, skips=(), exclude_packages=(
     first = f", the first {rows[0]['start'] - spans['library']['start']:.1f} s after it" if rows and library else ''
     print(f"Release lanes: library {library_seconds:.1f} s; beside it {side_seconds:.1f} s over {len(rows)} "
           f"binaries{first}; both done at {last:.1f} s", flush=True)
+    summaries = [json.loads((output / 'rondata/summary.json').read_text()) for _ in library
+                 if (output / 'rondata/summary.json').is_file()]
+    print(held([('lib-rondata', said['passed'] + said['failed'], said['filtered']) for said in summaries]
+               + [(reads.binary_name(dict(targets)[row['executable']]), row['ran'], row['left']) for row in rows]), flush=True)
+    print(reads.grown('origin/worktree-replan-pdb'), flush=True)
     try:
         gate_profile.report(output)
         if env.get('RON_GATE_SHADOW_FROM'):

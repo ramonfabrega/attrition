@@ -1,6 +1,7 @@
 # What the sim's library tests may read (tools/reads.py): role, path, `always` for the guards alone.
 above	*
 cache	emu-cache/**
+child	Python	always
 child	python3
 child	uv
 env	HOME

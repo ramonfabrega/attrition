@@ -2054,6 +2054,12 @@ or the default, and the stride is the run's (`RON_WALK_STRIDE`). **The blind spo
 green at a landing's ask. A gate should run one walker and give its rows to the readers (`RON_WALK_ROWS`; 96 of them in 2.7 s); the command line,
 and what the readers cost until the old tests go, are `docs/journal/2026-12-29-item-5768.md`.
 
+**The forty-sixth, and the ends of the thirty-seventh and thirty-eighth** (item 5774, 2026-12-30; `diff/held_rows.rs`). With them every battery whose games were
+played back for arms, gates, orders or ends beside their scores is read from its rows. **The orders held of the forty-sixth have two horizons**: the row holds each line
+of the file to our close, and what the original takes is asked up to the state the row first parted on as found, as its old test does; `FORTY_SIXTH_PAST` pins
+how many lines stand past it. A battery that pins its ends alone is `Held::of_ends`. A closed game ours ends off the original's tick is named by its run in
+`game_end::OFF_TICK`, and one named that ends on it is red. The thirty-eighth's drafts stay forks. The count and the runs are `docs/journal/2026-12-30-item-5774.md`.
+
 **The design.** Five parts; the first is ruled (DECISIONS 222: a game is walked once in a run), the third and
 fourth Ramon ruled that afternoon, each as written here (DECISIONS 223 §6).
 
@@ -2134,16 +2140,23 @@ the real call and writes a row. No test is changed. `tools/reads.py` judges the 
 
 **The declared list** is `docs/audit/reads/<binary>.tsv`, a line a read: a role (`tree`, `install`, `ron-data`,
 `ron-golden`, `export`, `cache`, …) and the path under that role's root, `*` inside a component, `/**` for a whole tree.
-A third word, `always`, keeps a row for the tests of `always.tsv`: the guards read the whole repository, and no other
-test may read it under their rows. **The record** is what the run did read, each with its hash, in
+A third word, `always`, keeps a row for the tests of `always.tsv`: the guards read the whole repository. A third word,
+`asked`, lets any test ask for a path and list it, and open nothing of it: the walk's readers stat every source under
+`crates/`, so a new guard that opens one is red until it is marked. No row holds a new guard over `tools/emu/` or
+`tools/gamelog/`, which the emulator's children open. **The record** is what the run did read, each with its hash, in
 `<report>/isolated/reads/<binary>.tsv.gz`; a kept verdict would be keyed on the record and never on the list.
 
 | what a run can depend on | held |
 |---|---|
 | a file opened | yes, with its hash; over 64 MiB by size, time and inode, so a rewrite that kept all three passes unseen |
+| a library loaded | yes, with its hash: the binary's or a child's, linked or by `dlopen`; one asked for by a bare name and found nowhere is not seen |
 | a file found absent | yes, whichever call asked |
-| a directory listed | yes, with the hash of its names |
-| a variable | each one the binary asks for by name; and every `RON_` and `ATTRITION_` variable it was started with. A child's own questions are not seen |
+| a file that was refused | red, whoever made the file, until a row `refused` `<role>/<path>` says it is meant; declared, it still keys nothing |
+| a file asked about | its size, time and inode at the call; `there` where the call says only that it stands; `directory` for one, whose time is no value |
+| a directory listed | yes, with the hash of its names, held to the directory's time at the call |
+| a program along `PATH`, a file looked for over the tree | the place it was found, and each place before it where it was not |
+| a variable | each one the binary asks for by name; and every `RON_` and `ATTRITION_` variable it was started with. The values are the process's own, hashed by the recorder, never the runner's. A child's own questions are not seen |
+| the binary, and what was asked of it | its hash, and a row `selection` for each process's arguments |
 | a child's reads | where the recorder could enter it (`uv`, Homebrew's `python3`, our own binaries), through any number of processes. **Not in an Apple program** (`/bin/zsh`, `/bin/sh`, `/usr/bin/git`) **nor in anything it starts** |
 
 The walker is such a child, and its reads are its tests'. Rows walked before the tests and handed to them
@@ -2152,16 +2165,27 @@ under the recorder too (`reads.recorded`), and keeps the rows' directory where t
 
 A child that never said it had started is `opaque`: the list names it (`opaque`, `zsh`), and a test that starts one is
 in `always.tsv` or the binary is red. So a list with an `opaque` row is whole only for a run without the tests marked.
-Not held at all: the clock, the process table, the network, the GPU. Apple's sealed volume is one row, its build.
+Not held at all: the clock, the process table, the network, the GPU, the host's core count. Apple's sealed volume is one row, its build.
 
 **What is red, and how.** A read no row holds, an opaque child of an unmarked test, a marked test the binary no longer
 has, a binary with no list, and an import of a libc call the recorder does not cover (`reads.UNSEEN`, a list by hand):
-exit 102, which no failed test gives, so a lane forgives nothing. A run with no record, a record with no `start` row or a
-row that cannot be read is 125, an infrastructure failure. The recorder stops the process (125) if it cannot write a row.
+exit 102, which no failed test gives, so a lane forgives nothing. A run with no record, fewer records than processes, a
+record with no `start` row or a row that cannot be read is 125, an infrastructure failure; so is a variable whose answer
+is not what the process was given and that it did not set itself. `UNSEEN` is asked of the test binary, of no child. The recorder stops the process (125) if it cannot write a row.
 
 **`always.tsv`** marks the guards (the tests whose subject is the repository), the tests that start an opaque child and
 the one that times the host. A later gate that keeps a verdict runs these in a process of their own and records the rest
 without them: a cache one test fills and another reads is credited to the first alone.
+
+**A row `unkept` in the record says why no verdict may be kept on it**, and a keeper reads those first: `moved` (a file
+that changed between the call and the end), `refused`, `red`, and each `RON_VERIFY_` variable the run was given. That
+last is a rule: such a run is a cache's check, and the next one is to check it again.
+
+**What is held, and what grew.** The release step ends with two lines. `Reads: 13 of 15 binaries held to their lists by all
+their tests` names the two others at a whole gate: `bin-rondata` has no test, and the clock's one game is played in the
+`clock` step by plain Cargo, unrecorded, so five tests that read nothing hold its list (`tools/reads.py run test-clock`
+judges it). `Lists: +N -M rows since <base>` counts the rows a
+branch added, and names each whole tree it opened to every test.
 
 **The archive is one root.** `ron-golden **` and `ron-data **` stand for rondata and the client: exact, the list was
 102,951 lines and each new capture a red. The record names every file of it all the same.
@@ -2176,8 +2200,8 @@ whole booking gate sets `RON_VERIFY_EMU`, `RON_VERIFY_ORACLE` and `RON_VERIFY_SE
 and under the first each sweep starts `uv` on a cache hit too; `learn` takes the rows of both. A red binary prints twenty
 complaints, each a line its list lacks, and a count. A red binary's rows are kept
 (`<report>/isolated/beside/<binary>.rows.gz`, `…/rondata/reads/*.rows.gz`), so a gate that was red teaches the list
-without another; a green one's are deleted and its record stays. A file that changed between its reading and the end
-of the run is `moved` in the record, and a record that holds one keys nothing.
+without another; a green one's are deleted and its record stays. `learn` never writes a `refused` row: that one is for a
+hand.
 
 **The sandbox was tried first and holds less.** Under `sandbox-exec` a refused read reaches the test as an ordinary
 error, which many tests here take for "missing, skipping"; a file that is not there is never refused, `ENOENT` coming
@@ -2239,7 +2263,8 @@ names the walker's executable, the install, the recording and the take by their 
   what it only asks for (`walk::ASKED`, the `.bh3` a building's `zbuffer` names). No time is in it and no other file of
   the 12,601. The lists are by directory and pattern, so they hold a few files that no walk opened yet.
 - **The list is held by the recorder**: the install's rows of `bin-walk.tsv` are those two lists and a test says so. A
-  file a walk comes to open is exit 102 at the gate until it is in the head.
+  file a walk comes to open is exit 102 at the gate until it is in the head. Of the archive it may open a recording and a
+  take's `rontrace.log` or its `.sums`, the head's own words, and the same test asserts the list's five roles (item 5778).
 - **The walker is no older than its build's own files**: `Cargo.lock`, the five manifests, the toolchain and
   `.cargo/config.toml` are sources of the crate by `include_str!`, so rustc's dep-info names them to the reader's
   `newer` and to Cargo alike. In `newer` alone, a comment in a manifest would leave a walker that no build makes newer.

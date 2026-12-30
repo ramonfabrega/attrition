@@ -27,6 +27,8 @@ type Asks = fn() -> Vec<(usize, Ask)>;
 
 /// The batteries whose module asks its own games' walks, by number.
 const OWN: &[(usize, Asks)] = &[
+    (37, || super::held_thirty_seventh::tests::HELD.asks()),
+    (38, || super::held_thirty_eighth::tests::HELD.asks()),
     (39, || super::held_thirty_ninth::tests::HELD.asks()),
     (40, || super::held_fortieth::tests::HELD.asks()),
     (41, || super::held_forty_first::tests::HELD.asks()),
@@ -34,6 +36,7 @@ const OWN: &[(usize, Asks)] = &[
     (43, || super::held_forty_third::tests::HELD.asks()),
     (44, || super::held_forty_fourth::tests::HELD.asks()),
     (45, super::held_forty_fifth::tests::asks),
+    (46, || super::held_forty_sixth::tests::HELD.asks()),
 ];
 
 /// The first battery whose kinds have arms to read (`held_orders::KINDS`).

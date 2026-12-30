@@ -1,5 +1,6 @@
 # What this binary's tests may read (tools/reads.py): role, path, `always` for its always-run tests alone.
 above	*
+child	Python	always
 child	python3	always
 env	HOME
 env	RON_INSTALL	always
