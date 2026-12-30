@@ -498,7 +498,8 @@ measurements and failures are retained in a fresh report directory. Assertions,
 fixture auditing, survey, offline checks, clippy, formatting and guards remain.
 Scoped/lane gates pass their unchanged exact skip list to this runner. New tests
 still run; manifests record selected, ignored and filtered names. `--combined`
-retains the original combined execution and identical selection.
+retains the original combined execution and identical selection. A whole gate is
+refused it: it has no walk step, so its log would read whole over rows it never compared (DECISIONS 226).
 
 Every cooperating worktree shares ~~`~/Library/Caches/attrition/resources-v1`:
 sixteen CPU slots and 32 GiB reserved RSS~~ `~/Library/Caches/attrition/resources-v3`:

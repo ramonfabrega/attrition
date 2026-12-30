@@ -5,6 +5,8 @@ import io
 import json
 import os
 from pathlib import Path
+import subprocess
+import sys
 import tempfile
 import unittest
 from unittest.mock import patch
@@ -480,6 +482,19 @@ class Mode(unittest.TestCase):
                               readers=readers + ['diff::held_fortieth::tests::x']), 'landing')
         self.assertEqual(mode(whole_booking=False, skips=['c'], readers=readers), 'landing')
         self.assertEqual(mode(whole_booking=False, skips=readers[1:], readers=readers), 'off')
+
+    def test_a_whole_gate_is_not_run_combined(self):
+        # It walks nothing ahead and compares no row, and its log would be a proof
+        # to delete on (reader g's G5).
+        script = [sys.executable, release_gate.__file__, '/nowhere', '--combined']
+        done = subprocess.run(script, capture_output=True, text=True, timeout=60)
+        self.assertEqual(done.returncode, 2, done.stderr)
+        self.assertIn('--combined is no whole gate', done.stderr)
+        self.assertNotIn('Gate pid:', done.stdout)
+        check = release_gate.check_combined
+        for options in (dict(combined=True, lane=False, scope='HEAD'), dict(combined=True, lane=True, scope=None),
+                        dict(combined=False, lane=False, scope=None)):
+            check(**options)
 
     def test_the_readers_are_read_off_the_source(self):
         names = release_gate.row_readers()

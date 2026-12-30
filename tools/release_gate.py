@@ -2228,6 +2228,15 @@ def check_whole(*, lane, tests, whole, no_widen):
                          'skip them (Loop 3489)')
 
 
+def check_combined(*, combined, lane, scope):
+    """No whole gate runs combined. That runner has no walk step: its readers
+    take what rows stand, sampled ones too, and compare none, under a log that
+    would read as a whole gate's and prove a deletion (DECISIONS 225 §5)."""
+    if combined and not lane and scope is None:
+        raise ValueError('--combined is no whole gate: it walks no game cold and dense (DECISIONS 225 §5); '
+                         'give it --scope or --lane')
+
+
 def before_release(install, sim_left=False):
     """Every gate's steps before its merge pins or its release step, in order.
     `tools/pregate.py` runs this same list before a lane's gate."""
@@ -3732,6 +3741,7 @@ def main():
     held = None
     try:
         check_whole(lane=args.lane, tests=args.tests, whole=args.whole, no_widen=args.no_widen)
+        check_combined(combined=args.isolated is False, lane=args.lane, scope=args.scope)
         refuse_a_bare_booking_gate(args.lane, os.environ)
         refuse_stale_agent_worktrees(stale_agent_worktrees_now(), lane=args.lane, merged=agent_tip_is_merged)
         # Neon's B3 (DECISIONS 193 §2): a bare scoped gate planned its skip
