@@ -726,7 +726,7 @@ def verifiers_line(on, owed, lane):
     if on:
         return f"Verifiers: on ({names})" + (f': the branch moves the gate\'s own ({owed[0]}'
                                              f"{', …' if len(owed) > 1 else ''})" if owed and lane else '')
-    return f'Verifiers: left to the next whole gate ({names}): this gate reads the caches unchecked'
+    return f'Verifiers: off, a whole booking gate runs them ({names}): this gate reads the caches unchecked'
 
 
 def reader_filters(paths, root=ROOT):
@@ -753,9 +753,10 @@ def walk_mode(*, whole_booking, skips, readers):
 def moved_pins(base, touched, run=subprocess.run):
     """`(runs, paths)`: the runs whose row entry a branch moves (a sampled walk
     could not hold a pin it makes whole; DECISIONS 224 §6), and the battery modules
-    they stand in; `(['all'], [UNREAD_BRANCH])` where the branch cannot be read."""
+    they stand in; `(['all'], [])` where the branch cannot be read: `game_end_moves`
+    is what keeps a lane's readers there."""
     if touched is None:
-        return ['all'], [UNREAD_BRANCH]
+        return ['all'], []
     held = [p for p in touched if HELD_MODULE.match(p)]
     if not held:
         return [], []
@@ -763,7 +764,7 @@ def moved_pins(base, touched, run=subprocess.run):
         fork = run(['git', 'merge-base', base, 'HEAD'], capture_output=True, text=True,
                    cwd=ROOT, check=True).stdout.strip()
     except subprocess.CalledProcessError:
-        return ['all'], [UNREAD_BRANCH]
+        return ['all'], []
     moved = {path: entries_moved(fork, path, run) for path in held}
     return sorted({f'run{r}' for runs in moved.values() for r in runs}), [p for p in held if moved[p]]
 

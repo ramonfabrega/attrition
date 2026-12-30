@@ -4408,6 +4408,7 @@ class GameEndOnALane(unittest.TestCase):
         self.assertEqual(gate.game_end_moves('base', ['tools/brief.py'], run=self.git({})), [])
 
     LOG = ('test diff::game_end::tests::every_game_the_original_closes_ends_on_its_tick_in_ours ... ok\n'
+           'test diff::held_all::thirtieth::the_rows_end_as_the_original_s_games_do ... ok\n'
            + GREEN_LOG)
 
     def lane(self, game_end, tests=tuple(WORD), **kw):
@@ -4442,6 +4443,10 @@ class GameEndOnALane(unittest.TestCase):
         skipped, policy, out = self.lane(held)
         self.assertNotIn(name, skipped)
         self.assertIn('game_end::', policy['lane']['tests'])
+        # The battery's ends are read from its rows too (item 5768), and no other's.
+        self.assertIn('diff::held_all::thirtieth::', policy['lane']['tests'])
+        self.assertNotIn('diff::held_all::thirtieth::the_rows_end_as_the_original_s_games_do', skipped)
+        self.assertIn('diff::held_all::first::the_rows_end_as_the_original_s_games_do', skipped)
         self.assertIn('Lane game end: game_end:: kept — the branch can move its pins '
                       '(crates/rondata/src/diff/held_thirtieth.rs; DECISIONS 197 §2)', out)
         # A brief that still names it (a lane briefed before item 5363) is not asked.

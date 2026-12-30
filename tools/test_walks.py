@@ -353,7 +353,7 @@ class Mode(unittest.TestCase):
             self.assertEqual(owed(['docs/QUEUE.md', path]), [path])
         self.assertTrue(owed(None))
         line = release_gate.verifiers_line
-        self.assertIn('left to the next whole gate (RON_VERIFY_ORACLE,', line(False, [], True))
+        self.assertIn('off, a whole booking gate runs them (RON_VERIFY_ORACLE,', line(False, [], True))
         self.assertIn("the branch moves the gate's own (tools/reads.py)", line(True, ['tools/reads.py'], True))
 
     def test_a_battery_s_readers_are_a_lane_s_where_its_pins_move(self):
