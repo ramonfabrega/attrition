@@ -36,10 +36,11 @@ class Recorded(unittest.TestCase):
         (self.lists / 'lib-x.tsv').write_text('')
         return self.lists
 
-    def run_script(self, script, listed='', marked='', tests=('one',), program=None, code=0, **given):
+    def run_script(self, script, listed='', marked='', tests=('one',), program=None, code=0, beside=(), **given):
         """`script`'s exit under the gate's judge, and what the judge said of
         `ron-data`, the variables and the children: Python's own reads of its
-        library are the stand-in's and no test's."""
+        library are the stand-in's and no test's. `beside` are the scripts of
+        the run's other processes, each done before this one starts."""
         (self.lists / 'lib-x.tsv').write_text('above\t*\npath\t*\nhost\t**\nhome\t**\ntree\t**\ntemp\t**\nenv\t*\n'
                                               'child\tPython\n' + listed)
         (self.lists / 'always.tsv').write_text(marked)
@@ -48,10 +49,15 @@ class Recorded(unittest.TestCase):
         # A gate runs this file with its own variables set, its verifiers' too.
         bare = {name: value for name, value in os.environ.items() if not name.startswith(reads.ENV_PREFIXES)}
         environ = {**bare, 'HOME': str(self.home), 'RON_INSTALL': str(self.room / 'install'), **given}
+        others = []
+        for number, other in enumerate(beside):
+            others.append(self.room / f'beside-{number}.rows')
+            others[-1].unlink(missing_ok=True)
+            subprocess.run(reads.recorded([PYTHON, '-I', '-S', '-c', other], others[-1]), env=environ, check=True)
         ran = subprocess.run(reads.recorded(program or [PYTHON, '-I', '-S', '-c', script], raw), env=environ,
                              capture_output=True, text=True)
         self.assertEqual(ran.returncode, code, ran.stderr)
-        red, said = reads.settle('lib-x', raw, self.room / 'x.tsv.gz', tests, environ, lists=self.lists,
+        red, said = reads.settle('lib-x', [raw, *others], self.room / 'x.tsv.gz', tests, environ, lists=self.lists,
                                  code=ran.returncode, said_by=reads.told(ran.stdout.splitlines()))
         self.record = gzip.decompress((self.room / 'x.tsv.gz').read_bytes()).decode()
         return red, '\n'.join(said)
@@ -213,16 +219,16 @@ class Recorded(unittest.TestCase):
         """Item 5780: red on 1,533 of them at a whole gate, which reads what its own tests leave."""
         rows = self.home / 'ron-data/windows'
         rows.mkdir(parents=True)
-        (rows / 'a.row').write_text('left by another')
+        other = f'open({str(rows / "a.row")!r},"w").write("left by another")'
         script = (f'import os; os.getenv("RON_WINDOW_ROWS"); open({str(rows / "a.row")!r}).read(); '
                   f'os.path.exists({str(rows / "b.row")!r})')
-        self.assertEqual(self.run_script(script)[0], reads.RED)
-        red, said = self.run_script(script, RON_WINDOW_ROWS=str(rows))
+        self.assertEqual(self.run_script(script, beside=[other])[0], reads.RED)
+        red, said = self.run_script(script, beside=[other], RON_WINDOW_ROWS=str(rows))
         self.assertEqual(red, 0, said)
         self.assertNotIn('\tron-data\t', self.record)
         self.assertIn('env\tenv\tRON_WINDOW_ROWS\tset\n', self.record)
-        beside, _ = self.run_script(script, RON_WINDOW_ROWS=str(rows / 'other'))
-        self.assertEqual(beside, reads.RED)
+        apart, _ = self.run_script(script, beside=[other], RON_WINDOW_ROWS=str(rows / 'other'))
+        self.assertEqual(apart, reads.RED)
 
     def entered(self, program):
         return reads.recorded([program], self.room / 'x.rows')
@@ -426,6 +432,77 @@ class Recorded(unittest.TestCase):
         self.assertEqual(self.unkept(), [])
         self.assertIn('verdict\trun\texit\t0\nverdict\trun\tignored\t1\nverdict\trun\tpassed\t1\nverdict\trun\tran\t1\n'
                       'verdict\ttest\tone\tok\nverdict\ttest\ttwo\tignored\n', self.record)
+
+    def test_a_file_the_run_read_and_then_replaced_is_no_file_that_moved(self):
+        """§3a: the walker opens each older row and renames its own over it."""
+        path, other = str(self.data), self.data.parent / 'other.txt'
+        other.write_text('told')
+        walk = (f'import os; open({path!r}).read(); open({path!r}+".new","w").write("mine"); '
+                f'os.rename({path!r}+".new",{path!r}); open({path!r}).read()\n')
+        red, said = self.run_script(walk + self.GREEN, listed='ron-data\t**\n')
+        self.assertEqual(self.unkept(), [['replaced', '1']])
+        self.assertIn('file\tron-data\ttold.txt\treplaced\n', self.record)
+        self.assertIn(' 0 moved under the run, 1 replaced by it,', said)
+        # The others of the run read what it left.
+        self.run_script(self.GREEN, beside=[walk, f'open({path!r}).read()'], listed='ron-data\t**\n')
+        self.assertEqual(self.unkept(), [['replaced', '1']])
+        # A file that did move is not lost among them.
+        moves = f'open({str(other)!r}).read(); open({str(other)!r},"a").write("more")\n'
+        red, said = self.run_script(walk + moves + self.GREEN, listed='ron-data\t**\n')
+        self.assertEqual(self.unkept(), [['moved', '1'], ['replaced', '1']])
+        self.assertIn('moved under the run: ron-data\tother.txt', said)
+
+    def test_a_row_no_process_of_the_run_left_is_red(self):
+        """§3c: the run's own directory was taken on trust."""
+        rows = self.home / 'ron-data/windows'
+        rows.mkdir(parents=True)
+        (rows / 'a.row').write_text('stood before the run')
+        a = str(rows / 'a.row')
+        for script in (f'open({a!r}).read()', f'import os; os.stat({a!r})', f'import os; os.listdir({str(rows)!r})'):
+            with self.subTest(script):
+                red, said = self.run_script(script, RON_WINDOW_ROWS=str(rows))
+                self.assertEqual(red, reads.RED)
+                self.assertIn(f'{rows}/a.row, which no process of the run made', said)
+                self.assertIn('unkept\trun\tred\t1\n', self.record)
+                made = f'import os; os.unlink({a!r}); open({a!r},"w").write("left by another")'
+                self.assertEqual(self.run_script(script, beside=[made], RON_WINDOW_ROWS=str(rows))[0], 0)
+                (rows / 'a.row').write_text('stood before the run')
+        # Nothing is read by a word added to the run's own evidence.
+        self.assertEqual(self.run_script(f'open({a!r},"a").write("more")', RON_WINDOW_ROWS=str(rows))[0], 0)
+
+    def test_a_hard_link_the_run_makes_is_a_read_of_what_it_leads_to(self):
+        """C7: changed bytes gave one record and two outcomes."""
+        path, link = str(self.data), str(self.home / 'hard')
+        for script in (f'os.link({path!r},{link!r}); open({link!r}).read()',
+                       f'os.link({path!r},{link!r}+"1"); os.rename({link!r}+"1",{link!r}); open({link!r}).read()',
+                       f'os.link({path!r},{link!r}+"1"); os.link({link!r}+"1",{link!r}); os.unlink({link!r}+"1"); open({link!r}).read()'):
+            with self.subTest(script):
+                script = f'import os; {script}; os.unlink({link!r})'
+                red, said = self.run_script(script)
+                self.assertEqual(red, reads.RED)
+                self.assertIn('reads ron-data\ttold.txt', said)
+                self.assertEqual(self.run_script(script, listed='ron-data\ttold.txt\n')[0], 0)
+                self.assertRegex(self.record, r'(?m)^file\tron-data\ttold.txt\tsha256:[0-9a-f]{64}$')
+        # Its own work, put in its place by a link: what an atomic write does.
+        own = (f'import os; open({link!r}+"1","w").write("x"); os.link({link!r}+"1",{link!r}); os.unlink({link!r}+"1"); '
+               f'open({link!r}).read(); os.rename({link!r},{link!r}+"2"); open({link!r}+"2").read(); os.unlink({link!r}+"2")')
+        red, said = self.run_script(own)
+        self.assertEqual(red, 0, said)
+
+    def test_the_host_s_temporary_directory_is_listed_by_no_test(self):
+        """C4: its names are every process's on the host, and twelve tests of
+        `capture::indexed` listed them under the list's own `temp **`."""
+        name = 'import ctypes,os,tempfile; ctypes.CDLL(None).pthread_setname_np(b"one"); '
+        temp = {'TMPDIR': str(self.room / 'temp')}
+        (self.room / 'temp').mkdir()
+        lists = name + 'os.listdir(os.environ["TMPDIR"])'
+        red, said = self.run_script(lists, **temp)
+        self.assertEqual(red, reads.RED)
+        self.assertIn('`one` lists the host\'s temporary directory', said)
+        self.assertEqual(self.run_script(lists, marked='lib-x\tone\ta guard\n', **temp)[0], 0)
+        red, said = self.run_script(name + 'd = os.environ["TMPDIR"] + "/own"; os.mkdir(d); os.listdir(d); os.rmdir(d)', **temp)
+        self.assertEqual(red, 0, said)
+        self.assertIn('testenv::fixture_audit::audit_write_errors_are_not_successes', reads.always()['lib-rondata'])
 
     def test_a_run_whose_tests_are_not_all_named_forbids_keeping(self):
         """C1: another writer broke a verdict's line, or nobody told the tests."""

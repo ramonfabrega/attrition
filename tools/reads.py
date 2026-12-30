@@ -19,7 +19,8 @@ recorder saw it given. The rows `verdict` are what the run came to: its exit,
 the tests that ran, passed and were ignored, and each test's own word. A row
 `unkept` says why nothing may be kept on it, and how many of them: `failed`
 tests, tests of `always.tsv` that ran (`always`), children nobody saw into
-(`opaque`), files that `moved` or were `refused`, reads outside the list
+(`opaque`), files that `moved`, were `refused`, or that the run read and then
+`replaced`, reads outside the list
 (`red`), verdicts not told by name (`unsaid`), and a verifier's variable.
 
 **How a read is seen.** `tools/reads/recorder.c` stands in front of the libc
@@ -82,7 +83,7 @@ PER_RUN = ('RON_FIXTURE_AUDIT_DIR', 'RON_WALK_SAID', 'RON_WINDOW_ROWS', 'ATTRITI
 BIG = 64 * 2**20
 SEALED = ('/System/', '/usr/lib/', '/usr/share/', '/usr/libexec/', '/usr/bin/', '/usr/sbin/', '/bin/', '/sbin/',
           '/Library/Apple/', '/dev/')
-KINDS = ('start', 'given', 'argument', 'file', 'library', 'list', 'stat', 'absent', 'refused', 'made', 'link', 'env',
+KINDS = ('start', 'given', 'argument', 'file', 'library', 'list', 'stat', 'absent', 'refused', 'made', 'renamed', 'link', 'env',
          'setenv', 'environ', 'child', 'failed', 'search')
 # The variables a path is placed by: a run judged under others is misread.
 PLACED_BY = ('HOME', 'PATH', 'TMPDIR', 'RON_INSTALL')
@@ -253,20 +254,35 @@ def itself(raw):
     return out, given
 
 
-def inputs(raw, where, environ=None):
+def listed_now(directory):
+    try:
+        return os.listdir(directory)
+    except OSError:
+        return []
+
+
+def inputs(raw, where, environ=None, run=None):
     """What the run took from outside itself, in the order it was first
     asked: `[(kind, role, path, value, reader, absolute), …]`, a line for each
     test that asked. A file or a directory this run made, and all under it, is
     its own work from the row that made it on. A program looked for along
     `PATH` is `path` and its name, wherever each session's `PATH` has it, and
-    one looked for in every directory over the tree is `above` and its name."""
+    one looked for in every directory over the tree is `above` and its name.
+
+    `run` is given what the run's other processes are to be held to: `made`, every
+    path this one made, and `taken`, `(path, reader)` of each it read under the
+    run's own directories (`PER_RUN`) that it did not make."""
+    run = {} if run is None else run
     environ = os.environ if environ is None else environ
     along = {spelled(entry) for entry in environ.get('PATH', '').split(':') if entry.startswith('/')}
     programs = {program(name) for kind, _, _, _, name in raw if kind in ('child', 'search')}
     out, had, own = [], set(), set()
     reader = Readers(raw)
     above = {str(up) for up in ROOT.parents}
-    made = {spelled(name) for kind, _, _, _, name in raw if kind == 'made'}
+    made = {spelled(name.split('\x1f')[0]) for kind, _, value, _, name in raw
+            if kind in ('made', 'renamed') or kind == 'link' and value == 'hard'}
+    stamped, taken = {}, run.setdefault('taken', set())
+    run['made'] = made
     _, given = itself(raw)
     for name in PLACED_BY if given else ():
         told = 'unset' if name not in environ else hashed(environ[name])
@@ -274,7 +290,8 @@ def inputs(raw, where, environ=None):
             raise Broken(f'{name} is not judged as the process was given it')
     links, entered, its_own, image = {}, opaque(raw), set(), 0
     # Where this run writes its own evidence, whichever process made it.
-    own.update(spelled(environ[name]) for name in PER_RUN if environ.get(name))
+    evidence = {spelled(environ[name]) for name in PER_RUN if environ.get(name)}
+    own.update(evidence)
 
     @functools.lru_cache(maxsize=2**18)
     def under(path, _rows):
@@ -286,6 +303,14 @@ def inputs(raw, where, environ=None):
 
     def ours(path):
         return under(path, len(own))
+
+    def make(path):
+        """This run's work from here on. A read of what stood there is of a file
+        the run then replaced, and not of one that moved under it."""
+        path = through(path)
+        own.add(path)
+        for at in stamped.pop(path, ()):
+            out[at] = (*out[at][:3], 'replaced', *out[at][4:])
 
     def through(path):
         """`path` with every link this run made in it followed."""
@@ -329,13 +354,28 @@ def inputs(raw, where, environ=None):
             key = (seen, seen, program(name))
         else:
             if kind == 'link':
-                name, to = name.split('\x1f')
-                links[spelled(name)] = spelled(to)
+                name, to = map(spelled, name.split('\x1f'))
+                links.pop(name, None)
+                if value != 'hard':
+                    links[name] = to
+                elif ours(through(to)):
+                    make(name)
+                else:
+                    # A second name of a file that is not this run's work.
+                    links[name] = through(to)
+                continue
+            if kind == 'renamed':
+                name, source = map(spelled, name.split('\x1f'))
+                links.pop(name, None)
+                if source in links:
+                    links[name] = links.pop(source)
+                else:
+                    make(name)
                 continue
             absolute = spelled(name)
             if kind == 'made':
                 links.pop(absolute, None)
-                own.add(through(absolute))
+                make(absolute)
                 continue
             absolute = through(absolute)
             if value == 'link' and os.path.normpath(name) in LINKED:
@@ -346,6 +386,12 @@ def inputs(raw, where, environ=None):
                     continue
                 key = (kind, kind, f'{role}/{path}')
             elif ours(absolute):
+                # Appended to or asked for, nothing of what stood there was read.
+                if evidence and value != 'there' and kind != 'absent' and absolute not in evidence and any(
+                        absolute.startswith(root + '/') for root in evidence):
+                    taken.add((absolute, reader(pid, thread)))
+                elif kind == 'list' and absolute in evidence:
+                    taken.update((f'{absolute}/{name}', reader(pid, thread)) for name in listed_now(absolute))
                 continue
             elif kind in ('stat', 'absent') and os.path.basename(absolute) in programs and (
                     os.path.dirname(absolute) in along):
@@ -365,6 +411,8 @@ def inputs(raw, where, environ=None):
         if (key, who, value, absolute) in had:
             continue
         had.add((key, who, value, absolute))
+        if absolute and ':' in value:
+            stamped.setdefault(absolute, []).append(len(out))
         out.append((*key, value, who, absolute))
     return out
 
@@ -483,6 +531,9 @@ def judge(binary, took, listed, marked):
         if kind == 'opaque' and not always_runs:
             out.append(f'{binary}: `{who}` starts `{path}`, whose reads cannot be seen: '
                        f'mark the test in docs/audit/reads/always.tsv')
+        if (kind, role, path) == ('list', 'temp', '.') and not always_runs:
+            # Every process's names on the host: no list may hold that.
+            out.append(f"{binary}: `{who}` lists the host's temporary directory: give it a directory of its own")
         if not sealed(role, path) and not (
                 everyone.holds(kind, role, path) or kind in ASKS and asks.holds(kind, role, path)
                 or always_runs and theirs.holds(kind, role, path)):
@@ -510,8 +561,11 @@ def hashed(text):
 def valued(kind, value, absolute):
     """What stands for this input in a key, held to what the call saw. `moved`
     is a file that is not now what it was then, or that two calls saw
-    differently (`-`), and `refused` one the host would not show: a record
-    that holds either keys nothing."""
+    differently (`-`), `replaced` one the run read and then put its own in the
+    place of, and `refused` one the host would not show: a record that holds
+    any of them keys nothing."""
+    if value == 'replaced':
+        return value
     if kind in ('env', 'refused'):
         return 'refused' if kind == 'refused' else value
     if kind == 'program':
@@ -535,6 +589,13 @@ def valued(kind, value, absolute):
         return digest(absolute)
     except OSError:
         return 'moved'
+
+
+def stamp_now(path):
+    try:
+        return stamp(os.stat(path))
+    except OSError:
+        return None
 
 
 def system_build():
@@ -614,20 +675,24 @@ def write_record(path, took, was, where, outside=0):
         # other than a stat does; two stats that differ are a file that moved.
         most = [value for value in values if ':' in value] or [value for value in values if value != 'there'] or ['there']
         told[key] = most[0] if len(most) == 1 or key[0] in ('refused', 'absent') else '-'
+        if 'replaced' in values and all(value == stamp_now(key[3]) for value in values if ':' in value):
+            told[key] = 'replaced'  # And what the run left there is all its others read.
+        elif 'replaced' in values:
+            told[key] = '-'
     with ThreadPoolExecutor(max_workers=8) as pool:
         values = list(pool.map(lambda key: valued(key[0], told[key], key[3]), told))
     for (kind, role, name, absolute), value in zip(told, values):
         # One name for many places: the place is the value.
         lines.add((kind, role, name, f'{absolute} {value}' if role in ('path', 'above') else value))
     moved = sorted(f'{role}\t{name}' for (_, role, name, _), value in zip(told, values) if value == 'moved')
-    refusals = values.count('refused')
+    refusals, replaced = values.count('refused'), values.count('replaced')
     unseen_children = sum(kind == 'opaque' for kind, *_ in lines)
     lines |= {('unkept', 'run', why, str(many)) for why, many in (
-        ('moved', len(moved)), ('refused', refusals), ('opaque', unseen_children), ('red', outside)) if many}
+        ('moved', len(moved)), ('replaced', replaced), ('refused', refusals), ('opaque', unseen_children), ('red', outside)) if many}
     path.parent.mkdir(parents=True, exist_ok=True)
     with gzip.open(path, 'wt', compresslevel=1) as stream:
         stream.writelines('\t'.join(line) + '\n' for line in sorted(lines))
-    return len(lines), moved
+    return len(lines), moved, replaced
 
 
 # --- the run ----------------------------------------------------------------
@@ -673,14 +738,17 @@ class One(NamedTuple):
     took: set
     was: set
     readers: set
+    made: set
+    taken: set
 
 
 def settle_one(binary, record, environ, listed, marked):
     raw = rows(record)
-    took = inputs(raw, roots(environ), environ)
+    run = {}
+    took = inputs(raw, roots(environ), environ, run)
     complaints = [] if listed is None else judge(binary, took, listed, marked)
     return One(complaints, {(kind, role, path, value, None, absolute) for kind, role, path, value, _, absolute in took},
-               itself(raw)[0], {row[4] for row in took})
+               itself(raw)[0], {row[4] for row in took}, run['made'], run['taken'])
 
 
 def each(act, *columns):
@@ -733,6 +801,12 @@ def settle(binary, raw, filed, tests, environ, lists=None, processes=None, code=
     many = len(raw)
     results = each(settle_one, [binary] * many, raw, [environ] * many, [listed] * many, [marked] * many)
     took = sorted(set().union(*(one.took for one in results)), key=repr)
+    made = set().union(*(one.made for one in results))
+    # Trusted to be the run's own, so held to be: a row that stood there before
+    # it is an input its record names nowhere (DECISIONS 227 §3).
+    stood = {f'{binary}: `{reader or "a thread no test names"}` reads {path}, which no process of the run made'
+             for one in results for path, reader in one.taken if not {path, *map(str, Path(path).parents)} & made}
+    complaints += gathered(sorted(stood))
     outside = len(complaints) + (listed is None) + sum(len(one.complaints) for one in results)
     marks = Marks(marked.get(binary, {}))
     ran = {name for name, word in (said_by.tests if said_by else {}).items() if word != 'ignored' and name in marks.whole}
@@ -740,13 +814,14 @@ def settle(binary, raw, filed, tests, environ, lists=None, processes=None, code=
     ran_unsaid = {reader for one in results for reader in one.readers if reader in marks} - {
         os.fsdecode(os.fsencode(name)[:63]) for name in ran} - ran
     was = set().union(*(one.was for one in results)) | verdict(code, said_by, len(ran) + len(ran_unsaid))
-    count, moved = write_record(Path(filed), took, was, roots(environ), outside)
+    count, moved, replaced = write_record(Path(filed), took, was, roots(environ), outside)
     if listed is None:
         complaints.append(f'{binary}: no list of what it reads (docs/audit/reads/{binary}.tsv); '
                           f'`python3 tools/reads.py learn {binary} {Path(raw[0]).parent}/*.rows.gz` writes one from this run')
     else:
         complaints += gathered(said for one in results for said in one.complaints)
-    said = [f'Reads: {binary}: {count} inputs, {len(moved)} moved under the run, {len(complaints)} outside its list']
+    said = [f'Reads: {binary}: {count} inputs, {len(moved)} moved under the run, '
+            f'{f"{replaced} replaced by it, " if replaced else ""}{len(complaints)} outside its list']
     said += [f'{binary}: moved under the run: {name}' for name in moved[:SHOWN]]
     said += complaints[:SHOWN]
     if len(complaints) > SHOWN:

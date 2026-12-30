@@ -22,7 +22,9 @@
 //   refused   there or not, the host would not say or not open it: value errno
 //   made      created, emptied, or renamed to by this process: from here on
 //             its own work and no input
-//   link      a symbolic link this process made: name it and what it leads to
+//   renamed   a file moved into place by this process: name it and its old one
+//   link      a link this process made: name it and what it leads to, value
+//             `hard` where it is a second name of the file
 //   env       asked for by the binary itself: value the answer's hash, `unset`
 //   setenv    set or unset by the process itself
 //   environ   the whole environment taken at once
@@ -235,14 +237,20 @@ static void made(int dir, const char *path) {
   if (path) row("made", "-", whole(dir, path, room), 0);
 }
 
+static void paired(const char *kind, const char *value, int b, const char *to, int a, const char *from) {
+  char room[2 * PATH_MAX], pair[5 * PATH_MAX];
+  strlcpy(pair, whole(b, to, room), sizeof pair);
+  strlcat(pair, "\x1f", sizeof pair);
+  strlcat(pair, whole(a, from, room), sizeof pair);
+  row(kind, value, pair, 0);
+}
+
 // `path` is a link of this run's: what is read through it is what it leads to.
-static void linked(int dir, const char *path) {
+// Returns 0 where it is no symbolic link.
+static int linked(int dir, const char *path) {
   char room[2 * PATH_MAX], pair[5 * PATH_MAX], to[PATH_MAX];
   ssize_t n = readlinkat(dir, path, to, sizeof to - 1);
-  if (n < 0) {
-    made(dir, path);
-    return;
-  }
+  if (n < 0) return 0;
   to[n] = 0;
   const char *name = whole(dir, path, room);
   strlcpy(pair, name, sizeof pair);
@@ -257,6 +265,7 @@ static void linked(int dir, const char *path) {
   struct stat s;
   int r = stat(pair + from, &s);
   asked(AT_FDCWD, pair + from, r, errno, &s);
+  return 1;
 }
 
 // An open's row. `was` is whether the path stood before an O_CREAT.
@@ -461,10 +470,16 @@ static int my_copyfile(const char *from, const char *to, copyfile_state_t state,
 INTERPOSE(my_copyfile, copyfile);
 
 // A file moved into place carries what it held: its old name's row says
-// whether that was this run's work.
+// whether that was this run's work, and one that was a second name still is.
 static void moved(int a, const char *from, int b, const char *to, int r, int e) {
   asked(a, from, r, e, NULL);
-  if (!r) linked(b, to);
+  if (!r && !linked(b, to)) paired("renamed", "-", b, to, a, from);
+}
+
+// A hard link: `from` followed where the call follows it.
+static void second(int a, const char *from, int b, const char *to, int r, int e) {
+  asked(a, from, r, e, NULL);
+  if (!r && !linked(b, to)) paired("link", "hard", b, to, a, from);
 }
 
 static int my_rename(const char *from, const char *to) {
@@ -485,7 +500,7 @@ INTERPOSE(my_renameat, renameat);
 
 static int my_linkat(int a, const char *from, int b, const char *to, int flag) {
   int r = linkat(a, from, b, to, flag), e = errno;
-  moved(a, from, b, to, r, e);
+  second(a, from, b, to, r, e);
   errno = e;
   return r;
 }
@@ -493,7 +508,7 @@ INTERPOSE(my_linkat, linkat);
 
 static int my_link(const char *from, const char *to) {
   int r = link(from, to), e = errno;
-  moved(AT_FDCWD, from, AT_FDCWD, to, r, e);
+  second(AT_FDCWD, from, AT_FDCWD, to, r, e);
   errno = e;
   return r;
 }
@@ -501,7 +516,7 @@ INTERPOSE(my_link, link);
 
 static int my_symlink(const char *from, const char *to) {
   int r = symlink(from, to), e = errno;
-  if (!r) linked(AT_FDCWD, to);
+  if (!r && !linked(AT_FDCWD, to)) made(AT_FDCWD, to);
   errno = e;
   return r;
 }

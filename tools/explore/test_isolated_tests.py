@@ -58,7 +58,7 @@ class Reads(unittest.TestCase):
             code = runner.isolated('fake', Path(d) / 'out', Path(d), 2, groups={})
         self.assertEqual(code, runner.reads.RED)
         self.assertEqual(judged.call_args.args[-1], 0)
-        self.assertEqual(judged.call_args.kwargs, {'processes': 1})
+        self.assertEqual(judged.call_args.kwargs, {'processes': 1, 'said_by': runner.reads.Told({'only': 'ok'}, 1, 0, 0)})
         self.assertIn('undeclared read: x', out.getvalue())
 
     def test_a_binary_beside_it_runs_recorded_and_its_exit_is_the_judge_s(self):
