@@ -505,7 +505,7 @@ Every cooperating worktree shares ~~`~/Library/Caches/attrition/resources-v1`:
 sixteen CPU slots and 32 GiB reserved RSS~~ `~/Library/Caches/attrition/resources-v3`:
 twenty CPU slots and 96 GiB reserved RSS (DECISIONS 78; Trial terms, below), with
 admission serialized by flock.
-Each suite uses at most eight isolated workers. An immutable policy file rejects
+Each suite uses at most eight isolated workers (below: what that costs). An immutable policy file rejects
 worktrees configured with different limits. Workloads run at nice+10, preserving
 the existing monitor's preference for interactive/capture work.
 Builds, clippy, survey and unknown executables reserve eight CPU slots and ~~all
@@ -534,6 +534,26 @@ manifest, absent counters, nonzero child exit, changed executable or incomplete
 result set fails. Build revision and executable SHA256 digests are retained;
 assertion logs are read in bounded chunks.
 No result or comparison verdict is reused. ~~Independent review remains owed.~~ (ruled 2026-11-14: see What stands)
+
+**What holds the library at 7.5 cores is the pool's width** (item 5779). Two whole gates of 2026-12-30
+(`attrition-gate-vasfaokz`, `-cjlm55q3`; 1,300 processes, 15,316 and 15,296 CPU-seconds, 2,040 and
+2,036 s) held 8 of 8 seats nearly throughout, 7.51 cores on the mean, and waited 13 s in all for admission:
+neither the leases, nor the memory, nor a group's threads, nor a long tail. `python3 tools/pool_replay.py
+<report dir>` packs the same processes, in the order they really started, into another pool. Its own
+check is the row `eight`, 2,027 and 2,023 s against the gates' own seconds. The first gate:
+
+| The library's pool | Host otherwise idle | A lane's 4 seats and 32 GiB beside it |
+| --- | ---: | ---: |
+| eight, as the gate ran | 2,027 s, 7.56 cores | 2,027 s, 7.56 |
+| eight by right and up to four lent, 16 seats held on the host at most | 1,372 s, 11.21 | 1,637 s, 9.36 |
+| the same, an unmeasured test booked at 1.5 times its peak | 1,372 s, 11.21 | 1,633 s, 9.38 |
+| twelve by right (`--library-slots 12`) | 1,369 s, 11.24 | 1,404 s, 10.95 |
+
+The binaries beside the library hold four seats of their own for its first 936 s in every row. The
+replay supposes a process takes the seconds it took at eight; what twelve cost each other is measured
+apart. **Memory is the next thing to bind**: 489 of the 1,300 are alone and unknown to the profile, so each
+books 8,192 MiB, and none of them passed 939 MiB (the median 87). Twelve such are the budget's whole
+96 GiB, and beside a lane's 32 GiB the replay refuses 266 lends for it.
 
 
 ## The group unit (item 4216, DECISIONS 132 §11)
