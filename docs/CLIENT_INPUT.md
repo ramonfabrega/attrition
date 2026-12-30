@@ -3240,7 +3240,8 @@ in run1618 (`DISBAND_ENTRIES`). `cur_anim` is `dtype · 2 + 0xd + roll % 2`: 19 
 - where the DISBAND button stands, its label, and when it shows (the original's unit panel offers it only under a
   profile preference, and the key works without it);
 - the layer minting for a selection `validate_disband` would refuse (a group of several buildings, or a city centre
-  with buildings): the original issues nothing, and our walk refuses it at `disband_refused` instead.
+  with buildings): the original issues nothing, and our walk refuses ~~it~~ the group at `disband_refused` instead; the centre with buildings it passes
+  (§113.4; the ledger's A-29).
 
 ## 30. A person's whole game, by recording (item 4285)
 
