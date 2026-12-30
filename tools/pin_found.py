@@ -94,8 +94,9 @@ ACTS = (
         ((DIFF + '/handlers.rs', ('const BEFORE',
                                   'fn the_kinds_entered_before_a_first_parting_are_the_pinned_ones')),)),
     Act('GAME_END and ENDS in ' + DIFF + '/game_end.rs, {closed}, held by '
-        '`diff::game_end::tests::every_game_the_original_closes_ends_on_its_tick_in_ours`',
-        ((DIFF + '/game_end.rs', ('const GAME_END', 'const ENDS',
+        '`diff::game_end::tests::every_game_the_original_closes_ends_on_its_tick_in_ours`; OFF_TICK beside them '
+        'names the runs ours ends on another tick',
+        ((DIFF + '/game_end.rs', ('const GAME_END', 'const OFF_TICK', 'const ENDS',
                                   'fn every_game_the_original_closes_ends_on_its_tick_in_ours')),)),
     Act('the takes as found: docs/RECGAME.md {section}, a row a take, what is whole and what parts sooner than '
         'declared; no test holds it', (('docs/RECGAME.md', ('The takes, as found',)),)),
