@@ -227,6 +227,21 @@ class Kept(Case):
         self.assertIn('0 walked, 40 kept', self.printed.getvalue())
         self.assertEqual(self.beside(), [])
 
+    def test_a_row_walked_again_under_another_head_is_not_said_the_same(self):
+        # A take replaced between the two walks (reader g's G9): nothing was compared.
+        def replaced(asked):
+            return row(asked).replace('take-digest t1', 'take-digest t2').replace('over | 7', 'over | 8')
+        self.step(Stub())
+        stub = Stub()
+        stub.text = {'row0002-run2': replaced}
+        self.step(stub)
+        said = self.printed.getvalue()
+        self.assertIn('; 2 kept rows walked again and the same: ', said)
+        self.assertIn('; 1 walked again and not compared, its head another: row0002-run2', said)
+        stub.text = dict.fromkeys(stub.names, replaced)
+        self.step(stub)
+        self.assertIn('; no kept row walked again was compared, its head another: ', self.printed.getvalue())
+
     def test_a_dense_row_and_a_landing_s_are_compared_on_the_states_both_have(self):
         dense, sparse = ask('a', '1'), ask('a', LANDING)
         for runs, same in (([], []), ([(3, 5)], []), ([(3, 5), (15, 17)], [(16, 16)]), ([(9, 20), (30, 32)], [(16, 16), (32, 32)])):

@@ -388,7 +388,7 @@ class Step:
         for name in asks:
             os.replace(fresh / f'{name}.row', self.rows / f'{name}.row')
         shutil.rmtree(fresh)
-        return f'{stood} rows stood and are what the cold walk says' if stood else 'no row stood to compare'
+        return f'{len(stood)} rows stood and are what the cold walk says' if stood else 'no row stood to compare'
 
     def again(self, asks):
         """The landing's kept rows drawn, walked again and held to what stands."""
@@ -396,9 +396,13 @@ class Step:
             return 'no row was kept, so none is walked again'
         fresh = self.beside('again')
         self.walk(asks, fresh)
-        self.hold(asks, fresh, 'walked again')
+        same = self.hold(asks, fresh, 'walked again')
         shutil.rmtree(fresh)
-        return f"{len(asks)} kept rows walked again and the same: {', '.join(asks)}"
+        others = [name for name in asks if name not in same]
+        if not same:
+            return f"no kept row walked again was compared, its head another: {', '.join(others)}"
+        return (f"{len(same)} kept rows walked again and the same: {', '.join(same)}"
+                + (f"; {len(others)} walked again and not compared, its head another: {', '.join(others)}" if others else ''))
 
     def parted(self, asks):
         """A sampled row that parts is walked again dense, for the state it parts
@@ -427,9 +431,10 @@ class Step:
         return self.rows.with_name(f'{self.rows.name}-{what}-{self.revision[:12]}-{os.getpid()}')
 
     def hold(self, asks, fresh, what):
-        """How many of the rows that stood are what `fresh` holds; red where one
-        is not, both directories then kept and none left to be read."""
-        stood, wrong = 0, []
+        """Those of the rows that stood that were compared and are what `fresh`
+        holds; red where one is not, both directories then kept and none left to
+        be read. One of another head was not compared."""
+        stood, wrong = [], []
         for name in asks:
             path = self.rows / f'{name}.row'
             if not path.is_file():
@@ -438,7 +443,7 @@ class Step:
             if why := differs(kept, again):
                 wrong.append(f'{name}: {why}')
             elif headed(kept)[0] == headed(again)[0]:
-                stood += 1
+                stood.append(name)
         if wrong:
             aside = self.beside('drift')
             os.replace(self.rows, aside)
