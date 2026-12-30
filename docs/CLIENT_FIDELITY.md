@@ -81,7 +81,7 @@ undiscovered behaviours. It cannot certify a whole client or change `Play:` or
 
 ## 2.2 Inventory, F38 on
 
-*The same table, split under the section ceiling at the pass of 2026-12-25, evening.*
+*The same table, split under the section ceiling at the pass of 2026-12-30.*
 
 | ID | Observable or question | State | Evidence or next comparison |
 |---|---|---|---|
