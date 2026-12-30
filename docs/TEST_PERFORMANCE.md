@@ -168,8 +168,12 @@ ranking sums their attributed CPU. A test's wall time can overlap several
 others. The offline step prints its slowest cases on Python 3.12 and later.
 The gate runs `python3 tools/offline_tests.py --jobs 6` within a four-slot
 reservation (`--jobs 1..8`). Heavy process-supervision suites launch solo
-first while light modules run in batches of four. Each prints its complete
+first, the longest in shards (`SHARDED_SUITES`), while light modules run in
+batches of four. Each prints its complete
 results, and any worker's failure fails the step. Omit `--jobs` to run serially.
+On 2026-12-30 one module of 137 tests held the step at 215 s in a quiet gate; its
+work done over was cut before it was split ([item 5783](journal/2026-12-30-item-5783.md)): 310 s and 673
+CPU-seconds before, 85 and 308 after, in turn on one busy host.
 
 Each selected module must supply at least one test during normal unittest
 loading. Each background worker reports its ordered list of loaded modules,
@@ -560,35 +564,44 @@ No result or comparison verdict is reused. ~~Independent review remains owed.~~ 
 **What holds the library at 7.5 cores is the pool's width** (item 5779). Two whole gates of 2026-12-30
 (`attrition-gate-vasfaokz`, `-cjlm55q3`; 1,300 processes, 15,316 and 15,296 CPU-seconds, 2,040 and
 2,036 s) held 8 of 8 seats nearly throughout, 7.51 cores on the mean, and waited 13 s in all for admission:
-neither the leases, nor the memory, nor a group's threads, nor a long tail. `python3 tools/pool_replay.py
-<report dir>` packs the same processes, in the order they really started, into another pool. Its own
-check is the row `eight`, 2,027 and 2,023 s against the gates' own seconds. The first gate:
+neither the leases, nor the memory, nor a group's threads, nor a long tail. So up to four more are lent it.
 
-| The library's pool | Host otherwise idle | A lane's 4 seats and 32 GiB beside it |
-| --- | ---: | ---: |
-| eight, as the gate ran | 2,027 s, 7.56 cores | 2,235 s, 7.33 |
-| eight by right and up to four lent, twelve seats held on the host at most | **1,654 s, 9.34** | 2,217 s, 7.41 |
-| the same, sixteen held at most | 1,583 s, 10.74 | 2,019 s, 8.81 |
-| twelve by right (`--library-slots 12`) | 1,581 s, 10.76 | 1,886 s, 10.26 |
+**A process pays for the seats held beside it.** Two gates of that day ran the same 1,300 processes on the same
+instructions (1.002), 15,970 CPU-seconds for 15,296, one of them with seats lent. Over the 660 processes of three CPU-seconds or
+more: from eight seats held to twelve a process takes 2.6 % more CPU and 3.3 % more seconds, and from twelve to sixteen 13.0 % and 17.7 %
+more again (a slice beside a gate's walkers had said 15.5 and 23). The host has twelve fast cores, so lending stops at twelve
+(`LEND_TO`, the driver's ruling on 5779a, kept by DECISIONS 227): sixteen would hold up whatever gates beside it.
 
-The binaries beside the library hold four seats of their own for 937 s in the first row,
-958 in the second and 1,148 in the third. **The rows take in what a crowded host costs.** A slice of the real library (34 one-seat
-processes, 200 CPU-seconds, the same instructions within 0.5 %) ran beside a gate's eight walkers at four and at eight
-wide, in both orders: with sixteen seats held in place of twelve a process takes 23 % more seconds (505 for 410)
-and 15.5 % more CPU (464.5 for 402.1). The host has twelve fast cores; the last four seats give it about 8 % more
-work. So lending stops at twelve (`LEND_TO`, the driver's ruling on 5779a): it shortens the library by 373 s for 134 CPU-seconds, where
-sixteen would shorten it by 444 for 1,677 and hold up whatever gates beside it. The item asked for eleven cores busy; that count is not reached,
-and a crowded host inflates it: read the library's seconds. Beside a lane's gate nearly nothing is lent, which is the rule's meaning.
-From eight to twelve is nearly free: 41 such processes on a host with no other lease, 8, 12, 8, 12 in turn, took 35.0,
-23.6, 30.3 and 22.2 s, with 2.8 % more CPU at twelve and 1.6 % more seconds a process.
+`python3 tools/pool_replay.py <report dir> [--seconds <another gate's>]` packs a gate's own processes into another pool, each taken
+back to eight seats by what was held as it ran, with the lane's leases and the gaps between them off its logs. On
+the drain of 2026-12-30 (`attrition-gate-1zrv0g0s`, 1,674 s) and the pass's gate after it (`-z332t1dr`, 1,661 s), each ordered by the other's seconds:
+
+| The library's pool | The drain | The pass's gate | Past twelve | Tail |
+| --- | ---: | ---: | ---: | ---: |
+| eight by right alone | 2,099 s | 2,067 s | 0 s | 24 s |
+| four lent, as both gates ran | 1,693 s | 1,687 s | 412 and 535 s | 37 s |
+| and the lane beside held to its end | 1,781 s | 1,778 s | **0 s** | 37 s |
+| and the longest started first | **1,723 s** | **1,728 s** | **0 s** | **0 s** |
+
+**The lane beside the library holds its seats until it has ended** (item 5783; `isolated_tests.Beside`). It runs one binary at a time and holds
+no lease between two. Counted until its first binary alone, its four idle seats were lent in each gap, and the next binary's four
+landed on top: 13 to 16 seats held for 441 s of the drain by the ledger. So item 5779's "373 s shorter for 134 CPU-seconds" was measured as
+362 s for 683, those stretches in it; the clean number is the next whole gate's. The lane now counts as the widest binary it has left or
+what it holds, the larger, and the seats a wide test waits for at the head are lent to nobody. The gate's line says
+both: `… 12 at the most; … ; the host held 12 at the most, 0 s past twelve`, the second read off the host's locks twice a second, other jobs among them.
+
+**The pool starts its longest first by the last whole gate's own seconds**: a green run that left no test out writes
+`library-seconds.json` beside the budget's ledger, in no tree. Before, the order was the profile's and the timings file's of 2026-10-15, where eight
+score tests of 11 to 37 s stand at 0.01, and those ran alone at the end. A test no gate has timed keeps those files' seconds, or the
+median; a group's allowance stays by them.
 
 **A lent seat is no job's to wait for.** `resource_budget.LEND_TO` is twelve: the seats held and lent on the host
 together, at the moment one is lent. A lent seat is a lock of its own (`lent-N.lock`) outside the twenty, so a job that asks is
 admitted as beside the eight-wide pool, and what was lent runs to its end and is not followed: until then the host
 is that much over its budget, four seats at most a pool. None is lent while a job waits or a drain is under way, or
 where fewer than 32 GiB would stay free after its memory, which is reserved as any other's. A lent seat takes the
-first one-seat process waiting, never the head's turn. The field-coverage test is offered the four once, at its start, the seats of
-the lane that waits on it counted as held already: so in a whole gate it runs at eight, and at twelve where nothing runs beside. It is told its width then
+first one-seat process waiting, never the head's turn. A killed supervisor's child holds its lock and runs on, and is counted. The
+field-coverage test is offered the four once, at its start: so in a whole gate it runs at eight, and at twelve where nothing runs beside. It is told its width then
 and runs at the width it got under its whole ceiling; a test the profile gives eight runs at eight. With admission off
 nobody can be asked and none is lent.
 
