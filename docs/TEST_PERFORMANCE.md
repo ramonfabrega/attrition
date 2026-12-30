@@ -195,7 +195,7 @@ compare the same cases before and after cleanup, including failure paths.
 
 The isolated library uses eight CPU slots by right, and by default is lent up
 to four more while the host leaves them idle ("Shared isolated runner"). Its
-log says what it held: `Library pool: 10.7 cores busy on the mean over …`, and
+log says what it held: `Library pool: 9.3 cores busy on the mean over …`, and
 `isolated/rondata/summary.json` the seconds at each width. `--library-slots 8`
 pins the eight. For a quiet host, `--library-slots 12` books twelve for field coverage, then uses the same
 pool for the remaining library tests. Wider field coverage reserves its
@@ -548,26 +548,28 @@ check is the row `eight`, 2,027 and 2,023 s against the gates' own seconds. The 
 | The library's pool | Host otherwise idle | A lane's 4 seats and 32 GiB beside it |
 | --- | ---: | ---: |
 | eight, as the gate ran | 2,027 s, 7.56 cores | 2,235 s, 7.33 |
-| eight by right and up to four lent | 1,583 s, 10.74 | 2,019 s, 8.81 |
+| eight by right and up to four lent, twelve seats held on the host at most | **1,654 s, 9.34** | 2,217 s, 7.41 |
+| the same, sixteen held at most | 1,583 s, 10.74 | 2,019 s, 8.81 |
 | twelve by right (`--library-slots 12`) | 1,581 s, 10.76 | 1,886 s, 10.26 |
 
-The binaries beside the library hold four seats of their own in every row, 937 s in the first and
-1,148 in the second. **The rows take in what a crowded host costs.** A slice of the real library (34 one-seat
+The binaries beside the library hold four seats of their own for 937 s in the first row,
+958 in the second and 1,148 in the third. **The rows take in what a crowded host costs.** A slice of the real library (34 one-seat
 processes, 200 CPU-seconds, the same instructions within 0.5 %) ran beside a gate's eight walkers at four and at eight
 wide, in both orders: with sixteen seats held in place of twelve a process takes 23 % more seconds (505 for 410)
 and 15.5 % more CPU (464.5 for 402.1). The host has twelve fast cores; the last four seats give it about 8 % more
-work. So the lent pool shortens the library by 444 s and spends 1,677 CPU-seconds on it, and lending only up to twelve
-seats held (none while the binaries beside run) would take 1,633 s and spend none of it: `LEND_TO` is that
-one constant. With `--crowd 0 0`, a process taking what it took, the second row reads 1,372 s and 11.21 cores.
+work. So lending stops at twelve (`LEND_TO`, the driver's ruling on 5779a): it shortens the library by 373 s for 134 CPU-seconds, where
+sixteen would shorten it by 444 for 1,677 and hold up whatever gates beside it. The item asked for eleven cores busy; that count is not reached,
+and a crowded host inflates it: read the library's seconds. Beside a lane's gate nearly nothing is lent, which is the rule's meaning.
 From eight to twelve is nearly free: 41 such processes on a host with no other lease, 8, 12, 8, 12 in turn, took 35.0,
 23.6, 30.3 and 22.2 s, with 2.8 % more CPU at twelve and 1.6 % more seconds a process.
 
-**A lent seat is no job's to wait for.** `resource_budget.LEND_TO` is sixteen: the seats held and lent on the host
-together. A lent seat is a lock of its own (`lent-N.lock`) outside the twenty, so a job that asks is
+**A lent seat is no job's to wait for.** `resource_budget.LEND_TO` is twelve: the seats held and lent on the host
+together, at the moment one is lent. A lent seat is a lock of its own (`lent-N.lock`) outside the twenty, so a job that asks is
 admitted as beside the eight-wide pool, and what was lent runs to its end and is not followed: until then the host
 is that much over its budget, four seats at most a pool. None is lent while a job waits or a drain is under way, or
 where fewer than 32 GiB would stay free after its memory, which is reserved as any other's. A lent seat takes the
-first one-seat process waiting, never the head's turn. The field-coverage test is offered the four once, at its start,
+first one-seat process waiting, never the head's turn. The field-coverage test is offered the four once, at its start, the seats of
+the lane that waits on it counted as held already: so in a whole gate it runs at eight, and at twelve where nothing runs beside. It is told its width then
 and runs at the width it got under its whole ceiling; a test the profile gives eight runs at eight. With admission off
 nobody can be asked and none is lent.
 

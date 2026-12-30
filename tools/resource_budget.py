@@ -40,11 +40,12 @@ QUANTUM_MIB = 256
 # and up to four more while the host leaves them idle. A lent seat is a lock of its
 # own (`lent-N.lock`), never one of the twenty, so a job that asks is admitted as
 # if it were not there. It is given only where nobody waits, no drain is under way,
-# the seats held and lent stay at the host's sixteen cores, and `LEND_FREE_MIB`
+# the seats held and lent stay at the host's twelve fast cores (seats 13 to 16 give it 8 %
+# more work and slow every process there by 23 %: 5779a), and `LEND_FREE_MIB`
 # stays free after its memory, which is reserved as any other's is: the largest
 # lease a gate or `check.sh` asks for never waits on a lent one. A lent seat is not
 # taken back: its process ends by itself, and is not followed by another.
-LEND_TO = 16
+LEND_TO = 12
 LEND_FREE_MIB = 32768
 # `supervise`'s exit when a job that asked for a lent seat alone was given none: it
 # never waits, and nothing was run.

@@ -988,8 +988,8 @@ print('test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 9 filtered ou
 
 class Lent(unittest.TestCase):
     """Item 5779: a whole gate's library held 8 of 8 seats for 34 minutes on a
-    host of sixteen cores. Beside its eight by right the pool is lent up to four
-    while the host leaves them idle, and a job that asks finds the host as the
+    host of twelve fast cores and four slow. Beside its eight by right the pool is lent
+    up to four while the host holds fewer than twelve, and a job that asks finds the host as the
     eight-wide pool leaves it. Real supervisors over a budget of their own."""
 
     def setUp(self):
@@ -998,7 +998,7 @@ class Lent(unittest.TestCase):
         self.d = Path(self.dir.name)
         self.budget = self.d / 'budget'
 
-    def library(self, names, *, lend, slots=8, nap=0.6, tests=None, beside=None, started=None, go=''):
+    def library(self, names, *, lend, slots=8, nap=0.6, tests=None, beside=None, started=None, go='', seats_beside=0):
         """`(rows, summary, the printed lines, the most seats at once by the stubs' own spans)`;
         `beside(spans)` runs on a thread of its own from the start. With `go`, a stub runs
         until the file `go`, or `go` and its own name, is there."""
@@ -1018,7 +1018,8 @@ class Lent(unittest.TestCase):
                 contextlib.redirect_stdout(said):
             if thread:
                 thread.start()
-            code = runner.isolated(binary, out, self.budget, slots, groups={}, lend=lend, started=started)
+            code = runner.isolated(binary, out, self.budget, slots, groups={}, lend=lend, started=started,
+                                   beside=seats_beside)
         if thread:
             thread.join(20)
         self.assertEqual(code, 0, said.getvalue())
@@ -1066,6 +1067,16 @@ class Lent(unittest.TestCase):
         self.assertRegex(line, r'^Library pool: \d+\.\d\d cores busy on the mean over \d+ s, \d+\.\d\d seats held, '
                                rf'12 at the most; 8 by right, up to 4 lent: {lent} processes lent a seat')
 
+    def test_none_is_lent_past_the_host_s_twelve_fast_cores(self):
+        # Seats 13 to 16 slow every process there by 23 % for 8 % more work (5779a).
+        for held, most in ((2, 10), (4, 8)):
+            with self.subTest(held=held):
+                lane = budget.Lease(self.budget, held, 1024)
+                self.assertTrue(lane.try_acquire())
+                *_, seen = self.library(self.NAMES[:16], lend=4, nap=0.5)
+                lane.close()
+                self.assertEqual(seen, most)
+
     def test_a_job_that_asks_is_admitted_at_once_and_the_pool_falls_back_to_eight(self):
         for lend, slots, count, admitted in ((4, 8, 28, True), (0, 12, 12, False)):
             with self.subTest(lend=lend, slots=slots):
@@ -1109,7 +1120,8 @@ class Lent(unittest.TestCase):
         self.assertTrue(lane.try_acquire())
         self.assertEqual(budget.room(d), budget.LEND_TO - 6)
         # A pool's own seats are its own count's, whether or not the host has admitted them.
-        self.assertEqual(budget.room(d, pool=('mine', 8)), budget.LEND_TO - 14)
+        self.assertEqual(budget.room(d, pool=('mine', 4)), budget.LEND_TO - 10)
+        self.assertEqual(budget.room(d, pool=('mine', 8)), 0)
         with budget.waits(d):
             self.assertEqual(budget.room(d), 0)
         drain = budget.Lease(d, budget.CPU, budget.MEMORY_MIB)
@@ -1171,8 +1183,9 @@ class Lent(unittest.TestCase):
     def test_the_test_that_books_the_pool_is_given_its_width_once(self):
         wide = {'wide': {'cpu': 12, 'elapsed': 9, 'rss_bytes': 1024 * 2**20}, 'wide_eight': {'cpu': 8, 'elapsed': 8}}
         names = ['wide', 'wide_eight', *self.NAMES[:4]]
-        for held, lent in ((0, 4), (6, 2), (12, 0)):
-            with self.subTest(held=held):
+        # `coming`: the lane beside, which starts once this one runs, is counted before it is there.
+        for held, coming, lent in ((0, 0, 4), (2, 0, 2), (4, 0, 0), (0, 4, 0), (0, 2, 2)):
+            with self.subTest(held=held, coming=coming):
                 lanes = []
                 if held:
                     lanes.append(budget.Lease(self.budget, held, 1024))
@@ -1183,10 +1196,11 @@ class Lent(unittest.TestCase):
                     started.wait(15)
                     # The lane beside starts after it, and its four seats are there.
                     order['running'] = spans.read_text().startswith('wide ')
-                    lane = budget.Lease(self.budget, min(4, budget.CPU - held - 8) or 1, 6144)
+                    lane = budget.Lease(self.budget, 4, 6144)
                     order['admitted'] = lane.try_acquire()
                     lane.close()
-                rows, summary, said, _ = self.library(names, lend=4, tests=wide, beside=beside, started=started)
+                rows, summary, said, _ = self.library(names, lend=4, tests=wide, beside=beside, started=started,
+                                                      seats_beside=coming)
                 for lane in lanes:
                     lane.close()
                 told = {line.split()[0]: int(line.split()[1]) for line in (self.d / 'spans').read_text().splitlines()}
@@ -1195,7 +1209,7 @@ class Lent(unittest.TestCase):
                 self.assertEqual((rows['wide']['reservation_mib'], rows['wide']['limit_mib']), (1536 if lent else 1024, 1536))
                 # `cpu: 8` is eight, whatever the host has.
                 self.assertEqual((told['wide_eight'], rows['wide_eight']['lent']), (8, 0))
-                self.assertEqual(order, {'running': True, 'admitted': held < 12})
+                self.assertEqual(order, {'running': True, 'admitted': True})
                 self.assertIn(f'; wide ran {8 + lent} wide', said)
 
 
@@ -1214,16 +1228,16 @@ class PoolReplay(unittest.TestCase):
         lent = pool_replay.replay(jobs, self.NONE, lend=4)
         self.assertAlmostEqual(lent['seconds'], 20, places=2)
         self.assertEqual(set(lent['at']), {12})
-        # A lane of eight beside it leaves no seat of the sixteen; twelve by right takes its four all the same.
-        self.assertAlmostEqual(pool_replay.replay(jobs, self.NONE, lend=4, other=(8, 0))['seconds'], 30, places=2)
-        self.assertAlmostEqual(pool_replay.replay(jobs, self.NONE, fixed=12, other=(8, 0))['seconds'], 20, places=2)
+        # A lane of four beside it leaves no seat of the twelve; twelve by right takes its four all the same.
+        self.assertAlmostEqual(pool_replay.replay(jobs, self.NONE, lend=4, other=(4, 0))['seconds'], 30, places=2)
+        self.assertAlmostEqual(pool_replay.replay(jobs, self.NONE, fixed=12, other=(4, 0))['seconds'], 20, places=2)
         # Eight unmeasured tests book 64 GiB, and no lend may leave less than 32.
         booked = pool_replay.replay(self.jobs(24, mib=8192), self.NONE, lend=4)
         self.assertAlmostEqual(booked['seconds'], 30, places=2)
         self.assertGreater(booked['refused'], 0)
 
     def test_a_crowded_host_costs_every_process_and_the_binaries_beside(self):
-        ran = pool_replay.replay(self.jobs(12), (5.0, 4, 256), lend=4, crowd=(0.2, 0.1))
+        ran = pool_replay.replay(self.jobs(12), (5.0, 4, 256), fixed=12, crowd=(0.2, 0.1))
         self.assertAlmostEqual(ran['beside'], 6.0, places=2)
         self.assertAlmostEqual(ran['seconds'], 11.0, places=2)
         self.assertAlmostEqual(ran['cpu'], 12 * (5 * 1.1 + 5), places=2)
@@ -1231,7 +1245,7 @@ class PoolReplay(unittest.TestCase):
     def test_the_test_that_books_the_pool_is_given_what_is_idle_once(self):
         wide = self.jobs(1, seats=8, widest=12, cpu=80.0)
         self.assertAlmostEqual(pool_replay.replay(wide, self.NONE, lend=4)['seconds'], 10 * pool_replay.WIDE_SECONDS, places=2)
-        self.assertAlmostEqual(pool_replay.replay(wide, (99, 8, 0), lend=4)['seconds'], 10, places=2)
+        self.assertAlmostEqual(pool_replay.replay(wide, (99, 4, 0), lend=4)['seconds'], 10, places=2)
 
 
 class Lanes(Listing, unittest.TestCase):

@@ -520,7 +520,7 @@ def pool_line(summary):
 
 
 def isolated(binary, output, directory, slots=DEFAULT_LIBRARY_SLOTS, skips=(), stop=None, started=None, groups=None, peaks=None,
-             lend=0):
+             lend=0, beside=0):
     """`stop` and `started` are the release step's lanes (Loop 4042): a
     signal here stops the lane beside the library too, and `started` is set
     once the head of the queue — the widest, longest test — is running, so
@@ -531,7 +531,8 @@ def isolated(binary, output, directory, slots=DEFAULT_LIBRARY_SLOTS, skips=(), s
     first one-seat unit waiting and never the head's turn, so the units by right
     start as they would without it, and it is asked for again at each unit, so the
     pool falls back to `slots` when another job comes. The test that books the whole
-    pool and could run wider is offered them once, at its start."""
+    pool and could run wider is offered them once, at its start. `beside` is the
+    seats of the lane that waits on `started`: they count as held until it is there."""
     output.mkdir(parents=True, exist_ok=False)
     (output / 'tests').mkdir()
     stamp = binary_stamp(binary)
@@ -600,7 +601,8 @@ def isolated(binary, output, directory, slots=DEFAULT_LIBRARY_SLOTS, skips=(), s
 
             def idle(unit):
                 """The seats the host would lend this unit now."""
-                return room(directory, booked(unit), (pool_tag(output), held.own + held.lent))
+                coming = beside if started is not None and not started.is_set() else 0
+                return room(directory, booked(unit), (pool_tag(output), held.own + held.lent + coming))
 
             def dispatch(at, cpu, offer):
                 """Start the unit at `at` on `cpu` seats by right and `offer` lent ones."""
@@ -973,7 +975,8 @@ def release(output, directory, slots, test_threads, skips=(), exclude_packages=(
             begun = time.monotonic() - origin
             try:
                 rc = isolated(Path(executable), output / 'rondata', directory, slots, skips=skips,
-                              stop=stop, started=started, lend=lend)
+                              stop=stop, started=started, lend=lend,
+                              beside=max((target_budget(t, test_threads)[0] for _, t in beside), default=0))
             finally:
                 started.set()
             if binary_stamp(executable) != stamps[executable]:

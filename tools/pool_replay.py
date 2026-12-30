@@ -15,7 +15,8 @@ first one-seat process waiting, and is given only where the host's memory holds 
 reservation too. `--other` is another job's lease through the run (a lane's gate).
 
 The gates' seconds were taken at twelve seats held (eight, and four beside), the
-host's fast cores. `--crowd` is what a process's seconds and its CPU grow by at sixteen,
+host's fast cores and all that is ever lent to. `--crowd` is what a process's seconds and its CPU
+grow by at sixteen, where a lane holds four more,
 measured on a slice (`docs/TEST_PERFORMANCE.md`, "Shared isolated runner"); between
 the two it is on the line. The pool-wide test's seconds at twelve are item 4640's
 measures of it, as a ratio, and a width between is on the line between them.
@@ -38,7 +39,7 @@ from test_runtime import DEFAULT_LIBRARY_SLOTS as BASE, LENT_LIBRARY_SLOTS
 # Item 4640, the field-coverage test at twelve over eight: seconds and CPU.
 WIDE_SECONDS = 238.30 / 323.52
 WIDE_CPU = 2566.20 / 2472.66
-FAST_CORES = 12
+FAST_CORES, CROWDED = 12, 16
 CROWD = 0.23
 CROWD_CPU = 0.155
 
@@ -81,6 +82,9 @@ def replay(jobs, side, *, lend=0, fixed=None, other=(0, 0), crowd=(0.0, 0.0)):
     def held(key, whose=lambda job: True):
         return sum(job[key] for job in running if whose(job))
 
+    def idle():
+        return LEND_TO - other[0] - held('seats') - held('lent')
+
     def start(job, seats, lent, faster=1.0, dearer=1.0):
         waiting.remove(job)
         running.append(dict(left=job['seconds'] * faster, seats=seats, lent=lent, mib=job['mib'],
@@ -95,10 +99,10 @@ def replay(jobs, side, *, lend=0, fixed=None, other=(0, 0), crowd=(0.0, 0.0)):
             if job['seats'] == BASE < job['widest']:
                 # The test that books the pool: its width is given once, here.
                 seats = min(base, job['widest'])
-                lent = max(0, min(lend, job['widest'] - seats, LEND_TO - other[0] - held('seats') - held('lent') - seats))
+                lent = max(0, min(lend, job['widest'] - seats, idle() - seats))
                 wider = (seats + lent - BASE) / 4
             start(job, seats, lent, 1 + (WIDE_SECONDS - 1) * wider, 1 + (WIDE_CPU - 1) * wider)
-        while held('lent') < lend and other[0] + held('seats') + held('lent') < LEND_TO:
+        while held('lent') < lend and idle() > 0:
             job = next((job for job in waiting if job['seats'] == 1), None)
             if job is None:
                 break
@@ -107,7 +111,7 @@ def replay(jobs, side, *, lend=0, fixed=None, other=(0, 0), crowd=(0.0, 0.0)):
                 break
             start(job, 0, 1)
         busy = other[0] + held('seats') + held('lent')
-        cost, dearer = (1 + more * max(0, busy - FAST_CORES) / (LEND_TO - FAST_CORES) for more in crowd)
+        cost, dearer = (1 + more * max(0, busy - FAST_CORES) / (CROWDED - FAST_CORES) for more in crowd)
         step = min(job['left'] for job in running) * cost
         seats = held('seats', ours) + held('lent')
         at[seats] = at.get(seats, 0.0) + step
