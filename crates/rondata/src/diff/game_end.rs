@@ -885,6 +885,104 @@ pub(crate) mod tests {
         faults
     }
 
+    /// **What one game's row says of its end** (`rondata::walk`, item 5767), beside
+    /// the pin's last state. A game the original closed gives the [`Walked`] that
+    /// [`end_faults`] holds, bound on the state ours is over on; one it left open is
+    /// wrong where ours is over inside the recording's `frames`.
+    fn row_end(
+        run: usize,
+        last: Option<i32>,
+        frames: i32,
+        row: &crate::walk::reader::Row,
+    ) -> Result<Option<Walked>, String> {
+        let e = row.ended();
+        let to = e.over.unwrap_or(frames + SLACK + 1);
+        if let Some(why) = row.bounded("end", to) {
+            return Err(format!("run{run}: {why}"));
+        }
+        let how = (e.won, e.defeated, e.victory_type, e.defeat_type);
+        match (last, e.over) {
+            (Some(last), over) => Ok(Some((run, over == Some(last + 1), how))),
+            (None, Some(o)) if o <= frames => Err(format!(
+                "run{run}: over in ours on {o}, and the original never closed it"
+            )),
+            (None, _) => Ok(None),
+        }
+    }
+
+    /// Battery `b`'s ends off its rows: the closed games against their [`ENDS`]
+    /// lines and the receipts, the open ones open.
+    fn rows_end(b: &Battery, asks: Vec<(usize, crate::walk::Ask)>) -> Vec<String> {
+        use crate::walk::reader;
+        let (mut faults, mut walked) = (Vec::new(), Vec::new());
+        let (places, asks): (Vec<usize>, Vec<_>) = asks.into_iter().unzip();
+        for (k, row) in places.into_iter().zip(reader::rows(&asks)) {
+            let run = b.run_of(k);
+            let last = b.scores[k].as_ref().and_then(|p| p.last);
+            match row.and_then(|r| row_end(run, last, b.frames, &r)) {
+                Ok(end) => walked.extend(end),
+                Err(why) => faults.push(why),
+            }
+            if let (Some(last), Some(r)) = (last, receipt(run))
+                && r != (true, last)
+            {
+                faults.push(format!("run{run}: the receipt reads {r:?}, the pin {last}"));
+            }
+        }
+        let lasts = b.scores.iter().flatten();
+        let closed = lasts.filter(|p| p.last.is_some()).count();
+        let own = ENDS.iter().copied();
+        let own: Vec<_> = own.filter(|e| (0..8).any(|k| b.run_of(k) == e.0)).collect();
+        faults.extend(end_faults(closed, &walked, (closed, closed), &own));
+        faults
+    }
+
+    /// [`every_game_the_original_closes_ends_on_its_tick_in_ours`], off the walk's
+    /// rows, on the forty-fifth: the original closed none of its eight.
+    #[test]
+    fn the_forty_fifth_s_rows_end_as_the_original_s_games_do() {
+        if crate::testenv::install().is_none() {
+            return;
+        }
+        use crate::diff::held_forty_fifth::{FORTY_FIFTH, tests::asks};
+        let faults = rows_end(&FORTY_FIFTH, asks());
+        assert!(faults.is_empty(), "{}", faults.join("\n"));
+    }
+
+    /// A closed game's row and an open one's, each right and then wrong by one
+    /// field: the forty-fifth holds no closed game to show it on.
+    #[test]
+    fn a_row_s_end_is_held_to_the_original_s_tick() {
+        let row = |over: &str, bound: i32, won: &str| {
+            let end = format!("[end]\nover | {over}\n{won}fell | 0 | 5 | 1 | an army\n");
+            let text = format!(
+                "walker 1\ntake none\n{end}bound | {bound} | 0\n[arms]\n[gates]\n[orders]\nwhole\n"
+            );
+            crate::walk::reader::Row::parse(&text, "walker 1\ntake none\n").expect("a row")
+        };
+        let of = |last, row| row_end(7, last, 400, &row);
+        let won = "won | 1 | 1\nwon | 2 | 1\n";
+        let how = (0b110, 1, 1, 5);
+        assert_eq!(
+            of(Some(100), row("101", 101, won)),
+            Ok(Some((7, true, how)))
+        );
+        assert_eq!(
+            of(Some(100), row("102", 102, won)),
+            Ok(Some((7, false, how)))
+        );
+        let lost = Ok(Some((7, true, (0, 1, -1, 5))));
+        assert_eq!(of(Some(100), row("101", 101, "")), lost);
+        assert!(of(Some(100), row("101", 100, won)).is_err(), "its bound");
+        assert_eq!(of(None, row("never", 465, "")), Ok(None));
+        assert_eq!(of(None, row("401", 401, "")), Ok(None));
+        assert!(
+            of(None, row("400", 400, "")).is_err(),
+            "over, and theirs is not"
+        );
+        assert!(row("101", 101, won).ended().armed);
+    }
+
     /// The comparison with rows missing: seen red on the shape it replaces,
     /// where a row short of `closed` asserted nothing.
     #[test]

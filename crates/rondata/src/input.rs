@@ -1813,6 +1813,19 @@ impl Stream {
         }
     }
 
+    /// **This stream with the next `n` of its inputs and no more**: its selection
+    /// and what it has received kept, so that a copy steps a frame's commands one
+    /// at a time and has none of the frame's rest (`walk::arms`).
+    pub(crate) fn bounded(&self, n: usize) -> Stream {
+        Stream {
+            input: self.input[self.next..self.next + n].to_vec(),
+            next: 0,
+            selection: self.selection.clone(),
+            received: self.received.clone(),
+            ..*self
+        }
+    }
+
     /// One package appended: `order`'s commands encoded as a recording
     /// stores them and decoded back, each an [`Input`] on the order's
     /// frame. The stream is consumed in order, so a package for a frame
@@ -1845,6 +1858,14 @@ impl Stream {
             .extend(tail.into_iter().filter(|i| !frames.contains(&i.frame)));
         let dropped = before - (s.input.len() - s.next);
         (s, dropped)
+    }
+
+    /// What the stream holds, still to come or applied: by frame, player, leader
+    /// and command.
+    #[cfg(test)]
+    pub(crate) fn held(&self) -> Vec<(i32, i32, i32, &Command)> {
+        let all = self.input.iter();
+        all.map(|i| (i.frame, i.play, i.who, &i.cmd)).collect()
     }
 
     /// How many input commands the stream holds.

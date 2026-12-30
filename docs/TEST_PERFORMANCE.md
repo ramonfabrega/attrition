@@ -1998,6 +1998,12 @@ alone and 1 the documents alone.
    3.5 minutes of ticking are the floor, sums or none. What is under a minute is a build and a part of the corpus.
 4. **A third of landings (87 of 244) move nothing a walk reads**, and their walks today cost what a sim landing's do.
 
+**Built for the forty-fifth's eight** (item 5767, 2026-12-29; `crates/rondata/src/walk.rs`, `src/bin/walk.rs`, `walk/reader.rs`). One dense walk
+with five riders is 213 CPU-seconds and 32 s of wall on eight threads, 382 MB at its peak, where the module's tests are 604. The ticking is
+106; by the walk without it the sums are 89, the arms 25, and the gates, the end and the orders inside the runs' own spread. **Four lines are 95 % of the
+sums**: units with guys 33 s, world 21, leaders 16, builds 12.5; the other seven are 4.7 s together. So a stride is a line's and stands in the ask. No old test is gone. The table, the
+mutants and what a reader refuses are `docs/journal/2026-12-29-item-5767.md`.
+
 **The design.** Five parts; the first is ruled (DECISIONS 222: a game is walked once in a run), the third and
 fourth Ramon ruled that afternoon, each as written here (DECISIONS 223 §6).
 
@@ -2042,8 +2048,8 @@ row's, dense and cold; every family is seen red on both sides at the same coordi
 the row or the pin and the walker's by a mutant of the sim a rider; and the outside attacks are ruled on. A
 family with no witness keeps its old test.
 
-**Not established.** The riders' cost in one walk (estimated from the drain's separate walks); the sparse walk's
-time; ~~whether a line has ever parted and healed inside sixteen states~~ (it has: 34 of 1,725 parted lines
+**Not established.** The riders' cost over the 368 (measured on eight); the sparse walk's
+time over them; ~~whether a line has ever parted and healed inside sixteen states~~ (it has: 34 of 1,725 parted lines
 disagreed on fifteen states or fewer and two games on one state alone, 224 §1);
 the captures' cost walked once (their 2,848 CPU-seconds today are under the kept walk and the whole gate's
 verifier); whether the walker's executable is byte-identical across two builds of an unchanged tree in two

@@ -3,7 +3,17 @@ name = "rondata"
 version = "0.1.0"
 edition.workspace = true
 license.workspace = true
+# `cargo run -p rondata -- <install>` is the survey, with the walker beside it.
+default-run = "rondata"
 description = "Reads Rise of Nations' shipped data tables out of an installed copy"
+
+# The walker (`rondata::walk`, item 5767). `tests/walk.rs` is what has `cargo
+# test` build it beside the library's tests, which read its rows.
+[[bin]]
+name = "walk"
+path = "src/bin/walk.rs"
+test = false
+doc = false
 
 [dependencies]
 fixed = { path = "../fixed" }
