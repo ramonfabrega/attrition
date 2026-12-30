@@ -168,6 +168,12 @@ class Recorded(unittest.TestCase):
             'lib-x', raw, self.room / 'y.tsv.gz', [], environ, lists=self.empty())[1]))
         self.assertIn('env\tenv\tRON_ASKED\tunset\n', gzip.decompress((self.room / 'x.tsv.gz').read_bytes()).decode())
 
+    def test_a_file_listed_as_a_directory_is_there_and_has_not_moved(self):
+        script = f'import os\ntry: os.listdir({str(self.data)!r})\nexcept NotADirectoryError: pass'
+        self.run_script(script, listed='ron-data\ttold.txt\n')
+        self.assertIn('stat\tron-data\ttold.txt\tstamp:', self.record)
+        self.assertNotIn('told.txt\tmoved', self.record)
+
     def test_what_a_run_made_itself_is_no_input(self):
         made = str(self.home / 'ron-data/made')
         script = (f'import os; os.mkdir({made!r}); open({made!r}+"/a","w").write("x"); '

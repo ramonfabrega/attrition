@@ -175,12 +175,14 @@ static void stamp(char *value, size_t size, const struct stat *s) {
 
 static int missing(int e) { return e == ENOENT || e == ENOTDIR; }
 
-// A call that asked about `path`: there, not there, or refused.
+// A call that asked about `path`: there, not there, or refused. A file that
+// was listed as a directory is there.
 static void asked(int dir, const char *path, int failed, int e) {
   char room[2 * PATH_MAX];
+  struct stat s;
   if (!path || !*path) return;
   if (!failed) row("stat", "-", whole(dir, path, room), 1);
-  else if (missing(e)) row("absent", "-", whole(dir, path, room), 1);
+  else if (missing(e) && !(e == ENOTDIR && fstatat(dir, path, &s, AT_SYMLINK_NOFOLLOW) == 0)) row("absent", "-", whole(dir, path, room), 1);
   else {
     char value[32];
     snprintf(value, sizeof value, "errno%d", e);

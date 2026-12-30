@@ -2086,7 +2086,7 @@ the real call and writes a row. No test is changed. `tools/reads.py` judges the 
 `ron-golden`, `export`, `cache`, …) and the path under that role's root, `*` inside a component, `/**` for a whole tree.
 A third word, `always`, keeps a row for the tests of `always.tsv`: the guards read the whole repository, and no other
 test may read it under their rows. **The record** is what the run did read, each with its hash, in
-`<report>/isolated/reads/<binary>.tsv`; a kept verdict would be keyed on the record and never on the list.
+`<report>/isolated/reads/<binary>.tsv.gz`; a kept verdict would be keyed on the record and never on the list.
 
 | what a run can depend on | held |
 |---|---|
@@ -2109,9 +2109,18 @@ row that cannot be read is 125, an infrastructure failure. The recorder stops th
 the one that times the host. A later gate that keeps a verdict runs these in a process of their own and records the rest
 without them: a cache one test fills and another reads is credited to the first alone.
 
+**The archive is one root.** `ron-golden **` and `ron-data **` stand for rondata and the client: exact, the list was
+102,951 lines and each new capture a red. The record names every file of it all the same.
+
+**What it costs**: nothing measurable in the tests (the coverage walk 262 s of user time recorded, 247 and 281 bare),
+and 30 s to judge rondata's library when they are done.
+
 **To add a read**: add its line, or run the binary (`python3 tools/reads.py run <binary> <executable>`) and
-`python3 tools/reads.py learn <binary> target/reads/<binary>.rows`, which keeps the patterns that still hold something.
-A run under another selection reads less, so `learn` is for a whole run.
+`python3 tools/reads.py learn <binary> target/reads/<binary>.rows.gz`, which keeps the patterns that still hold something.
+A run under another selection reads less, so `learn` is for a whole run. A red binary's rows are kept
+(`<report>/isolated/beside/<binary>.rows.gz`, `…/rondata/reads/*.rows.gz`), so a gate that was red teaches the list
+without another; a green one's are deleted and its record stays. A file that changed between its reading and the end
+of the run is `moved` in the record, and a record that holds one keys nothing.
 
 **The sandbox was tried first and holds less.** Under `sandbox-exec` a refused read reaches the test as an ordinary
 error, which many tests here take for "missing, skipping"; a file that is not there is never refused, `ENOENT` coming
