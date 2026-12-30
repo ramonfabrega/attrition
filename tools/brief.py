@@ -303,6 +303,12 @@ def file_tests(text, prefix):
     """`{full test name: ignored?}` for a file's `#[test]` fns, named the way
     `cargo test -- --list` prints them: the file's module path, every inline
     `mod NAME {` enclosing the fn, the fn."""
+    return dict(_file_tests(text, tuple(prefix)))
+
+
+@functools.lru_cache(maxsize=None)
+def _file_tests(text, prefix):
+    prefix = list(prefix)
     clean = RUST_NOISE.sub(' ', text)
     out, stack, depth, test, ignored = {}, [], 0, False, False
     for m in RUST_TOKEN.finditer(clean):
