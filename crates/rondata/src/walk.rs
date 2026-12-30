@@ -818,6 +818,30 @@ mod tests {
             }
         }
         assert_eq!(rows, want);
+        // And of every other root: a file of the archive a walk may open is in the
+        // head by its bytes, so a new row here is a new word of the head or a red.
+        let others = |role: &str| -> Vec<&str> {
+            let of = text.lines().filter_map(|l| l.split_once('\t'));
+            of.filter(|(r, _)| *r == role).map(|(_, p)| p).collect()
+        };
+        let roles = text.lines().filter(|l| !l.starts_with('#'));
+        let roles = roles.filter_map(|l| l.split('\t').next());
+        let roles: std::collections::BTreeSet<&str> = roles.collect();
+        let known = ["above", "env", "install", "ron-golden", "target"];
+        assert_eq!(roles, known.into());
+        assert_eq!(others("above"), ["."]);
+        assert_eq!(others("target"), ["release/walk", "release/walks*/*"]);
+        assert_eq!(
+            others("ron-golden"),
+            [
+                "*/*/rontrace.log",
+                "*/*/rontrace.log.1\tasked",
+                "*/*/rontrace.log.sums",
+                "*/*/rontrace.log.sums.1\tasked",
+                "recordings/*.rcx",
+            ],
+            "a walk opens the recording and one take's checksum lines"
+        );
         assert!(says("*_disp_*.tga", "h1_disp_0.tga") && !says("*_disp_*.tga", "h1_dis.tga"));
         assert!(says("rules.xml", "rules.xml") && !says("rules.xml", "rules.xml.10"));
     }

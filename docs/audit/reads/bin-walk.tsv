@@ -1,4 +1,4 @@
-# What the walker may read (tools/reads.py; tools/walks.py runs it): role and path.
+# What the walker may read (tools/reads.py; tools/walks.py runs it): role and path, `asked` where it opens none.
 above	.
 env	RON_DEBUG_MAKE
 env	RON_DEBUG_MEET
@@ -35,7 +35,10 @@ install	terrain art/cliffs
 install	terrain art/cliffs/*.[tT][gG][aA]
 install	tribes
 install	tribes/*.[xX][mM][lL]
-ron-data	**
-ron-golden	**
+ron-golden	*/*/rontrace.log
+ron-golden	*/*/rontrace.log.1	asked
+ron-golden	*/*/rontrace.log.sums
+ron-golden	*/*/rontrace.log.sums.1	asked
+ron-golden	recordings/*.rcx
 target	release/walk
 target	release/walks*/*
