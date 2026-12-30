@@ -1394,13 +1394,13 @@ class PoolReplay(unittest.TestCase):
 
     def test_longest_first_by_another_gate_s_seconds_loses_the_tail(self):
         jobs = self.jobs(96, seconds=1.0) + [dict(self.jobs(1, seconds=9.0)[0], name='long')]
-        seconds = {job['name']: job['seconds'] for job in jobs}
+        known = {job['name']: job['seconds'] for job in jobs}
         self.assertAlmostEqual(pool_replay.replay(jobs)['tail'], 9.0, places=2)
-        ordered = pool_replay.by_seconds(jobs, seconds)
+        ordered = pool_replay.by_seconds(jobs, known)
         self.assertEqual(ordered[0]['name'], 'long')
-        self.assertLessEqual(pool_replay.replay(ordered)['tail'], 1.01)
+        self.assertAlmostEqual(pool_replay.replay(ordered)['tail'], 1.0, places=2)
         reader = dict(self.jobs(1)[0], name=pool_replay.LAST[0])
-        self.assertEqual(pool_replay.by_seconds([reader, *jobs], seconds)[-1], reader)
+        self.assertEqual(pool_replay.by_seconds([reader, *jobs], known)[-1], reader)
 
 
 class Lanes(Listing, unittest.TestCase):
