@@ -251,7 +251,8 @@ is append-only and amended in place, as it always was.
 - 222 standing — General work pauses and the next pass's one subject is the test system (2026-12-29, afternoon)
 - 223 amended by 224 — The tests' two missing measures, a design in five parts, and Ramon's rulings on it: rows kept under hashes, one gate a landing (2026-12-29, afternoon)
 - 224 amended by 225 — Two outside readings of the tests' design: one start is not one trajectory, four hashes do not make a row, a sparse walk has missed whole games, and an old test retires by its assertions (2026-12-29, evening)
-- 225 standing — The finished walk, read: a landing's walk is 258 s, the kept rows had no check, nothing forces a dense walk, and an old test leaves a landing's gate before it leaves the tree (2026-12-30)
+- 225 amended by 226 — The finished walk, read: a landing's walk is 258 s, the kept rows had no check, nothing forces a dense walk, and an old test leaves a landing's gate before it leaves the tree (2026-12-30)
+- 226 standing — The ordinary pass off the tests' tranche: twenty-one old tests leave a landing's gate, the scores stay until the walk beside them is dense, and a gate's tools are mended where a red could pass (2026-12-30)
 
 ## 1. Fidelity before divergence
 
