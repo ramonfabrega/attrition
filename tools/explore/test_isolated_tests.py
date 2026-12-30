@@ -1453,6 +1453,15 @@ class Lanes(Listing, unittest.TestCase):
             self.assertEqual(rc, 101)
             self.assertEqual(len(seen), 6, seen)
 
+    def test_a_library_s_units_are_held_to_their_records_and_the_check_s_exit_is_the_step_s(self):
+        """Item 5782: after the library's own exit, and never over an infrastructure failure's."""
+        for library_exit, asked, want in ((0, 1, 105), (101, 1, 105), (125, 0, 125)):
+            with tempfile.TemporaryDirectory() as d, patch.object(runner, 'keeping', return_value=105) as held:
+                rc, _, text, _, _ = self.release(d, self.targets(d), library_exit=library_exit)
+                self.assertEqual((rc, held.call_count), (want, asked), text)
+                if asked:
+                    self.assertFalse(held.call_args.args[0].whole)  # A gate that walks nothing is no whole gate.
+
     def test_a_later_infrastructure_exit_takes_priority_over_a_test_failure(self):
         for later, doc, expected in ((137, 0, 137), (0, 125, 125), (101, 0, 101)):
             with self.subTest(later=later, doc=doc), tempfile.TemporaryDirectory() as d:
@@ -1643,6 +1652,23 @@ class Groups(unittest.TestCase):
         self.assertAlmostEqual(sum(rows[n]['user'] + rows[n]['system'] for n in 'acd'),
                                sum(rows[n]['user'] + rows[n]['system'] for n in 'acd'))
         self.assertEqual(sum(rows[n]['resource_timing'] is not None for n in 'acd'), 1)
+
+    def test_a_group_s_marked_tests_run_in_a_process_of_their_own(self):
+        """Item 5782: a verdict is a process's, and a test that runs always keeps none for
+        those beside it. Both parts are the group's, by its peak and its walk."""
+        marked = {'lib-rondata': dict.fromkeys(('b', 'd', 'f', 'h'), 'a guard')}
+        with patch.object(runner.reads, 'always', return_value=marked):
+            code, rows, ran, said, _, manifest = self.run_library(
+                list('abcdefgh'), {'game:one': list('abcd'), 'game:two': ['e', 'f', 'g']}, peaks={'game:one': 1000})
+        self.assertEqual(code, 0, said)
+        beside = {}
+        for name, pid, _, _ in ran:
+            beside.setdefault(pid, []).append(name)
+        self.assertEqual(sorted(beside.values()), [['a', 'c'], ['b', 'd'], ['e', 'g'], ['f'], ['h']])
+        apart = f'game:one{runner.MARKED}'
+        self.assertEqual(manifest['groups'], {'game:one': ['a', 'c'], apart: ['b', 'd'], 'game:two': ['e', 'g']})
+        self.assertEqual(rows['a']['reservation_mib'], rows['b']['reservation_mib'])
+        self.assertEqual(runner.group_memory(apart, {'game:one': 1000}), runner.group_memory('game:one', {'game:one': 1000}))
 
     def test_the_reader_of_the_run_s_rows_starts_when_no_other_test_is_left(self):
         # Red first: in the queue's own order it is dispatched with the rest,

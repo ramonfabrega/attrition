@@ -927,7 +927,7 @@ def whole_gates_faults(table=None, root=ROOT):
 # no lane's gate could have seen).
 VERIFIERS = ('RON_VERIFY_ORACLE', 'RON_VERIFY_SETUP_OBSERVATIONS', 'RON_VERIFY_EMU')
 GATE_S_OWN = ('tools/release_gate.py', 'tools/isolated_tests.py', 'tools/walks.py', 'tools/reads.py', 'tools/reads/',
-              'docs/audit/reads/')
+              'tools/kept.py', 'docs/audit/reads/')
 
 
 def verifiers_owed(touched):
@@ -2246,6 +2246,7 @@ EXIT_MEANINGS = {
     102: 'a read outside a list (docs/audit/reads)',
     103: 'a kept row that is not what its walk says again (`tools/walks.py`)',
     104: "a window its widening left no row for, or a widening for one that had none (the `Windows red:` line)",
+    105: "a test process that did not do as its record says, or no record held (the `Kept red:` lines, `tools/kept.py`)",
     125: "a supervisor's own failure: the `resource budget:` lines above `Test summary:` say which",
     130: 'a cancel',
     137: 'a kill: memcap or a supervisor\'s RSS ceiling (`resource budget: RSS`)',

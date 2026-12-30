@@ -2211,6 +2211,13 @@ test that needs a new variable is red (`asks for env NAME`) until its list has i
 name only a Python child reads is added by hand. A binary beside the library skips only names it holds. A width
 (`reads.WIDTHS`, a reason each) is a row `width`, beside the key and not in it.
 
+**A verdict may be kept by the process, and none is yet** (item 5782, `tools/kept.py`; its `KEEPING` is off and only a pass's
+edit turns it on). Each process of rondata's library has a record of its own, and a group's marked tests run in one beside it. The
+last green record of each unit of one binary stands in `target/reads/kept`; it is replayed against the host row by row,
+and the gate says `Kept: would keep N of M units, S of T CPU-seconds`, with why the others would not be. **The standing check**
+holds each such unit's run to its record, verdict by test and read by read: at a whole gate a difference exits 105 and sets
+every record aside. What such a gate says otherwise is `kept.WHOLE_SAYS` and `WHOLE_READS`, a reason each, for the check alone.
+
 **What is held, and what grew.** The release step ends with two lines. `Reads: 13 of 15 binaries held to their lists by all
 their tests` names the two others at a whole gate: `bin-rondata` has no test, and the clock's one game is played in the
 `clock` step by plain Cargo, unrecorded, so five tests that read nothing hold its list (`tools/reads.py run test-clock`

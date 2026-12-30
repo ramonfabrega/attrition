@@ -43,7 +43,7 @@ def report(directory):
     cpu = Counter()
     sampleable = set()
     for row in measurements(directory):
-        if row['user'] is None or row['system'] is None:
+        if row['user'] is None or row['system'] is None or row.get('kept'):
             continue
         unit = row.get('group') or row['name']
         cpu[unit] += row['user'] + row['system']
