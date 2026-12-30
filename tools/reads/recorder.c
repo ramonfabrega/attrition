@@ -12,6 +12,7 @@
 //   start     a process this library stands in; value its parent's pid, name
 //             its executable
 //   file      opened to be read
+//   library   loaded by dyld, which opens it by itself, at the start or later
 //   list      a directory opened to be listed
 //   stat      asked about and there
 //   absent    asked for and not there, whichever call asked
@@ -24,6 +25,7 @@
 #include <copyfile.h>
 #include <crt_externs.h>
 #include <dirent.h>
+#include <dlfcn.h>
 #include <errno.h>
 #include <fcntl.h>
 #include <limits.h>
@@ -48,6 +50,7 @@
   } ip_##mine __attribute__((section("__DATA,__interpose"))) = {               \
       (const void *)(uintptr_t)&mine, (const void *)(uintptr_t)&real}
 
+extern const struct mach_header __dso_handle;
 static int out = -1;
 static char out_path[PATH_MAX];
 static struct stat out_is;
@@ -533,6 +536,30 @@ static int my_execvp(const char *path, char *const argv[]) {
 }
 INTERPOSE(my_execvp, execvp);
 
+// dyld says what it loads and asks nobody for it: called for every image that
+// is in already, then for each as it comes. The shared cache is the system's.
+static void loaded(const struct mach_header *image, intptr_t slide) {
+  Dl_info told;
+  struct stat s;
+  char value[96] = "-";
+  (void)slide;
+  if ((image->flags & MH_DYLIB_IN_CACHE) || image->filetype == MH_EXECUTE) return;
+  if (!dladdr(image, &told) || !told.dli_fname) return;
+  if (told.dli_fbase == (const void *)&__dso_handle) return;
+  if (stat(told.dli_fname, &s) == 0) stamp(value, sizeof value, &s);
+  row("library", value, told.dli_fname, 1);
+}
+
+// A library that is not there loads nothing, and a caller may go on without
+// it. The call is a jump: dyld reads the return address for the caller's own
+// search paths, and this library's must not stand in for it.
+static void *my_dlopen(const char *path, int mode) {
+  struct stat s;
+  if (path && path[0] == '/' && lstat(path, &s) != 0) asked(AT_FDCWD, path, 1, errno);
+  __attribute__((musttail)) return dlopen(path, mode);
+}
+INTERPOSE(my_dlopen, dlopen);
+
 __attribute__((constructor)) static void begin(void) {
   unsigned long size = 0;
   code_from = (uintptr_t)getsegmentdata(_NSGetMachExecuteHeader(), "__TEXT", &size);
@@ -547,4 +574,5 @@ __attribute__((constructor)) static void begin(void) {
   char parent[32];
   snprintf(parent, sizeof parent, "%d", getppid());
   row("start", parent, self, 0);
+  _dyld_register_func_for_add_image(loaded);
 }

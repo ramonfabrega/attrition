@@ -24,6 +24,9 @@ the binary is red afterwards, naming the path and the test.
 
 **What a record holds**, of the five ways a run can depend on the host:
   a file opened       yes, with its hash (over `BIG`, its size, time and inode)
+  a library loaded    yes, with its hash, by the binary or a child, linked
+                      or `dlopen`ed; one looked for by a bare name and found
+                      nowhere is not seen
   a file absent       yes, whichever call asked
   a directory listed  yes, with the hash of its names
   the environment     each variable the binary asks for by name, and every
@@ -65,7 +68,7 @@ PER_RUN = ('RON_FIXTURE_AUDIT_DIR', 'RON_WALK_SAID', 'ATTRITION_READS_TO', 'ATTR
 BIG = 64 * 2**20
 SEALED = ('/System/', '/usr/lib/', '/usr/share/', '/usr/libexec/', '/usr/bin/', '/usr/sbin/', '/bin/', '/sbin/',
           '/Library/Apple/', '/dev/')
-KINDS = ('start', 'file', 'list', 'stat', 'absent', 'made', 'env', 'environ', 'child')
+KINDS = ('start', 'file', 'library', 'list', 'stat', 'absent', 'made', 'env', 'environ', 'child')
 # A read outside the list: an exit no failed test gives, so the gate reads it
 # as red and forgives nothing (`release_gate.lane_exit_verdict`).
 RED = 102
@@ -345,7 +348,7 @@ def judge(binary, took, listed, marked):
     everyone = Listed([(role, path) for role, path, everyones in listed if everyones])
     marked_too = Listed([(role, path) for role, path, _ in listed])
     asked = {'absent': 'asks for (and finds absent)', 'list': 'lists', 'env': 'asks for', 'program': 'runs',
-             'environ': 'takes the whole environment', 'stat': 'asks about', 'child': 'starts', 'opaque': 'starts'}
+             'library': 'loads', 'environ': 'takes the whole environment', 'stat': 'asks about', 'child': 'starts', 'opaque': 'starts'}
     out = []
     for kind, role, path, _, reader, _ in took:
         who = reader or 'a thread no test names'
@@ -385,7 +388,7 @@ def valued(kind, value, absolute, environ):
         now = os.stat(absolute)
         if kind == 'list':
             return 'names:' + hashlib.sha256('\n'.join(sorted(os.listdir(absolute))).encode()).hexdigest()
-        if kind == 'file':
+        if kind in ('file', 'library'):
             if stamp(now) != value:
                 return 'moved'
             return f'stamp:{stamp(now)}' if now.st_size > BIG or not os.path.isfile(absolute) else digest(absolute)
@@ -403,8 +406,8 @@ def write_record(path, took, environ):
     lines = {('system', 'host', 'build', system_build())}
     saw = {}
     for kind, role, name, value, *_ in took:
-        if kind == 'file' and saw.setdefault((role, name), value) != value:
-            saw[role, name] = '-'  # Two processes of the run saw two files.
+        if kind in ('file', 'library') and saw.setdefault((kind, role, name), value) != value:
+            saw[kind, role, name] = '-'  # Two processes of the run saw two files.
     for name in environ:
         if name.startswith(ENV_PREFIXES):
             lines.add(('env', 'env', name, valued('env', name, None, environ)))
@@ -415,7 +418,7 @@ def write_record(path, took, environ):
         if role in ('child', 'opaque', 'path') or kind == 'environ':
             lines.add((kind, role, name, '-'))
         else:
-            told = name if kind == 'env' else saw[role, name] if kind == 'file' else value
+            told = name if kind == 'env' else saw.get((kind, role, name), value)
             wanted[kind, role, name] = (kind, told, absolute, environ)
     with ThreadPoolExecutor(max_workers=8) as pool:
         lines.update((*key, value) for key, value in zip(wanted, pool.map(lambda asked: valued(*asked), wanted.values())))

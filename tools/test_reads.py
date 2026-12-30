@@ -138,6 +138,41 @@ class Recorded(unittest.TestCase):
             code, said = reads.judged('lib-x', PYTHON, raw, self.room / 'x.tsv.gz', ['one'], dict(os.environ), 0)
             self.assertEqual(code, 125, said)
             self.assertFalse((self.room / 'x.tsv.gz').exists())
+
+    def built(self, name, source, *flags):
+        """A C program or library of `source`, entered by the recorder as a test binary is."""
+        text = self.room / f'{name}.c'
+        text.write_text(source)
+        subprocess.run(['/usr/bin/cc', *flags, '-o', str(self.room / name), str(text)], check=True)
+        return self.room / name
+
+    def test_a_library_dyld_loads_is_red_and_its_bytes_are_in_the_record(self):
+        """D1: the emulator is one, and `dlopen` opens it inside dyld."""
+        library = self.data.parent / 'libemu.dylib'
+        for number, declared in ((1, ''), (1, 'ron-data\tlibemu.dylib\n'), (2, 'ron-data\tlibemu.dylib\n')):
+            self.built('libemu.dylib', f'int emu(void) {{ return {number}; }}', '-dynamiclib').replace(library)
+            before = getattr(self, 'record', '')
+            red, said = self.run_script(f'import ctypes; ctypes.CDLL({str(library)!r})', listed=declared)
+            self.assertEqual(red, 0 if declared else reads.RED, said)
+            self.assertEqual('loads ron-data\tlibemu.dylib' in said, not declared, said)
+            self.assertRegex(self.record, r'(?m)^library\tron-data\tlibemu.dylib\tsha256:[0-9a-f]{64}$')
+        row = [line for line in self.record.splitlines() if 'libemu' in line]
+        self.assertNotEqual(row, [line for line in before.splitlines() if 'libemu' in line])
+        gone = str(self.data.parent / 'libgone.dylib')
+        red, said = self.run_script(f'import ctypes\ntry: ctypes.CDLL({gone!r})\nexcept OSError: pass')
+        self.assertIn('finds absent) ron-data\tlibgone.dylib', said)
+
+    def test_a_child_s_linked_library_is_red(self):
+        """D1: a `program` row hashes the program and not what it links."""
+        library = self.data.parent / 'liblinked.dylib'
+        self.built('liblinked.dylib', 'int linked(void) { return 0; }', '-dynamiclib',
+                   f'-Wl,-install_name,{library}').replace(library)
+        linker = self.built('linker', 'int linked(void); int main(void) { return linked(); }', str(library))
+        red, said = self.run_script(f'import subprocess; subprocess.run([{str(linker)!r}],check=True)',
+                                    listed='child\tlinker\n')
+        self.assertEqual(red, reads.RED)
+        self.assertIn('loads ron-data\tliblinked.dylib', said)
+
     def test_a_read_on_a_thread_a_test_started_is_the_test_s(self):
         read = f'open({str(self.data)!r}).read()'
         script = ('import ctypes,threading\n'
