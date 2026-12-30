@@ -238,6 +238,7 @@ import argparse
 import ast
 import atexit
 import bisect
+import operator
 import os
 import re
 import shlex
@@ -1711,7 +1712,7 @@ def entered(path, hooks, keep=None):
                 if raw is None:
                     vas.update(va for kind, va in zip(seen, words[1::8]) if kind == 0)
                 else:  # asked of the set as it is read: the whole set of a log is never built
-                    vas.update(va for kind, va in zip(seen, words[1::8]) if kind == 0 and va in raw)
+                    vas |= raw.intersection(itertools.compress(words[1::8], map(operator.not_, seen)))
                 full = got == TRACE_PIECE
                 del words, seen
                 if not full:

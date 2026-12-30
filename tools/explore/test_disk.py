@@ -15,8 +15,11 @@ builder that merged its base is kept; with the dirt test left out, a dirty
 merged tree is reaped; with `git branch -D`, a branch `-d` refuses is
 deleted.
 """
+import atexit
 import fcntl
 import os
+import re
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -61,9 +64,32 @@ class Fixture:
         merged with `--no-ff`;
     (e) `agent-older`: cut on an earlier booked tip, no commit;
     and two trees that are not builders, both on merged commits: `gate`
-    (detached at the tip) and `att-1` (a lane's, merged with `--no-ff`)."""
+    (detached at the tip) and `att-1` (a lane's, merged with `--no-ff`).
+
+    Built once a process and copied for each test: 35 git commands a test were
+    most of this suite's seconds (item 5783)."""
+
+    first = None
 
     def __init__(self):
+        if Fixture.first is None:
+            Fixture.first = Fixture.__new__(Fixture)
+            Fixture.first.build()
+            atexit.register(Fixture.first.tmp.cleanup)
+        first = Fixture.first
+        self.tmp = tempfile.TemporaryDirectory()
+        self.root = Path(self.tmp.name) / 'repo'
+        shutil.copytree(first.root, self.root, symlinks=True)
+        # A worktree and its repository name each other by their absolute paths.
+        for name in [*self.root.glob('.git/worktrees/*/gitdir'), *self.root.glob('.claude/worktrees/*/.git')]:
+            name.write_text(re.sub(r'.*/repo/', lambda _: ('gitdir: ' if name.name == '.git' else '')
+                                   + f'{os.path.realpath(self.root)}/', name.read_text()))
+        self.wt = self.root / '.claude' / 'worktrees'
+        self.base, self.tip = first.base, first.tip
+        self.trees = {name: self.wt / name for name in first.trees}
+        self.targets = {name: self.root / path.relative_to(first.root) for name, path in first.targets.items()}
+
+    def build(self):
         self.tmp = tempfile.TemporaryDirectory()
         d = self.root = Path(self.tmp.name) / 'repo'
         d.mkdir()
