@@ -152,6 +152,7 @@ class RuntimePolicy(MockGateCase):
         self.assertEqual(runtime.child_environment(dispatch, platform='darwin', test_name='diff::third_pair::authored')['MallocLargeCache'], '0')
 
     def test_isolated_child_receives_and_reports_effective_policy(self):
+        runner.reads.recorder()  # built ahead of the patch: a fresh tree has none, and `cc` would meet the mock (item 5784)
         with tempfile.TemporaryDirectory() as d, patch.dict(os.environ, {}, clear=True), patch.object(runtime.sys, 'platform', 'darwin'):
             root = Path(d)
             (root / 'tests').mkdir()

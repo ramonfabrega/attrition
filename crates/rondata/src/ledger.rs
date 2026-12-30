@@ -307,6 +307,10 @@ const NOT_A_DIFFER: &[(&str, &str)] = &[
         "the readers of every held-out game's row (item 5768): the batteries' score pins and game_end's ends, each judged against the row rondata::walk leaves of a game; it plays no game and reads no dumped record's fields",
     ),
     (
+        "diff/held_leaves.rs",
+        "the table of every leaf read off a held-out row, by its row, and what holds it to the sources of diff/ (item 5784); its tests are the late batteries' leaves, each a window_agrees or a walk of a ranges take; it compares no dumped field itself",
+    ),
+    (
         "diff/held_rows.rs",
         "the readers of a battery's games' rows (item 5773): a battery's pins as data, each judged against the row rondata::walk leaves of a game, its end, its arms, its gates, its orders held and its twelve sums; it plays no game and reads no dumped record's fields",
     ),

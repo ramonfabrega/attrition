@@ -1342,6 +1342,7 @@ pub(crate) fn columns(lines: &[String]) -> (String, Vec<String>, u64) {
 
 #[cfg(test)]
 pub(crate) mod tests {
+    use super::super::held_leaves;
     use super::*;
 
     /// **The declaration** (item 4413's first act): the eight lobbies, named
@@ -6631,36 +6632,16 @@ pub(crate) mod tests {
         line_reads_as_pinned(&SIXTH);
     }
 
-    /// A source of `diff/`, or `None` where the battery has no module.
-    fn diff_source(file: &str) -> Option<String> {
-        let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("src/diff");
-        std::fs::read_to_string(dir.join(file)).ok()
-    }
-
-    /// `held_forty_seventh.rs` of `Parity held out, forty-seventh`.
-    fn own_module(b: &Battery) -> String {
-        let ordinal = b.label.rsplit(' ').next().unwrap_or_default();
-        format!("held_{}.rs", ordinal.replace('-', "_"))
-    }
-
-    /// The row a source's line names a leaf of: `fn row_<N>_s_…`.
-    fn leaf_row(line: &str) -> Option<usize> {
-        let rest = line.trim_start().strip_prefix("fn row_")?;
-        rest.split_once("_s_")?.0.parse().ok()
-    }
-
-    /// Every row a leaf test names, in this file and in each battery's module.
+    /// Every row a leaf test names ([`held_leaves::LEAVES`]).
     fn rows_with_a_leaf_test() -> std::collections::BTreeSet<usize> {
-        let shared = diff_source("held_out.rs").expect("held_out.rs");
-        let own = BATTERIES.iter().filter_map(|b| diff_source(&own_module(b)));
-        std::iter::once(shared)
-            .chain(own)
-            .flat_map(|src| src.lines().filter_map(leaf_row).collect::<Vec<_>>())
-            .collect()
+        held_leaves::LEAVES.iter().map(|&(row, _)| row).collect()
     }
 
     /// **The guard reads the batteries' modules**: rows 72, 112 and 132 have
-    /// their leaves in `held_eighteenth.rs` and it saw none (2026-12-29).
+    /// their leaves in `held_eighteenth.rs` and it saw none (2026-12-29). The
+    /// table names them since item 5784, and
+    /// [`a_battery_s_leaf_tests_are_registered_by_their_rows`] holds it to every
+    /// source.
     #[test]
     fn a_leaf_in_a_battery_s_own_module_is_read() {
         let rows = rows_with_a_leaf_test();
@@ -6672,76 +6653,169 @@ pub(crate) mod tests {
     /// The last battery whose leaves stand in this file.
     const LAST_OF_THE_SHARED: &str = "Parity held out, forty-sixth";
 
-    /// What is wrong with the places of a battery's leaf tests: its module
-    /// `own` holds a line `// row <N>'s leaves` a row, once each and in order, a
-    /// leaf of row N stands between its line and the next, and `shared` holds
-    /// none. The bare `// row <N>` is a table's comment already.
-    fn leaf_places(rows: &[usize], own: &str, shared: &str) -> Vec<String> {
-        let mut wrong = Vec::new();
-        let mark = |l: &str| {
-            let row = l
-                .trim()
-                .strip_prefix("// row ")?
-                .strip_suffix("'s leaves")?;
-            row.parse::<usize>().ok()
-        };
-        let marks: Vec<usize> = own.lines().filter_map(mark).collect();
-        if marks != rows {
-            wrong.push(format!(
-                "its lines `// row <N>'s leaves` read {marks:?} and its rows are {rows:?}: one a row, in order, \
-                 laid at the declaration at the end of its tests"
-            ));
-        }
-        let mut under = None;
-        for line in own.lines() {
-            under = mark(line).or(under);
-            if let Some(row) = leaf_row(line).filter(|&row| under != Some(row)) {
-                wrong.push(format!(
-                    "a leaf test of row {row} stands off its line `// row {row}'s leaves`"
-                ));
-            }
-        }
-        for row in shared.lines().filter_map(leaf_row) {
-            if rows.contains(&row) {
-                wrong.push(format!(
-                    "a leaf test of row {row} stands in held_out.rs, where every lane appends"
-                ));
-            }
-        }
-        wrong
-    }
-
-    /// **From the forty-seventh on a battery's leaf tests stand in its own
-    /// module, a row a place** (the pass of 2026-12-29). Three lanes on the
-    /// forty-sixth each appended here, at one place, and every merge
-    /// conflicted. The lane that declares a battery lays the lines; a leaf
-    /// calls [`window_agrees`] from under its row's. `SPENT` alone is still
-    /// written here, by each lane with the same bytes.
-    #[test]
-    fn a_battery_s_leaf_tests_stand_in_its_own_module_a_row_a_place() {
-        let shared = diff_source("held_out.rs").expect("held_out.rs");
-        let last = BATTERIES
+    /// The rows of every battery past [`LAST_OF_THE_SHARED`], in order.
+    fn late_rows(batteries: &[&Battery]) -> Vec<usize> {
+        let last = batteries
             .iter()
             .position(|b| b.label == LAST_OF_THE_SHARED)
             .expect("the forty-sixth");
-        for b in &BATTERIES[last + 1..] {
-            let file = own_module(b);
-            let own = diff_source(&file).unwrap_or_else(|| panic!("{file} is not there"));
-            let rows: Vec<usize> = b.table.iter().map(|h| h.row).collect();
-            let wrong = leaf_places(&rows, &own, &shared);
-            assert!(wrong.is_empty(), "{file}: {wrong:#?}");
+        let late = batteries[last + 1..].iter();
+        late.flat_map(|b| b.table.iter().map(|h| h.row)).collect()
+    }
+
+    /// A `held_leaves.rs` of the lines of `rows` with `leaves` under them.
+    fn authored_leaves(rows: &[usize], leaves: &[held_leaves::Leaf]) -> String {
+        let laid = |of: fn(&held_leaves::Leaf) -> String| -> String {
+            let under = |row| leaves.iter().filter(move |l| l.0 == row).map(of);
+            rows.iter()
+                .map(|&row| {
+                    format!(
+                        "    // row {row}'s leaves\n{}",
+                        under(row).collect::<String>()
+                    )
+                })
+                .collect()
+        };
+        let table = laid(|(row, name)| format!("    ({row}, \"{name}\"),\n"));
+        let tests = laid(|(_, name)| format!("    fn {name}() {{}}\n"));
+        format!("&[\n{table}];\nmod tests {{\n{tests}}}\n")
+    }
+
+    /// **A battery's leaf tests are registered by their rows, and no battery
+    /// is asked for a module** (item 5784; DECISIONS 223 §3, 224 §10). Until
+    /// then every battery past the forty-sixth owed a `held_<ordinal>.rs` with
+    /// a line a row, which one declared as rows of data has not. Where a
+    /// lane's leaf goes is `held_leaves.rs`' head.
+    #[test]
+    fn a_battery_s_leaf_tests_are_registered_by_their_rows() {
+        let wrong = held_leaves::faults(
+            held_leaves::LEAVES,
+            &held_leaves::sources(),
+            &late_rows(BATTERIES),
+        );
+        assert!(wrong.is_empty(), "{wrong:#?}");
+    }
+
+    /// **Each fault of the registry is seen, and as itself** (item 5784), on
+    /// the table as it stands and on one of two rows past the forty-sixth.
+    #[test]
+    fn a_leaf_absent_doubled_misplaced_or_unregistered_is_seen() {
+        type Sources = std::collections::BTreeMap<String, String>;
+        let two: [held_leaves::Leaf; 2] = [(8, "row_8_s_unit"), (9, "row_9_s_gun")];
+        let laid = authored_leaves(&[8, 9], &two);
+        let authored = |here: &str, shared: &str| -> Sources {
+            let files = [("held_leaves.rs", here), ("held_out.rs", shared)];
+            files.map(|(f, text)| (f.into(), text.into())).into()
+        };
+        let mut missed = Vec::new();
+        let mut ask = |what: &str, leaves: &[_], sources: &Sources, late: &[usize], want: &str| {
+            let wrong = held_leaves::faults(leaves, sources, late);
+            let kinds: std::collections::BTreeSet<&str> =
+                wrong.iter().filter_map(|w| w.split(':').next()).collect();
+            let kinds = Vec::from_iter(kinds).join(" ");
+            if kinds != want {
+                missed.push(format!("{what}: `{want}` wanted, `{kinds}` read"));
+            }
+        };
+        let (table, late) = (held_leaves::LEAVES, late_rows(BATTERIES));
+        for (on, leaves, sources, late) in [
+            ("as it stands", table, held_leaves::sources(), &late[..]),
+            ("of two rows", &two[..], authored(&laid, ""), &[8, 9]),
+        ] {
+            let (first, last) = (leaves[0], leaves[leaves.len() - 1]);
+            let and = |more| [leaves, &[more]].concat();
+            let with = |name: &str| {
+                let mut sources = sources.clone();
+                sources.insert(
+                    "authored.rs".into(),
+                    format!("    pub(crate) fn {name}() {{\n"),
+                );
+                sources
+            };
+            let moved = [&[(last.0, first.1)], &leaves[1..]].concat();
+            for (what, leaves, sources, want) in [
+                ("untouched", leaves, &sources, ""),
+                (
+                    "one no source holds",
+                    &and((8, "row_8_s_none")),
+                    &sources,
+                    "absent",
+                ),
+                ("one twice under its row", &and(first), &sources, "doubled"),
+                (
+                    "one under two rows",
+                    &and((last.0, first.1)),
+                    &sources,
+                    "doubled misplaced",
+                ),
+                ("two functions of a name", leaves, &with(first.1), "doubled"),
+                ("one under another's row", &moved, &sources, "misplaced"),
+                ("one taken out", &leaves[1..], &sources, "unregistered"),
+                (
+                    "one the table has not",
+                    leaves,
+                    &with("row_8_s_new"),
+                    "unregistered",
+                ),
+            ] {
+                ask(
+                    &format!("the table {on}, {what}"),
+                    leaves,
+                    sources,
+                    late,
+                    want,
+                );
+            }
         }
-        assert!(diff_source(&own_module(BATTERIES[last])).is_some());
-        // The rule itself, on a module of two rows.
-        let own =
-            "// row 9\n    // row 8's leaves\n    fn row_8_s_unit() {}\n    // row 9's leaves\n";
-        let none = "    fn row_7_s_unit() {}\n";
-        let count = |own: &str, shared: &str| leaf_places(&[8, 9], own, shared).len();
-        assert_eq!(count(own, none), 0);
-        assert_eq!(count(&own.replace("    // row 9's leaves\n", ""), none), 1);
-        assert_eq!(count(&own.replace("row_8_s", "row_9_s"), none), 1);
-        assert_eq!(count(own, "    fn row_9_s_unit() {}\n"), 1);
-        assert_eq!(count(&format!("fn row_8_s_early() {{}}\n{own}"), none), 1);
+        // Where a late row's leaf stands: never in this file, and under its
+        // row's line, which the table and `tests` each have.
+        let gun = "    fn row_9_s_gun() {}\n";
+        let unit = "    fn row_8_s_unit() {}\n";
+        let line = "    // row 9's leaves\n";
+        let under_the_next = laid.replace(unit, "").replace(gun, &format!("{gun}{unit}"));
+        for (what, here, shared, want) in [
+            (
+                "a late leaf in held_out.rs",
+                &laid.replace(gun, ""),
+                gun,
+                "misplaced",
+            ),
+            (
+                "one under the next row's line",
+                &under_the_next,
+                "",
+                "misplaced",
+            ),
+            (
+                "a line not laid",
+                &laid.replacen(line, "", 1),
+                "",
+                "misplaced unlaid",
+            ),
+        ] {
+            ask(what, &two, &authored(here, shared), &[8, 9], want);
+        }
+        assert!(missed.is_empty(), "{missed:#?}");
+    }
+
+    /// **The forty-seventh is asked for no module** (DECISIONS 223 §3): a
+    /// battery declared past the forty-sixth, with its rows' lines laid and no
+    /// leaf yet, stands with no file of its own among the sources.
+    #[test]
+    fn a_battery_declared_as_rows_is_asked_for_no_module() {
+        let next = Battery {
+            label: "Parity held out, forty-seventh",
+            ..super::super::held_forty_sixth::FORTY_SIXTH
+        };
+        let rows = late_rows(&[BATTERIES, &[&next]].concat());
+        assert_eq!(rows.len(), 8);
+        let sources = [("held_leaves.rs".to_string(), authored_leaves(&rows, &[]))].into();
+        assert_eq!(
+            held_leaves::faults(&[], &sources, &rows),
+            Vec::<String>::new()
+        );
+        let sources = [("held_leaves.rs".to_string(), authored_leaves(&[], &[]))].into();
+        assert_eq!(held_leaves::faults(&[], &sources, &rows).len(), 1);
     }
 
     /// **A battery a lane has read a parting off is on [`SPENT`]** (the
@@ -6750,10 +6824,10 @@ pub(crate) mod tests {
     /// to extend by hand: items 4534 and 4538 read row 23's leaders and
     /// units off run1781's ranges and the fifth stayed off it for seven
     /// landings, so `Parity:` read 37 of 39 where the rule reads 39 of 47.
-    /// A leaf read off a row lands as a test named `row_<N>_s_…` in this
-    /// file or its battery's own module ([`leaf_places`]), so that name is
-    /// what spends the row's battery. Read off their source; a row in no
-    /// battery is a battery this list has not been told of.
+    /// A leaf read off a row lands as a test named `row_<N>_s_…`, registered
+    /// under its row in [`held_leaves::LEAVES`], so that name is what spends
+    /// the row's battery; a row in no battery is a battery this list has not
+    /// been told of.
     #[test]
     fn a_battery_with_a_row_s_leaf_test_is_spent() {
         let all = BATTERIES;
