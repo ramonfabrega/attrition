@@ -1,7 +1,9 @@
 //! **Every held-out game's sums and end, read from its one row** (item 5768;
 //! `docs/TEST_PERFORMANCE.md`, "One walk a game"): one reader of the batteries'
-//! score pins and one of `game_end`'s, a test a battery each. The 266 score tests and
-//! `diff::game_end` stand beside them.
+//! score pins and one of `game_end`'s, a test a battery each. The 263 score tests and
+//! `diff::game_end` stand beside them. **Three more score a game of no battery** and
+//! have no reader (`held_fought`'s run2470, `held_orders`' run2866 and run2877): an ask
+//! is a battery's, and they stay tests (item 5776).
 //!
 //! **A game has one ask** ([`asks`]): its battery's module's, where that has an
 //! `asks()` ([`OWN`]), and one of the sums and the end alone where it has none. Two
