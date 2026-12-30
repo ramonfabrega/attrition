@@ -4,25 +4,21 @@
 use super::*;
 
 impl App {
-    /// The button `hud` lays at a pixel ([`hud::button_at`]), under the
-    /// view [`App::input`] hands a press.
+    /// The button `hud` lays at a pixel ([`hud::button_at`]), under what
+    /// [`App::input`]'s view hands a press of it: no terrain and no camera.
     pub(super) fn button_under(&self, at: (i32, i32)) -> Option<hud::Under> {
         let size = self.size();
         let screen = size.unwrap_or((pinned_screen().scaled_xs, pinned_screen().scaled_ys));
         let viewer = Some(self.input.player);
-        let (scene, terrain) = (self.world.runner.scene(viewer), self.world.runner.terrain());
+        let scene = std::cell::OnceCell::new();
         let cells = frame::laid_cells(&self.world, &self.input, screen);
-        let view = input::View {
-            matrix: self.camera.to_screen_matrix(),
-            screen: pinned_screen(),
-            size,
-            scene: &scene,
-            terrain: &terrain,
+        let laid = hud::Laid {
+            scene: || scene.get_or_init(|| self.world.runner.scene(viewer)),
             sim: Some(self.world.runner.sim()),
             cells: &cells,
             bar: frame::bar_laid(&self.world, self.input.player),
         };
-        hud::button_at(&self.input, screen, &view, at)
+        hud::button_at(&self.input, screen, laid, at)
     }
 
     /// **The hit test** (`Window::get_mouse_window@00a4ede0`'s walk; item
