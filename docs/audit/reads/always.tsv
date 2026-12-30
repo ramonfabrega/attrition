@@ -39,7 +39,6 @@ lib-rondata	diff::floors::tests::a_closed_ai_word_names_its_endpoint_and_an_open
 lib-rondata	diff::floors::tests::a_golden_widening_s_window_reaches_its_trace_s_end	a guard: reads the sources
 lib-rondata	diff::floors::tests::a_widening_s_test_holds_its_pins_under_the_guard	a guard: reads the sources
 lib-rondata	diff::floors::tests::every_pinned_golden_word_is_on_the_line_s_list	a guard: reads the sources
-lib-rondata	diff::floors::tests::the_compared_pin_walks_every_open_ai_word	a guard: reads the sources
 lib-rondata	diff::floors::tests::the_handoff_reads_in_the_closed_form	a guard: reads the paperwork
 lib-rondata	diff::floors::tests::the_handoff_s_battery_word_is_the_pinned_word	a guard: reads the paperwork
 lib-rondata	diff::floors::tests::the_handoff_s_blind_list_is_the_pinned_count	a guard: reads the paperwork

@@ -116,6 +116,12 @@ pub(crate) fn script_staged() -> bool {
     STAGED_SCRIPT.with(|s| s.borrow().is_some())
 }
 
+/// The script waiting on this thread, word for word: a staged walk's inputs.
+#[cfg(test)]
+pub(crate) fn staged_words() -> String {
+    STAGED_SCRIPT.with(|s| format!("{:?}", s.borrow()))
+}
+
 /// Run `f` with `script` handed to every [`build_sim`] on this thread
 /// (item 3733): the walk and the widening stand their own simulation up,
 /// and this is how a staged lobby reaches it without a parameter.

@@ -83,6 +83,11 @@ GROUP_FLOOR_SECONDS = 1800
 # `RON_VERIFY_ORACLE` is its standing check.
 SHARE_WALKS = 'on'
 GROUP_SECONDS_FACTOR = 4
+# **A test that reads what the run's other tests leave** (item 5780), started when
+# none of them is left: `coverage`'s compared pin off the rows its windows' own
+# widenings write under `RON_WINDOW_ROWS`, a directory each run makes new. It is
+# in no group, and walks for itself what has no row.
+LAST = ('diff::coverage_rows::every_parsed_field_is_compared_by_a_widening_or_pinned',)
 
 
 def load_groups(path=None, environ=None):
@@ -141,7 +146,7 @@ def group_units(names, groups, profile, slots):
     `(key, [(index, name), ...])`. A group's selected members are one unit
     when two or more are selected; a test no group names, a lone member and
     a test wider than one slot are each a unit of one, `key` None."""
-    owner = {name: key for key, tests in groups.items() for name in tests}
+    owner = {name: key for key, tests in groups.items() for name in tests if name not in LAST}
     members = {}
     for index, name in enumerate(names):
         key = owner.get(name)
@@ -488,6 +493,11 @@ def isolated(binary, output, directory, slots=DEFAULT_LIBRARY_SLOTS, skips=(), s
         return unit_width(unit) == slots, sum(weight.get(n, typical) for _, n in unit[1])
 
     pending = sorted(units, key=priority, reverse=True)
+    last = [unit for unit in pending if unit[1][0][1] in LAST]
+    pending = [unit for unit in pending if unit not in last]
+    windows = output / 'windows'
+    windows.mkdir()
+    os.environ['RON_WINDOW_ROWS'] = str(windows)  # The tests' processes take it from this one's.
     grouped = {key: [name for _, name in members] for key, members in units if key is not None}
     (output / 'manifest.json').write_text(json.dumps(dict(binary=str(binary), binary_stamp=stamp, tests=names, ignored=ignored, skipped=skipped, requested_skips=list(skips),
         install=os.environ.get('RON_INSTALL'),
@@ -512,7 +522,9 @@ def isolated(binary, output, directory, slots=DEFAULT_LIBRARY_SLOTS, skips=(), s
             # first out, so a wide test is never starved by narrow ones.
             active = {}
             used = 0
-            while (pending and not halted()) or active:
+            while ((pending or last) and not halted()) or active:
+                if not pending and not active:
+                    pending, last = last, []
                 while pending and not halted() and used + unit_width(pending[0]) <= slots:
                     unit = pending.pop(0)
                     key, members = unit
@@ -567,6 +579,9 @@ def isolated(binary, output, directory, slots=DEFAULT_LIBRARY_SLOTS, skips=(), s
           + (f"; {summary['not_run']} not run" if summary['not_run'] else ''), flush=True)
     print(f"test result: {'ok' if success else 'FAILED'}. {passed} passed; {len(rows)-passed} failed; "
           f"{len(ignored)} ignored; 0 measured; {len(skipped)} filtered out; finished in {summary['elapsed']:.2f}s", flush=True)
+    if set(LAST) & set(names):
+        said = windows / 'said'
+        print(said.read_text().strip() if said.is_file() else 'Windows: their reader said nothing', flush=True)
     for row in rows:
         # Loop 3167: a test the budget stopped under a limit its own profile
         # row set is a stale row, not a 137 — say so, with the remedy.
