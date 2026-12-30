@@ -1186,18 +1186,40 @@ pub struct Under {
     pub right: Option<Event>,
 }
 
+/// **What a button's rectangle is laid by**: a [`View`] less its camera and
+/// its ground, which no button reads. The hit test is asked a pixel at a
+/// time and builds neither (item 5775).
+#[derive(Clone, Copy)]
+pub struct Laid<'a> {
+    pub scene: &'a Scene,
+    pub sim: Option<&'a sim::Sim>,
+    pub cells: &'a [Cell],
+    pub bar: bool,
+}
+
+impl<'a> Laid<'a> {
+    fn of(view: &View<'a>) -> Self {
+        Laid {
+            scene: view.scene,
+            sim: view.sim,
+            cells: view.cells,
+            bar: view.bar,
+        }
+    }
+}
+
 /// **The button at `(x, y)`**: the bar's cells first (item 4845), then
 /// ours' boxes in the order they were drawn for, the roster's clear ones
 /// ahead of its greyed (item 4334), and the menu's last. The one finder
 /// [`event`] and the mouse's hit test both ask (item 5517), so a pixel is
 /// never a button to one and the world's to the other.
-pub fn button_at(
-    input: &Input,
-    size: (i32, i32),
-    view: &View,
-    (x, y): (i32, i32),
-) -> Option<Under> {
-    let cells = view.cells;
+pub fn button_at(input: &Input, size: (i32, i32), laid: Laid, (x, y): (i32, i32)) -> Option<Under> {
+    let Laid {
+        scene,
+        sim,
+        cells,
+        bar,
+    } = laid;
     if let Some(c) = cells.iter().find(|c| c.rect.contains(x, y)) {
         return Some(Under {
             rect: c.rect,
@@ -1213,8 +1235,7 @@ pub fn button_at(
         ev: Some(ev),
         right: None,
     };
-    let keyed = keyed_boxes(view.bar);
-    let scene = view.scene;
+    let keyed = keyed_boxes(bar);
     market_menu(input, scene, size)
         .into_iter()
         .find(|b| keyed && hit(&b.rect))
@@ -1226,18 +1247,18 @@ pub fn button_at(
                 .map(|b| clear(b.rect, Event::CityGather(b.t)))
         })
         .or_else(|| {
-            spell_beside(input, scene, size, view.bar)
+            spell_beside(input, scene, size, bar)
                 .into_iter()
                 .find(|b| hit(&b.rect))
                 .map(|b| clear(b.rect, Event::Spell(b.t)))
         })
         .or_else(|| {
-            rename_beside(input, scene, size, view.bar)
+            rename_beside(input, scene, size, bar)
                 .filter(hit)
                 .map(|r| clear(r, Event::Rename))
         })
         .or_else(|| {
-            garrison_beside(input, scene, size, view.bar)
+            garrison_beside(input, scene, size, bar)
                 .filter(hit)
                 .map(|r| clear(r, Event::Garrison))
         })
@@ -1258,12 +1279,12 @@ pub fn button_at(
                 .map(|r| clear(r, Event::Disband { all }))
         })
         .or_else(|| {
-            explore_beside(input, scene, size, view.bar)
+            explore_beside(input, scene, size, bar)
                 .filter(hit)
                 .map(|r| clear(r, Event::AutoExplore))
         })
         .or_else(|| {
-            let roster = roster_beside(input, scene, view.sim, size, cells);
+            let roster = roster_beside(input, scene, sim, size, cells);
             let under = || roster.iter().filter(|b| hit(&b.rect));
             under()
                 .find(|b| !b.greyed())
@@ -1278,7 +1299,7 @@ pub fn button_at(
                 })
         })
         .or_else(|| {
-            menu_beside(input, scene, view.sim, size, cells)
+            menu_beside(input, scene, sim, size, cells)
                 .into_iter()
                 .find(|b| hit(&b.rect))
                 .map(|b| clear(b.rect, b.event(input)))
@@ -1297,7 +1318,7 @@ pub fn event(
     view: &View,
 ) -> Option<Order> {
     let under = match ev {
-        Event::Press { x, y } => button_at(input, size, view, (x, y)),
+        Event::Press { x, y } => button_at(input, size, Laid::of(view), (x, y)),
         _ => None,
     };
     match under {
@@ -1311,7 +1332,7 @@ pub fn event(
 /// ([`Input::stopped`]). The window's gate, asked ahead of [`event`].
 pub fn stopped(input: &Input, size: (i32, i32), ev: Event, view: &View) -> bool {
     match ev {
-        Event::Press { x, y } => button_at(input, size, view, (x, y))
+        Event::Press { x, y } => button_at(input, size, Laid::of(view), (x, y))
             .and_then(|b| b.ev)
             .is_some_and(|ev| input.stopped(ev)),
         _ => input.stopped(ev),
