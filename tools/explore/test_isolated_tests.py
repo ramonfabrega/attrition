@@ -958,7 +958,11 @@ name = [a for a in sys.argv[1:] if not a.startswith('--')][0]
 with open({spans!r}, 'a') as spans:
     spans.write(f"{{name}} {{os.environ['RON_TEST_CPU']}} 1 {{time.time()!r}}\\n")
 print('running 1 test', flush=True)
-time.sleep(0.8 if name.startswith('wide') else {nap!r})
+if {go!r}:
+    while not (os.path.exists({go!r}) or os.path.exists({go!r} + name)):
+        time.sleep(0.02)
+else:
+    time.sleep(0.8 if name.startswith('wide') else {nap!r})
 with open({spans!r}, 'a') as spans:
     spans.write(f"{{name}} {{os.environ['RON_TEST_CPU']}} -1 {{time.time()!r}}\\n")
 print('test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 9 filtered out; finished in 0.10s')
@@ -977,12 +981,13 @@ class Lent(unittest.TestCase):
         self.d = Path(self.dir.name)
         self.budget = self.d / 'budget'
 
-    def library(self, names, *, lend, slots=8, nap=0.6, tests=None, beside=None, started=None):
+    def library(self, names, *, lend, slots=8, nap=0.6, tests=None, beside=None, started=None, go=''):
         """`(rows, summary, the printed lines, the most seats at once by the stubs' own spans)`;
-        `beside(spans)` runs on a thread of its own from the start."""
+        `beside(spans)` runs on a thread of its own from the start. With `go`, a stub runs
+        until the file `go`, or `go` and its own name, is there."""
         spans = self.d / 'spans'
         binary = self.d / 'stub'
-        binary.write_text(STUB.format(python=sys.executable, spans=str(spans), nap=nap))
+        binary.write_text(STUB.format(python=sys.executable, spans=str(spans), nap=nap, go=str(go)))
         binary.chmod(0o755)
         spans.write_text('')
         profile = self.d / 'profile.json'
@@ -1047,23 +1052,38 @@ class Lent(unittest.TestCase):
     def test_a_job_that_asks_is_admitted_at_once_and_the_pool_falls_back_to_eight(self):
         for lend, slots, count, admitted in ((4, 8, 28, True), (0, 12, 12, False)):
             with self.subTest(lend=lend, slots=slots):
-                seen = {}
+                seen, go = {}, self.d / f'go-{lend}-'
+                def running(spans):
+                    lines = [line.split() for line in spans.read_text().splitlines()]
+                    return {name for name, _, edge, _ in lines if edge == '1'} - {name for name, _, edge, _ in lines if edge == '-1'}
                 def beside(spans):
-                    self.assertTrue(self.until(lambda: self.most(spans) >= 12))
-                    # All that the eight-wide pool leaves of the twenty.
                     lane = budget.Lease(self.budget, budget.CPU - 8, 32768)
-                    seen['at once'] = lane.try_acquire()
-                    seen['at'] = time.time()
-                    self.until(lambda: not admitted or self.edges(spans)[-1][0] > seen['at'] + 1.7, 5)
-                    lane.close()
-                rows, *_ = self.library([f't{n:02d}' for n in range(count)], lend=lend, slots=slots, nap=0.7, beside=beside)
-                self.assertEqual(seen['at once'], admitted)
+                    try:
+                        self.until(lambda: len(running(spans)) == 12)
+                        seen['first'] = running(spans)
+                        # All that the eight-wide pool leaves of the twenty.
+                        seen['at once'] = lane.try_acquire()
+                        for name in seen['first']:
+                            Path(f'{go}{name}').touch()
+                        # The lane stays until every other has run beside it.
+                        if admitted:
+                            self.until(lambda: len(running(spans) - seen['first']) == 8)
+                        go.touch()
+                        self.until(lambda: len(spans.read_text().splitlines()) == 2 * count)
+                    finally:
+                        go.touch()
+                        lane.close()
+                self.library([f't{n:02d}' for n in range(count)], lend=lend, slots=slots, beside=beside, go=go)
+                self.assertEqual((len(seen['first']), seen['at once']), (12, admitted))
                 if admitted:
-                    # What was lent ends by itself; none is lent while the lane holds its twelve.
-                    held = [(at, change) for at, change, _ in self.edges(self.d / 'spans')]
-                    after = [sum(c for at, c in held if at <= t) for t, _ in held if seen['at'] + 0.9 < t < seen['at'] + 1.7]
-                    self.assertTrue(after)
-                    self.assertLessEqual(max(after), 8, after)
+                    # What was lent ends by itself and is not followed: once the twelve are gone, eight at the most.
+                    held = most = 0
+                    left = set(seen['first'])
+                    for name, _, edge, _ in map(str.split, (self.d / 'spans').read_text().splitlines()):
+                        held += int(edge)
+                        left -= {name} if edge == '-1' else set()
+                        most = most if left else max(most, held)
+                    self.assertEqual(most, 8)
 
     def test_a_seat_is_lent_only_where_nobody_waits_or_drains_and_the_cores_and_memory_are_there(self):
         d = self.budget

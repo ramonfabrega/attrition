@@ -558,7 +558,9 @@ wide, in both orders: with sixteen seats held in place of twelve a process takes
 and 15.5 % more CPU (464.5 for 402.1). The host has twelve fast cores; the last four seats give it about 8 % more
 work. So the lent pool shortens the library by 444 s and spends 1,677 CPU-seconds on it, and lending only up to twelve
 seats held (none while the binaries beside run) would take 1,633 s and spend none of it: `LEND_TO` is that
-one constant. With `--crowd 0 0`, a process taking what it took, the second row reads 1,372 s and 11.21 cores. IDLETEXT
+one constant. With `--crowd 0 0`, a process taking what it took, the second row reads 1,372 s and 11.21 cores.
+From eight to twelve is nearly free: 41 such processes on a host with no other lease, 8, 12, 8, 12 in turn, took 35.0,
+23.6, 30.3 and 22.2 s, with 2.8 % more CPU at twelve and 1.6 % more seconds a process.
 
 **A lent seat is no job's to wait for.** `resource_budget.LEND_TO` is sixteen: the seats held and lent on the host
 together. A lent seat is a lock of its own (`lent-N.lock`) outside the twenty, so a job that asks is
