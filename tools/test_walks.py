@@ -2,12 +2,14 @@
 writer and its walker stubbed: no game is played here."""
 import contextlib
 import io
+import json
 import os
 from pathlib import Path
 import tempfile
 import unittest
 from unittest.mock import patch
 
+from explore import test_release_gate as mock
 import isolated_tests
 import release_gate
 import walks
@@ -321,7 +323,58 @@ class Verdict(unittest.TestCase):
             self.assertEqual(os.environ['RON_WALK_STRIDE'], LANDING)
 
 
+def gated(timings=None, touched=(), whole_gates_alone=None, **options):
+    """`(what the release step is given, what the gate said, its policy)`, every
+    child of the gate stubbed. `timings`: the timings file's text."""
+    gate, calls = mock.gate, []
+    with tempfile.TemporaryDirectory() as d, contextlib.redirect_stdout(io.StringIO()) as said:
+        path = Path(d)
+        (path / 'Data').mkdir()
+        (path / 'Data/rules.xml').touch()
+        (path / 'timings.txt').write_text(timings or '')
+
+        def run(command, **kwargs):
+            mock.write_check_log(gate, command, kwargs)
+            calls.append(command)
+            if '--release' in command:
+                mock.release_ran(kwargs)
+        patches = [patch.object(gate, 'branch_paths', return_value=list(touched)),
+                   patch.object(gate, 'row_only_edits', return_value=set())]
+        if timings is not None:
+            patches += [patch.object(gate, 'TIMINGS', path / 'timings.txt'), patch.object(gate, 'ROOT', path)]
+        if whole_gates_alone is not None:
+            patches.append(patch.object(gate, 'WHOLE_GATES_ALONE', whole_gates_alone))
+        with contextlib.ExitStack() as held:
+            for one in patches:
+                held.enter_context(one)
+            gate.gate(path, report_dir=path / 'report', run=run, git=mock.UNMOVED,
+                      whole_lock=path / 'whole-lane.lock', **options)
+        policy = json.loads((path / 'report/gate-policy.json').read_text())
+    return next(c for c in calls if '--release' in c), said.getvalue(), policy
+
+
+def of(command, flag):
+    return [command[i + 1] for i, word in enumerate(command) if word == flag]
+
+
 class Mode(unittest.TestCase):
+    def test_a_timings_file_that_names_the_readers_turns_no_gate_red(self):
+        # Such a file puts the readers among the timed tests, and the mode was
+        # asked of the others alone: 368 games walked, no reader left to say a
+        # stride, 125 (the pass of 2026-12-30, reader g's G6).
+        readers = release_gate.row_readers()
+        named = ''.join(f'2.00\t{name}\n' for name in readers)
+        for options in (dict(lane=True, tests=mock.WORD), dict(scope='HEAD')):
+            for timings in (named, '2.00\tdiff::harness::tests::a_slow_walk\n'):
+                with self.subTest(**options, named=timings is named):
+                    command, said, _ = gated(timings, **options)
+                    left = set(readers) <= set(of(command, '--skip'))
+                    # A scope leaves what the file times over its second.
+                    self.assertEqual(left, 'lane' in options or timings is named)
+                    self.assertEqual(of(command, '--walk'), ['off' if left else 'landing'])
+                    if 'lane' in options:
+                        self.assertIn(f"Lane readers: {len(readers)} tests that read a walk's rows left", said)
+
     def test_which_gate_walks_what(self):
         mode, readers = release_gate.walk_mode, ['diff::held_all::first::a', 'diff::held_all::first::b']
         self.assertEqual(mode(whole_booking=True, skips=[], readers=readers), 'cold')

@@ -2280,8 +2280,9 @@ def gate(install, *, report_dir=None, require_fixtures=False, test_threads=2, ru
             if lane:
                 readers_left = [name for name in row_readers() if name not in skips and not is_kept(name, kept)
                                 and not any(f in name for f in kept_filters)]
-                print(f"Lane readers: {len(readers_left)} tests that read a walk's rows left to the booking gate; no "
-                      'timings file names them, so they are counted apart (item 5769)', flush=True)
+                timed = sum(name in skips for name in row_readers())
+                print(f"Lane readers: {len(readers_left) + timed} tests that read a walk's rows left to the booking gate; "
+                      f'the timings file names {timed} of them, the rest are counted apart (item 5769)', flush=True)
             paperwork = lane_paperwork(timings, budget, kept)
         elif scope is not None and tier == 1 and widened:
             timings = TIMINGS.read_text()
@@ -2353,7 +2354,10 @@ def gate(install, *, report_dir=None, require_fixtures=False, test_threads=2, ru
     print(verifiers_line(verify, owed_verify, lane), flush=True)
     # The walk of the held-out games, ahead of the release tests. The word is
     # the gate's: what the shell held of it is dropped and named.
-    walk = walk_mode(whole_booking=booking_whole, skips=readers_left, readers=row_readers()) if isolated else 'off'
+    # Of every test it leaves: a timings file that names the readers puts them in
+    # `skips`, and a walk nobody reads is an infrastructure red.
+    walk = (walk_mode(whole_booking=booking_whole, skips=skips + readers_left, readers=row_readers())
+            if isolated else 'off')
     env, shell_s = walks.scrubbed(env, walk, dense_runs)
     for one in shell_s:
         print(f'Walk: the shell had {one}; the gate says its own', flush=True)
