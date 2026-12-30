@@ -29,7 +29,8 @@ runner's profile runs wider than one slot is left out.
 `--peaks` reads a grouped run's `measurements.jsonl` and writes each
 group's peak resident set into the groups file's `memory_mib`: the runner
 reserves from it (`isolated_tests.group_memory`), and a group no run has
-measured reserves as an unknown test does. A group whose process was
+measured reserves as an unknown test does. It writes the same of each test
+that ran alone and has no profile row, to `alone_mib` (item 5779). A group whose process was
 stopped has no peak and keeps none. `--from` keeps the peaks of the file
 it rewrites for every group whose members did not change.
 
@@ -184,6 +185,19 @@ def peaks_of(report):
     return peaks
 
 
+def alone_peaks_of(report, known=()):
+    """`{test: MiB}` as `peaks_of`, of each test that ran in a process of its own
+    and is not among `known`, the profile's."""
+    report = Path(report)
+    path = report / 'measurements.jsonl' if report.is_dir() else report
+    peaks = {}
+    for line in path.read_text().splitlines():
+        row = json.loads(line)
+        if not row.get('group') and row['name'] not in known and row.get('rss_bytes') and row.get('exit') in (0, 101):
+            peaks[row['name']] = max(peaks.get(row['name'], 0), -(-row['rss_bytes'] // 2**20))
+    return peaks
+
+
 def wide_tests():
     """The tests the runner's profile runs wider than one slot."""
     import isolated_tests
@@ -304,9 +318,16 @@ def main(argv=None):
         memory = dict(doc.get('memory_mib', {}))
         memory.update({key: mib for key, mib in measured.items() if key in doc['groups']})
         doc['memory_mib'] = dict(sorted(memory.items()))
+        import isolated_tests
+        known = json.loads(isolated_tests.PROFILE.read_text())['tests']
+        alone = dict(doc.get('alone_mib', {}))
+        for name, mib in alone_peaks_of(args.peaks, known).items():
+            alone[name] = max(mib, alone.get(name, 0))
+        held = {name for tests in doc['groups'].values() for name in tests}
+        doc['alone_mib'] = {name: mib for name, mib in sorted(alone.items()) if name not in held and name not in known}
         doc['memory_source'] = f'tools/suite_groups.py --peaks {args.peaks.name}'
         args.out.write_text(json.dumps(doc, indent=1) + '\n')
-        print(f"wrote {args.out}: {len(memory)} of {len(doc['groups'])} groups have a measured peak; "
+        print(f"wrote {args.out}: {len(doc['alone_mib'])} tests alone, and {len(memory)} of {len(doc['groups'])} groups have a measured peak; "
               f"largest {max(memory.values(), default=0)} MiB")
         return 0
     if not args.source:
@@ -333,6 +354,9 @@ def main(argv=None):
            'groups': groups}
     if memory:
         doc['memory_mib'] = dict(sorted(memory.items()))
+    if args.out and args.out.is_file() and before.get('alone_mib'):
+        held = {name for tests in groups.values() for name in tests}
+        doc['alone_mib'] = {name: mib for name, mib in before['alone_mib'].items() if name not in held}
     text = json.dumps(doc, indent=1) + '\n'
     if args.out:
         args.out.write_text(text)

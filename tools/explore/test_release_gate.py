@@ -269,6 +269,17 @@ class IsolatedGate(MockGateCase):
             self.assertEqual(json.loads((report/'gate-policy.json').read_text())['memory_cap_gib'], 32)
             release = release_of(calls)
             self.assertEqual(release[release.index('--slots') + 1], '8')
+            # Item 5779: unsaid, the width is asked of the host; `8` pins it.
+            self.assertEqual(release[release.index('--lend') + 1], '4')
+            self.assertEqual(json.loads((report/'gate-policy.json').read_text())['isolated']['lend'], 4)
+            for slots in (8, 12):
+                calls.clear()
+                pinned = gate.gate(install, report_dir=Path(d)/f'pinned-{slots}', require_fixtures=True,
+                                   library_slots=slots, run=run)
+                release = release_of(calls)
+                self.assertEqual(release[release.index('--slots') + 1], str(slots))
+                self.assertEqual(release[release.index('--lend') + 1], '0')
+                self.assertEqual(json.loads((pinned/'gate-policy.json').read_text())['isolated']['lend'], 0)
 
             calls.clear()
             wide = gate.gate(install, report_dir=Path(d)/'wide', require_fixtures=True,

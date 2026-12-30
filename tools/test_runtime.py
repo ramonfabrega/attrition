@@ -6,6 +6,9 @@ import sys
 # requested quiet-host run. The other release binaries use --test-threads.
 DEFAULT_LIBRARY_SLOTS = 8
 QUIET_LIBRARY_SLOTS = 12
+# Beside the shared host's eight, the seats the library asks of the host while it
+# leaves them idle (item 5779): twelve in all, `resource_budget.LEND_TO` allowing.
+LENT_LIBRARY_SLOTS = QUIET_LIBRARY_SLOTS - DEFAULT_LIBRARY_SLOTS
 
 
 # `coverage`'s compared pin: its own walk of every window, and the reader of the
