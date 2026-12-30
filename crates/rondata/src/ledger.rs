@@ -303,6 +303,10 @@ const NOT_A_DIFFER: &[(&str, &str)] = &[
         "the readers of every held-out game's row (item 5768): the batteries' score pins and game_end's ends, each judged against the row rondata::walk leaves of a game; it plays no game and reads no dumped record's fields",
     ),
     (
+        "diff/held_rows.rs",
+        "the readers of a battery's games' rows (item 5773): a battery's pins as data, each judged against the row rondata::walk leaves of a game, its end, its arms, its gates, its orders held and its twelve sums; it plays no game and reads no dumped record's fields",
+    ),
+    (
         "diff/held_seventeenth.rs",
         "parity held out's seventeenth (item 5094): eight rows of residue 9 declared on the Standard map with four seats, a battery of held_out's, each client-recorded game scored by checksum::playback's twelve state checksums; it reads no dumped record's fields",
     ),

@@ -33,6 +33,11 @@ pub const RIDERS: [&str; 5] = ["sums", "end", "arms", "gates", "orders"];
 /// Those that ride where an ask names kinds, and nowhere else.
 pub const TERMS: [&str; 3] = ["arms", "gates", "orders"];
 
+/// What a battery's readers ask beside what every row holds ([`Ask::also`]): the
+/// Disbands pressed at a city and the garrisons, of the orders; the computers'
+/// turns on slot 0 and the presses the original may refuse, of the gates.
+pub const ALSO: [&str; 4] = ["raze", "garrison", "turn", "press"];
+
 /// The state a rider is shown, ahead of its frame's packages.
 struct At<'a> {
     frame: i32,
@@ -111,6 +116,9 @@ pub struct Ask {
     /// no gates and no orders** ([`TERMS`]): they are what a battery of kinds is read
     /// for, and the gates look for the eight seats its lobbies have.
     pub kinds: Vec<String>,
+    /// Of [`ALSO`], the words this row holds: a game's row has no line that no
+    /// reader of its battery asks for.
+    pub also: Vec<String>,
 }
 
 /// **Which states a line of the sums is compared on**: every state, and for the
@@ -190,13 +198,14 @@ impl Ask {
         let take = self.take.as_ref().map(|t| t.display().to_string());
         let frame = |f: Option<i32>| f.map_or_else(|| "the close".to_owned(), |f| f.to_string());
         format!(
-            "recording {}\ntake {}\nlast {}\nto {}\nstride {}\nkinds {}\n",
+            "recording {}\ntake {}\nlast {}\nto {}\nstride {}\nkinds {}\nalso {}\n",
             self.recording.display(),
             take.as_deref().unwrap_or("none"),
             frame(self.last),
             frame(self.to),
             self.stride.text(),
-            self.kinds.join(", ")
+            self.kinds.join(", "),
+            self.also.join(", ")
         )
     }
 
@@ -215,7 +224,15 @@ impl Ask {
                 .map_err(|e| format!("{name}: {key} {f}: {e}")),
         };
         let (last, to) = (frame("last")?, frame("to")?);
-        let kinds = field("kinds")?;
+        let list = |key: &str| -> Result<Vec<String>, String> {
+            let all = field(key)?;
+            let all = all.split(", ").filter(|k| !k.is_empty());
+            Ok(all.map(str::to_owned).collect())
+        };
+        let also = list("also")?;
+        if let Some(other) = also.iter().find(|w| !ALSO.contains(&w.as_str())) {
+            return Err(format!("{name}: no rider holds a {other}"));
+        }
         Ok(Ask {
             name: name.to_owned(),
             recording: field("recording")?.into(),
@@ -223,11 +240,8 @@ impl Ask {
             last,
             to,
             stride: Stride::parse(&field("stride")?).map_err(|e| format!("{name}: {e}"))?,
-            kinds: kinds
-                .split(", ")
-                .filter(|k| !k.is_empty())
-                .map(str::to_owned)
-                .collect(),
+            kinds: list("kinds")?,
+            also,
         })
     }
 }
@@ -407,10 +421,10 @@ fn walk(tables: &Tables, ask: &Ask, without: &[String]) -> Result<Body, String> 
         riders.push(Box::new(arms::Arms::of(&ask.kinds)));
     }
     if asked("gates") {
-        riders.push(Box::new(gates::Gates::new()));
+        riders.push(Box::new(gates::Gates::of(&ask.also)));
     }
     if asked("orders") {
-        riders.push(Box::new(orders::Orders::default()));
+        riders.push(Box::new(orders::Orders::of(&ask.also)));
     }
 
     let mut built = crate::checksum::playback::recording_start(&tables.loaded, &rec);
@@ -492,11 +506,14 @@ mod tests {
             to: Some(11),
             stride: Stride::sparse(16, &["units", "guys"]).expect("two lines"),
             kinds: vec!["halt".into(), "patrol at the end".into()],
+            also: vec!["raze".into(), "turn".into()],
         };
         assert_eq!(Ask::parse("a", &ask.text()), Ok(ask.clone()));
         (ask.take, ask.last, ask.to) = (None, None, None);
         ask.stride = Stride::dense();
+        assert!(Ask::parse("a", &ask.text().replace("raze", "razed")).is_err());
         ask.kinds.clear();
+        ask.also.clear();
         assert_eq!(Ask::parse("a", &ask.text()), Ok(ask));
         assert!(Ask::parse("a", "recording /a\n").is_err());
         assert!(Stride::sparse(16, &["unit"]).is_err());

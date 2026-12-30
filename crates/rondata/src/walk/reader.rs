@@ -109,6 +109,12 @@ impl Row {
         Ok((states, agreed, first, over))
     }
 
+    /// The first compared state a line of the sums parts on.
+    pub(crate) fn parting(&self) -> Option<i32> {
+        let lines = self.all("sums", "line");
+        lines.iter().filter_map(|l| Some(number(l.get(4)?))).min()
+    }
+
     /// Whether every line of the sums is compared on every state.
     pub(crate) fn dense(&self) -> bool {
         self.all("sums", "line").iter().all(|l| l[1] == "1")
@@ -405,6 +411,7 @@ pub(crate) fn ask(b: &Battery, k: usize, to: Option<i32>, kinds: &[&str]) -> Opt
         to,
         stride: stride(std::env::var("RON_WALK_STRIDE").ok().as_deref()),
         kinds: kinds.iter().map(|k| (*k).to_owned()).collect(),
+        also: Vec::new(),
     })
 }
 
@@ -457,6 +464,7 @@ mod tests {
             to: None,
             stride,
             kinds: Vec::new(),
+            also: Vec::new(),
         };
         let front = Front {
             walker: 1,

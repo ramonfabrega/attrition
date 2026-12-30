@@ -2393,6 +2393,7 @@ pub(crate) mod tests {
     use crate::diff::held_fought::war_digest;
     use crate::diff::held_orders::{FIRST, KINDS, LAST, SEVEN, SIX, effects, orders_walk};
     use crate::diff::held_out::{Toggle, building_orders_with, building_rule};
+    use crate::diff::held_rows::{Field, Held, Kinds, Skips, unheld};
     use crate::diff::held_sixteenth::tests::{Desk, built, desk};
     use crate::diff::held_thirty_fifth::tests::value_page;
     use crate::diff::held_thirty_fourth::{VALUE_BASE_ROW, VALUE_SWEEP};
@@ -3020,6 +3021,58 @@ pub(crate) mod tests {
             println!("QUEUED {k} {heads} at the head, {ends} at the end, {seven} of the seven");
             assert_eq!(terms, want, "row {row}: its term's orders alone");
         }
+    }
+
+    /// The window's own five of [`SEVEN`].
+    const WINDOW: [&str; 5] = [SEVEN[2], SEVEN[3], SEVEN[4], SEVEN[5], SEVEN[6]];
+
+    /// The battery as its rows' readers take it; its games' one ask is
+    /// [`Held::asks`].
+    pub(crate) const HELD: Held = Held {
+        battery: &FORTY_SECOND,
+        predicted: &FORTY_SECOND_PREDICTED,
+        falls: Some(&FORTY_SECOND_FALLS),
+        arms: &FORTY_SECOND_ARMS,
+        skips: Skips::Count(&FORTY_SECOND_SKIPS),
+        mlrs: &FORTY_SECOND_MLRS,
+        kinds: Kinds {
+            all: kinds,
+            least: 2,
+            untaken: &WINDOW,
+            breaks: None,
+        },
+        once: &[],
+        also: &[],
+        gates: unheld,
+        orders: unheld,
+    };
+
+    /// [`the_forty_second_s_files_end_in_ours_as_predicted`], off the walk's rows.
+    #[test]
+    fn the_forty_second_s_rows_end_as_predicted() {
+        HELD.judged(|k, r| HELD.end(k, r));
+    }
+
+    /// [`the_forty_second_s_files_enter_each_kind_by_its_arm`], off the walk's rows.
+    #[test]
+    fn the_forty_second_s_rows_enter_each_kind_by_its_arm() {
+        HELD.enter_each_kind();
+        HELD.enters(58);
+    }
+
+    /// The fields of the ends' and the arms' lines no reader turns red on: an arm's
+    /// frame and a skip's, printed by the old test and never held and the army of the
+    /// fallen, which is `game_end`'s.
+    const UNREAD: &[Field] = &[
+        ("arms", "arm", 1),
+        ("arms", "skipped", 1),
+        ("end", "fell", 4),
+    ];
+
+    /// [`Held::fields_are_read`] on the two sections this battery reads.
+    #[test]
+    fn every_field_of_the_forty_second_s_ends_and_arms_is_read() {
+        HELD.fields_are_read(&["end", "arms"], UNREAD);
     }
 
     /// **The forty-second's games score as pinned**: each row's file against

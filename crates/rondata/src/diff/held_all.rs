@@ -24,7 +24,15 @@ use crate::walk::reader::{self, Row};
 type Asks = fn() -> Vec<(usize, Ask)>;
 
 /// The batteries whose module asks its own games' walks, by number.
-const OWN: &[(usize, Asks)] = &[(45, super::held_forty_fifth::tests::asks)];
+const OWN: &[(usize, Asks)] = &[
+    (39, || super::held_thirty_ninth::tests::HELD.asks()),
+    (40, || super::held_fortieth::tests::HELD.asks()),
+    (41, || super::held_forty_first::tests::HELD.asks()),
+    (42, || super::held_forty_second::tests::HELD.asks()),
+    (43, || super::held_forty_third::tests::HELD.asks()),
+    (44, || super::held_forty_fourth::tests::HELD.asks()),
+    (45, super::held_forty_fifth::tests::asks),
+];
 
 /// The first battery whose kinds have arms to read (`held_orders::KINDS`).
 const ARMED: usize = 39;
@@ -228,7 +236,7 @@ fn every_battery_s_rows_are_read() {
 }
 
 /// **Two readers that name one game ask it the same thing**: every module with an
-/// `asks()` is in [`OWN`], no other file makes an ask of a battery's game, and no two
+/// `asks()` or a `HELD` (`held_rows`) is in [`OWN`], no other file makes an ask of a battery's game, and no two
 /// asks of a name differ. Seen red on a module not in the list and on an ask that
 /// stops a frame later.
 #[test]
@@ -244,8 +252,9 @@ fn a_game_is_asked_one_thing() {
         let name = path.file_stem().unwrap_or_default().to_string_lossy();
         let own = LISTED.iter().find(|l| name == format!("held_{}", l.0));
         let own = own.is_some_and(|l| OWN.iter().any(|o| o.0 == l.1));
-        // This file makes the rest.
-        if name != "held_all" && unlisted(&text, own) {
+        // This file makes the rest, and `held_rows` those of a `HELD`.
+        let form = ["held_all", "held_rows"].iter().any(|f| name == *f);
+        if !form && unlisted(&text, own) {
             wrong.push(format!(
                 "{name}.rs asks a walk and is not in diff::held_all::OWN"
             ));
@@ -276,7 +285,8 @@ fn a_game_is_asked_one_thing() {
 
 /// Whether a source makes an ask of a battery's game and is not one of [`OWN`]'s.
 fn unlisted(source: &str, own: bool) -> bool {
-    !own && (source.contains("fn asks(") || source.contains("reader::ask("))
+    let words = ["fn asks(", "reader::ask(", "const HELD: "];
+    !own && words.iter().any(|w| source.contains(w))
 }
 
 /// **The asks as the walker's files**, under `RON_WALK_ASKS`: every held-out game's

@@ -6,9 +6,44 @@ use super::{At, Rider};
 use crate::commands::Command;
 use sim::cities::build::Ident;
 
-#[derive(Default)]
 pub(super) struct Orders {
     lines: Vec<String>,
+    /// Whether the Disbands at a city and the garrisons are asked
+    /// ([`super::ALSO`]).
+    raze: bool,
+    garrison: bool,
+}
+
+impl Orders {
+    pub(super) fn of(also: &[String]) -> Self {
+        let asked = |word: &str| also.iter().any(|w| w == word);
+        Orders {
+            lines: Vec::new(),
+            raze: asked("raze"),
+            garrison: asked("garrison"),
+        }
+    }
+}
+
+/// What a `queue_up` of a Disband is pressed at: what stands there, the city's
+/// members that live, and what the window and the package's own tests say of it.
+fn pressed(s: &sim::Sim, objects: &[i16]) -> String {
+    let [o] = objects[..] else {
+        return format!("not one building: {objects:?}");
+    };
+    let Some(b) = s.building_by_o(0, o) else {
+        return "no building".to_owned();
+    };
+    let mut all = s.cities.cities.iter();
+    let Some(c) = all.find(|c| c.alive && c.building == b) else {
+        return "no city's building".to_owned();
+    };
+    let what = if c.capital { "a capital" } else { "a city" };
+    let live = c.members.iter().filter(|&&m| s.buildings[m].alive).count();
+    let says = |refused: bool| if refused { "refused" } else { "taken" };
+    let window = says(s.city_disband_refused(b));
+    let package = says(s.disband_refused(&[b]));
+    format!("{what} | {live} | {window} | {package}")
 }
 
 /// Whom a patrol's group holds: soldiers, planes, both, or no live unit.
@@ -100,6 +135,20 @@ impl Rider for Orders {
                 }
                 [Command::Group { objects, .. }, Command::Disband { all: 0 }] => {
                     format!("disband | {f} | {p} | {}", razed(s, objects))
+                }
+                [
+                    Command::Group { objects, .. },
+                    Command::QueueUp { unit, .. },
+                ] if self.raze && *unit == sim::cities::queue_disband::DISBAND => {
+                    format!("raze | {f} | {p} | {}", pressed(s, objects))
+                }
+                [_, Command::Garrison { whom, .. }] if self.garrison => {
+                    let whose = match *whom {
+                        0 => "its own",
+                        w if s.is_ally(0, w as u8) => "an ally's",
+                        _ => "no ally's",
+                    };
+                    format!("garrison | {f} | {p} | {whose}")
                 }
                 [Command::CheatAiToggle] => format!("toggle | {f} | {p}"),
                 _ => continue,

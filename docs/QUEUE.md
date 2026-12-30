@@ -52,7 +52,7 @@ In dependency order; **the roster is Ramon's** (DECISIONS 116, 128 §4). An item
 parenthesis: a `structure` item (`docs/STRUCTURE.md` §1), a `render` item (`docs/RENDERER.md` §6), a `start` item
 (`docs/START.md` §5), an `input` item (`docs/CLIENT_INPUT.md`) or a rules item, and **whole** or scoped, which is what its
 lane's gate reads (DECISIONS 133 §2). A residue or chapter item books only when another track's frame needs one.
-**The lanes** (the standing rules are `docs/LOOP.md`, "The lanes" and "The chain"; this line's retired clauses are `docs/audit/2026-11-09-loop-retired-clauses.md`): **5768, 5772, 5773 and 5770 are out; then 5774 and 5775; 5769 is Neon's, and 5767 it waited for is in; 5766 behind 5768, as rows** (224 §10, §12); no rules or client lane while the tests are the subject. Parity's next are then 5763, 5764 and 5748, each whole, one at a time; a term's and a reserve's ledger rows (A-25 the stance and the copied follow, A-21 the plunder, A-28's five) are built by no lane ahead of the pin. The client's next are ranked, a file family each: 5757, 5737, 5758, 5759. Drafts: `pass-1244/items-draft.md` Parts 1 and 2; each item's note is `handover/seat-1245/note-<N>.md`. **The capture lane is up and a row's item may take**; a stall before the window is sampled before it is relaunched (`docs/ORACLE.md`). **A booking is `book.py --message`, which makes the commit** (DECISIONS 209 §5), **behind `book.py <item> --before-merge`** (221 §5). **A fidelity item strikes ledger rows and leaves its row's state to the pass** (DECISIONS 206 §3). The fifth seat, the gate lane's, stands empty with no item, Ramon's (DECISIONS 198 §6).
+**The lanes** (the standing rules are `docs/LOOP.md`, "The lanes" and "The chain"; this line's retired clauses are `docs/audit/2026-11-09-loop-retired-clauses.md`): **5768 and 5770 are out, and none is seated ahead of the pass; then 5774 and 5775; 5769 is Neon's, and 5767 it waited for is in; 5766 behind 5768, as rows** (224 §10, §12); no rules or client lane while the tests are the subject. Parity's next are then 5763, 5764 and 5748, each whole, one at a time; a term's and a reserve's ledger rows (A-25 the stance and the copied follow, A-21 the plunder, A-28's five) are built by no lane ahead of the pin. The client's next are ranked, a file family each: 5757, 5737, 5758, 5759. Drafts: `pass-1244/items-draft.md` Parts 1 and 2; each item's note is `handover/seat-1245/note-<N>.md`. **The capture lane is up and a row's item may take**; a stall before the window is sampled before it is relaunched (`docs/ORACLE.md`). **A booking is `book.py --message`, which makes the commit** (DECISIONS 209 §5), **behind `book.py <item> --before-merge`** (221 §5). **A fidelity item strikes ledger rows and leaves its row's state to the pass** (DECISIONS 206 §3). The fifth seat, the gate lane's, stands empty with no item, Ramon's (DECISIONS 198 §6).
 
 5768. **Every held-out game's sums and end are read from its one walk's row** (a structure item, whole;
 `docs/TEST_PERFORMANCE.md`, "One walk a game"; DECISIONS 224 §2, §12; behind 5767). The 368 in one run of the walker, the sums and
@@ -85,16 +85,6 @@ window asks it on the mouse's events. The build: what the hit test reads is kept
 read on, and dropped when one of them moves; its answers unchanged on every pixel of the twelve packets. Red first: a click after
 the selection moves inside one frame, red on a kept scene that was not dropped. Its count is the client's binary twelve wide, 99 to
 123 s on 2026-12-29 → under 90.
-
-5772. **The thirty-ninth's to the forty-second's arms and ends are read from rows** (a structure item, whole; DECISIONS 224 §3,
-§12; behind 5767). As the forty-fifth's are: their pins as data the walker's ask is made from, readers beside the old tests, none
-retired. The thirty-ninth's twinned kinds stay a registered fork. Red first: each reader beside its old test on one mutant. Its
-count is those four modules' CPU-seconds in `gate-drain-1245` → one walk's, both said at its first stop.
-
-5773. **The forty-third's and forty-fourth's arms, gates, orders held and ends are read from rows** (a structure item, whole;
-DECISIONS 224 §3, §12; behind 5767). As the forty-fifth's are. The forty-third asks no opening of some rows and reads refused
-presses and agenda steps: its row holds those, never one opened bit (`diff/held_forty_third.rs:2930`). Red first: each reader
-beside its old test on one mutant. Its count is those two modules' CPU-seconds in `gate-drain-1245` → one walk's.
 
 5774. **The forty-sixth's arms, gates, orders held and ends, and the thirty-seventh's and thirty-eighth's ends, are read from
 rows** (a structure item, whole; DECISIONS 224 §3, §12; behind 5767). As the forty-fifth's are. The forty-sixth's files test stops
