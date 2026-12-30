@@ -51,7 +51,8 @@ class Recorded(unittest.TestCase):
         ran = subprocess.run(reads.recorded(program or [PYTHON, '-I', '-S', '-c', script], raw), env=environ,
                              capture_output=True, text=True)
         self.assertEqual(ran.returncode, code, ran.stderr)
-        red, said = reads.settle('lib-x', raw, self.room / 'x.tsv.gz', tests, environ, lists=self.lists)
+        red, said = reads.settle('lib-x', raw, self.room / 'x.tsv.gz', tests, environ, lists=self.lists,
+                                 code=ran.returncode, said_by=reads.told(ran.stdout.splitlines()))
         self.record = gzip.decompress((self.room / 'x.tsv.gz').read_bytes()).decode()
         return red, '\n'.join(said)
 
@@ -392,6 +393,46 @@ class Recorded(unittest.TestCase):
         red, _ = self.run_script(f'open({str(self.data)!r}).read()')
         self.assertEqual(red, reads.RED)
         self.assertIn('unkept\trun\tred\t1\n', self.record)
+
+    # Group 4: what forbids keeping is a row (item 5781, DECISIONS 227 §3).
+
+    LIBTEST = 'print("running 2 tests\\ntest one ... {}\\ntest two ... ignored, slow\\n\\ntest result: {}. {} passed; {} failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.00s"); raise SystemExit({})'
+    GREEN, FAILS = LIBTEST.format('ok', 'ok', 1, 0, 0), LIBTEST.format('FAILED', 'FAILED', 0, 1, 101)
+
+    def unkept(self):
+        return [line.split('\t')[2:] for line in self.record.splitlines() if line.startswith('unkept\t')]
+
+    def test_a_child_that_cannot_be_seen_forbids_keeping(self):
+        """C1: two children of a marked test, as `bin-client` has four."""
+        script = ('import ctypes,subprocess; ctypes.CDLL(None).pthread_setname_np(b"one")\n'
+                  'for name in ("cat", "cat", "ls"): subprocess.run(["/bin/" + name, "/etc/hosts"],stdout=subprocess.DEVNULL)\n')
+        red, said = self.run_script(script + self.GREEN, listed='opaque\tcat\nopaque\tls\n', marked='lib-x\tone\tstarts them\n')
+        self.assertEqual(red, 0, said)
+        self.assertEqual(self.unkept(), [['always', '1'], ['opaque', '2']])
+
+    def test_a_marked_test_that_ran_forbids_keeping_though_it_read_nothing(self):
+        """C1: and one that was left out of the run does not."""
+        for marked, rows in (('one', [['always', '1']]), ('two', []), ('three', [])):
+            self.run_script(self.GREEN, marked=f'lib-x\t{marked}\ta guard\n', tests=('one', 'two', 'three'))
+            self.assertEqual(self.unkept(), rows, marked)
+
+    def test_a_red_run_forbids_keeping_and_every_run_says_its_verdict(self):
+        """C1: a process that exits 101 left a record that said nothing of it."""
+        self.run_script(self.FAILS, code=101)
+        self.assertEqual(self.unkept(), [['failed', '1']])
+        self.assertIn('verdict\trun\texit\t101\nverdict\trun\tignored\t1\nverdict\trun\tpassed\t0\nverdict\trun\tran\t1\n'
+                      'verdict\ttest\tone\tFAILED\nverdict\ttest\ttwo\tignored\n', self.record)
+        self.run_script(self.GREEN)
+        self.assertEqual(self.unkept(), [])
+        self.assertIn('verdict\trun\texit\t0\nverdict\trun\tignored\t1\nverdict\trun\tpassed\t1\nverdict\trun\tran\t1\n'
+                      'verdict\ttest\tone\tok\nverdict\ttest\ttwo\tignored\n', self.record)
+
+    def test_a_run_whose_tests_are_not_all_named_forbids_keeping(self):
+        """C1: another writer broke a verdict's line, or nobody told the tests."""
+        self.run_script(self.GREEN.replace('test one ... ok', 'test one ... a word of its own ok'))
+        self.assertEqual(self.unkept(), [['unsaid', '1']])
+        self.run_script('pass')
+        self.assertEqual(self.unkept(), [['unsaid', '1']])
 
     def test_a_list_that_grew_is_a_line(self):
         """D13: `learn` writes a list in place, and `tree **` is green everywhere."""

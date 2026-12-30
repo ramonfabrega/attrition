@@ -758,7 +758,7 @@ def isolated(binary, output, directory, slots=DEFAULT_LIBRARY_SLOTS, skips=(), s
             return row['exit'] or 125
     code, said = reads.judged('lib-rondata', binary, sorted((output / 'reads').glob('*.rows')),
                               output.parent / 'reads/lib-rondata.tsv.gz', all_tests, child_environment(),
-                              0 if success else 101, processes=len(units))
+                              0 if success else 101, processes=len(units), said_by=told_by(rows, ignored))
     print('\n'.join(said), flush=True)
     # A red widening's window has no row either, and that red is its test's: this
     # exit is for the run whose tests, or a lane's forgiving, would pass.
@@ -846,6 +846,13 @@ def kept_targets(rows, exclude=(), read=lambda path: Path(path).read_text()):
     return kept, left
 
 
+def told_by(rows, ignored):
+    """The pool's rows as one binary's libtest would have said them (`reads.Told`)."""
+    tests = {row['name']: 'ok' if row['success'] else 'FAILED' for row in rows}
+    passed = sum(word == 'ok' for word in tests.values())
+    return reads.Told({**tests, **{name: 'ignored' for name in ignored}}, passed, len(tests) - passed, len(ignored))
+
+
 def verdicts(log):
     """The libtest `test result:` lines a binary's log holds, read in bounded
     chunks: one binary, one verdict."""
@@ -897,7 +904,8 @@ def run_beside(executable, target, number, output, directory, test_threads, sele
         rc = 125
         note = f'{target["src_path"]} exited 0 but printed {seen} verdicts; one binary, one verdict (Loop 4042)'
     if rc in (0, reads.TESTS_FAILED):
-        rc, said = reads.judged(name, executable, raw, output / 'reads' / f'{name}.tsv.gz', discover(executable), env, rc)
+        rc, said = reads.judged(name, executable, raw, output / 'reads' / f'{name}.tsv.gz', discover(executable), env, rc,
+                                said_by=reads.told_of(log))
         note = '\n'.join(said)
     ran, left = counted(log)
     return dict(executable=executable, name=target['name'], src_path=target['src_path'], log=str(log),
