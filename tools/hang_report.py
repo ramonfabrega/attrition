@@ -89,16 +89,23 @@ def sampled(pid):
     return graph[:SAMPLE_LINES] + ([f'... {len(graph) - SAMPLE_LINES} more lines'] if len(graph) > SAMPLE_LINES else [])
 
 
+def leases(directory):
+    """The host's seats by right and lent, as held, and each lease's own record."""
+    import resource_budget
+    by_right, lent = resource_budget.status(directory), resource_budget.lent(directory)
+    owners = {s['owner'].get('lease'): s['owner'] for s in by_right + lent if isinstance(s['owner'], dict)}
+    return len(by_right), len(lent), list(owners.values())
+
+
 def lines(root, directory, table):
     import resource_budget
     live, children = tree(table, root)
     say = [f'{len(live)} processes of this step were alive when its timeout stopped it:']
     say += [f'  {pid} ({table[pid][1]}) {table[pid][2][:300]}' for pid in live]
-    held = resource_budget.status(directory)
-    owners = {s['owner'].get('supervisor_pid'): s['owner'] for s in held if isinstance(s['owner'], dict)}
+    held, lent, owners = leases(directory)
     # A supervisor with no child and no lease has not been admitted.
     waits = [pid for pid in live if re.match(r'\S*[Pp]ython\S* \S*resource_budget\.py\b', table[pid][2])
-             and pid not in owners and not children.get(pid)]
+             and pid not in {owner.get('supervisor_pid') for owner in owners} and not children.get(pid)]
     if waits:
         say.append(f"this is a wait for the host's budget, and no test: process {', '.join(map(str, waits))} "
                    'of the step is a supervisor not admitted')
@@ -107,11 +114,10 @@ def lines(root, directory, table):
     # The nested supervisor may ask another directory than this step's.
     asked = [m.group(1) for pid in waits if (m := re.search(r'--directory (\S+)', table[pid][2]))]
     if asked and asked[0] != str(directory):
-        held = resource_budget.status(asked[0])
-        owners = {s['owner'].get('supervisor_pid'): s['owner'] for s in held if isinstance(s['owner'], dict)}
-    say.append(f'{len(held)} of {resource_budget.CPU} slots held'
+        held, lent, owners = leases(asked[0])
+    say.append(f'{held} of {resource_budget.CPU} slots held' + (f' and {lent} lent' if lent else '')
                + (', admission off' if resource_budget.admission_off() else '') + (':' if owners else ''))
-    say += [f'  {resource_budget.describe_holder(owner)[:400]}' for owner in owners.values()]
+    say += [f'  {resource_budget.describe_holder(owner)[:400]}' for owner in owners]
     binaries = [pid for pid in live if TEST_BINARY.search(table[pid][2].split(' ', 1)[0])]
     leaves = [pid for pid in live if not children.get(pid)]
     for pid, what in [(p, 'the test binary') for p in binaries[:2]] or [(p, 'no test binary is alive; the last leaf')

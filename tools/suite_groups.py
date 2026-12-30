@@ -185,6 +185,13 @@ def peaks_of(report):
     return peaks
 
 
+def larger(kept, measured):
+    """`measured` into `kept`, each the larger of the two: a run that took less says
+    nothing of the most its tests take."""
+    for key, mib in measured.items():
+        kept[key] = max(mib, kept.get(key, 0))
+
+
 def alone_peaks_of(report, known=()):
     """`{test: MiB}` as `peaks_of`, of each test that ran in a process of its own
     and is not among `known`, the profile's."""
@@ -316,13 +323,12 @@ def main(argv=None):
         doc = json.loads(args.out.read_text())
         measured = peaks_of(args.peaks)
         memory = dict(doc.get('memory_mib', {}))
-        memory.update({key: mib for key, mib in measured.items() if key in doc['groups']})
+        larger(memory, {key: mib for key, mib in measured.items() if key in doc['groups']})
         doc['memory_mib'] = dict(sorted(memory.items()))
         import isolated_tests
         known = json.loads(isolated_tests.PROFILE.read_text())['tests']
         alone = dict(doc.get('alone_mib', {}))
-        for name, mib in alone_peaks_of(args.peaks, known).items():
-            alone[name] = max(mib, alone.get(name, 0))
+        larger(alone, alone_peaks_of(args.peaks, known))
         held = {name for tests in doc['groups'].values() for name in tests}
         doc['alone_mib'] = {name: mib for name, mib in sorted(alone.items()) if name not in held and name not in known}
         doc['memory_source'] = f'tools/suite_groups.py --peaks {args.peaks.name}'
@@ -346,7 +352,7 @@ def main(argv=None):
     for key, mib in batch_memory.items():
         memory.setdefault(key, mib)
     if args.peaks:
-        memory.update({key: mib for key, mib in peaks_of(args.peaks).items() if key in groups})
+        larger(memory, {key: mib for key, mib in peaks_of(args.peaks).items() if key in groups})
     tree = subprocess.run(['git', 'rev-parse', '--short=8', 'HEAD'], cwd=ROOT,
                           capture_output=True, text=True, check=True).stdout.strip()
     doc = {'schema': 1, 'tree': tree,
