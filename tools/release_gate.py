@@ -108,9 +108,9 @@ import tempfile
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'tools'))
 from offline_tests import suite_name, worker_batches
-from test_runtime import DEFAULT_LIBRARY_SLOTS, QUIET_LIBRARY_SLOTS, child_environment, allocator_policy
+from test_runtime import DEFAULT_LIBRARY_SLOTS, LENT_LIBRARY_SLOTS, QUIET_LIBRARY_SLOTS, child_environment, allocator_policy
 from resource_budget import CPU as HOST_CPU_SLOTS, MEMORY_MIB as HOST_MEMORY_MIB, OFF_MARKER, admission_off
-from resource_budget import status as lease_status
+from resource_budget import lent as lease_lent, status as lease_status
 import host_creations
 import walks
 
@@ -2273,7 +2273,7 @@ def before_release(install, sim_left=False):
 def gate(install, *, report_dir=None, require_fixtures=False, test_threads=2, run=None,
          lane=False, tests=None, item=None, base='worktree-replan-pdb', scope=None, isolated=None,
          no_widen=False, whole=False, git=subprocess.run, whole_lock=None, gate_lock=None,
-         shadow_from=None, library_slots=DEFAULT_LIBRARY_SLOTS, tier=2, release_slots=None):
+         shadow_from=None, library_slots=None, tier=2, release_slots=None):
     if run is None:
         run = run_logged
     mock_run = run is not _REAL_RUN
@@ -2296,10 +2296,13 @@ def gate(install, *, report_dir=None, require_fixtures=False, test_threads=2, ru
         raise ValueError('--tier 1 requires a scoped booking gate (--scope); whole and lane gates keep tier 2')
     if isolated is None:
         isolated = True
-    if type(library_slots) is not int or library_slots not in (DEFAULT_LIBRARY_SLOTS, QUIET_LIBRARY_SLOTS):
+    if library_slots not in (None, DEFAULT_LIBRARY_SLOTS, QUIET_LIBRARY_SLOTS):
         raise ValueError(f'library slots must be {DEFAULT_LIBRARY_SLOTS} or {QUIET_LIBRARY_SLOTS}')
-    if not isolated and library_slots != DEFAULT_LIBRARY_SLOTS:
+    if not isolated and library_slots not in (None, DEFAULT_LIBRARY_SLOTS):
         raise ValueError('--library-slots requires the isolated runner')
+    # Unsaid, the width is asked of the host as the library runs (item 5779).
+    library_lend = LENT_LIBRARY_SLOTS if library_slots is None else 0
+    library_slots = library_slots or DEFAULT_LIBRARY_SLOTS
     if shadow_from is not None and (scope is None or lane or not isolated or not require_fixtures):
         raise ValueError('--shadow-from requires an isolated --scope gate with --require-fixtures')
     tests = list(tests or [])
@@ -2494,7 +2497,7 @@ def gate(install, *, report_dir=None, require_fixtures=False, test_threads=2, ru
                                    'cargo_build_jobs': 8, 'all_phases': True,
                                    'off_marker': str(OFF_MARKER), 'off': OFF_MARKER.exists()}}
     if isolated:
-        policy['isolated'] = {'slots': library_slots, 'global_cpu_slots': HOST_CPU_SLOTS, 'global_reserved_mib': HOST_MEMORY_MIB}
+        policy['isolated'] = {'slots': library_slots, 'lend': library_lend, 'global_cpu_slots': HOST_CPU_SLOTS, 'global_reserved_mib': HOST_MEMORY_MIB}
     if not lane:
         # The pass of 2026-11-15: the booking gate's merge pins and quiet clock;
         # the pass of 2026-11-16: the clock beside load first, drained only
@@ -2557,7 +2560,7 @@ def gate(install, *, report_dir=None, require_fixtures=False, test_threads=2, ru
     if isolated:
         release = ([sys.executable, 'tools/isolated_tests.py', '--release',
                     '--output', str(report_dir / 'isolated'), '--test-threads', str(test_threads),
-                    '--slots', str(library_slots), '--walk', walk]
+                    '--slots', str(library_slots), '--lend', str(library_lend), '--walk', walk]
                    + (['--walk-dense', *dense_runs] if dense_runs else [])
                    + [a for p in left_packages for a in ('--exclude-package', p)]
                    + [arg for name in release_skips for arg in ('--skip', name)])
@@ -2969,7 +2972,7 @@ def host_lease():
     try:
         out = subprocess.run(['ps', '-axo', 'pid=,ppid=,pgid=,pcpu=,comm='], capture_output=True, text=True,
                              timeout=20)
-        held = lease_status()
+        held = lease_status() + lease_lent()
     except (OSError, ValueError, subprocess.SubprocessError):
         return None
     return host_lease_summary(out.stdout, held) if out.returncode == 0 else None
@@ -3706,7 +3709,8 @@ def main():
                         help='release width: 2-4 under 20 GiB in combined mode, 6/8 under 32 GiB; '
                              'isolated rondata tests each use one thread; default: 2')
     parser.add_argument('--library-slots', type=int, choices=(DEFAULT_LIBRARY_SLOTS, QUIET_LIBRARY_SLOTS),
-                        default=DEFAULT_LIBRARY_SLOTS, help='isolated rondata CPU slots (default 8, quiet host 12)')
+                        help='isolated rondata CPU slots, fixed for the run (unsaid: 8, and up to 12 while the '
+                             'host leaves seats idle, tools/resource_budget.py)')
     execution = parser.add_mutually_exclusive_group()
     execution.add_argument('--isolated', action='store_true', default=None,
                            help='isolate rondata tests (default for all gate modes)')

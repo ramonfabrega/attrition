@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Replay a gate's library over its own durations, at the widths asked (item 5779).
 
-    python3 tools/pool_replay.py <gate report dir> [--reserve measured] [--dilate 1.1]
+    python3 tools/pool_replay.py <gate report dir> [--reserve measured] [--crowd 0.2]
 
 No test runs. A finished gate's `isolated/rondata/measurements.jsonl` holds each
 process's seconds, CPU, seats and reservation, and `isolated/lanes.json` the binaries
@@ -14,16 +14,16 @@ it while the seats held on the host leave them idle (`LEND_TO`). A lent seat tak
 first one-seat process waiting, and is given only where the host's memory holds its
 reservation too. `--other` is another job's lease through the run (a lane's gate).
 
-What it does not know is what twelve walkers cost each other: `--dilate` multiplies the
-seconds of every process, and the measure of it is `docs/TEST_PERFORMANCE.md`'s. The
-pool-wide test's seconds at twelve are item 4640's two measures of it, as a ratio,
-and a width between is on the line between them.
+The gates' seconds were taken at twelve seats held (eight, and four beside), the
+host's fast cores. `--crowd` is what a process's seconds and CPU grow by at sixteen,
+measured on a slice (`docs/TEST_PERFORMANCE.md`, "Shared isolated runner"); between
+the two it is on the line. The pool-wide test's seconds at twelve are item 4640's
+measures of it, as a ratio, and a width between is on the line between them.
 
 `--reserve measured` books an unmeasured test (8,192 MiB on the profile's word) at 1.5
 times the peak this same gate saw, as a group's process is booked.
 """
 import argparse
-import heapq
 import json
 import math
 import os
@@ -31,16 +31,15 @@ from pathlib import Path
 import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from resource_budget import MEMORY_MIB, QUANTUM_MIB
+from resource_budget import LEND_FREE_MIB, LEND_TO, MEMORY_MIB
+from isolated_tests import PROFILE, UNKNOWN_MIB, group_memory
+from test_runtime import DEFAULT_LIBRARY_SLOTS as BASE, LENT_LIBRARY_SLOTS
 
-PROFILE = Path(__file__).resolve().parents[1] / 'docs/audit/2026-10-16-isolated-profile.json'
-
-BASE = 8
-LEND_TO = 16
-UNKNOWN_MIB = 8192
 # Item 4640, the field-coverage test at twelve over eight: seconds and CPU.
 WIDE_SECONDS = 238.30 / 323.52
 WIDE_CPU = 2566.20 / 2472.66
+FAST_CORES = 12
+CROWD = 0.21
 
 
 def processes(report):
@@ -65,67 +64,68 @@ def processes(report):
 def measured(process):
     if process['mib'] != UNKNOWN_MIB:
         return process
-    return dict(process, mib=max(QUANTUM_MIB, math.ceil(process['peak'] * 1.5 / QUANTUM_MIB) * QUANTUM_MIB))
+    return dict(process, mib=group_memory(process['name'], {process['name']: process['peak']})[0])
 
 
-def replay(jobs, side, *, lend=0, fixed=None, other=(0, 0), dilate=1.0):
-    """`(seconds, CPU, lends refused for memory)`. `side` is `(seconds, seats, MiB)`;
-    `fixed` is a pool of that width by right (`--library-slots 12`)."""
+def replay(jobs, side, *, lend=0, fixed=None, other=(0, 0), crowd=0.0):
+    """What the library takes: its `seconds` and `cpu`, the `beside` binaries' end, the
+    seconds by seats the pool held (`at`), and the lends `refused` for memory. `side` is
+    `(seconds, seats, MiB)`; `fixed` is a pool of that width by right (`--library-slots 12`)."""
     base = fixed or BASE
-    waiting = [dict(j) for j in jobs]
-    clock = own = lent = lent_mib = own_mib = cpu = 0
-    refused = 0
-    running = []
-    order = 0
-    while waiting or running:
-        beside_seats, beside_mib = (side[1], side[2]) if clock < side[0] else (0, 0)
-        held = other[0] + beside_seats
-        memory = other[1] + beside_mib
-        while waiting and own + min(waiting[0]['seats'], base) <= base and (
-                memory + own_mib + lent_mib + waiting[0]['mib'] <= MEMORY_MIB):
-            job = waiting.pop(0)
-            seats, extra = min(job['seats'], base), 0
-            seconds, used = job['seconds'], job['cpu']
+    waiting = list(jobs)
+    running = [dict(left=side[0], seats=side[1], lent=0, mib=side[2], cpu=0.0, side=True)]
+    clock = cpu = beside = 0.0
+    refused, at = 0, {}
+
+    def held(key, whose=lambda job: True):
+        return sum(job[key] for job in running if whose(job))
+
+    def start(job, seats, lent, faster=1.0, dearer=1.0):
+        waiting.remove(job)
+        running.append(dict(left=job['seconds'] * faster, seats=seats, lent=lent, mib=job['mib'],
+                            cpu=job['cpu'] * dearer / (job['seconds'] * faster), side=False))
+
+    while waiting or any(not job['side'] for job in running):
+        ours = lambda job: not job['side']
+        while waiting and held('seats', ours) + min(waiting[0]['seats'], base) <= base and (
+                other[1] + held('mib') + waiting[0]['mib'] <= MEMORY_MIB):
+            job, seats, lent = waiting[0], min(waiting[0]['seats'], base), 0
+            wider = 0.0
             if job['seats'] == BASE < job['widest']:
                 # The test that books the pool: its width is given once, here.
                 seats = min(base, job['widest'])
-                extra = max(0, min(lend, job['widest'] - seats, LEND_TO - held - own - lent - seats))
-                wider = (seats + extra - BASE) / 4
-                seconds, used = seconds * (1 + (WIDE_SECONDS - 1) * wider), used * (1 + (WIDE_CPU - 1) * wider)
-            order += 1
-            own, own_mib, lent = own + seats, own_mib + job['mib'], lent + extra
-            cpu += used * dilate
-            heapq.heappush(running, (clock + seconds * dilate, order, seats, extra, job['mib'], 0))
-        while lent < lend and held + own + lent < LEND_TO:
-            at = next((i for i, j in enumerate(waiting) if j['seats'] == 1), None)
-            if at is None:
+                lent = max(0, min(lend, job['widest'] - seats, LEND_TO - other[0] - held('seats') - held('lent') - seats))
+                wider = (seats + lent - BASE) / 4
+            start(job, seats, lent, 1 + (WIDE_SECONDS - 1) * wider, 1 + (WIDE_CPU - 1) * wider)
+        while held('lent') < lend and other[0] + held('seats') + held('lent') < LEND_TO:
+            job = next((job for job in waiting if job['seats'] == 1), None)
+            if job is None:
                 break
-            if memory + own_mib + lent_mib + waiting[at]['mib'] > MEMORY_MIB:
+            if other[1] + held('mib') + job['mib'] + LEND_FREE_MIB > MEMORY_MIB:
                 refused += 1
                 break
-            job = waiting.pop(at)
-            order += 1
-            lent, lent_mib = lent + 1, lent_mib + job['mib']
-            cpu += job['cpu'] * dilate
-            heapq.heappush(running, (clock + job['seconds'] * dilate, order, 0, 1, 0, job['mib']))
-        end, _, seats, extra, mib, mib_lent = heapq.heappop(running)
-        if clock < side[0] < end:
-            # The binaries beside it end: the seats they held are asked again.
-            heapq.heappush(running, (end, order, seats, extra, mib, mib_lent))
-            clock = side[0]
-            continue
-        clock = end
-        own, own_mib = own - seats, own_mib - mib
-        lent, lent_mib = lent - extra, lent_mib - mib_lent
-    return clock, cpu, refused
+            start(job, 0, 1)
+        busy = other[0] + held('seats') + held('lent')
+        cost = 1 + crowd * max(0, busy - FAST_CORES) / (LEND_TO - FAST_CORES)
+        step = min(job['left'] for job in running) * cost
+        seats = held('seats', ours) + held('lent')
+        at[seats] = at.get(seats, 0.0) + step
+        clock += step
+        cpu += held('cpu') * step
+        for job in running:
+            job['left'] -= step / cost
+        if any(job['side'] and job['left'] < 1e-6 for job in running):
+            beside = clock
+        running = [job for job in running if job['left'] >= 1e-6]
+    return dict(seconds=clock, cpu=cpu, beside=beside, at=at, refused=refused)
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument('report', type=Path, nargs='+')
     parser.add_argument('--reserve', choices=('profile', 'measured', 'both'), default='both')
-    parser.add_argument('--lend', type=int, default=4)
-    parser.add_argument('--dilate', type=float, default=1.0)
+    parser.add_argument('--lend', type=int, default=LENT_LIBRARY_SLOTS)
+    parser.add_argument('--crowd', type=float, default=CROWD, help='0 to suppose that a process takes what it took')
     parser.add_argument('--other', default='4:32768', help="the lane's lease beside it, seats:MiB")
     args = parser.parse_args()
     lane = tuple(map(int, args.other.split(':')))
@@ -138,10 +138,9 @@ def main():
             held = [measured(j) for j in jobs] if reserve == 'measured' else jobs
             for other, beside_it in ((0, 0), 'none'), (lane, f'a lane of {lane[0]}'):
                 for name, how in ('eight', dict()), ('eight and lent', dict(lend=args.lend)), ('twelve', dict(fixed=12)):
-                    dilate = 1.0 if name == 'eight' else args.dilate
-                    seconds, cpu, refused = replay(held, side, other=other, dilate=dilate, **how)
-                    print(f'  {reserve:8} beside: {beside_it:11} {name:15} {seconds:6.0f} s  {cpu / seconds:5.2f} cores'
-                          f'  {refused:4} lends refused for memory')
+                    ran = replay(held, side, other=other, crowd=args.crowd, **how)
+                    print(f"  {reserve:8} beside: {beside_it:11} {name:15} {ran['seconds']:6.0f} s  {ran['cpu'] / ran['seconds']:5.2f} cores"
+                          f"  {ran['cpu']:6.0f} CPU-s  the binaries beside {ran['beside']:5.0f} s  {ran['refused']:4} lends refused for memory")
     return 0
 
 
