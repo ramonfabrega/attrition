@@ -250,6 +250,7 @@ fn taken(windows: &[Named], dir: Option<&Path>) -> Result<(Vec<Option<Walk>>, St
     }
     let bare: Vec<usize> = (0..windows.len()).filter(|&i| taken[i].is_none()).collect();
     let walking: Vec<&Named> = bare.iter().map(|&i| &windows[i]).collect();
+    let started = std::time::Instant::now();
     for (&i, walk) in bare
         .iter()
         .zip(walk_by_module(&walking, coverage_walkers()))
@@ -258,10 +259,12 @@ fn taken(windows: &[Named], dir: Option<&Path>) -> Result<(Vec<Option<Walk>>, St
     }
     let names: Vec<&str> = walking.iter().take(8).map(|w| w.function).collect();
     let said = format!(
-        "Windows: {} of {} read off their widenings' rows, {} walked{}{}{}",
+        "Windows: {} of {} read off their widenings' rows, {} walked in {:.0} s, {} at once{}{}{}",
         windows.len() - bare.len(),
         windows.len(),
         bare.len(),
+        started.elapsed().as_secs_f64(),
+        coverage_walkers(),
         if bare.is_empty() { "" } else { ": " },
         names.join(", "),
         if bare.len() > names.len() {
