@@ -8,7 +8,9 @@
 //! walker's executable, the install, the recording, the take and the ask. A
 //! reader makes the same head off the files in front of it and refuses any row
 //! that has another. The last line of a row walked to its end is [`WHOLE`]; a
-//! game whose walk fails has a `red` line in its place, and the others go on.
+//! game whose walk fails has a `red` line in its place, and the others go on. A red
+//! the play made is the walk's answer; any other is [`PASSING`], and no reader keeps
+//! it.
 
 pub(crate) mod arms;
 mod end;
@@ -21,12 +23,17 @@ mod sums;
 use crate::diff::Built;
 use crate::input::{Applied, Stream};
 use crate::recgame::Order;
+use std::cell::Cell;
 use std::fmt::Write as _;
 use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant};
 
 /// The last line of a row walked to its end.
 pub const WHOLE: &str = "whole";
+/// What a red line opens with where the play did not make it: a walk past its limit,
+/// tables that did not open, a file that changed under the walk. Its cause may have
+/// passed, so whoever comes next walks the game again (item 5777).
+pub const PASSING: &str = "red ahead of an answer: ";
 /// The riders, by their sections' names, in a row's order.
 pub const RIDERS: [&str; 5] = ["sums", "end", "arms", "gates", "orders"];
 
@@ -334,11 +341,27 @@ fn held(install: &Path) -> Vec<(String, bool)> {
     out
 }
 
-/// The walker's executable and what a walk opens of the install, each by its digest.
-#[derive(Clone, Copy, Debug)]
+/// Which files stand at `paths`: each one's place on its disk, length and time of
+/// change, which no tool puts back as it does the time of writing.
+fn stamp<'a>(paths: impl IntoIterator<Item = &'a PathBuf>) -> u64 {
+    use std::os::unix::fs::MetadataExt;
+    let mut found = String::new();
+    for path in paths {
+        let of = std::fs::metadata(path);
+        let of = of.map(|m| (m.dev(), m.ino(), m.len(), m.ctime(), m.ctime_nsec()));
+        writeln!(found, "{of:?}").expect("a string");
+    }
+    digest(found.as_bytes())
+}
+
+/// The walker's executable and what a walk opens of the install, each by its digest,
+/// and which files those were.
+#[derive(Clone, Debug)]
 pub struct Front {
     walker: u64,
     install: u64,
+    files: Vec<PathBuf>,
+    stamp: u64,
 }
 
 impl Front {
@@ -346,7 +369,17 @@ impl Front {
     /// of nothing else there.
     pub fn of(walker: &Path, install: &Path) -> Result<Front, String> {
         let mut found = String::new();
-        for (name, bytes) in held(install) {
+        let held = held(install);
+        // A directory too, for the file that comes to it.
+        let listed = OPENED
+            .iter()
+            .filter(|(_, names)| names.iter().any(|n| n.contains('*')));
+        let mut files: Vec<PathBuf> = listed.map(|(dir, _)| install.join(dir)).collect();
+        files.extend(held.iter().map(|(name, _)| install.join(name)));
+        files.push(walker.to_path_buf());
+        // Ahead of the first read, so that a file replaced behind it shows.
+        let stamp = stamp(&files);
+        for (name, bytes) in held {
             let said = if bytes {
                 match std::fs::read(install.join(&name)) {
                     Ok(bytes) => format!("{:016x}", digest(&bytes)),
@@ -361,7 +394,14 @@ impl Front {
         Ok(Front {
             walker: digest_file(walker)?,
             install: digest(found.as_bytes()),
+            files,
+            stamp,
         })
+    }
+
+    /// Whether the walker and the install are still the files this was made of.
+    fn stands(&self) -> bool {
+        stamp(&self.files) == self.stamp
     }
 
     /// Whether `text` is `ask`'s row, whole and of the files as they stand, so that a
@@ -429,52 +469,95 @@ impl Tables {
     }
 }
 
+/// Why a walk came to nothing.
+#[derive(Debug, PartialEq, Eq)]
+enum Red {
+    /// The play panicked, and would again.
+    Play(String),
+    /// Anything ahead of the play or outside it ([`PASSING`]).
+    Passing(String),
+}
+
+impl From<String> for Red {
+    fn from(why: String) -> Red {
+        Red::Passing(why)
+    }
+}
+
+impl From<&str> for Red {
+    fn from(why: &str) -> Red {
+        why.to_owned().into()
+    }
+}
+
 /// `ask`'s row: its head, then a section a rider, those of `without` left out.
 /// **A walk that panics is its own row's red line**, and the caller goes on to
-/// the next game.
+/// the next game. **The head is made ahead of the walk, of the files the walk then
+/// reads**, and a file of them that is another when it ends is red.
 pub fn row(
     front: &Front,
     tables: &dyn Fn() -> Result<std::sync::Arc<Tables>, String>,
     ask: &Ask,
     without: &[String],
 ) -> Walked {
-    let walked = caught(|| walk(&*tables()?, ask, without));
-    let (body, spent) = match walked {
-        Ok(walked) => walked,
-        Err(why) => {
-            return Walked {
-                row: red(front, ask, &why),
-                spent: Vec::new(),
-            };
-        }
-    };
-    let row = match front.head(ask) {
-        Ok(head) => format!("{head}{body}{WHOLE}\n"),
-        Err(why) => red(front, ask, &why),
-    };
-    Walked { row, spent }
-}
-
-/// The row of a walk that came to nothing.
-pub fn red(front: &Front, ask: &Ask, why: &str) -> String {
+    let files = || stamp([&ask.recording].into_iter().chain(&ask.take));
+    let before = files();
     // With no head to make there is no file to read, and no reader takes the row.
-    let head = front.head(ask).unwrap_or_else(|_| ask.text());
-    format!("{head}red {}\n", why.replace('\n', "; "))
+    let head = front.head(ask);
+    let playing = Cell::new(false);
+    let walked = head.clone().map_err(Red::from).and_then(|_| {
+        let walked = caught(&playing, || walk(&*tables()?, ask, without, &playing));
+        // Whatever it came to: a file half replaced can fail a play too.
+        match files() == before && front.stands() {
+            true => walked,
+            false => Err("a file it read changed under the walk".into()),
+        }
+    });
+    let head = head.unwrap_or_else(|_| ask.text());
+    match walked {
+        Ok((body, spent)) => Walked {
+            row: format!("{head}{body}{WHOLE}\n"),
+            spent,
+        },
+        Err(why) => Walked {
+            row: format!("{head}{}\n", line(&why)),
+            spent: Vec::new(),
+        },
+    }
 }
 
-/// `f`, a panic of its own made its error.
-fn caught<T>(f: impl FnOnce() -> Result<T, String>) -> Result<T, String> {
+/// The row of a walk that is let go, for `why`.
+pub fn let_go(front: &Front, ask: &Ask, why: &str) -> String {
+    let head = front.head(ask).unwrap_or_else(|_| ask.text());
+    format!("{head}{}\n", line(&why.into()))
+}
+
+/// A red row's last line.
+fn line(why: &Red) -> String {
+    let (opens, why) = match why {
+        Red::Play(why) => ("red ", why),
+        Red::Passing(why) => (PASSING, why),
+    };
+    format!("{opens}{}", why.replace('\n', "; "))
+}
+
+/// `f`, a panic of its own made its error: the play's once `f` is `playing`.
+fn caught<T>(playing: &Cell<bool>, f: impl FnOnce() -> Result<T, Red>) -> Result<T, Red> {
     std::panic::catch_unwind(std::panic::AssertUnwindSafe(f)).unwrap_or_else(|why| {
         let text = why.downcast_ref::<String>().map(String::as_str);
         let text = text.or_else(|| why.downcast_ref::<&str>().copied());
-        Err(format!("the walk panicked: {}", text.unwrap_or("no words")))
+        let why = format!("the walk panicked: {}", text.unwrap_or("no words"));
+        Err(match playing.get() {
+            true => Red::Play(why),
+            false => Red::Passing(why),
+        })
     })
 }
 
 /// A row's sections, and the riders' costs.
 type Body = (String, Vec<(String, Duration)>);
 
-fn walk(tables: &Tables, ask: &Ask, without: &[String]) -> Result<Body, String> {
+fn walk(tables: &Tables, ask: &Ask, without: &[String], playing: &Cell<bool>) -> Result<Body, Red> {
     let rec = crate::recgame::read(&ask.recording.to_string_lossy()).map_err(|e| e.to_string())?;
     let closing = rec.packages.last();
     let closing = closing.filter(|p| p.data.is_empty() && p.frame > 0);
@@ -522,6 +605,7 @@ fn walk(tables: &Tables, ask: &Ask, without: &[String]) -> Result<Body, String> 
         })
         .collect();
     let mut first = 0;
+    playing.set(true);
     for frame in 0.. {
         let here = sent[first..].iter().take_while(|o| o.0 == frame).count();
         let here = &sent[first..first + here];
@@ -722,8 +806,65 @@ mod tests {
 
     #[test]
     fn a_walk_s_panic_is_its_error() {
-        let out: Result<(), _> = caught(|| panic!("frame {}", 7));
-        assert_eq!(out, Err("the walk panicked: frame 7".to_owned()));
-        assert_eq!(caught(|| Ok(1)), Ok(1));
+        let playing = Cell::new(false);
+        let panics = |on: bool| {
+            caught::<()>(&playing, || {
+                playing.set(on);
+                panic!("frame {}", 7)
+            })
+        };
+        // Ahead of the play a panic is the host's as likely as not: no file left to open.
+        let words = "the walk panicked: frame 7".to_owned();
+        assert_eq!(panics(false), Err(Red::Passing(words.clone())));
+        assert_eq!(panics(true), Err(Red::Play(words)));
+        assert_eq!(caught(&playing, || Ok(1)), Ok(1));
+    }
+
+    /// **A file that is another when its walk ends leaves no answer** (item 5777): the
+    /// recording rewritten at its length with its time put back, or a table of the
+    /// install, while the tables load. The head is of the files ahead of the walk.
+    #[test]
+    fn a_file_changed_under_its_walk_is_a_passing_red() {
+        let dir = std::env::temp_dir().join(format!("under-5777-{}", std::process::id()));
+        std::fs::create_dir_all(dir.join("Data")).expect("a directory");
+        let (rcx, table) = (dir.join("a.rcx"), dir.join("Data/balance.xml"));
+        let put = |path: &Path, text: &str| {
+            let was = std::fs::metadata(path).and_then(|m| m.modified());
+            std::fs::write(path, text).expect("a file");
+            if let Ok(was) = was {
+                let file = std::fs::File::options().write(true).open(path);
+                file.and_then(|f| f.set_modified(was)).expect("its time");
+            }
+        };
+        let ask = Ask {
+            name: "a".into(),
+            recording: rcx.clone(),
+            take: None,
+            last: None,
+            to: None,
+            stride: Stride::Dense,
+            kinds: Vec::new(),
+            also: Vec::new(),
+        };
+        let me = std::env::current_exe().expect("a file");
+        for changed in [None, Some(&rcx), Some(&table)] {
+            put(&rcx, "one");
+            put(&table, "one");
+            let front = Front::of(&me, &dir).expect("a front");
+            let head = front.head(&ask).expect("a head");
+            let tables = || {
+                if let Some(path) = changed {
+                    put(path, "two");
+                }
+                Err("no table opens".to_owned())
+            };
+            let text = row(&front, &tables, &ask, &[]).row;
+            let why = match changed {
+                None => "no table opens",
+                Some(_) => "a file it read changed under the walk",
+            };
+            assert_eq!(text, format!("{head}{PASSING}{why}\n"), "{changed:?}");
+        }
+        std::fs::remove_dir_all(&dir).expect("removed");
     }
 }
