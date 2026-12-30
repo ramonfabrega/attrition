@@ -1,5 +1,6 @@
 """Tests of tools/reads.py: each way a run reads the host, red when no list holds it."""
 import gzip
+import hashlib
 import os
 from pathlib import Path
 import subprocess
@@ -35,18 +36,19 @@ class Recorded(unittest.TestCase):
         (self.lists / 'lib-x.tsv').write_text('')
         return self.lists
 
-    def run_script(self, script, listed='', marked='', tests=('one',)):
+    def run_script(self, script, listed='', marked='', tests=('one',), program=None, code=0, **given):
         """`script`'s exit under the gate's judge, and what the judge said of
         `ron-data`, the variables and the children: Python's own reads of its
         library are the stand-in's and no test's."""
-        (self.lists / 'lib-x.tsv').write_text('above\t*\npath\t*\nhost\t**\nhome\t**\ntree\t**\ntemp\t**\nenv\t*\n' + listed)
+        (self.lists / 'lib-x.tsv').write_text('above\t*\npath\t*\nhost\t**\nhome\t**\ntree\t**\ntemp\t**\nenv\t*\n'
+                                              'child\tPython\n' + listed)
         (self.lists / 'always.tsv').write_text(marked)
         raw = self.room / 'x.rows'
         raw.unlink(missing_ok=True)
-        environ = {**os.environ, 'HOME': str(self.home), 'RON_INSTALL': str(self.room / 'install')}
-        ran = subprocess.run(reads.recorded([PYTHON, '-I', '-S', '-c', script], raw), env=environ,
+        environ = {**os.environ, 'HOME': str(self.home), 'RON_INSTALL': str(self.room / 'install'), **given}
+        ran = subprocess.run(reads.recorded(program or [PYTHON, '-I', '-S', '-c', script], raw), env=environ,
                              capture_output=True, text=True)
-        self.assertEqual(ran.returncode, 0, ran.stderr)
+        self.assertEqual(ran.returncode, code, ran.stderr)
         red, said = reads.settle('lib-x', raw, self.room / 'x.tsv.gz', tests, environ, lists=self.lists)
         self.record = gzip.decompress((self.room / 'x.tsv.gz').read_bytes()).decode()
         return red, '\n'.join(said)
@@ -161,6 +163,176 @@ class Recorded(unittest.TestCase):
         gone = str(self.data.parent / 'libgone.dylib')
         red, said = self.run_script(f'import ctypes\ntry: ctypes.CDLL({gone!r})\nexcept OSError: pass')
         self.assertIn('finds absent) ron-data\tlibgone.dylib', said)
+
+    # Group 1: what kept a verdict from being kept at all.
+
+    def test_a_read_that_was_refused_is_red_and_keys_nothing(self):
+        """D2: a test takes a refusal for "missing, skipping"."""
+        self.data.chmod(0)
+        script = f'try: open({str(self.data)!r})\nexcept PermissionError: print("missing, skipping")'
+        red, said = self.run_script(script, listed='ron-data\ttold.txt\n')
+        self.assertEqual(red, reads.RED)
+        self.assertIn('is refused (errno 13) ron-data/told.txt', said)
+        red, said = self.run_script(script, listed='refused\tron-data/told.txt\n')
+        self.assertEqual(red, 0, said)
+        self.assertIn('refused\trefused\tron-data/told.txt\trefused\n', self.record)
+        self.assertRegex(self.record, r'(?m)^unkept\trun\trefused\t1$')
+
+    def test_a_refusal_for_want_of_descriptors_is_red(self):
+        """D2: under load the file stands and may be read, and a test skips."""
+        script = ('import resource\nresource.setrlimit(resource.RLIMIT_NOFILE, (3, 3))\n'
+                  f'try: open({str(self.data)!r})\nexcept OSError: pass')
+        red, said = self.run_script(script, listed='ron-data\ttold.txt\n')
+        self.assertIn('is refused (errno 24) ron-data/told.txt', said)
+        self.assertEqual(red, reads.RED)
+
+    def test_a_file_the_run_made_and_may_not_open_is_red_too(self):
+        own = str(self.data.parent / 'own')
+        script = (f'import os\nopen({own!r},"w").close(); os.chmod({own!r},0)\n'
+                  f'try: open({own!r})\nexcept PermissionError: pass')
+        self.assertIn('is refused (errno 13) ron-data/own', self.run_script(script)[1])
+
+    ASKS = ('#include <stdlib.h>\n#include <stdio.h>\n#include <string.h>\n'
+            'int main(void) { const char *v = getenv("RON_SHARE_WALKS"); return !v || strcmp(v, "on"); }\n')
+
+    def test_a_variable_s_value_is_the_one_the_process_was_given(self):
+        """D3: the runner sets more after the environment it judges with."""
+        asks = self.built('asks', self.ASKS)
+        self.run_script('', program=['/usr/bin/env', 'RON_SHARE_WALKS=on', 'RON_TEST_CPU=8', *self.entered(asks)])
+        for name, value in (('RON_SHARE_WALKS', 'on'), ('RON_TEST_CPU', '8')):
+            told = hashlib.sha256(value.encode()).hexdigest()
+            self.assertIn(f'env\tenv\t{name}\tsha256:{told}\n', self.record)
+        self.assertNotIn('RON_SHARE_WALKS\tunset', self.record)
+
+    def entered(self, program):
+        return reads.recorded([program], self.room / 'x.rows')
+
+    def test_a_variable_the_run_set_for_itself_is_no_input_and_a_changed_one_is_broken(self):
+        """D3: an answer that is not what the process was given."""
+        for how, broken in (('setenv("RON_SHARE_WALKS", "on", 1);', False),
+                            ('static char on[] = "RON_SHARE_WALKS=on"; char ***e = _NSGetEnviron();'
+                             'for (char **at = *e; *at; at++) if (!strncmp(*at, "RON_SHARE_WALKS=", 16)) *at = on;', True)):
+            own = self.built('own', '#include <crt_externs.h>\n' + self.ASKS.replace('{ const', '{ ' + how + ' const'))
+            with self.subTest(how):
+                if broken:
+                    with self.assertRaisesRegex(reads.Broken, 'RON_SHARE_WALKS'):
+                        self.run_script('', program=[own], RON_SHARE_WALKS='off')
+                else:
+                    self.run_script('', program=[own], RON_SHARE_WALKS='off')
+                    self.assertIn(f'env\tenv\tRON_SHARE_WALKS\tsha256:{hashlib.sha256(b"off").hexdigest()}\n', self.record)
+                    self.assertNotIn(hashlib.sha256(b'on').hexdigest(), self.record)
+
+    def test_a_record_judged_in_another_environment_is_broken(self):
+        """D3: the roots a path is placed under are the process's own."""
+        asks = self.built('asks', self.ASKS)
+        with self.assertRaisesRegex(reads.Broken, 'RON_INSTALL'):
+            self.run_script('', program=['/usr/bin/env', 'RON_INSTALL=/elsewhere', *self.entered(asks)], code=1)
+
+    def test_a_program_found_along_path_is_the_one_found_and_the_places_before_it(self):
+        """D4: another `tool` put earlier on `PATH` is another run."""
+        first, second = self.room / 'first', self.room / 'second'
+        for number, at in ((0, second), (7, first)):
+            at.mkdir()
+            self.built('tool', f'int main(void) {{ return {number}; }}').replace(at / 'tool')
+            if at is second:
+                asks = self.built('spawns', '#include <spawn.h>\n#include <sys/wait.h>\nextern char **environ;\n'
+                                  'int main(void) { pid_t p; int s; char *a[] = {"tool", 0};\n'
+                                  'if (posix_spawnp(&p, "tool", 0, 0, a, environ)) return 9;\n'
+                                  'waitpid(p, &s, 0); return WEXITSTATUS(s); }\n')
+            path = f'{first}:{second}:/usr/bin:/bin'
+            red, said = self.run_script('', program=[asks], code=number, listed='child\ttool\n', PATH=path)
+            self.assertEqual(red, 0, said)
+            self.assertRegex(self.record, rf'(?m)^stat\tpath\ttool\t{at}/tool stamp:\d+:[\d.]+:\d+$')
+            self.assertEqual(f'absent\tpath\ttool\t{first}/tool absent\n' in self.record, at is second)
+
+    def test_a_file_looked_for_over_the_tree_is_a_row_a_directory(self):
+        """D4: `uv` reads the first `pyproject.toml` over the tree there is."""
+        above = [str(up / 'no-such-5778.toml') for up in list(reads.ROOT.parents)[:3]]
+        self.run_script(f'import os; [os.path.exists(p) for p in {above!r}]')
+        for path in above:
+            self.assertIn(f'absent\tabove\tno-such-5778.toml\t{path} absent\n', self.record)
+
+    # Group 2: a read by another way in.
+
+    def test_an_exec_in_place_of_an_apple_program_is_opaque(self):
+        """D5: the pid has the `start` of what it was."""
+        read = str(self.data)
+        spawn = ('import ctypes; ctypes.CDLL(None).pthread_setname_np(b"one")\n'
+                 'import os,subprocess\n')
+        inner = f'import os; os.execv("/bin/cat", ["cat", {read!r}])'
+        for script in (f'os.execv("/bin/cat", ["cat", {read!r}])',
+                       f'subprocess.run([{PYTHON!r},"-I","-S","-c",{inner!r}],check=True)',
+                       f'os.posix_spawn("/bin/cat", ["cat", {read!r}], os.environ, setpgroup=0); os.wait()'):
+            with self.subTest(script):
+                red, said = self.run_script(spawn + script, listed=f'child\tcat\nchild\t{os.path.basename(PYTHON)}\n')
+                self.assertEqual(red, reads.RED)
+                self.assertIn('`one` starts `cat`, whose reads cannot be seen', said)
+
+    SETEXEC = ('#include <spawn.h>\n#include <unistd.h>\nextern char **environ;\n'
+               'int main(int c, char **v) { posix_spawnattr_t t; posix_spawnattr_init(&t);\n'
+               'posix_spawnattr_setflags(&t, POSIX_SPAWN_SETEXEC);\n'
+               'return c < 2 || posix_spawn(0, v[1], 0, &t, v + 1, environ); }\n')
+
+    def test_a_spawn_that_replaces_its_caller_is_a_child(self):
+        """D5: it never returns, so its row is written before it."""
+        turns = self.built('turns', self.SETEXEC)
+        red, said = self.run_script('', program=[turns, '/bin/cat', self.data])
+        self.assertIn('starts `cat`, whose reads cannot be seen', said)
+        read = f'open({str(self.data)!r}).read()'
+        red, said = self.run_script('', program=[turns, PYTHON, '-I', '-S', '-c', read],
+                                    listed=f'child\t{os.path.basename(PYTHON)}\n')
+        self.assertNotIn('cannot be seen', said)
+        self.assertIn('reads ron-data\ttold.txt', said)
+
+    def test_an_exec_that_failed_is_no_child(self):
+        missing = str(self.room / 'missing')
+        red, said = self.run_script(f'import os\ntry: os.execv({missing!r}, ["missing"])\nexcept OSError: pass')
+        self.assertEqual(red, 0, said)
+        self.assertNotIn('opaque', self.record)
+
+    def test_a_path_by_the_data_volume_s_own_name_is_the_path(self):
+        """D6: `/System/` is sealed and `/System/Volumes/Data` is the user's."""
+        red, said = self.run_script(f'open("/System/Volumes/Data" + {str(self.data)!r}).read()')
+        self.assertEqual(red, reads.RED)
+        self.assertIn('reads ron-data\ttold.txt', said)
+
+    def test_a_link_the_run_makes_is_what_it_leads_to(self):
+        """D6: a file made by the run is its own work, a file it links to is not."""
+        links = str(self.home / 'links')
+        deep = self.data.parent / 'deep'
+        deep.mkdir()
+        (deep / 'in.txt').write_text('in')
+        for script, reader in ((f'os.symlink({str(self.data)!r},{links!r}); open({links!r}).read()', 'told.txt'),
+                               (f'os.symlink({str(deep)!r},{links!r}); open({links!r}+"/in.txt").read()', 'deep/in.txt'),
+                               (f'os.symlink("ron-data/deep",{links!r}); open({links!r}+"/in.txt").read()', 'deep/in.txt'),
+                               (f'os.symlink({str(deep)!r},{links!r}+"1"); os.rename({links!r}+"1",{links!r}); '
+                                f'open({links!r}+"/in.txt").read()', 'deep/in.txt')):
+            with self.subTest(script):
+                red, said = self.run_script('import os; ' + script + f'; os.unlink({links!r})')
+                self.assertEqual(red, reads.RED)
+                self.assertIn(f'reads ron-data\t{reader}', said)
+        own = f'os.mkdir({links!r}+"d"); os.symlink({links!r}+"d",{links!r}); open({links!r}+"/a","w").close(); open({links!r}+"/a").read()'
+        self.assertEqual(self.run_script('import os; ' + own)[0], 0)
+        red, said = self.run_script(f'import os; os.symlink({str(self.data)!r},{links!r}+"2")')
+        self.assertIn('asks about ron-data\ttold.txt', said)
+
+    def test_a_stat_or_a_listing_that_moved_keys_nothing(self):
+        """D7: valued at the end, the record claims what no test saw."""
+        path, late = str(self.data), str(self.data.parent / 'late')
+        for script, row in ((f'os.stat({path!r}); open({path!r},"a").write("more")', 'stat\tron-data\ttold.txt'),
+                            (f'os.listdir({str(self.data.parent)!r}); subprocess.run(["/usr/bin/touch",{late!r}])',
+                             'list\tron-data\t.')):
+            with self.subTest(row):
+                self.run_script('import os,subprocess; ' + script, listed='ron-data\t**\nopaque\ttouch\n')
+                self.assertIn(row + '\tmoved\n', self.record)
+                self.assertRegex(self.record, r'(?m)^unkept\trun\tmoved\t1$')
+
+    def test_a_file_only_asked_after_may_change(self):
+        """D7's bound: `access` says that a file stands and nothing of it."""
+        path = str(self.data)
+        self.run_script(f'import os; os.access({path!r}, os.F_OK); open({path!r},"a").write("more")',
+                        listed='ron-data\t**\n')
+        self.assertIn('stat\tron-data\ttold.txt\tthere\n', self.record)
 
     def test_a_child_s_linked_library_is_red(self):
         """D1: a `program` row hashes the program and not what it links."""

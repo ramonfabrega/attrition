@@ -11,17 +11,27 @@
 // file that changed under the run can be told from one that did not.
 //   start     a process this library stands in; value its parent's pid, name
 //             its executable
+//   given     a variable the binary was started with, value its hash: those of
+//             `RON_` and `ATTRITION_`, and those a path is placed by
+//   argument  one of the binary's own, value its place
 //   file      opened to be read
 //   library   loaded by dyld, which opens it by itself, at the start or later
 //   list      a directory opened to be listed
-//   stat      asked about and there
+//   stat      asked about and there; value `there` where the call says no more
 //   absent    asked for and not there, whichever call asked
+//   refused   there or not, the host would not say or not open it: value errno
 //   made      created, emptied, or renamed to by this process: from here on
 //             its own work and no input
-//   env       value 1 set, 0 unset (asked by the binary itself)
+//   link      a symbolic link this process made: name it and what it leads to
+//   env       asked for by the binary itself: value the answer's hash, `unset`
+//   setenv    set or unset by the process itself
 //   environ   the whole environment taken at once
 //   child     value the child's pid; at an exec, this pid's parent with a minus
-// `tools/test_reads.py` holds `nm -u` of the binaries to the calls below.
+//   failed    this pid's last exec came back
+//   search    a program looked for along `PATH`: the places are rows too
+// `reads.unseen` holds `nm -u` of the test binary alone to the calls below; no
+// child's imports are asked.
+#include <CommonCrypto/CommonDigest.h>
 #include <copyfile.h>
 #include <crt_externs.h>
 #include <dirent.h>
@@ -31,6 +41,7 @@
 #include <limits.h>
 #include <mach-o/dyld.h>
 #include <mach-o/getsect.h>
+#include <paths.h>
 #include <pthread.h>
 #include <spawn.h>
 #include <stdarg.h>
@@ -112,6 +123,7 @@ static char *hexed(char *to, const char *end, const char *s) {
 static __thread char owed[64];
 
 static void reader(char *to, size_t size) {
+  *to = 0;
   if (owed[0]) strlcpy(to, owed, size);
   else pthread_getname_np(pthread_self(), to, size);
 }
@@ -143,10 +155,10 @@ INTERPOSE(my_pthread_create, pthread_create);
 
 static void row(const char *kind, const char *value, const char *name, int once) {
   if (!out_path[0]) return;
-  char thread[64] = "";
+  char thread[64];
   reader(thread, sizeof thread);
   if (once && !fresh(mix(mix(mix(mix(14695981039346656037ull, kind), value), name), thread))) return;
-  char line[4 * PATH_MAX];
+  char line[9 * PATH_MAX];
   int n = snprintf(line, 256, "%s\t%d\t%s\t", kind, getpid(), value);
   char *at = hexed(line + n, line + 512, thread);
   *at++ = '\t';
@@ -176,26 +188,75 @@ static void stamp(char *value, size_t size, const struct stat *s) {
            s->st_mtimespec.tv_nsec, (unsigned long long)s->st_ino);
 }
 
+// What a stat tells: a directory's time is no input, the names in it are.
+static void described(char *value, size_t size, const struct stat *s) {
+  if (S_ISDIR(s->st_mode)) strlcpy(value, "directory", size);
+  else if (S_ISLNK(s->st_mode)) strlcpy(value, "link", size);
+  else stamp(value, size, s);
+}
+
 static int missing(int e) { return e == ENOENT || e == ENOTDIR; }
 
-// A call that asked about `path`: there, not there, or refused. A file that
-// was listed as a directory is there.
-static void asked(int dir, const char *path, int failed, int e) {
-  char room[2 * PATH_MAX];
+// Errors that say nothing of the file: a permission, or the host's load.
+static int turned_away(int e) {
+  return e == EPERM || e == EACCES || e == EMFILE || e == ENFILE || e == EIO || e == ENOMEM || e == EAGAIN ||
+         e == EINTR || e == ETIMEDOUT || e == ESTALE || e == EDEADLK;
+}
+
+static void refused(int dir, const char *path, int e) {
+  char room[2 * PATH_MAX], value[32];
+  snprintf(value, sizeof value, "%d", e);
+  row("refused", value, whole(dir, path, room), 1);
+}
+
+// A call that asked about `path`: there, with `told` what the call said of it,
+// not there, or refused. A file that was listed as a directory is there.
+static void asked(int dir, const char *path, int failed, int e, const struct stat *told) {
+  char room[2 * PATH_MAX], value[96] = "there";
   struct stat s;
   if (!path || !*path) return;
-  if (!failed) row("stat", "-", whole(dir, path, room), 1);
-  else if (missing(e) && !(e == ENOTDIR && fstatat(dir, path, &s, AT_SYMLINK_NOFOLLOW) == 0)) row("absent", "-", whole(dir, path, room), 1);
-  else {
-    char value[32];
-    snprintf(value, sizeof value, "errno%d", e);
-    row("stat", value, whole(dir, path, room), 1);
+  if (failed && turned_away(e)) {
+    refused(dir, path, e);
+    return;
   }
+  if (failed && missing(e)) {
+    if (e != ENOTDIR || fstatat(dir, path, &s, AT_SYMLINK_NOFOLLOW) != 0) {
+      row("absent", "-", whole(dir, path, room), 1);
+      return;
+    }
+    told = &s;
+  }
+  if (told && (!failed || told == &s)) described(value, sizeof value, told);
+  row("stat", value, whole(dir, path, room), 1);
 }
 
 static void made(int dir, const char *path) {
   char room[2 * PATH_MAX];
-  if (path) row("made", "-", whole(dir, path, room), 1);
+  if (path) row("made", "-", whole(dir, path, room), 0);
+}
+
+// `path` is a link of this run's: what is read through it is what it leads to.
+static void linked(int dir, const char *path) {
+  char room[2 * PATH_MAX], pair[5 * PATH_MAX], to[PATH_MAX];
+  ssize_t n = readlinkat(dir, path, to, sizeof to - 1);
+  if (n < 0) {
+    made(dir, path);
+    return;
+  }
+  to[n] = 0;
+  const char *name = whole(dir, path, room);
+  strlcpy(pair, name, sizeof pair);
+  strlcat(pair, "\x1f", sizeof pair);
+  size_t from = strlen(pair);
+  if (to[0] != '/') {
+    const char *slash = strrchr(name, '/');
+    strlcat(pair, name, from + (slash ? (size_t)(slash - name) + 1 : 0) + 1);
+  }
+  strlcat(pair, to, sizeof pair);
+  row("link", "-", pair, 0);
+  struct stat s;
+  int r = stat(pair + from, &s);
+  asked(AT_FDCWD, pair + from, r, errno, &s);
 }
 
 // An open's row. `was` is whether the path stood before an O_CREAT.
@@ -205,22 +266,23 @@ static void opened(int dir, const char *path, int flags, int fd, int e, int was)
   if (!path) return;
   int writes = (flags & O_ACCMODE) != O_RDONLY;
   if (fd < 0) {
-    asked(dir, path, 1, e);
+    if (missing(e) || e == EEXIST) asked(dir, path, 1, e, NULL);
+    else refused(dir, path, e);
     return;
   }
   const char *name = whole(dir, path, room);
   if ((flags & O_CREAT) && !was) {
     row("absent", "-", name, 1);
-    row("made", "-", name, 1);
+    row("made", "-", name, 0);
     return;
   }
   if (flags & O_TRUNC) {
-    row("made", "-", name, 1);
+    row("made", "-", name, 0);
     return;
   }
   if (writes && (flags & O_ACCMODE) == O_WRONLY) {
     // Appended to: what it held was not read, that it stood was seen.
-    row("stat", "-", name, 1);
+    row("stat", "there", name, 1);
     return;
   }
   if (fstat(fd, &s) == 0) stamp(value, sizeof value, &s);
@@ -283,7 +345,7 @@ INTERPOSE(my_opendir, opendir);
 
 static int my_stat(const char *path, struct stat *s) {
   int r = stat(path, s), e = errno;
-  asked(AT_FDCWD, path, r, e);
+  asked(AT_FDCWD, path, r, e, s);
   errno = e;
   return r;
 }
@@ -291,7 +353,7 @@ INTERPOSE(my_stat, stat);
 
 static int my_lstat(const char *path, struct stat *s) {
   int r = lstat(path, s), e = errno;
-  asked(AT_FDCWD, path, r, e);
+  asked(AT_FDCWD, path, r, e, s);
   errno = e;
   return r;
 }
@@ -299,15 +361,23 @@ INTERPOSE(my_lstat, lstat);
 
 static int my_fstatat(int dir, const char *path, struct stat *s, int flag) {
   int r = fstatat(dir, path, s, flag), e = errno;
-  asked(dir, path, r, e);
+  asked(dir, path, r, e, s);
   errno = e;
   return r;
 }
 INTERPOSE(my_fstatat, fstatat);
 
+// Whether a file may be written or run is an answer; that it may not be read,
+// or that its directory may not be searched, is a refusal.
+static void access_asked(int dir, const char *path, int mode, int r, int e) {
+  struct stat s;
+  if (r && (e == EACCES || e == EPERM) && path && !(mode & R_OK) && fstatat(dir, path, &s, AT_SYMLINK_NOFOLLOW) == 0) r = 0;
+  asked(dir, path, r, e, NULL);
+}
+
 static int my_access(const char *path, int mode) {
   int r = access(path, mode), e = errno;
-  asked(AT_FDCWD, path, r, e);
+  access_asked(AT_FDCWD, path, mode, r, e);
   errno = e;
   return r;
 }
@@ -315,7 +385,7 @@ INTERPOSE(my_access, access);
 
 static int my_faccessat(int dir, const char *path, int mode, int flag) {
   int r = faccessat(dir, path, mode, flag), e = errno;
-  asked(dir, path, r, e);
+  access_asked(dir, path, mode, r, e);
   errno = e;
   return r;
 }
@@ -324,7 +394,7 @@ INTERPOSE(my_faccessat, faccessat);
 static ssize_t my_readlink(const char *path, char *to, size_t size) {
   ssize_t r = readlink(path, to, size);
   int e = errno;
-  asked(AT_FDCWD, path, r < 0, e);
+  asked(AT_FDCWD, path, r < 0, e, NULL);
   errno = e;
   return r;
 }
@@ -333,7 +403,7 @@ INTERPOSE(my_readlink, readlink);
 static ssize_t my_readlinkat(int dir, const char *path, char *to, size_t size) {
   ssize_t r = readlinkat(dir, path, to, size);
   int e = errno;
-  asked(dir, path, r < 0, e);
+  asked(dir, path, r < 0, e, NULL);
   errno = e;
   return r;
 }
@@ -342,7 +412,7 @@ INTERPOSE(my_readlinkat, readlinkat);
 static char *my_realpath(const char *path, char *to) {
   char *r = realpath(path, to);
   int e = errno;
-  asked(AT_FDCWD, path, !r, e);
+  asked(AT_FDCWD, path, !r, e, NULL);
   errno = e;
   return r;
 }
@@ -350,7 +420,9 @@ INTERPOSE(my_realpath, realpath);
 
 static int my_getattrlist(const char *path, void *list, void *buf, size_t size, unsigned long options) {
   int r = getattrlist(path, list, buf, size, (unsigned int)options), e = errno;
-  asked(AT_FDCWD, path, r, e);
+  struct stat s;
+  int told = fstatat(AT_FDCWD, path, &s, (options & FSOPT_NOFOLLOW) ? AT_SYMLINK_NOFOLLOW : 0) == 0;
+  asked(AT_FDCWD, path, r, e, told ? &s : NULL);
   errno = e;
   return r;
 }
@@ -391,8 +463,8 @@ INTERPOSE(my_copyfile, copyfile);
 // A file moved into place carries what it held: its old name's row says
 // whether that was this run's work.
 static void moved(int a, const char *from, int b, const char *to, int r, int e) {
-  asked(a, from, r, e);
-  if (!r) made(b, to);
+  asked(a, from, r, e, NULL);
+  if (!r) linked(b, to);
 }
 
 static int my_rename(const char *from, const char *to) {
@@ -429,7 +501,7 @@ INTERPOSE(my_link, link);
 
 static int my_symlink(const char *from, const char *to) {
   int r = symlink(from, to), e = errno;
-  if (!r) made(AT_FDCWD, to);
+  if (!r) linked(AT_FDCWD, to);
   errno = e;
   return r;
 }
@@ -438,7 +510,7 @@ INTERPOSE(my_symlink, symlink);
 static int my_mkdir(const char *path, mode_t mode) {
   int r = mkdir(path, mode), e = errno;
   if (!r) made(AT_FDCWD, path);
-  else if (e == EEXIST) asked(AT_FDCWD, path, 0, 0);
+  else asked(AT_FDCWD, path, e != EEXIST, e, NULL);
   errno = e;
   return r;
 }
@@ -469,12 +541,49 @@ static int by_the_binary(void *from) {
   return (uintptr_t)from >= code_from && (uintptr_t)from < code_to;
 }
 
+static void hashed(char *to, size_t size, const char *text) {
+  unsigned char sum[CC_SHA256_DIGEST_LENGTH];
+  CC_SHA256(text, (CC_LONG)strlen(text), sum);
+  int n = snprintf(to, size, "sha256:");
+  for (unsigned i = 0; i < sizeof sum; i++) n += snprintf(to + n, size - (size_t)n, "%02x", sum[i]);
+}
+
 static char *my_getenv(const char *name) {
   char *r = getenv(name);
-  if (by_the_binary(__builtin_return_address(0))) row("env", r ? "1" : "0", name, 1);
+  if (out_path[0] && by_the_binary(__builtin_return_address(0))) {
+    char thread[64], value[96] = "unset";
+    reader(thread, sizeof thread);
+    // Asked on every tick: hashed where the answer is a new one.
+    if (fresh(mix(mix(mix(mix(1099511628211ull, r ? "=" : ""), r ? r : ""), name), thread))) {
+      if (r) hashed(value, sizeof value, r);
+      row("env", value, name, 0);
+    }
+  }
   return r;
 }
 INTERPOSE(my_getenv, getenv);
+
+// What the process sets for itself it was not given.
+static int my_setenv(const char *name, const char *value, int over) {
+  row("setenv", "-", name, 1);
+  return setenv(name, value, over);
+}
+INTERPOSE(my_setenv, setenv);
+
+static int my_unsetenv(const char *name) {
+  row("setenv", "-", name, 1);
+  return unsetenv(name);
+}
+INTERPOSE(my_unsetenv, unsetenv);
+
+static int my_putenv(char *pair) {
+  char name[PATH_MAX];
+  strlcpy(name, pair, sizeof name);
+  name[strcspn(name, "=")] = 0;
+  row("setenv", "-", name, 1);
+  return putenv(pair);
+}
+INTERPOSE(my_putenv, putenv);
 
 static char ***my_environ(void) {
   if (by_the_binary(__builtin_return_address(0))) row("environ", "-", "", 1);
@@ -493,46 +602,94 @@ static void child(pid_t pid, const char *path, char *const argv[]) {
   row("child", value, name, 0);
 }
 
-static int my_posix_spawn(pid_t *pid, const char *path, const posix_spawn_file_actions_t *a,
-                          const posix_spawnattr_t *t, char *const argv[], char *const envp[]) {
+// Where `path` is found along `PATH`, and every place before it where it is
+// not: libc looks by itself.
+static void search(const char *path) {
+  char at[2 * PATH_MAX];
+  if (!path || !*path || strchr(path, '/')) return;
+  row("search", "-", path, 1);
+  const char *from = getenv("PATH");
+  if (!from) from = _PATH_DEFPATH;
+  for (;;) {
+    size_t n = strcspn(from, ":");
+    snprintf(at, sizeof at, "%.*s/%s", n ? (int)n : 1, n ? from : ".", path);
+    struct stat s;
+    int r = stat(at, &s);
+    asked(AT_FDCWD, at, r, errno, &s);
+    if (!r && S_ISREG(s.st_mode) && access(at, X_OK) == 0) return;
+    if (!from[n]) return;
+    from += n + 1;
+  }
+}
+
+// A program that could not be started: one looked for along `PATH` has its
+// rows from the search.
+static void not_started(const char *path, int e) {
+  if (path && (strchr(path, '/') || !missing(e))) asked(AT_FDCWD, path, 1, e, NULL);
+}
+
+// With `POSIX_SPAWN_SETEXEC` a spawn is an exec: its row is written before it.
+static int replaces(const posix_spawnattr_t *t) {
+  short flags = 0;
+  return t && posix_spawnattr_getflags(t, &flags) == 0 && (flags & POSIX_SPAWN_SETEXEC);
+}
+
+typedef int spawns(pid_t *, const char *, const posix_spawn_file_actions_t *, const posix_spawnattr_t *,
+                   char *const[], char *const[]);
+
+static int spawned(spawns *real, pid_t *pid, const char *path, const posix_spawn_file_actions_t *a,
+                   const posix_spawnattr_t *t, char *const argv[], char *const envp[]) {
   pid_t mine = 0;
-  int r = posix_spawn(&mine, path, a, t, argv, envp), e = errno;
+  int in_place = replaces(t);
+  if (in_place) child(0, path, argv);
+  int r = real(&mine, path, a, t, argv, envp), e = errno;
+  if (in_place) row("failed", "-", path, 0);
   if (!r) child(mine, path, argv);
-  else asked(AT_FDCWD, path, 1, r);
+  else not_started(path, r);
   if (pid) *pid = mine;
   errno = e;
   return r;
+}
+
+static int my_posix_spawn(pid_t *pid, const char *path, const posix_spawn_file_actions_t *a,
+                          const posix_spawnattr_t *t, char *const argv[], char *const envp[]) {
+  return spawned(posix_spawn, pid, path, a, t, argv, envp);
 }
 INTERPOSE(my_posix_spawn, posix_spawn);
 
 static int my_posix_spawnp(pid_t *pid, const char *path, const posix_spawn_file_actions_t *a,
                            const posix_spawnattr_t *t, char *const argv[], char *const envp[]) {
-  pid_t mine = 0;
-  int r = posix_spawnp(&mine, path, a, t, argv, envp), e = errno;
-  if (!r) child(mine, path, argv);
-  else asked(AT_FDCWD, path, 1, r);
-  if (pid) *pid = mine;
-  errno = e;
-  return r;
+  search(path);
+  return spawned(posix_spawnp, pid, path, a, t, argv, envp);
 }
 INTERPOSE(my_posix_spawnp, posix_spawnp);
 
-// An exec that works never returns, so its row is written before it.
+// An exec that works never returns, so its row is written before it, and one
+// that comes back takes the row back.
+static int came_back(const char *path, int r) {
+  int e = errno;
+  row("failed", "-", path ? path : "", 0);
+  not_started(path, e);
+  errno = e;
+  return r;
+}
+
 static int my_execve(const char *path, char *const argv[], char *const envp[]) {
   child(0, path, argv);
-  return execve(path, argv, envp);
+  return came_back(path, execve(path, argv, envp));
 }
 INTERPOSE(my_execve, execve);
 
 static int my_execv(const char *path, char *const argv[]) {
   child(0, path, argv);
-  return execv(path, argv);
+  return came_back(path, execv(path, argv));
 }
 INTERPOSE(my_execv, execv);
 
 static int my_execvp(const char *path, char *const argv[]) {
+  search(path);
   child(0, path, argv);
-  return execvp(path, argv);
+  return came_back(path, execvp(path, argv));
 }
 INTERPOSE(my_execvp, execvp);
 
@@ -555,10 +712,31 @@ static void loaded(const struct mach_header *image, intptr_t slide) {
 // search paths, and this library's must not stand in for it.
 static void *my_dlopen(const char *path, int mode) {
   struct stat s;
-  if (path && path[0] == '/' && lstat(path, &s) != 0) asked(AT_FDCWD, path, 1, errno);
+  if (path && path[0] == '/' && lstat(path, &s) != 0) asked(AT_FDCWD, path, 1, errno, NULL);
   __attribute__((musttail)) return dlopen(path, mode);
 }
 INTERPOSE(my_dlopen, dlopen);
+
+// How the binary was started, which its runner alone would else say.
+static void started_with(void) {
+  static const char *const placed_by[] = {"HOME=", "PATH=", "TMPDIR=", "RON_", "ATTRITION_"};
+  for (char **at = *_NSGetEnviron(); at && *at; at++) {
+    int ours = 0;
+    for (unsigned i = 0; i < sizeof placed_by / sizeof *placed_by; i++)
+      ours |= !strncmp(*at, placed_by[i], strlen(placed_by[i]));
+    char name[PATH_MAX], value[96];
+    size_t n = strcspn(*at, "=");
+    if (!ours || !(*at)[n] || n >= sizeof name) continue;
+    strlcpy(name, *at, n + 1);
+    hashed(value, sizeof value, *at + n + 1);
+    row("given", value, name, 0);
+  }
+  for (int i = 1; i < *_NSGetArgc(); i++) {
+    char place[16];
+    snprintf(place, sizeof place, "%d", i);
+    row("argument", place, (*_NSGetArgv())[i], 0);
+  }
+}
 
 __attribute__((constructor)) static void begin(void) {
   unsigned long size = 0;
@@ -573,6 +751,9 @@ __attribute__((constructor)) static void begin(void) {
   _NSGetExecutablePath(self, &room);
   char parent[32];
   snprintf(parent, sizeof parent, "%d", getppid());
+  struct stat s;
+  int first = fstat(out, &s) == 0 && s.st_size == 0;
   row("start", parent, self, 0);
+  if (first) started_with();
   _dyld_register_func_for_add_image(loaded);
 }

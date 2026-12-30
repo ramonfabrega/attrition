@@ -68,7 +68,10 @@ PER_RUN = ('RON_FIXTURE_AUDIT_DIR', 'RON_WALK_SAID', 'ATTRITION_READS_TO', 'ATTR
 BIG = 64 * 2**20
 SEALED = ('/System/', '/usr/lib/', '/usr/share/', '/usr/libexec/', '/usr/bin/', '/usr/sbin/', '/bin/', '/sbin/',
           '/Library/Apple/', '/dev/')
-KINDS = ('start', 'file', 'library', 'list', 'stat', 'absent', 'made', 'env', 'environ', 'child')
+KINDS = ('start', 'given', 'argument', 'file', 'library', 'list', 'stat', 'absent', 'refused', 'made', 'link', 'env',
+         'setenv', 'environ', 'child', 'failed', 'search')
+# The variables a path is placed by: a run judged under others is misread.
+PLACED_BY = ('HOME', 'PATH', 'TMPDIR', 'RON_INSTALL')
 # A read outside the list: an exit no failed test gives, so the gate reads it
 # as red and forgives nothing (`release_gate.lane_exit_verdict`).
 RED = 102
@@ -141,12 +144,16 @@ def program(name):
 
 # macOS's own links at the root: one directory, two spellings.
 LINKED = ('/var', '/tmp', '/etc')
+# The user's volume by its own name: `/System/` is sealed and this is not.
+DATA = '/System/Volumes/Data'
 
 
 @functools.lru_cache(maxsize=2**18)
 def spelled(path):
     path = os.path.normpath(path)
     path = path[1:] if path.startswith('//') else path
+    if path == DATA or path.startswith(DATA + '/'):
+        path = path[len(DATA):] or '/'
     return '/private' + path if any(path == top or path.startswith(top + '/') for top in LINKED) else path
 
 
@@ -175,6 +182,56 @@ class Readers:
         return ''
 
 
+def opaque(raw):
+    """`{row number: entered}` for each `child` row that is a program: whether
+    the recorder came to stand in it. A spawned pid says `start` before or
+    after its parent's row; an exec's comes after it, in the pid that made it;
+    and an exec that came back, or that another call made for it, is none."""
+    of, out = {}, {}
+    for number, (kind, pid, value, _, name) in enumerate(raw):
+        if kind == 'child':
+            spawn = int(value) > 0
+            of.setdefault(int(value) if spawn else pid, []).append(('spawn' if spawn else 'exec', number, program(name)))
+        elif kind in ('start', 'failed'):
+            of.setdefault(pid, []).append((kind, number, program(name)))
+    for happened in of.values():
+        spawns, starts, live = [], [], []
+        for what, number, name in happened:
+            if what == 'spawn':
+                spawns.append((number, name))
+            elif what == 'exec':
+                live.append(number)
+            elif what == 'failed':
+                if live:
+                    live.pop()
+            elif live:
+                out[live[-1]] = True
+                live = []
+            else:
+                starts.append(name)
+        if live:
+            out[live[-1]] = False
+        # A pid used again: which of its programs said nothing is told by name.
+        for number, name in spawns:
+            out[number] = len(starts) >= len(spawns) or name in starts
+    return out
+
+
+def itself(raw):
+    """What the run was, of its own rows: `[(kind, role, name, value), …]`, the
+    binary, its arguments and the variables it was given."""
+    binary = next(pid for kind, pid, *_ in raw if kind == 'start')
+    out, given = set(), {}
+    for kind, pid, value, _, name in raw:
+        if pid != binary:
+            continue
+        if kind == 'given':
+            given[name] = value
+            if name.startswith(ENV_PREFIXES):
+                out.add(('env', 'env', name, 'set' if name in PER_RUN else value))
+    return out, given
+
+
 def inputs(raw, where, environ=None):
     """What the run took from outside itself, in the order it was first
     asked: `[(kind, role, path, value, reader, absolute), …]`, a line for each
@@ -184,11 +241,17 @@ def inputs(raw, where, environ=None):
     one looked for in every directory over the tree is `above` and its name."""
     environ = os.environ if environ is None else environ
     along = {spelled(entry) for entry in environ.get('PATH', '').split(':') if entry.startswith('/')}
-    programs = {program(name) for kind, _, _, _, name in raw if kind == 'child'}
+    programs = {program(name) for kind, _, _, _, name in raw if kind in ('child', 'search')}
     out, had, own = [], set(), set()
     reader = Readers(raw)
     above = {str(up) for up in ROOT.parents}
     made = {spelled(name) for kind, _, _, _, name in raw if kind == 'made'}
+    _, given = itself(raw)
+    for name in PLACED_BY if given else ():
+        told = 'unset' if name not in environ else hashed(environ[name])
+        if given.get(name, 'unset') != told:
+            raise Broken(f'{name} is not judged as the process was given it')
+    links, entered, its_own, image = {}, opaque(raw), set(), 0
     # Where this run writes its own evidence, whichever process made it.
     own.update(spelled(environ[name]) for name in PER_RUN if environ.get(name))
 
@@ -203,29 +266,65 @@ def inputs(raw, where, environ=None):
     def ours(path):
         return under(path, len(own))
 
-    started = {pid for kind, pid, *_ in raw if kind == 'start'}
-    for kind, pid, value, thread, name in raw:
+    def through(path):
+        """`path` with every link this run made in it followed."""
+        for _ in range(32 if links else 0):
+            for link, to in links.items():
+                if path == link or path.startswith(link + '/'):
+                    path = spelled(to + path[len(link):])
+                    break
+            else:
+                break
+        return path
+
+    for number, (kind, pid, value, thread, name) in enumerate(raw):
         absolute = None
+        if kind in ('given', 'argument', 'failed', 'search'):
+            continue
+        if kind == 'setenv':
+            its_own.add((pid, name))
+            continue
         if kind == 'start':
-            if pid == reader.binary:
+            image += pid == reader.binary
+            if pid == reader.binary and image == 1:
                 continue
             absolute = os.path.realpath(name)
             key = ('program', *placed(absolute, where))
         elif kind in ('env', 'environ'):
-            if pid != reader.binary:
+            if pid != reader.binary or image != 1:
                 continue
             key = (kind, kind, name or '.')
+            if kind == 'env':
+                if (name.startswith(ENV_PREFIXES) or name in PLACED_BY) and (pid, name) not in its_own and (
+                        given and value != given.get(name, 'unset')):
+                    raise Broken(f'{name} is not what the process was given, and it did not set it')
+                if (pid, name) in its_own:
+                    value = given.get(name, 'unset')
+                value = 'set' if name in PER_RUN and value != 'unset' else value
         elif kind == 'child':
-            seen = 'child' if (int(value) if int(value) > 0 else pid) in started else 'opaque'
+            if number not in entered:
+                continue
+            seen = 'child' if entered[number] else 'opaque'
             key = (seen, seen, program(name))
         else:
+            if kind == 'link':
+                name, to = name.split('\x1f')
+                links[spelled(name)] = spelled(to)
+                continue
             absolute = spelled(name)
             if kind == 'made':
-                own.add(absolute)
+                links.pop(absolute, None)
+                own.add(through(absolute))
                 continue
-            if ours(absolute):
+            absolute = through(absolute)
+            if kind == 'refused':
+                role, path = placed(absolute, where)
+                if sealed(role, path):
+                    continue
+                key = (kind, kind, f'{role}/{path}')
+            elif ours(absolute):
                 continue
-            if kind in ('stat', 'absent') and os.path.basename(absolute) in programs and (
+            elif kind in ('stat', 'absent') and os.path.basename(absolute) in programs and (
                     os.path.dirname(absolute) in along):
                 key = (kind, 'path', os.path.basename(absolute))
             elif absolute in above:
@@ -239,9 +338,10 @@ def inputs(raw, where, environ=None):
                     continue  # A name nobody had, asked for before it was made.
                 value = 'made'
         who = reader(pid, thread)
-        if (key, who) in had:
+        # One line a test, and one more for each other answer it was given.
+        if (key, who, value, absolute) in had:
             continue
-        had.add((key, who))
+        had.add((key, who, value, absolute))
         out.append((*key, value, who, absolute))
     return out
 
@@ -350,14 +450,16 @@ def judge(binary, took, listed, marked):
     asked = {'absent': 'asks for (and finds absent)', 'list': 'lists', 'env': 'asks for', 'program': 'runs',
              'library': 'loads', 'environ': 'takes the whole environment', 'stat': 'asks about', 'child': 'starts', 'opaque': 'starts'}
     out = []
-    for kind, role, path, _, reader, _ in took:
+    for kind, role, path, value, reader, _ in took:
         who = reader or 'a thread no test names'
         always_runs = reader in marks
         if kind == 'opaque' and not always_runs:
             out.append(f'{binary}: `{who}` starts `{path}`, whose reads cannot be seen: '
                        f'mark the test in docs/audit/reads/always.tsv')
         if not sealed(role, path) and not (marked_too if always_runs else everyone).holds(kind, role, path):
-            out.append(f'{binary}: undeclared read: `{who}` {asked.get(kind, "reads")} {role}\t{path}')
+            how = f'is refused (errno {value})' if kind == 'refused' else asked.get(kind, 'reads')
+            out.append(f'{binary}: undeclared read: `{who}` {how} {path}' if kind == 'refused' else
+                       f'{binary}: undeclared read: `{who}` {asked.get(kind, "reads")} {role}\t{path}')
     return out
 
 
@@ -372,27 +474,36 @@ def stamp(stat):
     return f'{stat.st_size}:{stat.st_mtime_ns // 10**9}.{stat.st_mtime_ns % 10**9:09d}:{stat.st_ino}'
 
 
-def valued(kind, value, absolute, environ):
-    """What stands for this input in a key. `moved` is a file that is not now
-    what it was when it was opened: a record that holds one keys nothing."""
-    if kind == 'env':
-        name = value
-        if name in PER_RUN and name in environ:
-            return 'set'
-        return 'unset' if name not in environ else 'sha256:' + hashlib.sha256(os.fsencode(environ[name])).hexdigest()
+def hashed(text):
+    return 'sha256:' + hashlib.sha256(os.fsencode(text)).hexdigest()
+
+
+def valued(kind, value, absolute):
+    """What stands for this input in a key, held to what the call saw. `moved`
+    is a file that is not now what it was then, or that two calls saw
+    differently (`-`), and `refused` one the host would not show: a record
+    that holds either keys nothing."""
+    if kind in ('env', 'refused'):
+        return 'refused' if kind == 'refused' else value
     if kind == 'program':
         return digest(absolute) if os.path.isfile(absolute) else 'moved'
     if kind == 'absent':
         return 'absent' if value == 'made' or not os.path.lexists(absolute) else 'moved'
     try:
+        if value == 'there':
+            return 'there' if os.path.lexists(absolute) else 'moved'
+        if value == 'link':
+            return 'link' if os.path.islink(absolute) else 'moved'
         now = os.stat(absolute)
+        if value == 'directory':
+            return 'directory' if os.path.isdir(absolute) else 'moved'
+        if stamp(now) != value:
+            return 'moved'
         if kind == 'list':
             return 'names:' + hashlib.sha256('\n'.join(sorted(os.listdir(absolute))).encode()).hexdigest()
-        if kind in ('file', 'library'):
-            if stamp(now) != value:
-                return 'moved'
-            return f'stamp:{stamp(now)}' if now.st_size > BIG or not os.path.isfile(absolute) else digest(absolute)
-        return 'directory' if os.path.isdir(absolute) else f'stamp:{stamp(now)}'
+        if kind == 'stat' or now.st_size > BIG or not os.path.isfile(absolute):
+            return f'stamp:{value}'
+        return digest(absolute)
     except OSError:
         return 'moved'
 
@@ -401,31 +512,38 @@ def system_build():
     return subprocess.run(['/usr/bin/sw_vers', '-buildVersion'], capture_output=True, text=True, check=True).stdout.strip()
 
 
-def write_record(path, took, environ):
-    """The run's own record: kind, role, path, value."""
-    lines = {('system', 'host', 'build', system_build())}
-    saw = {}
-    for kind, role, name, value, *_ in took:
-        if kind in ('file', 'library') and saw.setdefault((kind, role, name), value) != value:
-            saw[kind, role, name] = '-'  # Two processes of the run saw two files.
-    for name in environ:
-        if name.startswith(ENV_PREFIXES):
-            lines.add(('env', 'env', name, valued('env', name, None, environ)))
-    wanted = {}
+def write_record(path, took, was):
+    """The run's own record: kind, role, path, value. `was` is what the run
+    was (`itself`). A row `unkept` says why no verdict may be kept on it."""
+    lines = {('system', 'host', 'build', system_build()), *was}
+    asked = {}
     for kind, role, name, value, _, absolute in took:
         if sealed(role, name):
             continue
-        if role in ('child', 'opaque', 'path') or kind == 'environ':
+        if role in ('child', 'opaque') or kind == 'environ':
             lines.add((kind, role, name, '-'))
+        elif kind == 'env':
+            lines.add((kind, role, name, value))
         else:
-            told = name if kind == 'env' else saw.get((kind, role, name), value)
-            wanted[kind, role, name] = (kind, told, absolute, environ)
+            asked.setdefault((kind, role, name, absolute), set()).add(value)
+    told = {}
+    for key, values in asked.items():
+        # What says most: a call that says only that a file stands says no
+        # other than a stat does; two stats that differ are a file that moved.
+        most = [value for value in values if ':' in value] or [value for value in values if value != 'there'] or ['there']
+        told[key] = most[0] if len(most) == 1 or key[0] in ('refused', 'absent') else '-'
     with ThreadPoolExecutor(max_workers=8) as pool:
-        lines.update((*key, value) for key, value in zip(wanted, pool.map(lambda asked: valued(*asked), wanted.values())))
+        values = list(pool.map(lambda key: valued(key[0], told[key], key[3]), told))
+    for (kind, role, name, absolute), value in zip(told, values):
+        # One name for many places: the place is the value.
+        lines.add((kind, role, name, f'{absolute} {value}' if role in ('path', 'above') else value))
+    moved = sorted(f'{role}\t{name}' for (_, role, name, _), value in zip(told, values) if value == 'moved')
+    refusals = values.count('refused')
+    lines |= {('unkept', 'run', why, str(many)) for why, many in (('moved', len(moved)), ('refused', refusals)) if many}
     path.parent.mkdir(parents=True, exist_ok=True)
     with gzip.open(path, 'wt', compresslevel=1) as stream:
         stream.writelines('\t'.join(line) + '\n' for line in sorted(lines))
-    return len(lines), sorted(f'{role}\t{name}' for _, role, name, value in lines if value == 'moved')
+    return len(lines), moved
 
 
 # --- the run ----------------------------------------------------------------
@@ -465,10 +583,12 @@ def binary_name(target):
 
 
 def settle_one(binary, record, environ, listed, marked):
-    """One process's `(complaints, what it took)`, no line of the second twice."""
-    took = inputs(rows(record), roots(environ), environ)
+    """One process's `(complaints, what it took, what it was)`, no line twice."""
+    raw = rows(record)
+    took = inputs(raw, roots(environ), environ)
     complaints = [] if listed is None else judge(binary, took, listed, marked)
-    return complaints, {(kind, role, path, value, None, absolute) for kind, role, path, value, _, absolute in took}
+    return complaints, {(kind, role, path, value, None, absolute) for kind, role, path, value, _, absolute in took}, (
+        itself(raw)[0])
 
 
 def each(act, *columns):
@@ -516,13 +636,13 @@ def settle(binary, raw, filed, tests, environ, lists=None):
     listed = load(declared) if declared.is_file() else None
     many = len(raw)
     results = each(settle_one, [binary] * many, raw, [environ] * many, [listed] * many, [marked] * many)
-    took = sorted(set().union(*(took for _, took in results)), key=repr)
-    count, moved = write_record(Path(filed), took, environ)
+    took = sorted(set().union(*(took for _, took, _ in results)), key=repr)
+    count, moved = write_record(Path(filed), took, set().union(*(was for *_, was in results)))
     if listed is None:
         complaints.append(f'{binary}: no list of what it reads (docs/audit/reads/{binary}.tsv); '
                           f'`python3 tools/reads.py learn {binary} {Path(raw[0]).parent}/*.rows.gz` writes one from this run')
     else:
-        complaints += gathered(said for of_one, _ in results for said in of_one)
+        complaints += gathered(said for of_one, *_ in results for said in of_one)
     said = [f'Reads: {binary}: {count} inputs, {len(moved)} moved under the run, {len(complaints)} outside its list']
     said += [f'{binary}: moved under the run: {name}' for name in moved[:SHOWN]]
     said += complaints[:SHOWN]
@@ -556,13 +676,14 @@ def judged(binary, executable, raw, filed, tests, environ, code):
 
 def seen_by(record, environ, marks):
     return {(kind, role, name, reader in marks)
-            for kind, role, name, _, reader, _ in inputs(rows(record), roots(environ), environ)}
+            for kind, role, name, _, reader, _ in inputs(rows(record), roots(environ), environ) if kind != 'refused'}
 
 
 def learn(binary, records, environ, lists=None):
     """The list as this run would have it: a pattern kept where it still held
     something, and a line for every read no pattern holds, for the tests that
-    run always alone where no other asked."""
+    run always alone where no other asked. A refusal is never learnt: its row
+    is written by hand, for a file that is meant to be refused."""
     lists = LISTS if lists is None else Path(lists)
     path = lists / f'{binary}.tsv'
     old = load(path) if path.is_file() else []
