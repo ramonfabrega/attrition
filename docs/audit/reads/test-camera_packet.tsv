@@ -19,7 +19,7 @@ env	JPY_SESSION_NAME
 env	LC_ALL
 env	NO_COLOR
 env	NO_PROXY
-env	OPENSSL_armcap
+env	OPENSSL_*
 env	PIP_IS_CI
 env	PYTHON*
 env	PYX_*
