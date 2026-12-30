@@ -1,0 +1,15 @@
+# What the walker may read (tools/reads.py; tools/walks.py runs it): role and path.
+above	.
+env	RON_DEBUG_MAKE
+env	RON_DEBUG_MEET
+env	RON_FIXTURE_AUDIT_DIR
+env	RON_INSTALL
+env	RON_LOAD_MEMO
+env	RON_PROBE_4899
+env	RUST_MIN_STACK
+env	TMPDIR
+install	**
+ron-data	**
+ron-golden	**
+target	release/walk
+target	release/walks*/*

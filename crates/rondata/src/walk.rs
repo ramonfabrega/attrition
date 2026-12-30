@@ -287,8 +287,8 @@ impl Front {
     /// walk would say it again. A red one does not stand: its cause may have passed.
     pub fn keeps(&self, ask: &Ask, text: &str) -> bool {
         let head = self.head(ask);
-        let body = head.ok().and_then(|head| text.strip_prefix(&head));
-        body.is_some_and(|body| body.lines().last() == Some(WHOLE))
+        let body = head.ok().and_then(|head| answer(text, &head));
+        body.is_some_and(|(body, _)| body.lines().last() == Some(WHOLE))
     }
 
     /// The head of `ask`'s row, off the files as they stand.
@@ -309,6 +309,21 @@ impl Front {
             ask.text()
         ))
     }
+}
+
+/// What `text` answers the ask of `head` with: the row's body, and whether it is a
+/// dense walk's where a landing's was asked. **A dense row answers a landing's ask,
+/// on the states that asks for** ([`reader::Row::parse`]), **and no sampled one
+/// answers a dense ask** (DECISIONS 224 §6).
+fn answer<'a>(text: &'a str, head: &str) -> Option<(&'a str, bool)> {
+    if let Some(body) = text.strip_prefix(head) {
+        return Some((body, false));
+    }
+    let line = |stride: Stride| format!("\nstride {}\n", stride.text());
+    let dense = head.replace(&line(Stride::Landing), &line(Stride::Dense));
+    (dense != head)
+        .then(|| text.strip_prefix(&dense))?
+        .map(|body| (body, true))
 }
 
 /// The install's tables, read once for every game of a run.

@@ -77,8 +77,17 @@ fn parted(asks: &[(String, Ask)]) -> Vec<String> {
 }
 
 /// What a row's sums say against battery `b`'s pin of game `k`: a dense row by the
-/// scorer's own verdict, one compared on some states alone by [`Row::sampled`].
+/// scorer's own verdict, one compared on some states alone by [`Row::sampled`]. A
+/// dense row's score is printed as the old tests print it, which is what
+/// `tools/repin_held.py` and `tools/pin_found.py` write a pin from.
 pub(crate) fn judge_sums(b: &Battery, k: usize, row: &Row) -> Vec<String> {
+    let score = row.dense().then(|| row.score());
+    if let Some(Ok((states, agreed, first, over))) = &score {
+        let (row, run) = (b.table[k].row, b.run_of(k));
+        eprintln!(
+            "HELD OUT row {row} run{run}: states {states} agreed {agreed:?} first {first:?} over {over:?}"
+        );
+    }
     let Some(pin) = &b.scores[k] else {
         return vec![format!(
             "it is taken and {}[{k}] is unpinned",
@@ -88,11 +97,11 @@ pub(crate) fn judge_sums(b: &Battery, k: usize, row: &Row) -> Vec<String> {
     let last = pin.last.unwrap_or(b.frames);
     let want: Score = pin.moved.unwrap_or(pin.found);
     let mut wrong: Vec<String> = row.bounded("sums", last).into_iter().collect();
-    if !row.dense() {
+    let Some(score) = score else {
         wrong.extend(row.sampled(&want));
         return wrong;
-    }
-    match row.score() {
+    };
+    match score {
         Ok(got) => {
             let (fails, drift) = held_verdict(&want, &got);
             for d in &drift {

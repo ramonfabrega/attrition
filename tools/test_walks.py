@@ -86,11 +86,11 @@ class Case(unittest.TestCase):
         self.printed = io.StringIO()
         self.enterContext(contextlib.redirect_stdout(self.printed))
 
-    def step(self, stub, mode='landing', revision='c1', env=None):
+    def step(self, stub, mode='landing', revision='c1', env=None, dense=()):
         self.n += 1
         step = walks.Step(library='/lib', walker='/walk', install='/game', rows=self.rows,
                           output=self.dir / f'out{self.n}', revision=revision, slots=8,
-                          env={'HOME': '/h', 'RON_ODD': '1', **(env or {})}, execute=stub,
+                          env={'HOME': '/h', 'RON_ODD': '1', **(env or {})}, execute=stub, dense=dense,
                           wrap=lambda cpu, memory, limit, timeout: [],
                           judged=lambda *a: (0, [f'Reads: {a[0]}']))
         return step, step.run(mode)
@@ -160,6 +160,113 @@ class Walked(Case):
         self.assertEqual(walks.own_last_line(log), 'a 1.0 s: whole')
 
 
+class Kept(Case):
+    def edit(self, name, old, new):
+        path = self.rows / f'{name}.row'
+        text = path.read_text()
+        self.assertIn(old, text)
+        path.write_text(text.replace(old, new))
+
+    def beside(self):
+        return sorted(path.name.split('-')[1] for path in self.dir.glob('walks-*') if path.name != 'walks-asks')
+
+    def test_a_kept_row_with_one_field_edited_is_red_at_a_whole_gate_and_no_row_stands_after(self):
+        self.step(Stub())
+        self.edit('row0002-run2', 'over | 7', 'over | 8')
+        # A landing draws eight and these are three, so it is red as well.
+        for mode in ('cold', 'landing'):
+            with self.subTest(mode):
+                red = self.red(Stub(), r'^1 kept row\(s\) .*row0002-run2: it stood as `over \| 8`, and walked again it '
+                               r'is `over \| 7`', exit=walks.DRIFT, mode=mode)
+                self.assertEqual(self.beside(), sorted(['drift', {'cold': 'cold', 'landing': 'again'}[mode]]))
+                self.assertFalse(self.rows.exists())
+                self.assertIn(str(next(self.dir.glob('walks-drift-*'))), str(red))
+                # Put back for the other gate.
+                next(self.dir.glob('walks-drift-*')).rename(self.rows)
+                walks.shutil.rmtree(next(self.dir.glob('walks-*-*')))
+
+    def test_a_whole_gate_walks_every_game_dense_and_its_rows_stand(self):
+        self.step(Stub())
+        stub = Stub()
+        _, said = self.step(stub, mode='cold')
+        self.assertEqual((said['RON_WALK_STRIDE'], len(stub.calls), stub.calls[0][1]), ('1', 1, list(stub.names)))
+        self.assertIn('3 walked, 0 kept', self.printed.getvalue())
+        self.assertIn('3 rows stood and are what the cold walk says', self.printed.getvalue())
+        self.assertIn('\nstride 1\n', (self.rows / 'row0001-run1.row').read_text())
+        self.assertEqual(self.beside(), [])
+
+    def test_another_walker_s_row_stood_for_nothing(self):
+        self.step(Stub())
+        stub = Stub()
+        stub.walker = 'w2'
+        self.step(stub, mode='cold')
+        self.assertIn('no row stood to compare', self.printed.getvalue())
+
+    def test_a_landing_walks_eight_kept_rows_again_and_the_commit_draws_them(self):
+        names = tuple(f'row{n:04}-run{n}' for n in range(40))
+        self.step(Stub(names))
+        picked = {}
+        for revision in ('c1', 'c1', 'c2'):
+            stub = Stub(names)
+            self.step(stub, revision=revision)
+            (_, first), (into, second) = stub.calls
+            self.assertEqual((len(first), len(second)), (40, 8))
+            self.assertIn('-again-', into.name)
+            self.assertEqual(picked.setdefault(revision, second), second)
+        self.assertNotEqual(picked['c1'], picked['c2'])
+        self.assertIn('0 walked, 40 kept', self.printed.getvalue())
+        self.assertEqual(self.beside(), [])
+
+    def test_a_dense_row_and_a_landing_s_are_compared_on_the_states_both_have(self):
+        dense, sparse = ask('a', '1'), ask('a', LANDING)
+        for runs, same in (([], []), ([(3, 5)], []), ([(3, 5), (15, 17)], [(16, 16)]), ([(9, 20), (30, 32)], [(16, 16), (32, 32)])):
+            full = row(dense, body=sums('1', apart={'units': runs}))
+            part = row(sparse, body=sums(LANDING, apart={'units': same}))
+            if len(same) == 2:  # 16 and 32 are side by side on every sixteenth.
+                part = part.replace('apart | units | 16 | 16\napart | units | 32 | 32\n', 'apart | units | 16 | 32\n')
+            with self.subTest(runs):
+                self.assertIsNone(walks.differs(full, part))
+                self.assertIsNone(walks.differs(part, full))
+                self.assertIn('stood as `line | units', walks.differs(part.replace('units | 16 | 3 | ', 'units | 16 | 4 | '), full))
+                self.assertIn('ammo', walks.differs(full.replace('ammo | 1 | 33 | 33', 'ammo | 1 | 33 | 32'), part))
+
+
+class Dense(Case):
+    def test_a_row_the_writer_asks_dense_is_walked_so_and_a_moved_pin_s_is_held_to_it(self):
+        stub = Stub(dense={'row0002-run2'})
+        _, said = self.step(stub, dense=('run2',))
+        self.assertEqual((said['RON_WALK_DENSE'], stub.envs[0]['RON_WALK_DENSE']), ('run2', 'run2'))
+        self.assertIn('\nstride 1\n', (self.rows / 'row0002-run2.row').read_text())
+        self.assertIn('parts or is none: 1: row0002-run2', self.printed.getvalue())
+        self.red(Stub(), 'row0002-run2 is asked `16 on .*the branch moves its pin', dense=('run2',))
+
+    def test_a_dense_row_stands_for_a_landing_s_ask(self):
+        self.step(Stub(), mode='cold')
+        asked = ask('row0001-run1', LANDING)
+        text = (self.rows / 'row0001-run1.row').read_text()
+        self.assertIsNone(walks.fault(text, asked))
+        self.assertIsNotNone(walks.fault(text.replace('stride 1', f'stride {LANDING}'), walks.dense_of(asked)))
+        self.step(Stub())
+        self.assertIn('0 walked, 3 kept', self.printed.getvalue())
+        self.assertIn('3 kept rows walked again and the same', self.printed.getvalue())
+
+    def test_a_sampled_row_that_parts_is_walked_dense_and_stays_red(self):
+        def parting(asked):
+            stride = asked.split('\nstride ')[1].split('\n')[0]
+            runs = [(5, 32)] if stride == '1' else [(16, 32)]
+            return row(asked, body=sums(stride, apart={'units': runs}) + '[end]\nover | 7\n')
+        stub = Stub()
+        stub.text = {'row0003-run3': parting}
+        self.step(stub)
+        self.assertEqual([names for _, names in stub.calls], [list(stub.names), ['row0003-run3']])
+        self.assertIn('Walk: row0003-run3 parts, walked dense: units on 5', self.printed.getvalue())
+        self.assertEqual(walks.apart((self.rows / 'row0003-run3.row').read_text()), {'units': 5})
+        stub = Stub()
+        self.rows = self.dir / 'others'
+        stub.text = {'row0003-run3': lambda a: row(a) if '\nstride 1\n' in a else parting(a)}
+        self.red(stub, 'two walks of one game')
+
+
 class Word(Case):
     def test_a_gate_says_its_own_stride_whatever_the_shell_held(self):
         shell = {'HOME': '/h', 'RON_WALK_STRIDE': '100000 on units', 'RON_WALK_ROWS': '/old'}
@@ -184,10 +291,12 @@ class Word(Case):
 
 class Mode(unittest.TestCase):
     def test_which_gate_walks_what(self):
-        mode, readers = release_gate.walk_mode, ['a', 'b']
+        mode, readers = release_gate.walk_mode, ['diff::held_all::first::a', 'diff::held_all::first::b']
         self.assertEqual(mode(whole_booking=True, skips=[], readers=readers), 'cold')
+        self.assertEqual(mode(whole_booking=False, skips=['diff::held_fortieth::tests::x'],
+                              readers=readers + ['diff::held_fortieth::tests::x']), 'landing')
         self.assertEqual(mode(whole_booking=False, skips=['c'], readers=readers), 'landing')
-        self.assertEqual(mode(whole_booking=False, skips=['b'], readers=readers), 'off')
+        self.assertEqual(mode(whole_booking=False, skips=readers[1:], readers=readers), 'off')
 
     def test_the_readers_are_read_off_the_source(self):
         names = release_gate.row_readers()
@@ -197,6 +306,29 @@ class Mode(unittest.TestCase):
                     'diff::held_forty_third::tests::the_forty_third_s_rows_open_their_gates'):
             self.assertIn(one, names)
         self.assertNotIn('diff::held_all::a_game_is_asked_one_thing', names)
+
+    def test_a_test_left_to_the_whole_gates_is_one_in_the_source(self):
+        self.assertEqual(release_gate.not_in_source(), [])
+        old = 'diff::held_fortieth::tests::the_fortieth_held_out_games_score_as_pinned_row_2032'
+        one = next(n for n in release_gate.tests_in_source()['held_fortieth'] if 'held_out_games_score' in n)
+        self.assertEqual(release_gate.not_in_source([f'diff::held_fortieth::tests::{one}']), [])
+        self.assertEqual(release_gate.not_in_source([old + 'x', 'the_fortieth']), [old + 'x', 'the_fortieth'])
+
+    def test_a_lane_that_moves_the_gate_s_own_verifies(self):
+        owed = release_gate.verifiers_owed
+        self.assertEqual(owed(['docs/QUEUE.md', 'crates/sim/src/a.rs']), [])
+        for path in ('tools/release_gate.py', 'tools/isolated_tests.py', 'tools/reads.py', 'docs/audit/reads/lib-sim.tsv'):
+            self.assertEqual(owed(['docs/QUEUE.md', path]), [path])
+        self.assertTrue(owed(None))
+        line = release_gate.verifiers_line
+        self.assertIn('left to the next whole gate (RON_VERIFY_ORACLE,', line(False, [], True))
+        self.assertIn("the branch moves the gate's own (tools/reads.py)", line(True, ['tools/reads.py'], True))
+
+    def test_a_battery_s_readers_are_a_lane_s_where_its_pins_move(self):
+        of = release_gate.reader_filters
+        self.assertEqual(of(['crates/rondata/src/diff/held_fortieth.rs']), ['diff::held_all::fortieth::'])
+        for path in ('crates/rondata/src/diff/held_out.rs', release_gate.GAME_END_SOURCE, release_gate.UNREAD_BRANCH):
+            self.assertEqual(of([path]), ['diff::held_all::'])
 
     def test_no_test_runs_after_a_red_walk(self):
         with tempfile.TemporaryDirectory() as d, contextlib.redirect_stdout(io.StringIO()) as out:

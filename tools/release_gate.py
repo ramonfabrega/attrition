@@ -686,11 +686,86 @@ def row_readers(root=ROOT):
     return sorted(names)
 
 
+# **Old tests that run in the whole gates alone** (DECISIONS 225 §4, its second
+# place), by exact name: their reader stands alone at a landing's gate, a lane's
+# or a scoped booking's. Empty until a pass moves a family; `test_walks.py` holds
+# each name to a test in the source.
+WHOLE_GATES_ALONE = ()
+
+
+def tests_in_source(root=ROOT):
+    """`{file stem: names}` of `rondata::diff`'s tests."""
+    diff = Path(root) / 'crates/rondata/src/diff'
+    return {path.stem: {name for _, name, _ in ROW_TEST.findall(path.read_text())} for path in diff.glob('*.rs')}
+
+
+def not_in_source(names=WHOLE_GATES_ALONE, root=ROOT):
+    """Those of `names` that are no test's: `diff::<file>::[tests::]<name>`."""
+    found = tests_in_source(root)
+    return [n for n in names if len(n.split('::')) < 3 or n.split('::')[0] != 'diff'
+            or n.split('::')[-1] not in found.get(n.split('::')[1], ())]
+
+
+# The on-disk caches' verifiers, which a booking's whole gate runs (DECISIONS
+# 75), and the paths that are the gate's own tools or lists: a lane that touches
+# one gates with them on (225 §7; the drain of 2026-12-30 was red on four lists
+# no lane's gate could have seen).
+VERIFIERS = ('RON_VERIFY_ORACLE', 'RON_VERIFY_SETUP_OBSERVATIONS', 'RON_VERIFY_EMU')
+GATE_S_OWN = ('tools/release_gate.py', 'tools/isolated_tests.py', 'tools/walks.py', 'tools/reads.py', 'tools/reads/',
+              'docs/audit/reads/')
+
+
+def verifiers_owed(touched):
+    """The paths of a branch that put the verifiers on in its lane's gate; a
+    branch that cannot be read owes them."""
+    return [UNREAD_BRANCH] if touched is None else [p for p in touched if p.startswith(GATE_S_OWN)]
+
+
+def verifiers_line(on, owed, lane):
+    names = ', '.join(VERIFIERS)
+    if on:
+        return f"Verifiers: on ({names})" + (f': the branch moves the gate\'s own ({owed[0]}'
+                                             f"{', …' if len(owed) > 1 else ''})" if owed and lane else '')
+    return f'Verifiers: left to the next whole gate ({names}): this gate reads the caches unchecked'
+
+
+def reader_filters(paths, root=ROOT):
+    """The readers of the batteries whose pins or ends `paths` move, as filters
+    of a lane: `held_all`'s module of each `held_<ordinal>.rs`, and every one for
+    a file that is no one battery's (`held_out.rs`, `game_end.rs`, no branch)."""
+    text = (Path(root) / 'crates/rondata/src/diff/held_all.rs').read_text()
+    listed = re.search(r'^batteries! \{\n(.*?)^\}', text, re.S | re.M)
+    ordinals = set(re.findall(r'^\s*(\w+): \d+,', listed[1], re.M))
+    named = {Path(p).stem.removeprefix('held_') for p in paths}
+    if not named <= ordinals:
+        return ['diff::held_all::']
+    return [f'diff::held_all::{ordinal}::' for ordinal in sorted(named)]
+
+
 def walk_mode(*, whole_booking, skips, readers):
     """What the release step walks ahead of the tests (`tools/walks.py`)."""
     if whole_booking:
         return 'cold'
-    return 'off' if set(readers) & set(skips) or not readers else 'landing'
+    every_game_s = {name for name in readers if name.startswith('diff::held_all::')}
+    return 'off' if every_game_s & set(skips) or not every_game_s else 'landing'
+
+
+def moved_pins(base, touched, run=subprocess.run):
+    """`(runs, paths)`: the runs whose row entry a branch moves (a sampled walk
+    could not hold a pin it makes whole; DECISIONS 224 §6), and the battery modules
+    they stand in; `(['all'], [UNREAD_BRANCH])` where the branch cannot be read."""
+    if touched is None:
+        return ['all'], [UNREAD_BRANCH]
+    held = [p for p in touched if HELD_MODULE.match(p)]
+    if not held:
+        return [], []
+    try:
+        fork = run(['git', 'merge-base', base, 'HEAD'], capture_output=True, text=True,
+                   cwd=ROOT, check=True).stdout.strip()
+    except subprocess.CalledProcessError:
+        return ['all'], [UNREAD_BRANCH]
+    moved = {path: entries_moved(fork, path, run) for path in held}
+    return sorted({f'run{r}' for runs in moved.values() for r in runs}), [p for p in held if moved[p]]
 
 
 def walk_red(log):
@@ -1019,10 +1094,16 @@ def row_entries(text):
 
 
 def closed_rows_moved(fork, path, run=subprocess.run):
-    """The runs of a battery module whose entry differs between `fork`
-    and HEAD and carries `last: Some(…)` on either side: a row whose game
-    the original closes and whose pins the branch moves (item 5375). A side
-    that cannot be shown (a module new or gone) reads as no entries."""
+    """Of `entries_moved`, those that carry `last: Some(…)` on either side: a
+    row whose game the original closes and whose pins the branch moves (item
+    5375)."""
+    return sorted(r for r, sides in entries_moved(fork, path, run).items() if CLOSED_ROW in sides)
+
+
+def entries_moved(fork, path, run=subprocess.run):
+    """The runs of a battery module whose entry differs between `fork` and
+    HEAD, each with both sides' text. A side that cannot be shown (a module
+    new or gone) reads as no entries."""
     def show(rev):
         try:
             return run(['git', 'show', f'{rev}:{path}'], capture_output=True, text=True,
@@ -1030,8 +1111,8 @@ def closed_rows_moved(fork, path, run=subprocess.run):
         except subprocess.CalledProcessError:
             return ''
     before, after = row_entries(show(fork)), row_entries(show('HEAD'))
-    return sorted(r for r in set(before) | set(after)
-                  if before.get(r) != after.get(r) and CLOSED_ROW in before.get(r, '') + after.get(r, ''))
+    return {r: before.get(r, '') + after.get(r, '') for r in set(before) | set(after)
+            if before.get(r) != after.get(r)}
 
 
 def game_end_line(ends):
@@ -1942,6 +2023,8 @@ def lane_verdict(failed_tests, census=None, *, inconsistencies=()):
 # binary's exit was not its tests', so a lane reads the cause off the gate.
 EXIT_MEANINGS = {
     124: "a supervisor's timeout (`resource budget: execution timeout`)",
+    102: 'a read outside a list (docs/audit/reads)',
+    103: 'a kept row that is not what its walk says again (`tools/walks.py`)',
     125: "a supervisor's own failure: the `resource budget:` lines above `Test summary:` say which",
     130: 'a cancel',
     137: 'a kill: memcap or a supervisor\'s RSS ceiling (`resource budget: RSS`)',
@@ -2144,7 +2227,7 @@ def gate(install, *, report_dir=None, require_fixtures=False, test_threads=2, ru
                              "take `ccc update <your ref>` and gate again (Loop 3341, item 3366)")
     skips, widened, touched, paperwork, row_only, sim_source = [], [], None, [], [], []
     game_end = coverage = None
-    owes = {}
+    owes, dense_runs, readers_left = {}, [], []
     # The budget the release step used: None where it skipped nothing
     # (`--whole`, a widened lane or scope, the whole booking gate).
     budget, kept = None, PAPERWORK_GUARDS
@@ -2154,11 +2237,19 @@ def gate(install, *, report_dir=None, require_fixtures=False, test_threads=2, ru
         # widen it; the booking gate's scope keeps the path rule.
         row_only = sorted(row_only_edits(base, run=git)) if lane else []
         widened = lane_widens(touched or [], row_only=row_only)
+        dense_runs, pin_paths = moved_pins(base if lane else scope, touched, run=git)
         if lane and not whole and not any(GAME_END_FILTER in t for t in tests):
             game_end = game_end_moves(base, touched, run=git)
             if game_end:
                 tests.append(GAME_END_FILTER)
             print(game_end_line(game_end), flush=True)
+        if lane and not whole and (pin_paths or game_end):
+            # A battery's ends and scores are its rows' readers' (item 5768), which
+            # `game_end::` names none of.
+            owed_rows = [f for f in reader_filters(set(pin_paths) | set(game_end or [])) if f not in tests]
+            tests += owed_rows
+            print(f"Lane readers: {', '.join(owed_rows) or 'the word names them'} kept: the branch moves a row's pins "
+                  "or ends", flush=True)
         if lane and not whole:
             owes = diff_owes(touched, tests)
             tests += owes
@@ -2186,13 +2277,20 @@ def gate(install, *, report_dir=None, require_fixtures=False, test_threads=2, ru
             kept_filters = tests + (list(SIM_WIDENINGS + SIM_START) if sim_source else [])
             skips = lane_skips(timings, kept_filters, budget, kept)
             if lane:
-                skips += [name for name in row_readers() if name not in skips and not is_kept(name, kept)
-                          and not any(f in name for f in kept_filters)]
+                readers_left = [name for name in row_readers() if name not in skips and not is_kept(name, kept)
+                                and not any(f in name for f in kept_filters)]
+                print(f"Lane readers: {len(readers_left)} tests that read a walk's rows left to the booking gate; no "
+                      'timings file names them, so they are counted apart (item 5769)', flush=True)
             paperwork = lane_paperwork(timings, budget, kept)
         elif scope is not None and tier == 1 and widened:
             timings = TIMINGS.read_text()
             skips = tier1_skips(timings, closed_prefixes=settled_closed_prefixes(
                 pushed=pushed_closed_prefixes()))
+    if lane or scope is not None:
+        readers_left += [name for name in WHOLE_GATES_ALONE if name not in skips]
+        if WHOLE_GATES_ALONE:
+            print(f'Old tests: {len(WHOLE_GATES_ALONE)} left to the whole gates, their readers standing alone here '
+                  '(DECISIONS 225 §4)', flush=True)
     sim_left = sim_crate_left(touched, lane=lane, whole=whole)
     sim_clause = ("; the sim crate's test binaries left to the booking gate — no path under "
                   f"{SIM_CRATE} touched (Loop 3653) — and its debug library in the guard step "
@@ -2247,24 +2345,26 @@ def gate(install, *, report_dir=None, require_fixtures=False, test_threads=2, ru
     # is compared with a fresh parse, so a schema hash that missed a parser's
     # file is caught on that schedule and not by a wrong floor (DECISIONS 75).
     booking_whole = scope is None and not lane
-    if booking_whole:
-        env['RON_VERIFY_ORACLE'] = '1'
-        env['RON_VERIFY_SETUP_OBSERVATIONS'] = '1'
-        env['RON_VERIFY_EMU'] = '1'
+    owed_verify = verifiers_owed(touched) if lane else []
+    verify = booking_whole or bool(owed_verify)
+    if verify:
+        env.update({name: '1' for name in VERIFIERS})
+    print(verifiers_line(verify, owed_verify, lane), flush=True)
     # The walk of the held-out games, ahead of the release tests. The word is
     # the gate's: what the shell held of it is dropped and named.
-    walk = walk_mode(whole_booking=booking_whole, skips=skips, readers=row_readers()) if isolated else 'off'
-    env, shell_s = walks.scrubbed(env, walk)
+    walk = walk_mode(whole_booking=booking_whole, skips=readers_left, readers=row_readers()) if isolated else 'off'
+    env, shell_s = walks.scrubbed(env, walk, dense_runs)
     for one in shell_s:
         print(f'Walk: the shell had {one}; the gate says its own', flush=True)
     print({'cold': 'Walk: every held-out game, cold and dense, ahead of the release tests',
            'landing': f"Walk: the held-out games whose rows do not stand, ahead of the release tests, at "
                       f"`{env['RON_WALK_STRIDE']}`",
            'off': f"Walk: none, {'the combined runner has no step for it' if not isolated else 'the gate leaves readers off'}; "
-                  f"a reader that runs walks its own games, at `{env['RON_WALK_STRIDE']}`"}[walk], flush=True)
-    policy ={'schema': 1, 'walk': {'mode': walk, 'stride': env['RON_WALK_STRIDE']}, 'release_test_threads': test_threads,
+                  f"a reader that runs walks its own games, at `{env['RON_WALK_STRIDE']}`"}[walk]
+          + (f"; asked dense, the pins the branch moves: {', '.join(dense_runs)}" if dense_runs else ''), flush=True)
+    policy ={'schema': 1, 'walk': {'mode': walk, 'stride': env['RON_WALK_STRIDE'], 'dense': dense_runs}, 'release_test_threads': test_threads,
               'test_allocator': allocator_policy(env),
-              'verify_caches': booking_whole,
+              'verify_caches': verify,
               'memory_cap_gib': 32 if isolated else min(32, memory_cap_gib(test_threads)),
               'shared_admission': {'global_cpu_slots': HOST_CPU_SLOTS, 'global_reserved_mib': HOST_MEMORY_MIB,
                                    'cargo_build_jobs': 8, 'all_phases': True,
@@ -2290,7 +2390,7 @@ def gate(install, *, report_dir=None, require_fixtures=False, test_threads=2, ru
     if lane:
         policy['lane'] = {'tests': tests, 'timings': str(TIMINGS.relative_to(ROOT)), 'no_widen': bool(no_widen),
                           'whole': bool(whole),
-                          'budget_seconds': budget, 'skipped': len(skips),
+                          'budget_seconds': budget, 'skipped': len(skips), 'readers_left': len(readers_left),
                           'paperwork_kept': len(paperwork), 'base': base, 'head': head, 'widened': widened,
                           'row_only': row_only, 'dropped': dropped, 'sim_source': sim_source,
                           'game_end': game_end, 'coverage': coverage,
@@ -2328,11 +2428,12 @@ def gate(install, *, report_dir=None, require_fixtures=False, test_threads=2, ru
     # A lane that keeps the client crate runs the clock the same way, after
     # its release step, and never drains (the pass of 2026-11-23).
     clock_step = not (lane and client_left)
-    release_skips = skips + owed_skips + ([CLOCK_TEST] if clock_step else [])
+    release_skips = skips + readers_left + owed_skips + ([CLOCK_TEST] if clock_step else [])
     if isolated:
         release = ([sys.executable, 'tools/isolated_tests.py', '--release',
                     '--output', str(report_dir / 'isolated'), '--test-threads', str(test_threads),
                     '--slots', str(library_slots), '--walk', walk]
+                   + (['--walk-dense', *dense_runs] if dense_runs else [])
                    + [a for p in left_packages for a in ('--exclude-package', p)]
                    + [arg for name in release_skips for arg in ('--skip', name)])
     else:

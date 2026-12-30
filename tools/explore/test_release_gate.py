@@ -1666,8 +1666,10 @@ echo "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out
         self.assertIn('diff::coverage::every_key_the_dump_prints_is_read_or_pinned', skipped)
         self.assertIn('diff::coverage::every_parsed_field_is_compared_by_the_instrument_or_pinned', skipped)
         self.assertNotIn('diff::floors::tests::the_gate_has_a_bounded_test_width', skipped)
-        self.assertEqual(len(skipped), policy['lane']['skipped'])
-        self.assertGreater(len(skipped), 400)
+        # The tests that read a walk's rows are left too, counted apart (item 5769).
+        self.assertIn('diff::held_all::first::the_rows_score_as_pinned', skipped)
+        self.assertEqual(len(skipped), policy['lane']['skipped'] + policy['lane']['readers_left'])
+        self.assertGreater(policy['lane']['skipped'], 400)
         self.assertEqual(command[:7], ['zsh','tools/memcap.sh','20','cargo','test','--release','--no-fail-fast'])
         self.assertEqual(command[command.index('--'):command.index('--') + 3],
                          ['--', '--test-threads=4', '--exact'])
