@@ -892,7 +892,7 @@ pub(crate) mod tests {
             let runs = (0..8).filter(closed).map(|k| b.run_of(k));
             runs.collect::<Vec<_>>()
         };
-        BATTERIES.iter().flat_map(|b| of(&b)).collect()
+        BATTERIES.iter().flat_map(of).collect()
     }
 
     /// What the two pins say against the closed rows' runs. `whole` is every one of
