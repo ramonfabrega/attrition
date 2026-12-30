@@ -912,14 +912,26 @@ pub(crate) mod tests {
 
     /// Battery `b`'s ends off its rows: the closed games against their [`ENDS`]
     /// lines and the receipts, the open ones open.
-    fn rows_end(b: &Battery, asks: Vec<(usize, crate::walk::Ask)>) -> Vec<String> {
-        use crate::walk::reader;
-        let (mut faults, mut walked) = (Vec::new(), Vec::new());
+    pub(crate) fn rows_end(b: &Battery, asks: Vec<(usize, crate::walk::Ask)>) -> Vec<String> {
         let (places, asks): (Vec<usize>, Vec<_>) = asks.into_iter().unzip();
-        for (k, row) in places.into_iter().zip(reader::rows(&asks)) {
-            let run = b.run_of(k);
-            let last = b.scores[k].as_ref().and_then(|p| p.last);
-            match row.and_then(|r| row_end(run, last, b.frames, &r)) {
+        let rows = places.into_iter().zip(crate::walk::reader::rows(&asks));
+        judge_ends(b, &rows.collect::<Vec<_>>())
+    }
+
+    /// What `rows`, each beside its place in battery `b`, say of its ends.
+    pub(crate) fn judge_ends(
+        b: &Battery,
+        rows: &[(usize, Result<crate::walk::reader::Row, String>)],
+    ) -> Vec<String> {
+        let (mut faults, mut walked) = (Vec::new(), Vec::new());
+        for (k, row) in rows {
+            let run = b.run_of(*k);
+            let last = b.scores[*k].as_ref().and_then(|p| p.last);
+            let end = match row {
+                Ok(r) => row_end(run, last, b.frames, r),
+                Err(why) => Err(format!("run{run}: {why}")),
+            };
+            match end {
                 Ok(end) => walked.extend(end),
                 Err(why) => faults.push(why),
             }
@@ -947,6 +959,32 @@ pub(crate) mod tests {
         use crate::diff::held_forty_fifth::{FORTY_FIFTH, tests::asks};
         let faults = rows_end(&FORTY_FIFTH, asks());
         assert!(faults.is_empty(), "{}", faults.join("\n"));
+    }
+
+    /// [`the_chairs_rows_lose_who_the_original_s_coverage_says`], off the walk's
+    /// rows of the thirty-sixth.
+    #[test]
+    fn the_chairs_rows_of_the_walk_lose_who_the_original_s_coverage_says() {
+        if crate::testenv::install().is_none() {
+            return;
+        }
+        let b = BATTERIES[35];
+        let mut asks = crate::diff::held_all::asks(36);
+        asks.retain(|(k, a)| [2003, 2004].contains(&b.table[*k].row) && a.take.is_some());
+        let (places, asks): (Vec<usize>, Vec<_>) = asks.into_iter().unzip();
+        for (k, r) in places.iter().zip(crate::walk::reader::rows(&asks)) {
+            let (row, e) = (b.table[*k].row, r.expect("a row").ended());
+            let (_, trace) = paths(b, *k);
+            let log = crate::trace::Log::read(&trace.expect("a take")).expect("a trace");
+            let entered = crate::blind::entered(&log).expect("a trace");
+            let theirs = [0x006e_cb00, 0x006f_9180, 0x006e_c9b0].map(|f| entered.contains(&f));
+            let ours = [e.defeated != 0, e.armed, e.won != 0];
+            assert_eq!(
+                ours, theirs,
+                "row {row}: a defeat, an armed loser, a winner"
+            );
+            assert_eq!(e.armed, row == 2003, "row {row}");
+        }
     }
 
     /// A closed game's row and an open one's, each right and then wrong by one

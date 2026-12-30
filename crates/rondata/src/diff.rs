@@ -166,6 +166,8 @@ mod gunpowder_melee;
 mod handlers;
 mod harness;
 #[cfg(test)]
+mod held_all;
+#[cfg(test)]
 mod held_eighteenth;
 #[cfg(test)]
 mod held_fortieth;

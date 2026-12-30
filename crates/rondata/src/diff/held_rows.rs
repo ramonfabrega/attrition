@@ -254,11 +254,8 @@ impl Held {
         if rows.len() < 8 {
             return;
         }
-        let parting = |(k, r): &(usize, Row)| {
-            let score = r.score().expect("a score");
-            let first = score.2.iter().map(|f| f.1.0).min();
-            (format!("run{}", self.battery.run_of(*k)), first)
-        };
+        let parting =
+            |(k, r): &(usize, Row)| (format!("run{}", self.battery.run_of(*k)), r.parting());
         let bounds: Vec<(String, Option<i32>)> = rows.iter().map(parting).collect();
         let (once, rest): (Vec<&str>, Vec<&str>) = (self.kinds.all)()
             .into_iter()
@@ -292,26 +289,9 @@ impl Held {
         wrong
     }
 
-    /// The sums against the row's pin, by the scorer's own verdict.
+    /// The sums against the row's pin ([`super::held_all::judge_sums`]).
     pub(crate) fn sums(&self, k: usize, r: &Row) -> Vec<String> {
-        let score = match r.score() {
-            Ok(score) => score,
-            Err(why) => return vec![why],
-        };
-        let Some(pin) = &self.battery.scores[k] else {
-            return vec!["it is taken and unpinned".to_owned()];
-        };
-        let last = pin.last.unwrap_or(self.battery.frames);
-        let mut wrong: Vec<String> = r.bounded("sums", last).into_iter().collect();
-        let want = pin.moved.unwrap_or(pin.found);
-        let (fails, drift) = super::held_out::held_verdict(&want, &score);
-        for d in &drift {
-            eprintln!("HELD OUT DRIFT {k}: {d} (printed, not held)");
-        }
-        if !fails.is_empty() {
-            wrong.push(format!("{}; got {score:?}", fails.join("; ")));
-        }
-        wrong
+        super::held_all::judge_sums(self.battery, k, r)
     }
 
     /// **Each field of a row is seen red in a reader by another value in it**, on
