@@ -58,8 +58,8 @@ ROOT = Path(__file__).resolve().parents[1]
 LISTS = ROOT / 'docs/audit/reads'
 RECORDER = ROOT / 'tools/reads/recorder.c'
 ENV_PREFIXES = ('RON_', 'ATTRITION_')
-# Where this one run writes: that it is set is an input, the path is not.
-PER_RUN = ('RON_FIXTURE_AUDIT_DIR', 'ATTRITION_READS_TO')
+# Which run this is and where it writes: that it is set is an input, the value is not.
+PER_RUN = ('RON_FIXTURE_AUDIT_DIR', 'ATTRITION_READS_TO', 'ATTRITION_GATE_RUN')
 # A dump of the archive is gigabytes: over this a file's identity stands for
 # its hash. A rewrite that kept size, time and inode would pass unseen.
 BIG = 64 * 2**20
@@ -484,6 +484,21 @@ def pack(record):
     os.unlink(record)
 
 
+# What a red binary prints, of its complaints and of the files that moved.
+SHOWN = 20
+
+
+def gathered(complaints):
+    """A complaint a line the list lacks, by the first test that made it and
+    how many did: a whole gate's sweeps asked 340,000 times for 200 lines."""
+    tests, first = {}, {}
+    for said in complaints:
+        what = re.sub(r'`[^`]*` ', '', said, count=1)
+        first.setdefault(what, said)
+        tests.setdefault(what, set()).add(said)
+    return [first[what] + (f' (and {len(of) - 1} more tests)' if len(of) > 1 else '') for what, of in tests.items()]
+
+
 def settle(binary, raw, filed, tests, environ, lists=None):
     """`(exit, [line, …])`: judge a finished run's rows and file its record.
     `raw` is the run's one record, or the list of them."""
@@ -504,10 +519,14 @@ def settle(binary, raw, filed, tests, environ, lists=None):
         complaints.append(f'{binary}: no list of what it reads (docs/audit/reads/{binary}.tsv); '
                           f'`python3 tools/reads.py learn {binary} {Path(raw[0]).parent}/*.rows.gz` writes one from this run')
     else:
-        complaints += dict.fromkeys(said for of_one, _ in results for said in of_one)
+        complaints += gathered(said for of_one, _ in results for said in of_one)
     said = [f'Reads: {binary}: {count} inputs, {len(moved)} moved under the run, {len(complaints)} outside its list']
-    said += [f'{binary}: moved under the run: {name}' for name in moved[:20]]
-    return (RED if complaints else 0), said + complaints
+    said += [f'{binary}: moved under the run: {name}' for name in moved[:SHOWN]]
+    said += complaints[:SHOWN]
+    if len(complaints) > SHOWN:
+        said.append(f'{binary}: and {len(complaints) - SHOWN} more; `python3 tools/reads.py learn {binary} <its .rows.gz>` '
+                    f'writes them all')
+    return (RED if complaints else 0), said
 
 
 def judged(binary, executable, raw, filed, tests, environ, code):

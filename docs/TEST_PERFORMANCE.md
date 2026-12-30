@@ -2129,7 +2129,10 @@ and 30 s to judge rondata's library when they are done.
 
 **To add a read**: add its line, or run the binary (`python3 tools/reads.py run <binary> <executable>`) and
 `python3 tools/reads.py learn <binary> target/reads/<binary>.rows.gz`, which keeps the patterns that still hold something.
-A run under another selection reads less, so `learn` is for a whole run. A red binary's rows are kept
+A run under another selection reads less, so `learn` is for a whole run. **And for both gates' runs**: a
+whole booking gate sets `RON_VERIFY_EMU`, `RON_VERIFY_ORACLE` and `RON_VERIFY_SETUP_OBSERVATIONS` and a lane's does not,
+and under the first each sweep starts `uv` on a cache hit too; `learn` takes the rows of both. A red binary prints twenty
+complaints, each a line its list lacks, and a count. A red binary's rows are kept
 (`<report>/isolated/beside/<binary>.rows.gz`, `…/rondata/reads/*.rows.gz`), so a gate that was red teaches the list
 without another; a green one's are deleted and its record stays. A file that changed between its reading and the end
 of the run is `moved` in the record, and a record that holds one keys nothing.
