@@ -109,6 +109,46 @@ impl Row {
         Ok((states, agreed, first, over))
     }
 
+    /// The first compared state a line of the sums parts on.
+    pub(crate) fn parting(&self) -> Option<i32> {
+        let lines = self.all("sums", "line");
+        lines.iter().filter_map(|l| Some(number(l.get(4)?))).min()
+    }
+
+    /// Whether every line of the sums is compared on every state.
+    pub(crate) fn dense(&self) -> bool {
+        self.all("sums", "line").iter().all(|l| l[1] == "1")
+    }
+
+    /// What sums compared on some states alone say against `want`, a fault a line.
+    /// **They hold a whole pin and no other**: a line that parts has its first parting
+    /// between two of them, so an open row is walked dense (DECISIONS 224 §6). What
+    /// parts and heals between two is not seen.
+    pub(crate) fn sampled(&self, want: &crate::diff::held_out::Score) -> Vec<String> {
+        if !want.first.is_empty() || want.agreed != [want.states; 12] {
+            return vec!["its pin parts: an open row is walked dense".to_owned()];
+        }
+        let states = self.all("sums", "states");
+        if states != [[want.states.to_string()]] {
+            return vec![format!("states {} -> {states:?}", want.states)];
+        }
+        let lines = self.all("sums", "line");
+        let names = crate::checksum::CHECKSUM_LINES[..12].iter().map(|l| l.0);
+        if !names.eq(lines.iter().map(|l| l[0])) {
+            return vec![format!("the sums' lines are {lines:?}")];
+        }
+        let mut wrong = Vec::new();
+        for l in &lines {
+            // Every `every`-th state from the first, and the last.
+            let (last, every) = (want.states - 1, number::<u32>(l[1]).max(1));
+            let due = last / every + 1 + u32::from(last % every != 0);
+            if l[2..] != [due.to_string(), due.to_string()] {
+                wrong.push(format!("{l:?}, not whole on {due} states"));
+            }
+        }
+        wrong
+    }
+
     /// **This row with one field another**, for the first and the last line of
     /// each word of each section: the line's `(section, word)`, the field's place
     /// behind the word, and the row. A number is one more, a word another.
@@ -159,8 +199,13 @@ impl Row {
             }
         }
         for rider in super::RIDERS {
-            let sums = rider == "sums" && head.contains("\ntake none\n");
-            if !sums && !body.lines().any(|l| l == format!("[{rider}]")) {
+            // As `Ask::rides` has it, by the head's own words.
+            let none = head.contains(match rider {
+                "sums" => "\ntake none\n",
+                _ if super::TERMS.contains(&rider) => "\nkinds \n",
+                _ => "\0",
+            });
+            if !none && !body.lines().any(|l| l == format!("[{rider}]")) {
                 return Err(format!("a row with no [{rider}]"));
             }
         }
@@ -340,10 +385,17 @@ pub(crate) fn kinds() -> Vec<&'static str> {
     new.chain(["cheat_increase_buckets"]).collect()
 }
 
+/// The stride `said` names; a word that is none is red and never dense.
+fn stride(said: Option<&str>) -> Stride {
+    let of = |said| Stride::parse(said).unwrap_or_else(|why| panic!("RON_WALK_STRIDE: {why}"));
+    said.map_or_else(Stride::dense, of)
+}
+
 /// What a walk is asked of battery `b`'s game `k`; `None` where this machine has
 /// no recording of it. Of the pins it takes the last state compared and `to`, the
 /// frame ours is said to end on, none where it is not over: where a walk stops is part
-/// of what made its row.
+/// of what made its row. The stride is the run's, `RON_WALK_STRIDE` as an ask writes
+/// it, dense with none: one for every reader, as the ask is one.
 pub(crate) fn ask(b: &Battery, k: usize, to: Option<i32>, kinds: &[&str]) -> Option<Ask> {
     let (recording, take) = crate::diff::held_out::tests::paths(b, k);
     let closed = |t: &PathBuf| crate::diff::held_out::tests::closed_on(t);
@@ -357,8 +409,9 @@ pub(crate) fn ask(b: &Battery, k: usize, to: Option<i32>, kinds: &[&str]) -> Opt
         take,
         last,
         to,
-        stride: Stride::dense(),
+        stride: stride(std::env::var("RON_WALK_STRIDE").ok().as_deref()),
         kinds: kinds.iter().map(|k| (*k).to_owned()).collect(),
+        also: Vec::new(),
     })
 }
 
@@ -388,6 +441,12 @@ mod tests {
         assert!(refused(&a_row().replace(WHOLE, ""), HEAD).contains("short"));
         assert!(refused(&a_row().replace("[gates]\n", ""), HEAD).contains("[gates]"));
         assert!(refused(&a_row(), "walker 1\n").contains("[sums]"));
+        // One asked no kinds has no terms, and is no row of an ask with some.
+        let bare = format!("{HEAD}kinds \n");
+        let ended = format!("{bare}[end]\nover | 7\n{WHOLE}\n");
+        assert!(Row::parse(&ended, &bare).is_ok());
+        assert!(refused(&ended.replace("kinds \n", ""), HEAD).contains("[arms]"));
+        assert!(refused(&ended.replace("[end]\n", ""), &bare).contains("[end]"));
         let red = a_row().replace(WHOLE, "red the walk panicked: x");
         assert_eq!(refused(&red, HEAD), "red the walk panicked: x");
     }
@@ -405,6 +464,7 @@ mod tests {
             to: None,
             stride,
             kinds: Vec::new(),
+            also: Vec::new(),
         };
         let front = Front {
             walker: 1,
@@ -443,6 +503,57 @@ mod tests {
         assert_eq!((agreed[0], first), (30, vec![("units", (4, Some(7), 8))]));
         assert!(score(&healed.replace("| 4 | 6", "| 4 | 7")).is_err());
         assert!(score(&healed.replace("| 4 | 6", "| 5 | 7")).is_err());
+    }
+
+    /// **Sums compared on every sixteenth state hold a whole pin**: every line on
+    /// the states its stride names and agreeing on each, and no pin that parts.
+    #[test]
+    fn a_sparse_row_holds_a_whole_pin_and_no_other() {
+        use crate::diff::held_out::Score;
+        let whole = Score {
+            states: 34,
+            agreed: [34; 12],
+            first: &[],
+            over: None,
+        };
+        // 0, 16, 32 and the last, 33.
+        let row = |units: &str, builds: &str| {
+            let names = crate::checksum::CHECKSUM_LINES[2..12].iter();
+            let rest: String = names
+                .map(|l| format!("line | {} | 1 | 34 | 34\n", l.0))
+                .collect();
+            let [a, b] = [0, 1].map(|i| crate::checksum::CHECKSUM_LINES[i].0);
+            let sums = format!("line | {a} | {units}\nline | {b} | {builds}\n{rest}");
+            let rest = "[end]\n[arms]\n[gates]\n[orders]\n";
+            let text = format!("{HEAD}[sums]\nstates | 34\n{sums}{rest}{WHOLE}\n");
+            Row::parse(&text, HEAD).expect("a row")
+        };
+        let right = row("16 | 4 | 4", "1 | 34 | 34");
+        assert!(!right.dense() && row("1 | 34 | 34", "1 | 34 | 34").dense());
+        assert_eq!(right.sampled(&whole), Vec::<String>::new());
+        let short = Score {
+            states: 33,
+            agreed: [33; 12],
+            ..whole
+        };
+        let open = Score {
+            agreed: [4; 12],
+            first: &[("units", (4, Some(1), 2))],
+            ..whole
+        };
+        for (row, pin) in [
+            (row("16 | 4 | 3 | 16 | 1 | 2", "1 | 34 | 34"), &whole),
+            (row("16 | 3 | 3", "1 | 34 | 34"), &whole),
+            (row("8 | 4 | 4", "1 | 34 | 34"), &whole),
+            (row("16 | 4 | 4", "1 | 34 | 33 | 3 | 1 | 2"), &whole),
+            (row("16 | 4 | 4", "1 | 34 | 34"), &short),
+            (row("16 | 4 | 4", "1 | 34 | 34"), &open),
+        ] {
+            assert_eq!(row.sampled(pin).len(), 1, "{:?}", row.all("sums", "line"));
+        }
+        assert_eq!(stride(None), Stride::dense());
+        assert_eq!(stride(Some("16 on units")).of("units"), 16);
+        assert!(std::panic::catch_unwind(|| stride(Some("16"))).is_err());
     }
 
     /// **A walker older than a source of its own is refused**, and the sources are

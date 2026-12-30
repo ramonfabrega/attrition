@@ -2200,6 +2200,7 @@ pub(crate) mod tests {
     use crate::diff::held_fought::war_digest;
     use crate::diff::held_orders::{KINDS, SIX, effects, orders_walk};
     use crate::diff::held_out::{Toggle, building_orders_with, building_rule};
+    use crate::diff::held_rows::{Field, Held, Kinds, Skips, unheld};
     use crate::diff::held_sixteenth::tests::{Desk, built, desk};
     use crate::diff::held_thirty_fifth::tests::value_page;
     use crate::diff::held_thirty_fourth::{VALUE_BASE_ROW, VALUE_SWEEP};
@@ -2724,6 +2725,52 @@ pub(crate) mod tests {
             49,
         ));
         assert!(wrong.is_empty(), "{}", wrong.join("\n"));
+    }
+
+    /// The battery as its rows' readers take it; its games' one ask is
+    /// [`Held::asks`].
+    pub(crate) const HELD: Held = Held {
+        battery: &THIRTY_NINTH,
+        predicted: &THIRTY_NINTH_PREDICTED,
+        falls: None,
+        arms: &THIRTY_NINTH_ARMS,
+        skips: Skips::On(&THIRTY_NINTH_SKIPS),
+        mlrs: &THIRTY_NINTH_MLRS,
+        kinds: Kinds {
+            all: kinds,
+            least: 3,
+            untaken: &[],
+            breaks: None,
+        },
+        once: &[],
+        also: &[],
+        gates: unheld,
+        orders: unheld,
+    };
+
+    /// [`the_thirty_ninth_s_files_end_in_ours_as_predicted`], off the walk's rows.
+    #[test]
+    fn the_thirty_ninth_s_rows_end_as_predicted() {
+        HELD.judged(|k, r| HELD.end(k, r));
+    }
+
+    /// [`the_thirty_ninth_s_files_enter_each_kind_by_its_arm`], off the walk's rows.
+    #[test]
+    fn the_thirty_ninth_s_rows_enter_each_kind_by_its_arm() {
+        HELD.enter_each_kind();
+        HELD.enters(49);
+    }
+
+    /// The fields of the ends' and the arms' lines no reader turns red on: an arm's
+    /// frame, printed by the old test and never held, whom a leader fell to, which this
+    /// battery pins no more than it did and the army of the fallen, which is
+    /// `game_end`'s.
+    const UNREAD: &[Field] = &[("arms", "arm", 1), ("end", "fell", 3), ("end", "fell", 4)];
+
+    /// [`Held::fields_are_read`] on the two sections this battery reads.
+    #[test]
+    fn every_field_of_the_thirty_ninth_s_ends_and_arms_is_read() {
+        HELD.fields_are_read(&["end", "arms"], UNREAD);
     }
 
     /// **The thirty-ninth's games score as pinned**: each row's file against

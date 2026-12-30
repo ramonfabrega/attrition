@@ -2181,6 +2181,7 @@ pub(crate) mod tests {
     use crate::diff::held_gates::{Gate, Rule, TYPED, sent_on};
     use crate::diff::held_orders::{KINDS, SIX, effects, orders_walk};
     use crate::diff::held_out::{Toggle, building_orders_with, building_rule};
+    use crate::diff::held_rows::{Field, Held, Kinds, Skips, packages};
     use crate::diff::held_sixteenth::tests::{Desk, built, desk};
     use crate::diff::held_thirty_fifth::tests::value_page;
     use crate::diff::held_thirty_fourth::{VALUE_BASE_ROW, VALUE_SWEEP};
@@ -2189,6 +2190,7 @@ pub(crate) mod tests {
     use crate::diff::held_thirty_sixth::tests::{page_with, setting};
     use crate::lobby::Choices;
     use crate::recgame::{Order, RecGame};
+    use crate::walk::reader::{Row, number};
 
     /// The rule's 24 kinds in its order, and the purse's.
     fn kinds() -> Vec<&'static str> {
@@ -2842,6 +2844,116 @@ pub(crate) mod tests {
                 );
             }
         }
+    }
+
+    /// The battery as its rows' readers take it (item 5773). Its games' one ask is
+    /// [`Held::asks`]'.
+    pub(crate) const HELD: Held = Held {
+        battery: &FORTY_FOURTH,
+        predicted: &FORTY_FOURTH_PREDICTED,
+        falls: Some(&FORTY_FOURTH_FALLS),
+        arms: &FORTY_FOURTH_ARMS,
+        skips: Skips::Count(&FORTY_FOURTH_SKIPS),
+        mlrs: &FORTY_FOURTH_MLRS,
+        kinds: Kinds::LATER,
+        once: &[],
+        also: &["raze"],
+        gates: judge_gates,
+        orders: judge_orders,
+    };
+
+    /// [`the_forty_fourth_s_files_end_in_ours_as_predicted`], off the walk's rows.
+    #[test]
+    fn the_forty_fourth_s_rows_end_as_predicted() {
+        HELD.judged(|k, r| HELD.end(k, r));
+    }
+
+    /// [`the_forty_fourth_s_files_enter_each_kind_by_its_arm`], off the walk's rows.
+    #[test]
+    fn the_forty_fourth_s_rows_enter_each_kind_by_its_arm() {
+        HELD.enter_each_kind();
+    }
+
+    fn judge_gates(k: usize, r: &Row) -> Vec<String> {
+        let own = FORTY_FOURTH_BESIDE[k].rule();
+        HELD.opens((k, r), own, FORTY_FOURTH_GATES[k], FORTY_FOURTH_OTHERS[k])
+    }
+
+    /// [`the_forty_fourth_s_files_open_their_gates`], off the walk's rows: the
+    /// row's own rule's openings and every other's.
+    #[test]
+    fn the_forty_fourth_s_rows_open_their_gates() {
+        HELD.judged(judge_gates);
+    }
+
+    fn judge_orders(k: usize, r: &Row) -> Vec<String> {
+        let mut wrong = HELD.bounded(k, r, "orders");
+        let term = FORTY_FOURTH_BESIDE[k];
+        let rec = file(k).expect("a row has its file");
+        let (orders, base) = (orders_in(&rec), building_part(k));
+        let mut of = |word| packages(r, ("orders", word), &orders, &base, &mut wrong);
+        let [razes, toggles, typed] = ["raze", "toggle", "typed"].map(&mut of);
+        for l in &razes {
+            // The window refuses it for the site it counts, and the package's own
+            // tests do not.
+            if !matches!(l[2..], ["a city", _, "refused", "taken"]) {
+                wrong.push(format!("a Disband: {l:?}"));
+            }
+        }
+        for l in &toggles {
+            let f: i32 = number(l[0]);
+            let ok = matches!(term, Term::AtPeace { off, on } | Term::Ahead { off, on }
+                if f == off || f == on);
+            if !ok {
+                wrong.push(format!("{f}: the computers toggled"));
+            }
+        }
+        for l in &typed {
+            let at = Term::Typed { at: number(l[0]) };
+            if l[2..] != ["1", TYPED] || term != at {
+                wrong.push(format!("a line typed: {l:?}"));
+            }
+        }
+        let own = match term {
+            Term::Sited => 0,
+            Term::AtPeace { .. } | Term::Ahead { .. } => 1,
+            Term::Typed { .. } => 2,
+            other => panic!("{other:?} is the forty-third's"),
+        };
+        let n = [razes.len(), toggles.len(), typed.len()];
+        for (t, &n) in n.iter().enumerate() {
+            if (n > 0) != (t == own) {
+                wrong.push(format!("its term's orders alone: {t}, {n}"));
+            }
+        }
+        wrong
+    }
+
+    /// [`the_forty_fourth_s_files_hold_only_what_the_original_takes`], off the
+    /// walk's rows.
+    #[test]
+    fn the_forty_fourth_s_rows_hold_only_what_the_original_takes() {
+        HELD.judged(judge_orders);
+    }
+
+    /// The fields of a row no reader of the forty-fourth's turns red on: the
+    /// forty-fifth's four, the building human's one plain Disband, and how many
+    /// members live in a razed city, which the forty-third's asks.
+    const UNREAD: &[Field] = &[
+        ("arms", "arm", 1),
+        ("arms", "skipped", 1),
+        ("end", "fell", 4),
+        ("gates", "open", 3),
+        ("orders", "disband", 1),
+        ("orders", "disband", 2),
+        ("orders", "disband", 3),
+        ("orders", "raze", 4),
+    ];
+
+    /// [`Held::every_field_is_read`].
+    #[test]
+    fn every_field_of_the_forty_fourth_s_rows_is_read() {
+        HELD.every_field_is_read(UNREAD);
     }
 
     /// **The forty-fourth's games score as pinned**: each row's file against

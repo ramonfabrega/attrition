@@ -17061,7 +17061,7 @@ pub(crate) mod tests {
 
     /// Whether `tools/release_gate.py` runs this test: it sets the first on
     /// its steps and the second on its release run and its isolated tests.
-    fn under_a_gate() -> bool {
+    pub(crate) fn under_a_gate() -> bool {
         std::env::var_os("RON_GATE_RESOURCE_POLICY").is_some()
             || std::env::var_os("RON_FIXTURE_AUDIT_DIR").is_some()
     }

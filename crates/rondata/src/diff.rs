@@ -166,6 +166,8 @@ mod gunpowder_melee;
 mod handlers;
 mod harness;
 #[cfg(test)]
+mod held_all;
+#[cfg(test)]
 mod held_eighteenth;
 #[cfg(test)]
 mod held_fortieth;
@@ -196,6 +198,8 @@ pub(crate) mod held_orders;
 pub(crate) mod held_out;
 #[cfg(test)]
 mod held_probe;
+#[cfg(test)]
+mod held_rows;
 #[cfg(all(test, feature = "seam-count"))]
 mod held_seams;
 #[cfg(test)]
