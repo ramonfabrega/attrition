@@ -2396,7 +2396,7 @@ pub(crate) mod tests {
     use crate::diff::held_gates::{Gate, refuses_entrench, refuses_razed_farm, sent_on};
     use crate::diff::held_orders::{KINDS, SIX, effects, orders_walk};
     use crate::diff::held_out::{Toggle, building_orders_with, building_rule};
-    use crate::diff::held_rows::{Field, Held, openings, packages};
+    use crate::diff::held_rows::{Field, Held, Kinds, Skips, openings, packages};
     use crate::diff::held_sixteenth::tests::{Desk, built, desk};
     use crate::diff::held_thirty_fifth::tests::value_page;
     use crate::diff::held_thirty_fourth::{VALUE_BASE_ROW, VALUE_SWEEP};
@@ -3108,10 +3108,11 @@ pub(crate) mod tests {
     pub(crate) const HELD: Held = Held {
         battery: &FORTY_THIRD,
         predicted: &FORTY_THIRD_PREDICTED,
-        falls: &FORTY_THIRD_FALLS,
+        falls: Some(&FORTY_THIRD_FALLS),
         arms: &FORTY_THIRD_ARMS,
-        skips: &FORTY_THIRD_SKIPS,
+        skips: Skips::Count(&FORTY_THIRD_SKIPS),
         mlrs: &FORTY_THIRD_MLRS,
+        kinds: Kinds::LATER,
         once: &[],
         also: &["raze", "garrison", "turn", "press"],
         gates: judge_gates,
