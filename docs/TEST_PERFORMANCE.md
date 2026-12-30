@@ -2004,6 +2004,13 @@ with five riders is 213 CPU-seconds and 32 s of wall on eight threads, 382 MB at
 sums**: units with guys 33 s, world 21, leaders 16, builds 12.5; the other seven are 4.7 s together. So a stride is a line's and stands in the ask. No old test is gone. The table, the
 mutants and what a reader refuses are `docs/journal/2026-12-29-item-5767.md`.
 
+**Built for the 368's sums and ends** (item 5768, 2026-12-29; `diff/held_all.rs`). One walker on twelve threads, beside other lanes' gates: dense
+5,572 CPU-seconds, 508 s, 1.76 GB; the five dear lines on every sixteenth state 3,178, 285 s, 1.79 GB; every row whole and every close on its
+tick at both. The arms, the gates and the orders of batteries 39 to 46 are 227 of those CPU-seconds. A game has one ask, its battery's module's
+or the default, and the stride is the run's (`RON_WALK_STRIDE`). **The blind spot was seen**: a mutant that parts `leaders` on 3971 alone is red dense and
+green at a landing's ask. A gate should run one walker and give its rows to the readers (`RON_WALK_ROWS`; 96 of them in 2.7 s); the command line,
+and what the readers cost until the old tests go, are `docs/journal/2026-12-29-item-5768.md`.
+
 **The design.** Five parts; the first is ruled (DECISIONS 222: a game is walked once in a run), the third and
 fourth Ramon ruled that afternoon, each as written here (DECISIONS 223 §6).
 

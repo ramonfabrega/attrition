@@ -109,7 +109,7 @@ pub struct Ask {
     pub stride: Stride,
     /// The kinds whose arms are read (`arms::key`). **With none the row has no arms,
     /// no gates and no orders** ([`TERMS`]): they are what a battery of kinds is read
-    /// for, and the gates look for the four seats its lobbies have.
+    /// for, and the gates look for the eight seats its lobbies have.
     pub kinds: Vec<String>,
 }
 
