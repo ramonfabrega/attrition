@@ -29,8 +29,11 @@ def setUpModule():
     """The runner's own tests stand processes up by hand, so none leaves a
     record: what is judged of a record is `tools/test_reads.py`'s, and that
     the runner asks is `Reads`'s here."""
-    judge = patch.object(runner.reads, 'judged',
-                         side_effect=lambda binary, executable, raw, filed, tests, environ, code, **_: (code, []))
+    def said(binary, executable, raw, filed, tests, environ, code, apart=None, **_):
+        for name in apart or ():  # As the judge does: that process's own record, here one nothing is kept on.
+            apart[name] = {('unkept', 'run', 'no record', '1')}, set()
+        return code, []
+    judge = patch.object(runner.reads, 'judged', side_effect=said)
     judge.start()
     unittest.addModuleCleanup(judge.stop)
 
@@ -76,11 +79,13 @@ class Reads(unittest.TestCase):
             binary.chmod(0o755)
             for made in (lists, out / 'beside', out / 'tests'):
                 made.mkdir(parents=True)
+            (lists / 'always.tsv').write_text('')
             (lists / 'lib-x.tsv').write_text('env\tRON_SHARE_WALKS\n')
             (lists / 'lib-rondata.tsv').write_text('env\tRON_TEST_CPU\nenv\tRON_SHARE_WALKS\nenv\tRON_WALK_STRIDE\n')
             env = {**os.environ, 'RON_SHARE_WALKS': 'on', 'RON_WALK_STRIDE': '1', 'STRAY': '1', 'TERM': 'xterm'}
             seen = {}
             with patch.object(runner.reads, 'LISTS', lists), patch.object(runner, 'discover', return_value=['one', 'two']), \
+                    patch.object(runner, 'target_budget', return_value=(1, 512, 4096)), \
                     patch.dict(os.environ, env):
                 said = runner.run_beside(str(binary), target, 0, out, d / 'budget', 1, ['two', 'held_elsewhere'], env,
                                          __import__('threading').Event(), time.monotonic(), runner.Beside([1], 'lane'))
@@ -1500,6 +1505,10 @@ class Lanes(Listing, unittest.TestCase):
     SIDE = 0.2
     LIBRARY = 1.2
 
+    def setUp(self):
+        super().setUp()
+        runner.discover.side_effect = lambda binary, *_: [] if 'rondata-bin' in str(binary) else ['a', 'b']
+
     def targets(self, d, exits=None, verdicts=None, sleeps=None):
         """Real executables in Cargo's order: a fake libtest binary prints
         one verdict and stamps its span; the library is a file only (the
@@ -1572,6 +1581,7 @@ class Lanes(Listing, unittest.TestCase):
         with patch.object(runner.subprocess, 'run', side_effect=run), \
                 patch.object(runner.subprocess, 'check_output', return_value='abc\n'), \
                 patch.object(runner, 'kept_targets', return_value=(targets, [])), \
+                patch.object(runner.kept, 'STORE', Path(d) / 'kept'), \
                 patch.object(runner, 'isolated', side_effect=isolated), contextlib.redirect_stdout(out):
             began = time.monotonic()
             rc = runner.release(Path(d) / 'out', Path(d) / 'budget', 8, 8)
@@ -1641,11 +1651,11 @@ class Lanes(Listing, unittest.TestCase):
 
     def test_a_library_s_units_are_held_to_their_records_and_the_check_s_exit_is_the_step_s(self):
         """Item 5782: after the library's own exit, and never over an infrastructure failure's."""
-        for library_exit, asked, want in ((101, 1, 105), (125, 0, 125)):
+        for library_exit, want in ((101, 105), (125, 125)):
             with tempfile.TemporaryDirectory() as d, patch.object(runner, 'keeping', return_value=105) as held:
                 rc, _, text, _, _ = self.release(d, self.targets(d), library_exit=library_exit)
-                self.assertEqual((rc, held.call_count), (want, asked), text)
-                if asked:
+                self.assertEqual((rc, held.call_count), (want, 1), text)  # One call for every binary, the others' at 125 too.
+                if library_exit == 101:
                     self.assertFalse(held.call_args.args[0].whole)  # A gate that walks nothing is no whole gate.
 
     def test_a_later_infrastructure_exit_takes_priority_over_a_test_failure(self):

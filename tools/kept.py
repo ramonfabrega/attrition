@@ -3,12 +3,13 @@
 
     python3 tools/kept.py            # what stands in this tree's store
 
-**A unit** is one process of rondata's library: its tests by name, in their order. A test
-added to a group is another unit, and has no record. **Its record** (`tools/reads.py`) is
+**A unit** is one process of rondata's library, or one half of a binary beside it (item
+5787): its tests by name, in their order. A test added to it is another unit, and has no record. **Its record** (`tools/reads.py`) is
 what that process was, was given and read. `target/reads/kept` holds the last green one of
-each unit of one binary, and what the process left in its run's own directories, which the
-run's other readers want: another binary's records can replay nowhere, so its first green
-unit empties the store. A record that says `unkept` for any reason is never put there.
+each unit of a binary, and what the process left in its run's own directories, which the
+run's other readers want: another build's records can replay nowhere, so its first green
+unit empties that binary's store. The library's stands in the directory itself and each other
+binary's in one of its own under it, with its own list in its head: they are set aside together. A record that says `unkept` for any reason is never put there.
 
 **A verdict is kept at a booking gate alone** (`--booking`, which `release_gate.py` says), and only of
 a unit that a gate with no test left out has too: another is filed nowhere, for no whole gate
@@ -72,6 +73,7 @@ BY_NAME = 'RON_WINDOW_ROWS'
 NOT_WHOLE = 'a unit of no whole gate'
 OTHER_RULES, SET_ASIDE = 'the tools or the lists are others', 'a store stands set aside'
 NO_LEAVINGS = 'nothing says what it left'
+MOVED = 'a row the host answers otherwise'
 # A unit's record replayed and its run did not do as it did: an exit no test gives.
 DRIFT = 105
 # What a whole gate says differently from a landing's, set aside where one checks and
@@ -105,6 +107,14 @@ class Asked(NamedTuple):
     words: str
     env: dict
     whole: bool = True  # Whether a gate that leaves no test out has this unit too.
+    of: str = BINARY  # The binary's list, by its name.
+
+    def unit(self):
+        return unit(self.tests, self.of)
+
+    def name(self):
+        """What a line calls it: the library's by its first test, another by its binary."""
+        return self.tests[0] if self.of == BINARY else f'{self.of}, its {len(self.tests)} tests,'
 
 
 class Kept(NamedTuple):
@@ -118,30 +128,32 @@ def binary_row(binary, environ):
     return ('binary', *reads.placed(path, reads.roots(environ)), reads.digest(path))
 
 
-def rules():
-    """What heads the store: one digest of the tools and of the two lists a unit is judged by."""
+def rules(of=BINARY):
+    """What heads the store of the binary `of`: one digest of the tools and of the two lists its units are judged by."""
     whole = hashlib.sha256()
-    for path in (*TOOLS, reads.LISTS / f'{BINARY}.tsv', reads.LISTS / 'always.tsv'):
+    for path in (*TOOLS, reads.LISTS / f'{of}.tsv', reads.LISTS / 'always.tsv'):
         whole.update(hashlib.sha256(path.read_bytes() if path.is_file() else b'').digest())
     return whole.hexdigest()
 
 
-def unit(tests):
-    return hashlib.sha256('\n'.join(tests).encode()).hexdigest()[:24]
+def unit(tests, of=BINARY):
+    return hashlib.sha256('\n'.join((*tests, *(() if of == BINARY else ('', of)))).encode()).hexdigest()[:24]
 
 
-def given(env, limit_mib):
-    """The variables' rows a process of the library has, where the runner's are `env`
+def given(env, limit_mib, binary=BINARY):
+    """The variables' rows a process of `binary` has, where the runner's are `env`
     and its budget's ceiling `limit_mib`: `{name: value}`, the widths among them."""
-    env = {**env, **dict.fromkeys(reads.BETWEEN, '1'), 'RON_TEST_MEMCAP_GIB': str(-(-limit_mib // 1024))}
-    of = {name: env[name] for name in names_given(frozenset(env), reads.LISTS)}
+    # The seats a test walks at once on are said to the library's processes alone (`supervise`'s `lend`).
+    between = [name for name in reads.BETWEEN if binary == BINARY or name != 'RON_TEST_CPU']
+    env = {**env, **dict.fromkeys(between, '1'), 'RON_TEST_MEMCAP_GIB': str(-(-limit_mib // 1024))}
+    of = {name: env[name] for name in names_given(frozenset(env), reads.LISTS, binary)}
     of.update(ATTRITION_READS_TO='', **{RECORDED_BY: str(reads.recorder())})
     return {name: 'set' if name in reads.PER_RUN else reads.hashed(value) for name, value in of.items()}
 
 
 @functools.lru_cache(maxsize=64)
-def names_given(names, lists):
-    return frozenset(reads.environment(BINARY, dict.fromkeys(names, ''), lists))
+def names_given(names, lists, binary=BINARY):
+    return frozenset(reads.environment(binary, dict.fromkeys(names, ''), lists))
 
 
 class Host:
@@ -279,11 +291,12 @@ class Store:
     `left.jsonl.gz`, headed by the binary, what each left in its run's directories; and
     `red`, the tests that came out red since, each of which has no record."""
 
-    def __init__(self, directory=None):
-        self.directory = STORE if directory is None else Path(directory)
+    def __init__(self, directory=None, of=BINARY):
+        self.home, self.name = STORE if directory is None else Path(directory), of
+        self.directory = self.home if of == BINARY else self.home / of
         self.records, self.left = self.directory / 'records.jsonl.gz', self.directory / 'left.jsonl.gz'
         self.reds = self.directory / 'red'
-        self.aside = self.directory.with_name(f'{self.directory.name}-drift')
+        self.aside = self.home.with_name(f'{self.home.name}-drift')
         self.other_rules = False
 
     def read(self):
@@ -294,7 +307,7 @@ class Store:
             red = set(self.reds.read_text().splitlines()) if self.reds.exists() else set()
             with gzip.open(self.records, 'rt') as stream:
                 head = json.loads(stream.readline())
-                if not isinstance(head, dict) or head['rules'] != rules():
+                if not isinstance(head, dict) or head['rules'] != rules(self.name):
                     self.other_rules = True
                     return {}
                 rows = [tuple(row) for row in head['rows']]
@@ -346,7 +359,7 @@ class Store:
         binary, = {row for row in numbers if row[0] == 'binary'}
         half = {path: path.with_name(f'{path.name}.{os.getpid()}') for path in (self.records, self.left)}
         with gzip.open(half[self.records], 'wt', compresslevel=1) as stream:
-            stream.write(json.dumps(dict(rules=rules(), rows=list(numbers))) + '\n')
+            stream.write(json.dumps(dict(rules=rules(self.name), rows=list(numbers))) + '\n')
             for name, one in records.items():
                 at, steps = 0, []
                 for number in sorted(numbers[row] for row in one.rows):
@@ -365,9 +378,9 @@ class Store:
 
     def set_aside(self, found):
         """Out of every gate's reach, with what was `found`, until a hand removes it."""
-        self.drop(())
-        (self.directory / 'found').write_text('\n'.join(found) + '\n')
-        os.replace(self.directory, self.aside)
+        self.home.mkdir(parents=True, exist_ok=True)
+        (self.home / 'found').write_text('\n'.join(found) + '\n')
+        os.replace(self.home, self.aside)
         return self.aside
 
     def stands_aside(self):
@@ -382,11 +395,14 @@ class Store:
 
 
 class Keeper:
-    """One gate's. `ask` before its first unit runs, `take` what each came to, `hold`
-    when they are done. A verdict is kept at a `booking` gate alone."""
+    """One gate's. `ask` before the first unit of a binary runs, and of the binaries beside the
+    library all at once; `take` what each came to, and `hold` and `file` when every binary is
+    done. A verdict is kept at a `booking` gate alone. A unit's number is the library's own or,
+    of a binary beside it, its name."""
 
     def __init__(self, *, store=None, whole=False, booking=False):
         self.store = store if store is not None else Store()
+        self.stores = {BINARY: self.store}
         self.environ, self.whole, self.booking = {}, whole, booking
         self.asked, self.why, self.stood, self.kept = {}, {}, {}, {}
         self.fresh, self.cost, self.first, self.replayed = {}, {}, {}, []
@@ -396,54 +412,66 @@ class Keeper:
         """Whether this gate's verifiers are on: it then keeps nothing."""
         return any(name.startswith('RON_VERIFY_') for name in self.environ)
 
+    def store_of(self, of):
+        return self.stores.setdefault(of, Store(self.store.home, of))
+
     def ask(self, asked, environ):
-        """`{number: Asked}` of every unit about to start under `environ`; replays each one's record.
-        `kept` is then those that are not to run, and is empty while the keeping is off."""
-        self.asked, self.environ = asked, environ
-        self.drift = self.store.stands_aside()
-        self.stood = self.store.read() if self.drift is None else {}
-        host = Host(self.environ)
+        """`{number: Asked}` of units about to start under `environ`; replays each one's record.
+        The answer is those that are not to run (`kept`, with the other binaries'), and is
+        empty while the keeping is off."""
+        self.asked.update(asked)
+        self.environ = {**self.environ, **environ}
+        if self.drift is None:
+            self.drift = self.store.stands_aside()
+        for of in {one.of for one in asked.values()}:
+            self.stood[of] = self.store_of(of).read() if self.drift is None else {}
+        host = Host(environ)
         aside = self.whole or self.checks()
-        waiting = {}
+        why, waiting = {}, {}
         for number, of in asked.items():
             if not of.whole:
-                self.why[number] = NOT_WHOLE
+                why[number] = NOT_WHOLE
                 continue
-            one = self.stood.get(unit(of.tests))
+            one = self.stood[of.of].get(of.unit())
             if one is None:
-                self.why[number] = (SET_ASIDE if self.drift is not None else
-                                    OTHER_RULES if self.store.other_rules else 'no green record')
+                why[number] = (SET_ASIDE if self.drift is not None else
+                               OTHER_RULES if self.store_of(of.of).other_rules else 'no green record')
                 continue
             was, rows, _ = told_apart(one.rows)
-            self.why[number] = not_as_it_was(was, of, host, aside)
-            if self.why[number] is None:
+            why[number] = not_as_it_was(was, of, host, aside)
+            if why[number] is None:
                 waiting[number] = [row for row in rows if not (aside and self.set_aside_read(row))]
         host.ahead({row for rows in waiting.values() for row in rows})
         for number, rows in waiting.items():
             moved = next((row for row in rows if host.now(row) != row[3]), None)
             if moved is not None:
-                self.why[number] = 'a row the host answers otherwise'
+                why[number] = MOVED
                 self.first.setdefault(moved[:3], 0)
                 self.first[moved[:3]] += 1
-        self.replayed = [number for number, why in self.why.items() if why is None]
-        if self.replayed and not aside:
-            names = {number: unit(asked[number].tests) for number in self.replayed}
-            self.left = self.store.read_left(set(names.values()), asked[self.replayed[0]].binary)
-            self.why.update({number: NO_LEAVINGS for number, name in names.items() if name not in self.left})
-            self.replayed = [number for number in self.replayed if self.why[number] is None]
-        if KEEPING and self.booking and not aside:
-            self.kept = {number: self.stood[unit(asked[number].tests)] for number in self.replayed}
-        return self.kept
+        replayed = [number for number, said in why.items() if said is None]
+        if not aside:
+            for of in {asked[number].of for number in replayed}:
+                names = {number: asked[number].unit() for number in replayed if asked[number].of == of}
+                left = self.store_of(of).read_left(set(names.values()), asked[next(iter(names))].binary)
+                self.left.update(left)
+                why.update({number: NO_LEAVINGS for number, name in names.items() if name not in left})
+            replayed = [number for number in replayed if why[number] is None]
+        self.why.update(why)
+        self.replayed += replayed
+        now = {number: self.stood[asked[number].of][asked[number].unit()] for number in replayed
+               } if KEEPING and self.booking and not aside else {}
+        self.kept.update(now)
+        return now
 
     @staticmethod
     def set_aside_read(row):
         return any(row[:2] == of[:2] and reads.matcher(of[2]).match(row[2]) for of in WHOLE_READS)
 
-    def restore(self):
-        """What the kept units left in their run's own directories, in this run's: the paths,
-        which are the run's own as if the units had made them."""
+    def restore(self, numbers=None):
+        """What the kept units `numbers` left in their run's own directories, in this run's: the
+        paths, which are the run's own as if the units had made them."""
         told = set()
-        for name in [unit(self.asked[number].tests) for number in self.kept]:
+        for name in [self.asked[number].unit() for number in (self.kept if numbers is None else numbers)]:
             for variable, files in self.left[name].items():
                 for under, text in files.items():
                     path = Path(self.environ[variable]) / under
@@ -454,16 +482,18 @@ class Keeper:
                     told.add(reads.spelled(str(path)))
         return told
 
-    def came_to(self, rows, code):
-        """A process that ended, a row a test and its own exit: the tests of it that are not
-        green have no record from here on, and none of it has where it ended badly after them."""
-        red = {row['name'] for row in rows if not row['success']} or ({row['name'] for row in rows} if code else set())
-        self.drop(red)
+    def came_to(self, rows, code, of=BINARY):
+        """A process of the binary `of` that ended, a row a test and its own exit: the tests of it that
+        are not green have no record from here on, and none of it has where it ended badly after them."""
+        self.drop({row['name'] for row in rows if not row['success']} or ({row['name'] for row in rows} if code else set()), of)
 
-    def drop(self, tests):
+    def drop(self, tests, of=BINARY):
         if tests:
-            self.red |= set(tests)
-            self.store.drop(sorted(tests))
+            self.red |= {(of, name) for name in tests}
+            self.store_of(of).drop(sorted(tests))
+
+    def is_red(self, tests, of):
+        return any((of, name) in self.red for name in tests)
 
     def left_by(self, made):
         """`{variable: {path under it: text}}` of the files a process made there."""
@@ -480,23 +510,33 @@ class Keeper:
         self.fresh[number] = (rows, made)
         self.cost[number] = [dict(row) for row in ran]
 
+    def void(self, of):
+        """A binary that ended on an exit that is not its tests': no unit of it is held or filed."""
+        self.fresh = {number: one for number, one in self.fresh.items() if self.asked[number].of != of}
+
     def file(self):
-        """The green units' records in the store, in place of those before them."""
+        """The green units' records in the store of each binary, in place of those before them."""
         if self.drift is not None:
             return f'Kept: no record is filed while {self.store.aside} stands'
-        green = {number: rows for number, (rows, _) in self.fresh.items()
-                 if self.asked[number].whole and not any(row[0] == 'unkept' for row in rows) and not self.red.intersection(self.asked[number].tests)}
+        green = {}
+        for number, (rows, _) in self.fresh.items():
+            asked = self.asked[number]
+            if asked.whole and not any(row[0] == 'unkept' for row in rows) and not self.is_red(asked.tests, asked.of):
+                green.setdefault(asked.of, {})[number] = rows
         if not green:
             return 'Kept: no unit left a record to keep' + (', for the verifiers are on' if self.checks() else '')
-        binary = {row for rows in green.values() for row in rows if row[0] == 'binary'}
-        new = {unit(self.asked[number].tests): Kept(self.asked[number].tests, list(rows), self.cost[number])
-               for number, rows in green.items()}
-        carried = {name: one for name, one in self.stood.items() if name not in new and binary & set(one.rows)
-                   and not self.red.intersection(one.tests)}
-        self.store.write({**carried, **new}, {unit(self.asked[number].tests): self.left_by(self.fresh[number][1])
-                                              for number in green}, set(carried))
-        return (f'Kept: {len(new)} units left a green record ({len(carried)} more of this binary stand); '
-                f'{self.store.bytes() / 2**20:.0f} MiB in {self.store.directory}')
+        new, more = 0, 0
+        for of, units in green.items():
+            binary = {self.asked[number].binary for number in units}
+            fresh = {self.asked[number].unit(): Kept(self.asked[number].tests, list(rows), self.cost[number])
+                     for number, rows in units.items()}
+            carried = {name: one for name, one in self.stood[of].items() if name not in fresh and binary & set(one.rows)
+                       and not self.is_red(one.tests, of)}
+            self.store_of(of).write({**carried, **fresh}, {self.asked[number].unit(): self.left_by(self.fresh[number][1])
+                                                           for number in units}, set(carried))
+            new, more = new + len(fresh), more + len(carried)
+        return (f'Kept: {new} units left a green record ({more} more of {"this binary" if len(green) == 1 else "their binaries"} stand); '
+                f'{sum(store.bytes() for store in self.stores.values()) / 2**20:.0f} MiB in {self.store.home}')
 
     def seconds(self, numbers):
         return sum((row.get('user') or 0) + (row.get('system') or 0) for number in numbers for row in self.cost.get(number, ()))
@@ -521,32 +561,38 @@ class Keeper:
         ran = [number for number in self.replayed if number in self.fresh]
         aside = self.whole or self.checks()
         again = Host(self.environ)
-        held, moved, wrong = 0, [], []
+        held, moved, wrong = Counter(), [], []
         for number in ran:
-            one, fresh = self.stood[unit(self.asked[number].tests)], self.fresh[number][0]
+            asked, fresh = self.asked[number], self.fresh[number][0]
+            one = self.stood[asked.of][asked.unit()]
             old, new = compared(one.rows, aside), compared(fresh, aside)
             gone, more = old.keys() - new.keys(), new.keys() - old.keys()
             before, now = verdicts(one.rows), verdicts(fresh)
-            name = self.asked[number].tests[0]
+            name = asked.name()
             if any(old[key][0] not in ('env', 'environ', 'selection') and again.now(old[key]) != key[3] for key in gone):
                 moved.append(name)
                 continue
-            held += 1
+            held[asked.of] += 1
             if gone or more or before != now:
-                self.drop(self.asked[number].tests)
+                self.drop(asked.tests, asked.of)
             other = sorted(test for test in before.keys() | now.keys() if before.get(test) != now.get(test))
             wrong += [f'{test}: its record says {before.get(test, "nothing")} and it is {now.get(test, "not said")}' for test in other]
             wrong += [f'{name}: read {" ".join(key)}, which its record does not hold' for key in sorted(more)]
             wrong += [f'{name}: did not read {" ".join(key)}, which its record holds' for key in sorted(gone)]
-        stand = [number for number, why in self.why.items() if why not in OF_ANOTHER]
-        said = [f'Kept: {held} units held to their records' + (', what a whole gate says otherwise set aside' if aside else '')
+        # Of the binaries that came to their verdict: one that was stopped held none for that.
+        # A whole binary's one record may have a row that moved, and says nothing of a miss; for
+        # hundreds of the library's to have is one.
+        stand = Counter(self.asked[number].of for number, why in self.why.items() if why not in OF_ANOTHER
+                        and (self.asked[number].of == BINARY or why not in (MOVED, None))
+                        and self.asked[number].of in {self.asked[ran].of for ran in self.fresh})
+        said = [f'Kept: {held.total()} units held to their records' + (', what a whole gate says otherwise set aside' if aside else '')
                 + (f'; {len(moved)} not compared, for the host moved under them: {", ".join(moved[:SHOWN])}' if moved else '')
                 + (f'; {len(wrong)} do not agree' if wrong else ', and none is another' if held else '')]
         said += [f'Kept red: {line}' for line in wrong[:SHOWN * 2]]
         if len(wrong) > SHOWN * 2:
             said.append(f'Kept red: and {len(wrong) - SHOWN * 2} more')
-        if self.whole and not wrong and stand and not held:
-            said.append(f'Kept red: records of this binary stand for {len(stand)} units and none was held to one')
+        said += [f'Kept red: records of {"this binary" if of == BINARY else of} stand for {many} units and none was held to one'
+                 for of, many in stand.items() if self.whole and not wrong and not held[of]]
         if len(said) == 1 or not self.whole:
             return 0, said
         said.append(f'Kept red ({DRIFT}): a record misses an input, so none is read again and every whole gate is red until '
@@ -555,9 +601,12 @@ class Keeper:
 
 
 def main():
-    store = Store()
-    print(f'{len(store.read())} units, {store.bytes() / 2**20:.0f} MiB in {store.directory}'
-          f'{f", of which none counts: {OTHER_RULES}" if store.other_rules else ""}; the keeping is {"on" if KEEPING else "off"}')
+    home = Store()
+    for store in (home, *(Store(of=path.name) for path in sorted(home.home.glob('*-*')) if path.is_dir())):
+        print(f'{store.name}: {len(store.read())} units, {store.bytes() / 2**20:.0f} MiB in {store.directory}'
+              f'{f", of which none counts: {OTHER_RULES}" if store.other_rules else ""}')
+    print(f'The keeping is {"on" if KEEPING else "off"}')
+    store = home
     if (found := store.stands_aside()) is not None:
         print('\n'.join([f'{store.aside} stands: nothing is kept and a whole gate is red until a hand removes it', *found]))
     return 0
