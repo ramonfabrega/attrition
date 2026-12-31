@@ -124,6 +124,8 @@ def _scope(lines):
 # or stopped on a report (the pass of 2026-12-30: a lane red in its walk, or on a
 # base that moved, read green off `7 of 7 ran`).
 OWN_VERDICT = 'Lane verdict: red'
+# A step red beside the release step, where every step may have begun (item 5788).
+OWN_RED = 'Gate red: '
 OWN_ERROR = 'release_gate.py: error:'
 
 
@@ -166,7 +168,8 @@ def row(path):
     # A worker can die before printing the offline summary. Even an exit
     # line cannot turn its mock release into a real one. Keep the outer
     # gate's early failure receipt when it stopped at the offline step.
-    early_failure = bool(receipts) and 'offline); not reached:' in receipts[-1][1][1]
+    early_failure = bool(receipts) and ('offline); not reached:' in receipts[-1][1][1]
+                                        or any(line.startswith('Step red: offline, ') for line in lines))
     unconfirmed = direct and (not receipts or not (after_offline or early_failure))
     if stopped or unfinished or unconfirmed:
         receipts, last = [], {}
@@ -180,17 +183,18 @@ def row(path):
     step_minutes, minutes_line = {}, None
     index, timing = last.get('minutes', (-1, ''))
     if index >= block_start:
-        # minutes_line appends the list of unstarted steps to the time
-        # of the last step that ran, including one that failed.
+        # Past the first `;` are the gate's wall, since its steps no longer
+        # sum to it (item 5788), and the unstarted steps.
         minutes_line = lines[index]
-        for part in timing.partition('; not reached:')[0].split(', '):
+        for part in timing.partition(';')[0].split(', '):
             name, _, value = part.rpartition(' ')
             if name and re.fullmatch(r'\d+(?:\.\d+)?', value):
                 step_minutes[name] = float(value)
     begun = next((float(m.group(1)) for m in (re.match(r'Gate start: (\d+)', l) for l in lines[:3]) if m), None)
     recorded_start = begun
     if begun is None and step_minutes:
-        begun = st.st_mtime - 60 * sum(step_minutes.values())
+        said = re.search(r'; wall (\d+(?:\.\d+)?)', timing)
+        begun = st.st_mtime - 60 * (float(said[1]) if said else sum(step_minutes.values()))
     if begun is None and not (direct and (stopped or unfinished or unconfirmed)):
         begun = getattr(st, 'st_birthtime', None)
     minutes = round((st.st_mtime - begun) / 60, 1) if begun and st.st_mtime >= begun else None
@@ -229,7 +233,7 @@ def row(path):
         ran, total = out['steps'].split(' of ')
         red = (ran != total or ran == '0' or 'not reached' in detail or out['failed'] or ' FAILED ' in summary
                or last.get('exit', '0') != '0' or out['exit'] not in (None, '0') or own_error
-               or any(line.startswith(OWN_VERDICT) for line in lines[block_start:]))
+               or any(line.startswith((OWN_VERDICT, OWN_RED)) for line in lines[block_start:]))
         # Three names and a count: gate-4435.log's 282 widenings made one
         # row of 30 kB (the pass of 2026-11-20). `failed` keeps them all.
         named = ', '.join(out['failed'][:3])

@@ -1,0 +1,244 @@
+"""The steps that run beside a gate's release step (item 5788), on real processes.
+
+Every case is a whole lane gate in a process of its own, `python3 <this file>
+<plan>`, with a stand-in for each step's command: it says its log, waits on a
+file or on nobody, and exits as the plan says. What a step waits on is a file
+another writes, never a length of time, so no case rides on the host's load.
+"""
+import contextlib
+import json
+import os
+from pathlib import Path
+import signal
+import subprocess
+import sys
+import tempfile
+import time
+import unittest
+
+sys.path[:0] = [str(Path(__file__).resolve().parents[1]), str(Path(__file__).resolve().parent)]
+
+import gates
+import resource_budget
+
+WITHIN = float(os.environ.get('RON_STEPS_WITHIN', 120))  # A ceiling on a hang; no case's verdict is read off it.
+
+STEP = r'''
+import json, os, subprocess, sys, time
+name, here = sys.argv[1], sys.argv[2]
+plan = json.load(open(f'{here}/plan.json')).get(name, {})
+def wait(path):
+    while not os.path.exists(path):
+        time.sleep(0.02)
+def mark(word, text=''):
+    with open(f'{here}/{word}-{name}.part', 'w') as f:
+        f.write(str(text))
+    os.rename(f'{here}/{word}-{name}.part', f'{here}/{word}-{name}')
+print(f'{name} begins', flush=True)
+if plan.get('grandchild'):
+    mark('grandchild', subprocess.Popen(['sleep', '600'], start_new_session=True).pid)
+mark('began', os.getpid())
+for path in plan.get('wait', []):
+    wait(f'{here}/{path}')
+print(open(f'{here}/{name}.txt').read() if os.path.exists(f'{here}/{name}.txt') else f'{name} says its own', flush=True)
+if plan.get('killed'):
+    os.kill(os.getpid(), 9)
+mark('ended')
+sys.exit(plan.get('exit', 0))
+'''
+
+
+def drive(here):
+    """The gate of a lane that touches the sim and the client, its steps the plan's."""
+    import io
+    from unittest.mock import patch
+    with contextlib.redirect_stdout(io.StringIO()):
+        import offline_tests
+        import release_gate as gate
+        import test_release_gate as fixtures
+        from gate_fixtures import CLOCK_LOG, offline_log
+    here = Path(here)
+    signal.signal(signal.SIGINT, signal.default_int_handler)  # A shell's background job ignores it.
+    plan = json.loads((here / 'plan.json').read_text())
+    (here / 'install/Data').mkdir(parents=True)
+    (here / 'install/Data/rules.xml').touch()
+    (here / 'step.py').write_text(STEP)
+    (here / 'clock.txt').write_text(CLOCK_LOG)
+    (here / 'release.txt').write_text(fixtures.GREEN_LOG)
+    real = gate.run_logged
+
+    def stand(command, *, cwd, env, check, log=None, drain=False):
+        name = gate.step_name(command)
+        if name == 'release':
+            fixtures.write_request(env['RON_FIXTURE_AUDIT_DIR'], True)
+        env = {k: v for k, v in env.items() if k != 'RON_GATE_RESOURCE_POLICY'}
+        command = [sys.executable, str(here / 'step.py'), name.replace(' ', '-'), str(here)]
+        if plan.get(name, {}).get('seats'):
+            command = [sys.executable, str(gate.ROOT / 'tools/resource_budget.py'), '--directory', str(here / 'seats'),
+                       '--cpu', '2', '--memory-mib', '1024', '--'] + command
+        return real(command, cwd=cwd, env=env, check=check, log=log)
+    with patch.object(offline_tests, 'SUITES', ('alpha',)), patch.object(offline_tests, 'HEAVY_SUITES', set()), \
+            patch.object(gate, 'run_logged', stand), patch.object(gate, '_REAL_RUN', stand), \
+            patch.object(gate, 'host_load', return_value=1.0), patch.object(gate, 'refuse_stale_agent_worktrees'), \
+            patch.object(gate, 'branch_paths', return_value=['crates/sim/src/ai/army.rs', 'crates/client/src/main.rs']), \
+            patch.object(gate, 'row_only_edits', return_value=set()), \
+            patch.object(gate, 'game_end_moves', return_value=[]):
+        (here / 'offline.txt').write_text(offline_log())
+        real_gate = gate.gate
+        with patch.object(gate, 'gate', lambda install, **kw: real_gate(
+                install, **{**kw, 'git': fixtures.UNMOVED, 'release_slots': [here / 'slot.lock']})), \
+                patch.object(sys, 'argv', ['release_gate.py', str(here / 'install'), '--report-dir', str(here / 'report'),
+                                           '--test-threads', '4', '--lane', '--no-widen', '--tests', *fixtures.WORD]):
+            gate.main()
+
+
+class StepsBeside(unittest.TestCase):
+    maxDiff = None
+
+    def setUp(self):
+        self.directory = tempfile.TemporaryDirectory()
+        self.addCleanup(self.directory.cleanup)
+        self.here = Path(self.directory.name)
+        self.addCleanup(self.sweep)
+
+    def sweep(self):
+        """A red case leaves no process of its own behind either."""
+        for _, pid, _ in self.alive():
+            with contextlib.suppress(ProcessLookupError):
+                os.kill(pid, signal.SIGKILL)
+
+    def alive(self):
+        """`(mark, pid, command)` of each stand-in, and each child of one, still
+        there; by its command too, since a pid is used again."""
+        found = []
+        for mark in [*self.here.glob('began-*'), *self.here.glob('grandchild-*')]:
+            if mark.suffix == '.part':
+                continue
+            pid = int(mark.read_text())
+            said = subprocess.run(['ps', '-o', 'stat=,command=', '-p', str(pid)], capture_output=True, text=True).stdout
+            if said and not said.startswith('Z') and (str(self.here) in said or 'sleep 600' in said):
+                found.append((mark.name, pid, said.strip()))
+        return found
+
+    def start(self, **plan):
+        (self.here / 'plan.json').write_text(json.dumps({k.replace('_', ' '): v for k, v in plan.items()}))
+        self.log = open(self.here / 'gate.log', 'wb')
+        self.addCleanup(self.log.close)
+        gate = subprocess.Popen([sys.executable, __file__, str(self.here)], stdout=self.log, stderr=subprocess.STDOUT)
+        self.addCleanup(lambda: gate.poll() is None and gate.kill())
+        return gate
+
+    def until(self, *names, gate):
+        end = time.monotonic() + WITHIN
+        while not all((self.here / name).exists() for name in names):
+            if gate.poll() is not None or time.monotonic() > end:
+                self.fail(f'{names} not seen; the gate says:\n{self.said()}')
+            time.sleep(0.02)
+
+    def said(self):
+        return (self.here / 'gate.log').read_text(errors='replace')
+
+    def ended(self, gate):
+        code = gate.wait(WITHIN)
+        # Whoever a step was, no process of it is left.
+        self.assertEqual(self.alive(), [], 'outlived the gate')
+        return code, self.said().splitlines()
+
+    def order(self, lines, *starts):
+        """Each of `starts` opens a line, in this order."""
+        at = [next((i for i, l in enumerate(lines) if l.startswith(s)), None) for s in starts]
+        self.assertNotIn(None, at, f'{starts} in\n' + '\n'.join(lines))
+        self.assertEqual(at, sorted(at), '\n'.join(lines))
+
+    def read(self):
+        """What `gates.py` makes of the log."""
+        return gates.row(self.here / 'gate.log')
+
+    def test_a_step_red_beside_a_release_step_that_would_pass(self):
+        gate = self.start(offline=dict(wait=['began-release', 'began-clippy'], exit=7),
+                          clippy=dict(wait=['never'], grandchild=True), release=dict(wait=['never'], grandchild=True))
+        code, lines = self.ended(gate)
+        self.assertNotEqual(code, 0)
+        self.order(lines, 'offline says' if 'offline says its own' in lines else 'offline begins',
+                   'Step red: offline, exit 7; stopped for it: ', 'Gate red: offline, exit 7',
+                   'Lane verdict: red in the offline step', 'Gate minutes: ', 'Gate steps: ')
+        self.assertNotIn('release begins', lines)  # Nothing of the release step's, stopped or not.
+        self.assertFalse((self.here / 'ended-release').exists())
+        self.assertIn("returned non-zero exit status 7", lines[-1])
+        self.assertFalse([l for l in lines if l.startswith(('Lane verdict: green', 'Test summary'))])
+        self.assertTrue(self.read()['verdict'].startswith('red'), self.read())
+
+    def test_the_release_step_red_with_a_step_still_running(self):
+        gate = self.start(release=dict(wait=['began-offline', 'began-clippy'], exit=9), offline=dict(wait=['go']))
+        self.until('ended-release', gate=gate)
+        end = time.monotonic() + WITHIN
+        while 'Step red: release' not in self.said() and time.monotonic() < end:
+            time.sleep(0.02)
+        (self.here / 'go').touch()
+        code, lines = self.ended(gate)
+        self.order(lines, 'Step red: release, exit 9; still running', 'offline begins', 'Offline tests: ',
+                   'guard begins', 'release begins', 'Gate red: release, exit 9')
+        self.assertTrue((self.here / 'ended-offline').exists())  # A red gate says all it can of the code.
+        self.assertIn('returned non-zero exit status 9', lines[-1])
+        self.assertTrue(self.read()['verdict'].startswith('red'), self.read())
+
+    def test_both_red_and_the_first_in_time_is_the_gate_s(self):
+        gate = self.start(release=dict(wait=['began-offline', 'began-clippy'], exit=9),
+                          offline=dict(wait=['go'], exit=7), clippy=dict(wait=['go-on']))
+        for red, then in (('release', 'go'), ('offline', 'go-on')):
+            while f'Step red: {red}' not in self.said() and gate.poll() is None:
+                time.sleep(0.02)
+            (self.here / then).touch()
+        code, lines = self.ended(gate)
+        self.assertTrue((self.here / 'ended-debug').exists())  # The second red stops nothing: it is not the gate's.
+        self.order(lines, 'Step red: release, exit 9', 'Step red: offline, exit 7',
+                   'Gate red: release, exit 9; also red: offline')
+        self.assertIn('returned non-zero exit status 9', lines[-1])
+
+    def test_a_step_beside_that_is_killed(self):
+        gate = self.start(survey=dict(wait=['began-release'], killed=True), release=dict(wait=['never'], grandchild=True))
+        code, lines = self.ended(gate)
+        self.assertNotEqual(code, 0)
+        self.order(lines, 'Step red: survey, exit -9; stopped for it: ', 'Gate red: survey, exit -9')
+        self.assertFalse((self.here / 'began-debug').exists())  # What followed it in its chain never begins.
+        self.assertIn('not reached: debug, clock', next(l for l in lines if l.startswith('Gate steps:')))
+
+    def test_the_gate_stopped_ends_its_children_and_holds_no_seat(self):
+        for signum in (signal.SIGTERM, signal.SIGINT):
+            with self.subTest(signum=signum):
+                for mark in self.here.glob('*-*'):
+                    mark.unlink()
+                for name in ('install', 'report'):
+                    subprocess.run(['rm', '-r', self.here / name], stderr=subprocess.DEVNULL)
+                hangs = dict(wait=['never'], grandchild=True, seats=True)
+                gate = self.start(offline=hangs, clippy=hangs, release=hangs)
+                self.until('began-offline', 'began-clippy', 'began-release', gate=gate)
+                self.assertEqual(len(resource_budget.status(self.here / 'seats')), 6)
+                gate.send_signal(signum)
+                code, lines = self.ended(gate)
+                self.assertEqual(code, -signum)
+                self.assertEqual(resource_budget.status(self.here / 'seats'), [])
+                self.order(lines, f'Gate red: stopped by {signum.name}', 'Gate steps: ')
+
+    def test_a_green_gate_s_log_and_its_clock_alone(self):
+        gate = self.start(offline=dict(wait=['began-release']), debug=dict(wait=['ended-release']),
+                          release=dict(wait=['began-offline', 'ended-offline', 'began-debug']))
+        code, lines = self.ended(gate)
+        self.assertEqual(code, 0, '\n'.join(lines))
+        # No line of one step's inside another's, and always the one order.
+        self.order(lines, 'pins begins', 'fmt begins', 'Beside: offline; clippy, then survey, then debug', 'offline begins',
+                   'Offline tests: ', 'debug begins', 'guard begins', 'release begins', 'clock begins', 'Gate minutes: ')
+        began = [l.split()[0] for l in lines if l.endswith(' begins')]
+        self.assertEqual(len(began), 9)
+        self.assertGreater((self.here / 'began-clock').stat().st_mtime_ns, (self.here / 'ended-debug').stat().st_mtime_ns)
+        minutes = next(l for l in lines if l.startswith('Gate minutes:'))
+        self.assertRegex(minutes, r'^Gate minutes: pins 0\.\d, fmt 0\.\d, offline .*, clock 0\.\d; wall \d+\.\d, '
+                                  r'with offline, clippy, survey, debug beside the rest$')
+        read = self.read()
+        self.assertEqual((read['steps'], read['verdict']), ('9 of 9', 'green'))
+        self.assertIsNotNone(read['clock_min'])
+        self.assertEqual(read['fixture_requests'], 1)
+
+
+if __name__ == '__main__':
+    drive(sys.argv[1])

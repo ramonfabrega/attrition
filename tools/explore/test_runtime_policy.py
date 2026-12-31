@@ -184,7 +184,7 @@ class RuntimePolicy(MockGateCase):
             report = gate.gate(root, report_dir=root / 'report', isolated=False, run=run)
             # pins and the six (Loop 4070), and the booking gate's merge pins and
             # clock around its release step (the pass of 2026-11-15)
-            self.assertEqual(len(calls), 9)
+            self.assertEqual(len(calls), 10)
             self.assertEqual(json.loads((report / 'gate-policy.json').read_text())['test_allocator']['MallocLargeCache'], '0')
             self.assertNotIn('MallocLargeCache', os.environ)
 

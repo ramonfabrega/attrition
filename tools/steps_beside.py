@@ -1,0 +1,344 @@
+"""Steps of a gate that run beside its release step (item 5788, DECISIONS 228 §4).
+
+`release_gate.py` hands `run_beside` its chains, each a list of steps that take
+one after another a build directory the release step does not, and `front`, the
+steps that share the release build's lock, on the calling thread.
+
+What it holds to, each a case of `tools/explore/test_steps_beside.py`:
+
+* the first red in time is the gate's: a chain's stops the front by its pid and
+  the other chains; the front's own lets the chains end, since a red gate says
+  all it can of the code, and stays the exit;
+* the log is never interleaved and always reads in one order: each chain's step
+  whole at its end, then the front, held until the chains are done;
+* no process outlives the call: a stopped step's descendants are listed ahead of
+  the signal, so a supervisor whose parent died of it is ended too.
+"""
+import contextlib
+import os
+import signal
+import subprocess
+import sys
+import threading
+import time
+
+PATIENCE = 30  # what a step has to end its own children (a supervisor polls every two seconds)
+
+
+class Stopped(Exception):
+    """This thread's step was stopped for another's red."""
+
+
+class GateStopped(BaseException):
+    """The gate itself was sent a signal."""
+
+    def __init__(self, signum):
+        super().__init__(signum)
+        self.signum = signum
+
+
+def _table():
+    """Every process's parent and start by pid: the start tells a pid used again."""
+    out = subprocess.run(['ps', '-axo', 'pid=,ppid=,lstart='], capture_output=True, text=True).stdout
+    rows = (line.split(None, 2) for line in out.splitlines())
+    return {int(r[0]): (int(r[1]), r[2]) for r in rows if len(r) == 3}
+
+
+def descendants(pid, table):
+    """`{pid: start}` of everything under `pid`."""
+    under, grown = {pid}, True
+    while grown:
+        more = {p for p, (parent, _) in table.items() if parent in under and p not in under}
+        under |= more
+        grown = bool(more)
+    return {p: table[p][1] for p in under - {pid} if p in table}
+
+
+def _alive(seen):
+    table = _table()
+    return {p: start for p, start in seen.items() if table.get(p, (0, None))[1] == start}
+
+
+def _signal(pids, signum):
+    for pid in pids:
+        with contextlib.suppress(ProcessLookupError, PermissionError):
+            os.kill(pid, signum)
+
+
+def stop(child, patience=PATIENCE):
+    """End `child` by its pid, and what it leaves. A supervisor of the budget ends
+    its own group at a TERM; `isolated_tests.py` dies of one while it builds, and
+    its supervisor, which leads a session of its own, would build on."""
+    seen = descendants(child.pid, _table())
+    if child.poll() is None:
+        with contextlib.suppress(ProcessLookupError):
+            child.terminate()
+        with contextlib.suppress(subprocess.TimeoutExpired):
+            child.wait(patience)
+    if child.poll() is None:
+        seen.update(descendants(child.pid, _table()))
+        child.kill()
+    left = _alive(seen)
+    _signal(left, signal.SIGTERM)
+    until = time.monotonic() + patience
+    while left and time.monotonic() < until:
+        time.sleep(0.05)
+        left = _alive(left)
+    while left:
+        table = _table()
+        for pid in list(left):
+            left.update(descendants(pid, table))
+        _signal(left, signal.SIGKILL)
+        time.sleep(0.05)
+        left = _alive(left)
+
+
+class Children:
+    """Each thread's live child, so that a step is stopped by its pid, and the
+    threads whose steps were stopped, whose next child never starts."""
+
+    def __init__(self):
+        self.lock = threading.Lock()
+        self.live, self.halted = {}, set()
+
+    def stopped(self):
+        return threading.get_ident() in self.halted
+
+    def check(self):
+        if self.stopped():
+            raise Stopped
+
+    def sleep(self, length):
+        """A sleep another's red ends."""
+        until = time.monotonic() + length
+        while (left := until - time.monotonic()) > 0:
+            self.check()
+            time.sleep(min(left, 0.1))
+        self.check()
+
+    @contextlib.contextmanager
+    def of(self, child):
+        """`child` is this thread's until the block ends."""
+        me = threading.get_ident()
+        with self.lock:
+            self.live[me] = child
+            late = me in self.halted
+        try:
+            if late:  # Halted between the check and the start.
+                stop(child)
+            yield child
+        except BaseException:
+            stop(child)
+            raise
+        finally:
+            with self.lock:
+                self.live.pop(me, None)
+
+    def halt(self, threads):
+        with self.lock:
+            self.halted.update(threads)
+            children = [self.live[t] for t in threads if t in self.live]
+        for child in children:
+            stop(child)
+
+    def forget(self, thread):
+        with self.lock:
+            self.halted.discard(thread)
+
+
+CHILDREN = Children()
+
+
+class _Bytes:
+    def __init__(self, split):
+        self.split = split
+
+    def write(self, data):
+        self.split.put(bytes(data))
+        return len(data)
+
+    def flush(self):
+        self.split.flush()
+
+
+class Split:
+    """Stands in for `sys.stdout`: what a thread that holds a part writes, text or
+    bytes, is kept in it until it is given out whole."""
+
+    def __init__(self, real):
+        self.real, self.lock, self.parts = real, threading.RLock(), {}
+        self.encoding, self.errors = getattr(real, 'encoding', None) or 'utf-8', 'backslashreplace'
+        self.buffer = _Bytes(self)
+
+    def write(self, text):
+        self.put(text.encode(self.encoding, self.errors))
+        return len(text)
+
+    def flush(self):
+        with self.lock:
+            self.real.flush()
+
+    def isatty(self):
+        return False
+
+    def put(self, data):
+        with self.lock:
+            part = self.parts.get(threading.get_ident())
+            if part is None:
+                self._out(data)
+            else:
+                part.append(data)
+
+    def _out(self, data):
+        if hasattr(self.real, 'buffer'):
+            self.real.flush()
+            self.real.buffer.write(data)
+            self.real.buffer.flush()
+        else:
+            self.real.write(data.decode(self.encoding, 'replace'))
+
+    def hold(self, thread):
+        with self.lock:
+            self.parts.setdefault(thread, [])
+
+    def give(self, thread, *, drop=False, last=''):
+        """The thread's part, whole, and `last` under it; the thread writes through again."""
+        with self.lock:
+            data = b''.join(self.parts.pop(thread, []))
+            if drop:
+                data = b''
+            if data and not data.endswith(b'\n'):
+                data += b'\n'
+            self._out(data + (f'{last}\n'.encode() if last else b''))
+            self.real.flush()
+
+
+def said_of(error):
+    code = getattr(error, 'returncode', None)
+    return f'exit {code}' if code is not None else f'{type(error).__name__}: {error}'
+
+
+def run_beside(chains, step, front, *, name, where=lambda command: '', children=CHILDREN):
+    """Run `step(command)` over each of `chains` beside `front()`. Raises the first
+    red in time, its `.beside` the name of the step where a chain's it was.
+
+    `front` tells `at(name)`, its argument, which step it is on."""
+    me, lock, reds, running = threading.get_ident(), threading.Lock(), [], {}
+    split, on = Split(sys.stdout), ['the front']
+
+    def red(who, error):
+        with lock:
+            reds.append((who, error))
+            return len(reds) == 1
+
+    def chain_of(chain):
+        mine = threading.get_ident()
+        try:
+            for command in chain:
+                who = name(command)
+                with lock:
+                    running[mine] = who
+                split.hold(mine)
+                try:
+                    children.check()
+                    step(command)
+                except BaseException as error:  # noqa: B036 - raised again on the gate's thread.
+                    if mine in children.halted:
+                        split.give(mine, drop=True, last=f'Step stopped: {who}; what it had said is {where(command)}')
+                        return
+                    first = red(who, error)
+                    with lock:
+                        ends = {t: w for t, w in running.items() if t != mine} if first else {}
+                        if first and not front_done.is_set():
+                            ends[me] = on[0]
+                    split.give(mine, last=f'Step red: {who}, {said_of(error)}'
+                               + (f"; stopped for it: {', '.join(ends.values())}" if ends else ''))
+                    children.halt(list(ends))
+                    return
+                split.give(mine)
+        finally:
+            with lock:
+                running.pop(mine, None)
+                over = not running and started.is_set() and not reds
+                if over:
+                    split.give(me)
+
+    front_done, started = threading.Event(), threading.Event()
+    threads = [threading.Thread(target=chain_of, args=(chain,), name=f'beside-{name(chain[0])}', daemon=True)
+               for chain in chains if chain]
+    print('Beside: ' + '; '.join(', then '.join(map(name, chain)) for chain in chains if chain)
+          + ' run beside the steps below; each is printed whole at its end, and what follows them is held until '
+            'they are done', flush=True)
+    real, sys.stdout = sys.stdout, split
+    split.hold(me)
+    failure = None
+    try:
+        with lock:
+            for thread in threads:
+                thread.start()
+                running[thread.ident] = 'a step to come'
+            started.set()
+        try:
+            front(lambda who: on.__setitem__(0, who))
+            front_done.set()
+        except (GateStopped, KeyboardInterrupt):
+            raise
+        except BaseException as error:  # noqa: B036 - raised again below.
+            front_done.set()
+            # Halted, its red is only the stop's.
+            if me not in children.halted and red(on[0], error):
+                with lock:
+                    still = list(running.values())
+                if still:
+                    with split.lock:
+                        split._out(f'Step red: {on[0]}, {said_of(error)}; still running, and printed ahead of what '
+                                   f'it said: {", ".join(still)}\n'.encode())
+            failure = error
+        for thread in threads:
+            thread.join()
+    except BaseException:
+        # The gate is stopped, and its children end with it.
+        children.halt([t.ident for t in threads])
+        for thread in threads:
+            thread.join()
+        raise
+    finally:
+        stopped = me in children.halted
+        split.give(me, drop=stopped, last=f'Step stopped: {on[0]}' if stopped else '')
+        sys.stdout = real
+        for ident in [me] + [t.ident for t in threads]:
+            children.forget(ident)
+    if reds:
+        who, error = reds[0]
+        if error is not failure:
+            error.beside = who
+        print(f'Gate red: {who}, {said_of(error)}'
+              + (f"; also red: {', '.join(w for w, _ in reds[1:])}" if len(reds) > 1 else ''), flush=True)
+        raise error
+
+
+SIGNALS = (signal.SIGTERM, signal.SIGINT, signal.SIGHUP)
+
+
+@contextlib.contextmanager
+def ends_with_its_children():
+    """A signal to the gate is raised where it stands, `GateStopped`, so that each
+    child is stopped on the way out; a second cuts none of that short. A signal the
+    caller had ignored stays ignored, and off the main thread nothing is asked."""
+    if threading.current_thread() is not threading.main_thread():
+        yield
+        return
+    previous = {s: signal.getsignal(s) for s in SIGNALS}
+    ours = [s for s, was in previous.items() if was is not signal.SIG_IGN]
+
+    def raised(signum, _frame):
+        for s in ours:
+            signal.signal(s, lambda *_: None)
+        raise GateStopped(signum)
+    try:
+        for s in ours:
+            signal.signal(s, raised)
+        yield
+    finally:
+        for s in ours:
+            signal.signal(s, previous[s])

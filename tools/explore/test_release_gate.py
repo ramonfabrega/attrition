@@ -200,15 +200,15 @@ def release_ran(kwargs, log=GREEN_LOG, present=True):
 
 class FixtureOutput(unittest.TestCase):
     def test_mock_receipts_remain_visible_but_cannot_be_read_as_outer_steps(self):
-        for name, count in [('test_every_child_has_explicit_install', 9),
-                            ('test_clippy_and_fmt_run_before_the_release_suite', 8)]:
+        for name, count in [('test_every_child_has_explicit_install', 10),
+                            ('test_clippy_and_fmt_run_before_the_release_suite', 9)]:
             with self.subTest(name=name), contextlib.redirect_stdout(io.StringIO()) as output:
                 result = GateTests(name).run()
                 self.assertTrue(result.wasSuccessful(), result.errors + result.failures)
                 lines = output.getvalue().splitlines()
-                self.assertTrue(any(line.startswith(f'[mock gate] Gate steps: {count} of 9') for line in lines))
+                self.assertTrue(any(line.startswith(f'[mock gate] Gate steps: {count} of 10') for line in lines))
                 self.assertTrue(all(line.startswith('[mock gate] ') for line in lines), lines)
-                if count == 8:
+                if count == 9:
                     self.assertTrue(any(line.startswith('[mock gate]   failed: ') for line in lines))
 
     def test_fragmented_output_and_failure_restore_the_stream(self):
@@ -265,9 +265,9 @@ class IsolatedGate(MockGateCase):
                                    test_threads=4, isolated=True, run=run)
             raw = (report / 'fixture-coverage.json').read_bytes()
             self.assertIn('Fixture SHA-256: ' + hashlib.sha256(raw).hexdigest(), output.getvalue().splitlines())
-            # The booking gate's nine: the seven, and `merge pins` and `clock`
+            # The booking gate's ten: the seven, the sim's debug library (item 5788), and `merge pins` and `clock`
             # around its release step (the pass of 2026-11-15).
-            self.assertEqual(len(calls), 9)
+            self.assertEqual(len(calls), 10)
             self.assertIn('tools/isolated_tests.py', release_of(calls))
             self.assertEqual(json.loads((report/'fixture-coverage.json').read_text())['missing_fixtures'], 0)
             self.assertEqual(json.loads((report/'gate-policy.json').read_text())['memory_cap_gib'], 32)
@@ -338,7 +338,7 @@ class SharedEntryPoints(MockGateCase):
                 with patch.object(gate, 'branch_paths', return_value=[]):
                     gate.gate(install, report_dir=Path(d)/'report', run=run, git=UNMOVED, **options)
                 self.assertEqual('tools/isolated_tests.py' in release_of(calls), isolated)
-                self.assertEqual(len(calls), 7 if options.get('lane') else 9)
+                self.assertEqual(len(calls), 7 if options.get('lane') else 10)
 
     def test_isolated_and_combined_receive_identical_exact_exclusions(self):
         for options in [{}, {'scope': 'HEAD'}, {'lane': True, 'tests': WORD}]:
@@ -795,9 +795,9 @@ class GateTests(MockGateCase):
                 if '--release' in command:
                     release_ran(kwargs)
             gate.gate(path, report_dir=path/'report', run=run)
-            self.assertEqual(len(calls), 9)
+            self.assertEqual(len(calls), 10)
             self.assertEqual(calls[0], ['sh', 'tools/source_pins.sh'])
-            self.assertEqual(calls[1], [sys.executable, 'tools/offline_tests.py', '--jobs', '6'])
+            self.assertEqual(calls[2], [sys.executable, 'tools/offline_tests.py', '--jobs', '6'])
             self.assertEqual(calls[4][:4], ['cargo','run','-p','rondata'])
             self.assertIn('--release', release_of(calls))
 
@@ -818,7 +818,7 @@ class GateTests(MockGateCase):
             with self.assertRaises(subprocess.CalledProcessError):
                 gate.gate(path, report_dir=path/'report', run=run)
             names=[gate.step_name(c) for c in calls]
-            self.assertEqual(names, ['pins','offline','clippy','fmt','survey','guard','merge pins','release'])
+            self.assertEqual(names, ['pins','fmt','offline','clippy','survey','debug','guard','merge pins','release'])
             self.assertLess(names.index('clippy'), names.index('release'))
             self.assertLess(names.index('fmt'), names.index('release'))
 
@@ -858,7 +858,7 @@ class GateTests(MockGateCase):
                 gate.gate(install, report_dir=Path(d)/'report', test_threads=4, isolated=True, run=run)
             lines = out.getvalue().splitlines()
             self.assertTrue(lines[-5].startswith('Gate minutes: pins '), lines[-5:])
-            self.assertTrue(lines[-4].startswith('Gate steps: 9 of 9 ran'), lines[-5:])
+            self.assertTrue(lines[-4].startswith('Gate steps: 10 of 10 ran'), lines[-5:])
 
     def test_the_receipt_carries_the_host_load(self):
         # Loop 3091: the admission receipt reads seconds while the lane gates
@@ -914,7 +914,7 @@ class GateTests(MockGateCase):
                 said = [l for l in lines if l.startswith('Host creations: ')]
                 self.assertEqual(len(said), 1, said)
                 self.assertTrue(said[0].startswith(expected), said[0])
-                self.assertTrue(lines[-4].startswith('Gate steps: 9 of 9 ran'), lines[-8:])
+                self.assertTrue(lines[-4].startswith('Gate steps: 10 of 10 ran'), lines[-8:])
                 self.assertTrue(lines[-6].startswith('Host lease: '), lines[-8:])
                 self.assertLess(lines.index(said[0]), len(lines) - 7)
 
@@ -1004,7 +1004,7 @@ garbage
                         release_ran(kwargs)
                 with patch.dict('os.environ', RUST_TEST_THREADS='16', RON_TEST_MEMCAP_GIB='999'):
                     gate.gate(path, report_dir=path/'report', test_threads=width, run=run, isolated=False)
-                self.assertEqual(len(calls), 9)
+                self.assertEqual(len(calls), 10)
                 policy=json.loads((path/'report/gate-policy.json').read_text())
                 self.assertEqual(policy['release_test_threads'], width)
                 self.assertEqual(policy['memory_cap_gib'], 20 if width <= 4 else 32)
@@ -1035,7 +1035,7 @@ garbage
                     gate.gate(path, report_dir=path/'report', run=run)
             finally:
                 gate.host_load = quiet
-            self.assertEqual(calls, [['sh', 'tools/source_pins.sh'],
+            self.assertEqual(calls, [['sh', 'tools/source_pins.sh'], ['cargo', 'fmt', '--check'],
                                      [sys.executable, 'tools/offline_tests.py', '--jobs', '6']])
 
     def test_a_pin_that_reads_the_tree_is_red_in_the_first_step_and_the_guard_before_release(self):
@@ -1047,7 +1047,7 @@ garbage
         # built) is first and stops the gate; the guard step precedes the
         # release step, so its reds stop the gate before the suite.
         for failing, ran in [('pins', ['pins']),
-                             ('guard', ['pins', 'offline', 'clippy', 'fmt', 'survey', 'guard'])]:
+                             ('guard', ['pins', 'fmt', 'offline', 'clippy', 'survey', 'debug', 'guard'])]:
             with self.subTest(failing=failing), tempfile.TemporaryDirectory() as tmp:
                 path=Path(tmp);(path/'Data').mkdir();(path/'Data/rules.xml').touch()
                 calls=[]
@@ -1077,7 +1077,7 @@ garbage
                     raise subprocess.CalledProcessError(1, command)
             with self.assertRaises(subprocess.CalledProcessError):
                 gate.gate(path, report_dir=path/'report', run=fail)
-            self.assertEqual([gate.step_name(c) for c in calls], ['pins','offline','clippy','fmt','survey'])
+            self.assertEqual([gate.step_name(c) for c in calls], ['pins','fmt','offline','clippy','survey'])
 
     def test_summary_reports_requests_not_skipped_tests(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -1202,7 +1202,7 @@ garbage
                 gate.gate(path, report_dir=path/'report', run=run, lane=True, tests=WORD, git=UNMOVED)
             said='\n'.join(str(c.args[0]) for c in printed.call_args_list if c.args)
             self.assertEqual([gate.step_name(c) for c, _ in calls],
-                             ['pins','offline','clippy','fmt','survey','guard','release'])
+                             ['pins','fmt','offline','clippy','survey','guard','release'])
             self.assertEqual(calls[5][1].get('RON_LANE'), '1')
             self.assertIn("Lane verdict: red only on the commander's lines (2)", said)
             self.assertIn('Gate steps: 7 of 7 ran', said)
@@ -2308,7 +2308,7 @@ echo "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out
                           git=git_fixture(commits=['c2729a5 Book 3337'], theirs=['docs/QUEUE.md'],
                                           ours=['crates/sim/src/city.rs']))
             said='\n'.join(str(c.args[0]) for c in printed.call_args_list if c.args)
-            self.assertEqual(len(calls), 7)
+            self.assertEqual(len(calls), 8)
             self.assertIn('no path both sides touched', said)
 
     def test_a_moved_base_whose_only_overlap_is_the_commander_s_paperwork_gates_and_lands(self):
@@ -2334,7 +2334,7 @@ echo "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out
                                           theirs=['docs/PARKED.md', 'docs/QUEUE.md'],
                                           ours=['docs/PARKED.md', 'crates/sim/src/city.rs']))
             said='\n'.join(str(c.args[0]) for c in printed.call_args_list if c.args)
-            self.assertEqual(len(calls), 7)
+            self.assertEqual(len(calls), 8)
             self.assertIn("commander's paperwork (docs/PARKED.md)", said)
             self.assertIn('land on this verdict', said)
         # The re-read after the steps follows the same rule.
@@ -2406,7 +2406,7 @@ echo "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out
                           git=git_fixture(commits=commits, theirs=overlap + ['docs/QUEUE.md'],
                                           ours=overlap + ['crates/sim/src/data/launch.rs'], theirs_diff=rows))
             said='\n'.join(str(c.args[0]) for c in printed.call_args_list if c.args)
-            self.assertEqual(len(calls), 7)
+            self.assertEqual(len(calls), 8)
             self.assertIn("row lists on the base's side", said)
             self.assertIn('land on this verdict', said)
             policy = json.loads((path/'report'/'gate-policy.json').read_text())
@@ -2457,7 +2457,7 @@ echo "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out
                           git=git_fixture(commits=commits, theirs=[held, 'docs/QUEUE.md'],
                                           ours=[held, 'crates/sim/src/data/launch.rs'], conflicts=[]))
             said='\n'.join(str(c.args[0]) for c in printed.call_args_list if c.args)
-            self.assertEqual(len(calls), 7)
+            self.assertEqual(len(calls), 8)
             self.assertIn('land on this verdict', said)
             self.assertNotIn('gate again', said)
             policy = json.loads((path/'report'/'gate-policy.json').read_text())
@@ -2502,7 +2502,7 @@ echo "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out
                               git=git_fixture(commits=commits, theirs=[held, 'docs/QUEUE.md'],
                                               ours=[held, 'crates/sim/src/data/launch.rs'], conflicts=[]))
                 said='\n'.join(str(c.args[0]) for c in printed.call_args_list if c.args)
-                self.assertEqual(len(calls), 7, name)
+                self.assertEqual(len(calls), 8, name)
                 self.assertIn('land on this verdict', said)
                 policy = json.loads((path/'report'/'gate-policy.json').read_text())
                 self.assertEqual(policy['lane']['base_overlap'],
@@ -2901,7 +2901,7 @@ class WholeLaneGate(unittest.TestCase):
             self.assertEqual(lock.read_text(), '')  # emptied when let go (Neon's B2, item 5344)
             self.assertNotIn('Whole lane: waiting', said)
             self.assertEqual([gate.step_name(c) for c, _ in calls],
-                             ['pins','offline','clippy','fmt','survey','guard','release','clock'])
+                             ['pins','fmt','offline','clippy','survey','debug','guard','release','clock'])
             self.assertIn("Lane verdict: red only on the commander's lines (2)", said)
             self.assertIn(f'Lane suite: every test but {len(gate.WHOLE_GATES_ALONE)} old ones left to the whole gates, the timed '
                           'ones included (--whole', said)
@@ -3258,8 +3258,9 @@ class LaneReleaseSlots(unittest.TestCase):
         for kw in ({'lane': True, 'tests': WORD, 'item': None}, {'lane': True, 'whole': True}):
             with self.subTest(**kw):
                 names, asked, said, freed = self.gate_steps(slots, **kw)
-                self.assertEqual(asked, [(['pins', 'offline', 'clippy', 'fmt', 'survey', 'guard'], None)])
-                self.assertEqual(names[:7], ['pins', 'offline', 'clippy', 'fmt', 'survey', 'guard', 'release'])
+                ahead = ['pins', 'fmt', 'offline', 'clippy', 'survey'] + ['debug'] * ('whole' in kw) + ['guard']
+                self.assertEqual(asked, [(ahead, None)])
+                self.assertEqual(names[:len(ahead) + 1], ahead + ['release'])
                 self.assertEqual(freed, ['', ''])
                 self.assertIn('Lane release: slot 1 of 2', said)
                 self.assertIn('Lane verdict: green', said)
@@ -3474,11 +3475,12 @@ class OfflineBesideLoad(unittest.TestCase):
     def steps(self, exits, loads, *, lane=False, offline_left=False, commands=None):
         logs, slept, reached = [], [], []
         codes = iter(exits)
-        self.guard_told = []
+        self.guard_told, self.guard_suites = [], 0
 
         def run(command, **kwargs):
             if gate.step_name(command) == 'guard':
                 self.guard_told.append(kwargs['env'].get('RON_GUARD_PRIOR_STEPS_DONE'))
+            self.guard_suites += command == gate.guard_suites_command()
             if gate.step_name(command) == 'offline':
                 logs.append(kwargs['log'])
                 Path(kwargs['log']).write_text(self.log)
@@ -3541,22 +3543,24 @@ class OfflineBesideLoad(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'offline'):
             self.steps([1, 0], [50.0, 10.0])
 
-    def test_the_guard_skips_the_offline_suites_only_when_they_passed(self):
+    def test_a_red_left_to_the_booking_gate_runs_the_guard_s_own_suites(self):
         # Reader E's E2 (2026-12-22, second): a red left to the booking gate
         # is a step begun, not passed, and the guard's own five suites are
-        # then the lane's only reading of them.
+        # then the lane's only reading of them. The guard step no longer waits
+        # for the offline one (item 5788), so that step runs them itself.
         commands = [['sh', 'tools/source_pins.sh'], [sys.executable, 'tools/offline_tests.py', '--jobs', '6'],
                     ['cargo', 'fmt', '--check'], ['zsh', 'tools/guard.sh', '--built']]
         probe = gate.OFFLINE_QUIET_LANE // gate.QUIET_POLL
-        for exits, loads, told in (([0], [], '1'),
-                                   ([1, 0], [50.0, 10.0], '1'),
-                                   ([1, 1], [99.0] + [99.0] * probe, None)):
+        for exits, loads, left in (([0], [], False),
+                                   ([1, 0], [50.0, 10.0], False),
+                                   ([1, 1], [99.0] + [99.0] * probe, True)):
             with self.subTest(exits=exits):
                 _, out, error, _, reached = self.steps(exits, loads, lane=True, offline_left=True, commands=commands)
                 self.assertIsNone(error, out)
                 self.assertEqual(reached, ['pins', 'offline', 'fmt', 'guard'])
-                self.assertEqual('left to the booking gate' in out, told is None)
-                self.assertEqual(self.guard_told, [told])
+                self.assertEqual('left to the booking gate' in out, left)
+                self.assertEqual(self.guard_told, ['1'])
+                self.assertEqual(self.guard_suites, int(left))
 
     def test_a_lane_that_leaves_tools_leaves_a_second_red_on_a_loaded_host_to_the_booking_gate(self):
         probe = gate.OFFLINE_QUIET_LANE // gate.QUIET_POLL
@@ -3796,7 +3800,7 @@ class QuietClock(unittest.TestCase):
         # Red beside load, then red alone: two attempts, one step (the pass
         # of 2026-11-16).
         self.assertEqual([gate.step_name(c) for c in calls][-3:], ['release', 'clock', 'clock'])
-        self.assertIn('Gate steps: 9 of 9 ran', out)
+        self.assertIn('Gate steps: 10 of 10 ran', out)
 
     def test_a_lane_that_leaves_the_client_runs_no_clock(self):
         # A lane that does not touch the client leaves the whole client crate,
@@ -3936,7 +3940,7 @@ class ClockBesideLoad(unittest.TestCase):
         self.assertNotIn('drained lease', out)
         # One step, one minute entry, however many attempts.
         self.assertIn(', clock ', next(l for l in out.splitlines() if l.startswith('Gate minutes:')))
-        self.assertIn('Gate steps: 9 of 9 ran', out)
+        self.assertIn('Gate steps: 10 of 10 ran', out)
 
     def test_a_red_beside_load_is_measured_once_more_under_the_drained_lease(self):
         for second, verdict in ((0, 'green'), (101, 'red')):
@@ -3960,7 +3964,7 @@ class ClockBesideLoad(unittest.TestCase):
                     self.assertEqual(error.returncode, 101)
                 else:
                     self.assertIsNone(error, out)
-                self.assertIn('Gate steps: 9 of 9 ran', out)
+                self.assertIn('Gate steps: 10 of 10 ran', out)
                 minutes = next(l for l in out.splitlines() if l.startswith('Gate minutes:'))
                 self.assertEqual(minutes.count('clock'), 1, minutes)
 
@@ -3990,7 +3994,7 @@ class ClockBesideLoad(unittest.TestCase):
                     self.assertIsInstance(error, subprocess.CalledProcessError, out)
                     self.assertIn('Clock: red beside load (exit 101), then red alone under the drained lease\n', out)
                     self.assertNotIn('left to the next whole gate', out)
-                self.assertIn('Gate steps: 9 of 9 ran', out)
+                self.assertIn('Gate steps: 10 of 10 ran', out)
 
     def test_the_policy_names_both_leases_in_order(self):
         # The policy file is written before the first step; the clock reads
@@ -4653,7 +4657,7 @@ class TheGuardStepOnALane(unittest.TestCase):
     """DECISIONS 197 §2 (item 5363): the guard step's debug sim library is
     left to the booking gate where the release binaries are (`sim_crate_left`)."""
 
-    def guard(self, touched, **kw):
+    def debug(self, touched, **kw):
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp); (path/'Data').mkdir(); (path/'Data/rules.xml').touch()
             kw.setdefault('whole_lock', path/'whole-lane.lock')
@@ -4667,26 +4671,23 @@ class TheGuardStepOnALane(unittest.TestCase):
                     patch.object(gate, 'row_only_edits', return_value=set()), \
                     patch.object(gate, 'game_end_moves', return_value=[]):
                 gate.gate(path, report_dir=path/'report', run=run, test_threads=4, git=UNMOVED, **kw)
-        return next(c for c in calls if gate.step_name(c) == 'guard')
+        self.assertEqual([c for c in calls if gate.step_name(c) == 'guard'], [['zsh', 'tools/guard.sh', '--built', '--sim-left']])
+        return gate.debug_command() in calls
 
     def test_a_lane_off_the_sim_leaves_its_debug_library(self):
-        self.assertEqual(self.guard(['tools/brief.py'], lane=True, tests=WORD),
-                         ['zsh', 'tools/guard.sh', '--built', '--sim-left'])
-        self.assertEqual(self.guard(['crates/sim/src/ai/army.rs'], lane=True, tests=WORD),
-                         ['zsh', 'tools/guard.sh', '--built'])
-        self.assertEqual(self.guard(['Cargo.lock'], lane=True, tests=WORD),
-                         ['zsh', 'tools/guard.sh', '--built'])
+        self.assertFalse(self.debug(['tools/brief.py'], lane=True, tests=WORD))
+        self.assertTrue(self.debug(['crates/sim/src/ai/army.rs'], lane=True, tests=WORD))
+        self.assertTrue(self.debug(['Cargo.lock'], lane=True, tests=WORD))
         # The two files the sim's library tests read outside the crate (item 5367).
         for path in ('docs/NATIONS.md', 'tools/memcap.sh', 'crates/rondata/src/load.rs'):
-            self.assertEqual(self.guard([path], lane=True, tests=WORD), ['zsh', 'tools/guard.sh', '--built'])
+            self.assertTrue(self.debug([path], lane=True, tests=WORD), path)
         # A sibling of `load.rs` is a row lane's leaf: it leaves the sim (item 5368).
-        self.assertEqual(self.guard(['crates/rondata/src/loader.rs'], lane=True, tests=WORD),
-                         ['zsh', 'tools/guard.sh', '--built', '--sim-left'])
+        self.assertFalse(self.debug(['crates/rondata/src/loader.rs'], lane=True, tests=WORD))
         # `--whole` keeps it, as it keeps the release binaries; the booking gate always.
-        self.assertEqual(self.guard(['tools/brief.py'], lane=True, whole=True),
-                         ['zsh', 'tools/guard.sh', '--built'])
-        self.assertEqual(self.guard(['tools/brief.py'], scope='abc1234'), ['zsh', 'tools/guard.sh', '--built'])
+        self.assertTrue(self.debug(['tools/brief.py'], lane=True, whole=True))
+        self.assertTrue(self.debug(['tools/brief.py'], scope='abc1234'))
         self.assertEqual(gate.step_name(['zsh', 'tools/guard.sh', '--built', '--sim-left']), 'guard')
+        self.assertEqual(gate.step_name(gate.debug_command()), 'debug')
 
     def test_every_file_a_nations_row_says_it_is_loaded_at_keeps_the_sim(self):
         # Item 5368, the review of 5367: `cities::nations`' audit reads
@@ -4702,7 +4703,16 @@ class TheGuardStepOnALane(unittest.TestCase):
             self.assertTrue(path.startswith(gate.SIM_BUILD_INPUTS), path)
             self.assertFalse(gate.sim_crate_left([path], lane=True, whole=False), path)
 
-    def test_guard_receives_prior_steps_done_only_after_pins_offline_and_fmt(self):
+    def test_the_debug_library_s_step_and_the_guard_s_suites_are_guard_sh_s_own_lines(self):
+        script = (gate.ROOT / 'tools/guard.sh').read_text()
+        line = next(l for l in script.splitlines() if l.startswith('if [ -n "$BUILT" ] && [ -z "$SIM_LEFT" ]'))
+        ran = [w for w in gate.debug_command() if not w.startswith('--test-threads=')]
+        self.assertIn(' '.join(ran[:7]), line)
+        self.assertIn(' '.join(ran[7:]), line)
+        self.assertEqual(gate.phase_budget(gate.debug_command())[0], gate.DEBUG_THREADS)
+        self.assertIn(f"python3 -m unittest -q {' '.join(gate.GUARD_SUITES)})", script)
+
+    def test_guard_receives_prior_steps_done_only_after_pins_and_fmt(self):
         seen = []
 
         def run(command, **kwargs):
