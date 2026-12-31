@@ -32,8 +32,11 @@ session. A lane is named as `ccc list` names it. The exits:
                                              is finished, land instead (Loop 3833)
     6  STALLED <lane> <minutes>              a working row idle --stalled-after minutes
                                              with no child process but its servers, or
-                                             behind a child older than
-                                             --stalled-child-after (named): a gate's or
+                                             behind children each older than
+                                             --stalled-child-after (75), or, with a gate
+                                             or a capture's waiter under the session,
+                                             --stalled-gate-after (120); the oldest is
+                                             named: a gate's or
                                              a capture's exit notice was lost (parked
                                              1871, 178 minutes); one line to the lane
                                              says what to read. Never a lane whose held
@@ -611,7 +614,7 @@ def is_server(command):
     return command.startswith(SERVERS)
 
 
-def stalled(watch, states, idle_minutes, children, after, reported, child_after=0):
+def stalled(watch, states, idle_minutes, children, after, reported, child_after=0, gating=(), gate_after=0):
     """The first watched lane that is `working`, idle for `after` minutes
     or more, with no child process but its servers, not yet in `reported`
     — as (6, `STALLED <lane> <minutes>`), or None. Parked 1871: 1738's lane
@@ -626,7 +629,13 @@ def stalled(watch, states, idle_minutes, children, after, reported, child_after=
     child four hours, and a child of any age read as a wait). With
     `child_after` above zero, a lane idle past `after` whose every
     non-server child has outlived `child_after` is named with the oldest
-    child; a child of unknown age, or one younger, is a wait."""
+    child; a child of unknown age, or one younger, is a wait.
+
+    A lane in `gating` holds a gate or a capture's waiter (`gate_under` over
+    `LONG_WAIT`), and `gate_after` is its bound in place of `child_after`:
+    no one number parts a hung script of a lane's own (90.7 minutes under
+    90) from an honest gate (90.6), and past those two waits the longest
+    honest stretch of 176 items was a mutation batch's 73.2 (pass 1256)."""
     for lane in watch:
         if states.get(lane) != WORKING or lane in reported:
             continue
@@ -636,7 +645,8 @@ def stalled(watch, states, idle_minutes, children, after, reported, child_after=
         waits = [(c if isinstance(c, tuple) else (None, c)) for c in children.get(lane, [])]
         waits = [(age, cmd) for age, cmd in waits if not is_server(cmd)]
         if waits:
-            if not child_after or any(age is None or age < child_after for age, _ in waits):
+            bound = gate_after if lane in gating else child_after
+            if not bound or any(age is None or age < bound for age, _ in waits):
                 continue
             age, cmd = max(waits, key=lambda w: w[0])
             reported.add(lane)
@@ -703,12 +713,17 @@ GATE = re.compile(r'^\S*[Pp]ython[\d.]*(\s+-\S+)*\s+\S*release_gate\.py\b'
                   r'|^\S*cargo(\s+\+\S+)?\s+test\b'
                   r'|^\S*(zsh|bash|sh)\s+\S*check\.sh\s+test\b')
 
+# The same, or what a lane waits on a capture with. The capture itself is
+# RonDriver's child and never the lane's (`viadriver.sh` returns at once),
+# so its waiter is what the session holds.
+LONG_WAIT = re.compile(GATE.pattern + r'|^\S*(zsh|bash|sh)\s+\S*(waitrun|viadriver)\.sh\b')
 
-def gate_under(pid, table):
+
+def gate_under(pid, table, pattern=GATE):
     """The shallowest descendant of `pid` in a `process_table` whose
     command line is a gate — a `release_gate.py`, a `cargo test`, a
-    `check.sh test` run as its own process — as `(minutes, command)`, or
-    None. A background task runs as a shell under the session and the
+    `check.sh test` run as its own process, or what `pattern` says — as
+    `(minutes, command)`, or None. A background task runs as a shell under the session and the
     gate under the shell, so the shell's text is never matched; a
     descendant of the lane's session is the lane's own."""
     if pid is None:
@@ -720,7 +735,7 @@ def gate_under(pid, table):
     while level:
         for child in level:
             _, minutes, command = table[child]
-            if GATE.search(command):
+            if pattern.search(command):
                 return minutes, command
         seen.update(level)
         level = sorted(c for parent in level for c in kids.get(parent, []) if c not in seen)
@@ -1253,9 +1268,12 @@ def main(argv=None):
                         help='arm an --arm-after-push lane\'s held draft once its working row has idled this '
                              'long with nothing running, instead of a STALLED exit (Loop 3795); 0 takes '
                              '--stalled-after\'s threshold')
-    parser.add_argument('--stalled-child-after', type=float, default=90, metavar='MIN',
+    parser.add_argument('--stalled-child-after', type=float, default=75, metavar='MIN',
                         help='a stalled lane whose every child has run this long is named with the child '
                              '(Loop 2820: a subagent\'s four-hour background test read as a wait); 0 off')
+    parser.add_argument('--stalled-gate-after', type=float, default=120, metavar='MIN',
+                        help='the same for a lane with a gate or a capture\'s waiter under its session, '
+                             'in place of --stalled-child-after; 0 off')
     parser.add_argument('--uncleared-after', type=float, default=5, metavar='MIN',
                         help="exit UNCLEARED once per lane whose newest transcript ends on a /clear "
                              "this long with no turn after it (parked 2127); 0 off")
@@ -1409,8 +1427,13 @@ def main(argv=None):
                 live = [lane for lane in watch
                         if lane not in held_armed or (sessions.get(lane) and held_armed[lane]
                                                       and sessions[lane] != held_armed[lane])]
+                # One more `ps`, and only for a row idle past the bound.
+                quiet = [lane for lane in live if states.get(lane) == WORKING and children.get(lane)
+                         and idle.get(lane) is not None and idle[lane] >= args.stalled_after]
+                table = process_table() if quiet else {}
+                long_waits = {lane for lane in quiet if gate_under(pids[lane], table, LONG_WAIT)}
                 found = stalled(live, states, idle, children, args.stalled_after, stalled_reported,
-                                args.stalled_child_after)
+                                args.stalled_child_after, long_waits, args.stalled_gate_after)
                 if found:
                     return finish(found)
         rests = getattr(roster, 'rests', {})

@@ -13,6 +13,7 @@ import signal
 import subprocess
 import sys
 import tempfile
+import threading
 import time
 import unittest
 
@@ -20,6 +21,7 @@ sys.path[:0] = [str(Path(__file__).resolve().parents[1]), str(Path(__file__).res
 
 import gates
 import resource_budget
+import steps_beside
 
 WITHIN = float(os.environ.get('RON_STEPS_WITHIN', 120))  # A ceiling on a hang; no case's verdict is read off it.
 
@@ -48,6 +50,24 @@ sys.exit(plan.get('exit', 0))
 '''
 
 
+class FailsOnce:
+    """The gate's output on a disk that is full for one write: the first that holds `word`."""
+
+    def __init__(self, real, word):
+        self.real, self.word, self.buffer, self.encoding = real, word.encode(), self, 'utf-8'
+
+    def write(self, data):
+        if self.word and self.word in (data.encode() if isinstance(data, str) else data):
+            self.word = b''
+            raise OSError(28, 'No space left on device')
+        self.real.flush()
+        self.real.buffer.write(data.encode() if isinstance(data, str) else data)
+        return len(data)
+
+    def flush(self):
+        self.real.flush()
+
+
 def drive(here):
     """The gate of a lane that touches the sim and the client, its steps the plan's."""
     import io
@@ -64,7 +84,24 @@ def drive(here):
     (here / 'install/Data/rules.xml').touch()
     (here / 'step.py').write_text(STEP)
     (here / 'clock.txt').write_text(CLOCK_LOG)
-    (here / 'release.txt').write_text(fixtures.GREEN_LOG)
+    (here / 'release.txt').write_text(fixtures.RELEASE_LOG if plan.get('release', {}).get('forgiven')
+                                      else fixtures.GREEN_LOG)
+    if plan.get('write fails'):
+        sys.stdout = FailsOnce(sys.stdout, plan['write fails'])
+    join, hold = threading.Thread.join, steps_beside.Split.hold
+
+    def joined(thread, *rest):
+        # The gate joins a chain only once its front has ended: a step may wait on it.
+        if thread.name.startswith('beside-'):
+            (here / 'front-ended').touch()
+        return join(thread, *rest)
+
+    def held(split, thread):
+        # A chain's thread that ends where no step of it is red.
+        if plan.get('thread ends') and threading.current_thread().name.startswith('beside-clippy') \
+                and (here / f"ended-{plan['thread ends']}").exists():
+            sys.exit()
+        return hold(split, thread)
     real = gate.run_logged
 
     def stand(command, *, cwd, env, check, log=None, drain=False):
@@ -79,6 +116,7 @@ def drive(here):
         return real(command, cwd=cwd, env=env, check=check, log=log)
     with patch.object(offline_tests, 'SUITES', ('alpha',)), patch.object(offline_tests, 'HEAVY_SUITES', set()), \
             patch.object(gate, 'run_logged', stand), patch.object(gate, '_REAL_RUN', stand), \
+            patch.object(threading.Thread, 'join', joined), patch.object(steps_beside.Split, 'hold', held), \
             patch.object(gate, 'host_load', return_value=1.0), patch.object(gate, 'refuse_stale_agent_worktrees'), \
             patch.object(gate, 'branch_paths', return_value=['crates/sim/src/ai/army.rs', 'crates/client/src/main.rs']), \
             patch.object(gate, 'row_only_edits', return_value=set()), \
@@ -202,6 +240,72 @@ class StepsBeside(unittest.TestCase):
         self.order(lines, 'Step red: survey, exit -9; stopped for it: ', 'Gate red: survey, exit -9')
         self.assertFalse((self.here / 'began-debug').exists())  # What followed it in its chain never begins.
         self.assertIn('not reached: debug, clock', next(l for l in lines if l.startswith('Gate steps:')))
+
+    def verdicts(self, lines):
+        return [l for l in lines if l.startswith('Lane verdict:')]
+
+    def test_a_step_beside_whose_output_is_not_written_is_red(self):
+        # Pass 1256: `survey`'s write failed once, its thread died of it, `debug` never ran and the gate was green.
+        gate = self.start(write_fails='survey begins', debug=dict(exit=101))
+        code, lines = self.ended(gate)
+        self.assertNotEqual(code, 0, '\n'.join(lines))
+        self.order(lines, 'Step red: survey, OSError: [Errno 28] No space left on device', 'Gate red: survey, OSError: ',
+                   'Lane verdict: red in the survey step', 'Gate steps: ')
+        self.assertIn('survey.log', next(l for l in lines if l.startswith('Step red: survey')))
+        self.assertEqual(len(self.verdicts(lines)), 1)
+        self.assertFalse((self.here / 'began-debug').exists())
+        self.assertIn('not reached: debug, clock', next(l for l in lines if l.startswith('Gate steps:')))
+        self.assertTrue(self.read()['verdict'].startswith('red'), self.read())
+
+    def test_what_stood_in_line_is_not_written_and_the_gate_is_red(self):
+        # The last chain to end gives out what was held of the steps in line, on its own thread.
+        gate = self.start(write_fails='guard begins', debug=dict(wait=['front-ended']), offline=dict(wait=['front-ended']))
+        code, lines = self.ended(gate)
+        self.assertNotEqual(code, 0, '\n'.join(lines))
+        self.assertTrue([l for l in lines if l.startswith('Gate red: ') and 'OSError' in l], '\n'.join(lines))
+        self.assertEqual([l for l in self.verdicts(lines) if 'green' in l], [])
+
+    def test_a_red_whose_line_is_not_written_still_stops_the_release_step(self):
+        gate = self.start(write_fails='Step red: offline', offline=dict(wait=['began-release'], exit=7),
+                          release=dict(wait=['never'], grandchild=True))
+        code, lines = self.ended(gate)
+        self.assertNotEqual(code, 0)
+        self.order(lines, 'Gate red: offline, exit 7', 'Lane verdict: red in the offline step')
+
+    def test_a_chain_that_ends_with_a_step_unrun_and_none_red(self):
+        gate = self.start(thread_ends='survey')
+        code, lines = self.ended(gate)
+        self.assertNotEqual(code, 0, '\n'.join(lines))
+        self.assertFalse((self.here / 'began-debug').exists())
+        self.order(lines, 'Gate red: debug, ', 'Lane verdict: red in the debug step', 'Gate steps: ')
+        self.assertEqual(len(self.verdicts(lines)), 1)
+
+    def test_a_step_red_beside_after_the_release_step_ended_green(self):
+        gate = self.start(offline=dict(wait=['front-ended'], exit=7))
+        code, lines = self.ended(gate)
+        self.assertNotEqual(code, 0)
+        self.assertTrue((self.here / 'ended-release').exists())
+        self.order(lines, 'Step red: offline, exit 7', 'release begins', 'Test summary', 'Gate red: offline, exit 7',
+                   'Lane verdict: red in the offline step')
+        # The release step had ended: nothing of it is stopped, and what it said is printed.
+        self.assertNotIn('release', next(l for l in lines if l.startswith('Step red: offline')))
+        self.assertFalse([l for l in lines if l.startswith('Step stopped: ')])
+        self.assertEqual(len(self.verdicts(lines)), 1)
+        self.assertTrue(self.read()['verdict'].startswith('red'), self.read())
+
+    def test_a_release_step_forgiven_and_a_step_beside_red_after_it(self):
+        gate = self.start(release=dict(forgiven=True, exit=101), offline=dict(wait=['front-ended'], exit=7))
+        code, lines = self.ended(gate)
+        self.assertNotEqual(code, 0)
+        self.assertEqual([l.partition(',')[0] for l in self.verdicts(lines)], ['Lane verdict: red in the offline step'])
+
+    def test_a_release_step_forgiven_with_every_step_beside_green(self):
+        gate = self.start(release=dict(forgiven=True, exit=101), offline=dict(wait=['front-ended']))
+        code, lines = self.ended(gate)
+        self.assertEqual(code, 0, '\n'.join(lines))
+        self.assertEqual([l.partition(':')[2].partition(' (')[0] for l in self.verdicts(lines)],
+                         [" red only on the commander's lines"])
+        self.order(lines, 'Test summary', 'clock begins', "Lane verdict: red only on the commander's lines", 'Gate minutes: ')
 
     def test_the_gate_stopped_ends_its_children_and_holds_no_seat(self):
         for signum in (signal.SIGTERM, signal.SIGINT):
