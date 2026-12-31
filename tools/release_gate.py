@@ -3707,7 +3707,7 @@ def _run_steps(commands, *, run, env, audit_dir, report_dir, require_fixtures, r
     the clock is last and alone, since it measures the host."""
     passed = set()
 
-    def step(command):
+    def step(command, exited=lambda: None):
         is_release = step_name(command) == 'release'
         # Item 5344: the wait for a slot is before the step's clock starts,
         # so `Gate minutes:` stays the steps' own.
@@ -3716,7 +3716,7 @@ def _run_steps(commands, *, run, env, audit_dir, report_dir, require_fixtures, r
             _run_step(command, run=run, env=env, audit_dir=audit_dir, report_dir=report_dir,
                       require_fixtures=require_fixtures, reached=reached, lane=lane, word=word,
                       seconds=seconds, verdicts=verdicts, is_release=is_release,
-                      whole=whole, offline_left=offline_left, passed=passed)
+                      whole=whole, offline_left=offline_left, passed=passed, exited=exited)
         finally:
             if slot is not None:
                 free_slot(slot)
@@ -3730,13 +3730,13 @@ def _run_steps(commands, *, run, env, audit_dir, report_dir, require_fixtures, r
     ahead = commands[:next(i for i, c in enumerate(commands) if step_name(c) in sum(BESIDE, ()))]
     rest = [c for c in commands if not any(c is x for x in ahead + of_chains)]
 
-    def front(at, begin):
+    def front(at, begin, exited):
         for command in rest:
             if step_name(command) == BEHIND_THE_GUARD:
                 begin([command], lambda log=step_log(report_dir, command): pins_built(log))
             elif not is_clock(command):
                 at(step_name(command))
-                step(command)
+                step(command, exited)
     for command in ahead:
         step(command)
     run_beside(chains, step, front, name=step_name, where=lambda c: step_log(report_dir, c))
@@ -3751,9 +3751,11 @@ def step_log(report_dir, command):
 
 
 def _run_step(command, *, run, env, audit_dir, report_dir, require_fixtures, reached,
-              lane, word, seconds, verdicts, is_release, whole=True, offline_left=False, passed=None):
+              lane, word, seconds, verdicts, is_release, whole=True, offline_left=False, passed=None,
+              exited=lambda: None):
     """`passed` gathers the names of the steps that passed: `reached` holds
-    every step begun, an offline red left to the booking gate among them."""
+    every step begun, an offline red left to the booking gate among them.
+    `exited()` is called where the step has exited red by itself."""
     passed = set() if passed is None else passed
     began = time.monotonic()
     child_env = env.copy()
@@ -3793,6 +3795,7 @@ def _run_step(command, *, run, env, audit_dir, report_dir, require_fixtures, rea
             passed.add(step_name(command))
     except subprocess.CalledProcessError as failure:
         CHILDREN.check()
+        exited()  # Before what it left is read: a step beside that is red meanwhile is the second (item 5793).
         failure.walk_red = walk_red(extra['log']) if is_release else None
         if is_merge_pins(command):
             print(merge_pins_line(extra['log'], failure.returncode), flush=True)

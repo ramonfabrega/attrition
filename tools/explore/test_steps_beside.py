@@ -9,6 +9,7 @@ import contextlib
 import json
 import os
 from pathlib import Path
+import shutil
 import signal
 import subprocess
 import sys
@@ -53,6 +54,8 @@ mark('ended')
 sys.exit(plan.get('exit', 0))
 '''
 
+OWN_TEST = 'walk::tests::a_rule_of_the_lane_s'
+
 
 class FailsOnce:
     """The gate's output on a disk that is full for one write: the first that holds `word`."""
@@ -94,6 +97,8 @@ def drive(here):
     (here / 'merge-pins.txt').write_text(said.replace('... ok', '... FAILED', 1) if red else said)
     (here / 'release.txt').write_text(fixtures.RELEASE_LOG if plan.get('release', {}).get('forgiven')
                                       else fixtures.GREEN_LOG)
+    if plan.get('release', {}).get('failed'):
+        (here / 'release.txt').write_text(fixtures.RELEASE_LOG.replace('diff::endpoint::the_handoff_s_endpoint', OWN_TEST))
     if plan.get('write fails'):
         sys.stdout = FailsOnce(sys.stdout, plan['write fails'])
     join, hold = threading.Thread.join, steps_beside.Split.hold
@@ -110,6 +115,14 @@ def drive(here):
                 and (here / f"ended-{plan['thread ends']}").exists():
             sys.exit()
         return hold(split, thread)
+    reports = gate._release_reports
+
+    def reading(*rest):
+        # The release step's own exit is behind it. `red while read` has said its red, and has done all it does of it.
+        (here / 'reading').touch()
+        while plan.get('red while read') and any(t.name == f"beside-{plan['red while read']}" for t in threading.enumerate()):
+            time.sleep(0.02)
+        return reports(*rest)
     real = gate.run_logged
 
     def stand(command, *, cwd, env, check, log=None, drain=False):
@@ -125,6 +138,7 @@ def drive(here):
     with patch.object(offline_tests, 'SUITES', ('alpha',)), patch.object(offline_tests, 'HEAVY_SUITES', set()), \
             patch.object(gate, 'run_logged', stand), patch.object(gate, '_REAL_RUN', stand), \
             patch.object(threading.Thread, 'join', joined), patch.object(steps_beside.Split, 'hold', held), \
+            patch.object(gate, '_release_reports', reading), \
             patch.object(gate, 'host_load', return_value=1.0), patch.object(gate, 'refuse_stale_agent_worktrees'), \
             patch.object(gate, 'branch_paths', return_value=['crates/sim/src/ai/army.rs', 'crates/client/src/main.rs']), \
             patch.object(gate, 'refuse_a_bare_booking_gate'), patch.object(gate, 'bare_gate_lock', return_value=None), \
@@ -311,6 +325,15 @@ class StepsBeside(unittest.TestCase):
         self.assertNotEqual(code, 0)
         self.assertEqual([l.partition(',')[0] for l in self.verdicts(lines)], ['Lane verdict: red in the offline step'])
 
+    def test_a_red_beside_after_a_forgiven_release_step_stops_the_other_chain(self):
+        # Forgiven, that exit is no red, and the first in time is the chain's.
+        gate = self.start(release=dict(forgiven=True, exit=101), offline=dict(wait=['front-ended'], exit=7),
+                          clippy=dict(wait=['never'], grandchild=True))
+        code, lines = self.ended(gate)
+        self.assertNotEqual(code, 0)
+        self.assertTrue([l for l in lines if l == 'Step red: offline, exit 7; stopped for it: clippy'], '\n'.join(lines))
+        self.order(lines, 'Step red: offline', 'Step stopped: clippy', 'Gate red: offline, exit 7')
+
     def test_a_release_step_forgiven_with_every_step_beside_green(self):
         gate = self.start(release=dict(forgiven=True, exit=101), offline=dict(wait=['front-ended']))
         code, lines = self.ended(gate)
@@ -318,6 +341,36 @@ class StepsBeside(unittest.TestCase):
         self.assertEqual([l.partition(':')[2].partition(' (')[0] for l in self.verdicts(lines)],
                          [" red only on the commander's lines"])
         self.order(lines, 'Test summary', 'clock begins', "Lane verdict: red only on the commander's lines", 'Gate minutes: ')
+
+    def test_a_release_step_red_by_itself_says_so_whoever_is_red_while_its_reports_are_read(self):
+        """Pass 1256's D3: it was `Step stopped: release`, with its failed tests and its 137 unsaid."""
+        for code, beside in ((101, 'offline'), (137, 'offline'), (101, 'merge pins'), (137, 'merge pins')):
+            with self.subTest(code=code, beside=beside):
+                for left in self.here.iterdir():
+                    shutil.rmtree(left) if left.is_dir() else left.unlink()
+                gate = self.start(booking=beside == 'merge pins', red_while_read=beside, release=dict(failed=True, exit=code),
+                                  **{beside.replace(' ', '_'): dict(builds=[], wait=['reading'], exit=7)})
+                ended, lines = self.ended(gate)
+                self.assertNotEqual(ended, 0)
+                self.order(lines, f'Step red: {beside}, exit 7', 'release begins', 'Test summary: ', f'  failed: rondata::{OWN_TEST}',
+                           f'Gate red: release, exit {code}; also red: {beside}', 'Gate steps: ')
+                self.assertFalse([l for l in lines if l.startswith('Step stopped: release')])
+                self.assertIn(f'returned non-zero exit status {code}', lines[-1])
+                self.assertTrue((self.here / 'ended-debug').exists())  # The second red stops no other chain.
+                if beside == 'offline':
+                    self.assertEqual(len(self.verdicts(lines)), 1)
+                    self.assertIn(OWN_TEST, self.verdicts(lines)[0])
+                    self.assertIn('(137)' if code == 137 else 'red', self.verdicts(lines)[0])
+                    self.assertTrue(self.read()['verdict'].startswith('red'), self.read())
+
+    def test_a_release_step_forgiven_and_a_step_beside_red_while_its_reports_are_read(self):
+        gate = self.start(red_while_read='offline', release=dict(forgiven=True, exit=101),
+                          offline=dict(wait=['reading'], exit=7))
+        code, lines = self.ended(gate)
+        self.assertNotEqual(code, 0)
+        self.order(lines, 'Step red: offline, exit 7', 'Test summary: ', 'Gate red: offline, exit 7')
+        self.assertFalse([l for l in lines if l.startswith('Step stopped: release')])
+        self.assertEqual([l.partition(',')[0] for l in self.verdicts(lines)], ['Lane verdict: red in the offline step'])
 
     def test_the_gate_stopped_ends_its_children_and_holds_no_seat(self):
         for signum in (signal.SIGTERM, signal.SIGINT):
@@ -401,6 +454,161 @@ class StepsBeside(unittest.TestCase):
         self.assertNotEqual(code, 0)
         self.assertFalse((self.here / 'began-merge-pins').exists() or (self.here / 'began-release').exists())
         self.assertIn('Gate red: guard, exit 9', '\n'.join(lines))
+
+
+LATE = r"""
+import os, signal, subprocess, sys, time
+kind, here = sys.argv[1:]
+def begin(name, *command):
+    pid = subprocess.Popen(command or ['sleep', '600'], start_new_session=True).pid
+    with open(f'{here}/{name}.part', 'w') as f:
+        f.write(str(pid))
+    os.rename(f'{here}/{name}.part', f'{here}/{name}')
+def wait(name):
+    while not os.path.exists(f'{here}/{name}'):
+        time.sleep(0.01)
+def at_term(*_):
+    if kind == 'at its end':
+        begin('late')
+    if kind == 'listing failed':
+        begin('late')
+        wait('listed')
+    if kind == 'by one between':
+        begin('between', sys.executable, __file__, 'between', here)
+        wait('listed')
+        wait('late')
+    sys.exit()
+if kind == 'between':
+    wait('listed')
+    begin('late')
+    sys.exit()
+signal.signal(signal.SIGTERM, at_term)
+if kind == 'early':
+    begin('late')
+open(f'{here}/ready', 'w').close()
+if kind == 'listed':
+    wait('listed')
+    begin('late')
+while True:
+    time.sleep(600)
+"""
+
+
+class AStepIsStopped(unittest.TestCase):
+    """`stop` on a step that begins a child, in a session of its own, once it was listed (pass 1256's D5:
+    12 of 12 outlived the gate). Each waits on what the other wrote, so none rides on the host's load."""
+
+    def setUp(self):
+        directory = tempfile.TemporaryDirectory()
+        self.addCleanup(directory.cleanup)
+        self.here = Path(directory.name)
+        self.addCleanup(self.sweep)
+        (self.here / 'late.py').write_text(LATE)
+
+    def standing(self, name='late'):
+        """`name`'s pid while it is there."""
+        if not (self.here / name).exists():
+            return None
+        pid = (self.here / name).read_text()
+        said = subprocess.run(['/bin/ps', '-o', 'stat=,command=', '-p', pid], capture_output=True, text=True).stdout
+        return int(pid) if said and not said.startswith('Z') and ('sleep 600' in said or str(self.here) in said) else None
+
+    def sweep(self):
+        for name in ('late', 'between'):
+            if pid := self.standing(name):
+                os.kill(pid, signal.SIGKILL)
+
+    def until(self, name):
+        end = time.monotonic() + WITHIN
+        while not (self.here / name).exists():
+            self.assertLess(time.monotonic(), end, f'{name} not seen')
+            time.sleep(0.01)
+
+    def stopped(self, kind, *ahead):
+        """What `stop` said of a stand-in of `kind`, which has ended."""
+        import io
+        child = subprocess.Popen([*ahead, sys.executable, str(self.here / 'late.py'), kind, str(self.here)],
+                                 stderr=subprocess.DEVNULL)
+        self.addCleanup(lambda: child.poll() is None and child.kill())
+        self.until('ready')
+        said = io.StringIO()
+        with contextlib.redirect_stderr(said):
+            steps_beside.stop(child)
+        self.assertIsNotNone(child.wait(WITHIN))
+        self.assertTrue((self.here / 'late').exists(), 'no child was begun')
+        return said.getvalue()
+
+    def listing(self, then):
+        """Every listing `stop` takes is `then`'s to follow."""
+        from unittest.mock import patch
+        real = steps_beside._table
+
+        def table():
+            seen = real()
+            then(seen)
+            return seen
+        return patch.object(steps_beside, '_table', table)
+
+    def test_a_child_begun_after_the_listing_ends_with_its_step_under_the_supervisor(self):
+        def then(_):
+            (self.here / 'listed').touch()
+            self.until('late')
+        with self.listing(then):
+            said = self.stopped('listed', sys.executable, str(Path(steps_beside.__file__).with_name('resource_budget.py')),
+                                '--directory', str(self.here / 'seats'), '--cpu', '2', '--memory-mib', '1024', '--')
+        self.assertIsNone(self.standing(), 'outlived its step')
+        self.assertEqual(said, '')
+        self.assertEqual(resource_budget.status(self.here / 'seats'), [])
+
+    def test_a_child_begun_as_its_step_ends(self):
+        # No listing ever has both: the step begins it at the TERM and is gone.
+        self.assertEqual(self.stopped('at its end'), '')
+        self.assertIsNone(self.standing(), 'outlived its step')
+
+    def test_a_child_of_one_that_came_and_went_while_the_step_was_waited_for(self):
+        def then(_):
+            if (self.here / 'between').exists():
+                (self.here / 'listed').touch()
+        with self.listing(then):
+            self.assertEqual(self.stopped('by one between'), '')
+        self.assertIsNone(self.standing(), 'outlived its step')
+
+    def test_a_ps_that_fails_leaves_nobody(self):
+        from unittest.mock import patch
+        (self.here / 'ps').write_text('#!/bin/sh\nexit 1\n')
+        (self.here / 'ps').chmod(0o755)
+        with patch.dict(os.environ, PATH=f'{self.here}:{os.environ["PATH"]}'):
+            self.stopped('early')
+        self.assertIsNone(self.standing(), 'outlived its step')
+
+    def test_a_listing_that_fails_is_said_and_those_after_it_still_count(self):
+        failed = []
+
+        def then(_):
+            if not failed:
+                failed.append(1)
+                raise OSError('nobody listed')
+            if (self.here / 'late').exists():
+                (self.here / 'listed').touch()
+        with self.listing(then):
+            said = self.stopped('listing failed')
+        self.assertRegex(said, r'^Stopping process \d+: 1 of \d+ listings of what it began failed, the last with '
+                               r'nobody listed: one it began may outlive the gate\n$')
+        self.assertIsNone(self.standing(), 'outlived its step')
+
+    def test_every_listing_fails_and_the_step_is_ended_and_said(self):
+        def then(_):
+            raise OSError('nobody listed')
+        with self.listing(then):
+            said = self.stopped('early')
+        self.assertRegex(said, r'^Stopping process \d+: (\d+) of \1 listings of what it began failed')
+
+    def test_a_kernel_that_lists_nobody_is_a_listing_that_failed(self):
+        from unittest.mock import patch
+        with patch.object(steps_beside, 'LIBPROC') as kernel:
+            kernel.proc_listallpids.return_value = 0
+            with self.assertRaisesRegex(OSError, 'the kernel listed 0 processes'):
+                steps_beside._table()
 
 
 if __name__ == '__main__':

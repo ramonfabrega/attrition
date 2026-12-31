@@ -8,23 +8,27 @@ What it holds to, each a case of `tools/explore/test_steps_beside.py`:
 
 * the first red in time is the gate's: a chain's stops the front by its pid and
   the other chains; the front's own lets the chains end, since a red gate says
-  all it can of the code, and stays the exit;
+  all it can of the code, and stays the exit, from its step's own exit on: a chain
+  red while the front still reads what that step left stops nobody (item 5793);
 * a chain that ended with a step unrun, or whose output could not be written, is
   a red: no thread dies in silence under a green gate;
 * a chain the front begins behind one of its own steps is held to all of this from there on;
 * the log is never interleaved and always reads in one order: each chain's step
   whole at its end, then the front, held until the chains are done;
 * no process outlives the call: a stopped step's descendants are listed ahead of
-  the signal, so a supervisor whose parent died of it is ended too.
+  the signal, so a supervisor whose parent died of it is ended too, and again until
+  it has ended, so that a child it began meanwhile is; a listing that fails is said.
 """
 import contextlib
+import ctypes
 import os
 import signal
-import subprocess
+import struct
 import sys
 import threading
 import time
 
+BETWEEN = 0.005  # from one listing of a stopped step's processes to the next; one costs 0.8 ms at 1,250 of them
 PATIENCE = 30  # what a step has to end its own children (a supervisor polls every two seconds)
 
 
@@ -40,60 +44,93 @@ class GateStopped(BaseException):
         self.signum = signum
 
 
+LIBPROC = ctypes.CDLL('/usr/lib/libproc.dylib', use_errno=True)
+# `PROC_PIDUNIQIDENTIFIERINFO`, in no SDK header: a uuid, the process's own id, its parent's, …
+UNIQUE_IDS, UNIQUE_IDS_SIZE = 17, 56
+
+
 def _table():
-    """Every process's parent and start by pid: the start tells a pid used again."""
-    out = subprocess.run(['ps', '-axo', 'pid=,ppid=,lstart='], capture_output=True, text=True).stdout
-    rows = (line.split(None, 2) for line in out.splitlines())
-    return {int(r[0]): (int(r[1]), r[2]) for r in rows if len(r) == 3}
+    """`{id: (pid, its parent's id)}` of every process, by the kernel's own ids: never used
+    again, and a process keeps its first parent's when that one has ended, where `ps`
+    says 1, until it runs another program (item 5793). An `OSError` where nobody could be listed."""
+    room = 2 * max(LIBPROC.proc_listallpids(None, 0), 0) + 1024
+    pids = (ctypes.c_int * room)()
+    count = LIBPROC.proc_listallpids(pids, ctypes.sizeof(pids))
+    table, into = {}, ctypes.create_string_buffer(UNIQUE_IDS_SIZE)
+    for pid in pids[:max(count, 0)]:
+        if LIBPROC.proc_pidinfo(pid, UNIQUE_IDS, ctypes.c_uint64(0), into, UNIQUE_IDS_SIZE) == UNIQUE_IDS_SIZE:
+            own, parent = struct.unpack_from('<16xQQ', into)
+            table[own] = pid, parent
+    if not any(pid == os.getpid() for pid, _ in table.values()):
+        raise OSError(f'the kernel listed {count} processes and {len(table)} with their ids, this one not among them')
+    return table
 
 
-def descendants(pid, table):
-    """`{pid: start}` of everything under `pid`."""
-    under, grown = {pid}, True
-    while grown:
-        more = {p for p, (parent, _) in table.items() if parent in under and p not in under}
-        under |= more
-        grown = bool(more)
-    return {p: table[p][1] for p in under - {pid} if p in table}
-
-
-def _alive(seen):
-    table = _table()
-    return {p: start for p, start in seen.items() if table.get(p, (0, None))[1] == start}
-
-
-def _signal(pids, signum):
-    for pid in pids:
-        with contextlib.suppress(ProcessLookupError, PermissionError):
-            os.kill(pid, signum)
+def _signal(pid, signum):
+    with contextlib.suppress(ProcessLookupError, PermissionError):
+        os.kill(pid, signum)
 
 
 def stop(child, patience=PATIENCE):
     """End `child` by its pid, and what it leaves. A supervisor of the budget ends
     its own group at a TERM; `isolated_tests.py` dies of one while it builds, and
-    its supervisor, which leads a session of its own, would build on."""
-    seen = descendants(child.pid, _table())
-    if child.poll() is None:
-        with contextlib.suppress(ProcessLookupError):
-            child.terminate()
-        with contextlib.suppress(subprocess.TimeoutExpired):
-            child.wait(patience)
-    if child.poll() is None:
-        seen.update(descendants(child.pid, _table()))
+    its supervisor, which leads a session of its own, would build on.
+
+    Whoever is under it is listed again for as long as it is waited for, and once it
+    has ended: what it began after the first listing is ended too (pass 1256's D5).
+    One way out is left: a child whose fork, whose step's end and whose `exec` all
+    fall between two listings says 1 for its parent, as anybody's orphan does."""
+    known, left, failed, looks, told = set(), {}, [], 0, set()
+
+    def look():
+        nonlocal left, looks
+        looks += 1
+        try:
+            table = _table()
+        except OSError as error:
+            failed.append(error)
+            return
+        if child.poll() is None:  # Not reaped, so the pid was its own when it was listed.
+            known.update(own for own, (pid, _) in table.items() if pid == child.pid)
+        while more := {own for own, (_, parent) in table.items() if parent in known} - known:
+            known.update(more)
+        left = {own: table[own][0] for own in known if own in table and table[own][0] != child.pid}
+
+    def wait(ended, each=lambda: None):
+        until = time.monotonic() + patience
+        while not ended() and time.monotonic() < until:
+            each()
+            time.sleep(BETWEEN)
+            look()
+
+    def ask():
+        for own in left.keys() - told:
+            told.add(own)
+            _signal(left[own], signal.SIGTERM)
+
+    def kill():
+        for pid in left.values():
+            _signal(pid, signal.SIGKILL)
+
+    def ended():
+        return child.poll() is not None
+    look()
+    if not ended():
+        _signal(child.pid, signal.SIGTERM)
+        wait(ended)
+    if not ended():
         child.kill()
-    left = _alive(seen)
-    _signal(left, signal.SIGTERM)
-    until = time.monotonic() + patience
-    while left and time.monotonic() < until:
-        time.sleep(0.05)
-        left = _alive(left)
-    while left:
-        table = _table()
-        for pid in list(left):
-            left.update(descendants(pid, table))
-        _signal(left, signal.SIGKILL)
-        time.sleep(0.05)
-        left = _alive(left)
+        wait(ended)
+    look()
+    wait(lambda: not left, ask)
+    wait(lambda: not left, kill)
+    if left or failed:
+        with contextlib.suppress(OSError, ValueError):  # What is stopped after this one is still to stop.
+            print(f'Stopping process {child.pid}: '
+                  + '; '.join([f'{len(failed)} of {looks} listings of what it began failed, the last with '
+                               f'{failed[-1]}: one it began may outlive the gate'] * bool(failed)
+                              + [f"not ended: {', '.join(map(str, sorted(left.values())))}"] * bool(left)),
+                  file=sys.stderr, flush=True)
 
 
 class Children:
@@ -225,16 +262,28 @@ def run_beside(chains, step, front, *, name, where=lambda command: '', children=
     """Run `step(command)` over each of `chains` beside `front()`. Raises the first
     red in time, its `.beside` the name of the step where a chain's it was.
 
-    `front(at, begin)` tells `at(name)` which step it is on, and may start a chain of its
+    `front(at, begin, exited)` tells `at(name)` which step it is on, and may start a chain of its
     own beside what it does next, `begin(chain, ready)`: that returns once `ready()` holds
-    or the chain has ended, whichever is first (item 5792)."""
+    or the chain has ended, whichever is first (item 5792). `exited()` says that the step it is
+    on has exited red by itself, and is the first red unless one was said before it; the
+    front then raises, or goes on where that exit is forgiven."""
     me, lock, reds, running, ended = threading.get_ident(), threading.Lock(), [], {}, []
-    split, on = Split(sys.stdout), ['the front']
+    split, on, own = Split(sys.stdout), ['the front'], []
 
     def red(who, error):
         with lock:
             reds.append((who, error))
-            return len(reds) == 1
+            return len(reds) == 1 and not own
+
+    def at(who):
+        with lock:
+            on[0] = who
+            own.clear()
+
+    def exited():
+        with lock:
+            if not reds:
+                own.append(on[0])
 
     def chain_of(chain):
         mine, who = threading.get_ident(), name(chain[0])
@@ -314,14 +363,18 @@ def run_beside(chains, step, front, *, name, where=lambda command: '', children=
                 running[thread.ident] = 'a step to come'
             started.set()
         try:
-            front(lambda who: on.__setitem__(0, who), begin)
+            front(at, begin, exited)
+            at(on[0])
             front_done.set()
         except (GateStopped, KeyboardInterrupt):
             raise
         except BaseException as error:  # noqa: B036 - raised again below.
             front_done.set()
             # Halted, its red is only the stop's.
-            if me not in children.halted and red(on[0], error):
+            if own:
+                with lock:
+                    reds.insert(0, (on[0], error))
+            if own or me not in children.halted and red(on[0], error):
                 with lock:
                     still = list(running.values())
                 if still:
