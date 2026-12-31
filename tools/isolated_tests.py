@@ -82,6 +82,8 @@ TEST_LINE = re.compile(r'^test (\S+) \.\.\. (ok|FAILED)$')
 GROUP_RESULT = re.compile(r'^test result: (ok|FAILED)\. (\d+) passed; (\d+) failed; (\d+) ignored; 0 measured; \d+ filtered out;')
 GROUP_FLOOR_SECONDS = 1800
 SECONDS = 'library-seconds.json'
+# The share of that file's tests a run must have timed to write it anew (`keep_seconds`).
+WHOLE_LIBRARY = 0.9
 # Whether a group's tests share one kept walk (`harness::prefix`, stage 2 of
 # item 4216): what the runner says to a group's process as
 # `RON_SHARE_WALKS`. `RON_SUITE_SHARE_WALKS=on|off` overrides it for a run.
@@ -252,11 +254,21 @@ def whole_gate_seconds(directory):
 
 def keep_seconds(directory, rows, output):
     """Each row's seconds in that file, less what its process waited for admission: a
-    group's wait stands in the row of its first test, as `resource_timing` does."""
+    group's wait stands in the row of its first test, as `resource_timing` does.
+
+    **A run of fewer than `WHOLE_LIBRARY` of the tests the file names leaves it as it stands**, and
+    says so. A run knows what it was told to skip and not what its list never held: on
+    2026-12-31 a rig that ran the real binary over 140 names of its own left a file of 140 for 3,895,
+    and every pool until the next whole gate was ordered by the profile. The names are counted and
+    not compared, so a module renamed whole is no smaller library."""
     path = Path(directory) / SECONDS
-    doc = dict(report=str(output), at=round(time.time(), 1),
-               seconds={row['name']: round(max(0.0, row['elapsed'] - ((row.get('resource_timing') or {}).get('wait_seconds') or 0)), 2)
-                        for row in rows if row.get('elapsed') is not None})
+    seconds = {row['name']: round(max(0.0, row['elapsed'] - ((row.get('resource_timing') or {}).get('wait_seconds') or 0)), 2)
+               for row in rows if row.get('elapsed') is not None}
+    if len(seconds) < WHOLE_LIBRARY * (standing := len(whole_gate_seconds(directory))):
+        print(f'library seconds not kept: this run timed {len(seconds)} tests and {path} holds {standing}, so it was not of the whole '
+              'library; that file stands as it was (if the library has shrunk so far, remove it)', file=sys.stderr, flush=True)
+        return
+    doc = dict(report=str(output), at=round(time.time(), 1), seconds=seconds)
     # Whole or not at all: two gates may end at once, and a third be reading.
     scratch = path.with_name(f'{SECONDS}.{os.getpid()}')
     try:
@@ -649,12 +661,27 @@ class Beside:
     closed, the widest of those left (item 5783). Between two binaries it holds no lease,
     and a seat lent then runs on under the next one.
 
-    `isolated` says of its pool whether it is `short`, before the lane starts: with the library
-    kept, one the client may wait for (item 5789). `closed` is set once its last lease has."""
+    `isolated` says of its pool, before the lane starts and where something of the library is kept,
+    what it has `left`: its seconds, its tests and how many of those a whole gate has timed. `short`
+    is one the client may wait for (item 5789). `closed` is set once its last lease has."""
 
     def __init__(self, widths=(), tag=None):
         self.widths, self.tag, self.done = list(widths), tag, 0
-        self.short, self.closed = False, threading.Event()
+        self.left, self.closed = None, threading.Event()
+
+    @property
+    def short(self):
+        return self.left is not None and self.left[0] <= CLIENT_WAITS
+
+    def stays(self, kept):
+        """Why the client was not put last beside a library of which something is kept, for the
+        `Release lanes:` line; `kept`, its own record replays. Nothing where there was no library to wait for."""
+        if self.left is None or self.short and not kept:
+            return ''
+        seconds, tests, timed = self.left
+        return '; the client not put last: ' + ('its own record is kept' if kept else (
+            f"the library's pool had {seconds:.1f} s left and it waits for {CLIENT_WAITS} at the most "
+            f"({timed} of the pool's {tests} tests timed by a whole gate)"))
 
     def last(self, at):
         """The binary at `at` goes behind the others, and holds nothing until it is `given` its seats."""
@@ -749,7 +776,8 @@ def isolated(binary, output, directory, slots=DEFAULT_LIBRARY_SLOTS, skips=(), s
     # The order alone is by the last whole gate's seconds (item 5783): the timings file is of
     # 2026-10-15, and eight tests of 11 to 37 s that stand in it at 0.01 were the pool's tail.
     # A group's allowance stays by `weights`.
-    expected = weight | {name: seconds for name, seconds in whole_gate_seconds(directory).items() if name in set(names)}
+    timed = whole_gate_seconds(directory)
+    expected = weight | {name: seconds for name, seconds in timed.items() if name in set(names)}
     typical = statistics.median(expected.values()) if expected else 0
     def priority(unit):
         return unit_width(unit) == slots, sum(expected.get(n, typical) for _, n in unit[1])
@@ -776,7 +804,10 @@ def isolated(binary, output, directory, slots=DEFAULT_LIBRARY_SLOTS, skips=(), s
         held_over = keeper.ask(asked, child_environment())
         restored = keeper.restore(held_over)
         pending, last = ([unit for unit in of if unit[1][0][0] not in held_over] for of in (pending, last))
-        beside.short = bool(held_over) and sum(unit_width(unit) * priority(unit)[1] for unit in pending + last) / slots <= CLIENT_WAITS
+        if held_over:
+            to_run = [name for unit in pending + last for _, name in unit[1]]
+            beside.left = (sum(unit_width(unit) * priority(unit)[1] for unit in pending + last) / slots,
+                           len(to_run), sum(name in timed for name in to_run))
     (output / 'manifest.json').write_text(json.dumps(dict(binary=str(binary), binary_stamp=stamp, tests=names, ignored=ignored, skipped=skipped, requested_skips=list(skips),
         install=os.environ.get('RON_INSTALL'),
         replay_settings=gate_profile.replay_settings(os.environ), slots=slots, lend=lend,
@@ -1366,7 +1397,7 @@ def release(output, directory, slots, test_threads, skips=(), exclude_packages=(
     seats = Beside([target_budget(t, test_threads)[0] for _, t in beside], f'{pool_tag(output)}:beside'[-300:])
     finished = queue.Queue()
     keeper = kept.Keeper(whole=walk == 'cold', booking=booking)
-    origin, waited = time.monotonic(), []
+    origin, waited, stays = time.monotonic(), [], []
 
     def lane():
         try:
@@ -1383,6 +1414,8 @@ def release(output, directory, slots, test_threads, skips=(), exclude_packages=(
             if waits is not None:
                 order.append(order.pop(waits))
                 seats.last(waits)
+            elif any(reads.binary_name(target) == CLIENT for _, target in order):
+                stays.append(seats.stays(CLIENT in keeper.kept))
             for number, (executable, target) in enumerate(order):
                 alone = waits is not None and number == len(order) - 1
                 if alone:
@@ -1481,7 +1514,8 @@ def release(output, directory, slots, test_threads, skips=(), exclude_packages=(
           f"binaries{first}; both done at {last:.1f} s"
           + (f"; {sum(row['kept'] for row in rows)} tests of {sum(bool(row['kept']) for row in rows)} of them kept, not run"
              if any(row['kept'] for row in rows) else '')
-          + (f"; the client last, {waited[0]:.1f} s in wait of the library's pool and then {rows[-1]['seats']} wide" if waited and rows else ''), flush=True)
+          + (f"; the client last, {waited[0]:.1f} s in wait of the library's pool and then {rows[-1]['seats']} wide" if waited and rows else '')
+          + ''.join(stays), flush=True)
     summaries = [json.loads((output / 'rondata/summary.json').read_text()) for _ in library
                  if (output / 'rondata/summary.json').is_file()]
     print(held([('lib-rondata', said['passed'] + said['failed'], said['filtered']) for said in summaries]

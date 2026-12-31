@@ -97,7 +97,11 @@ int main(int argc, char **argv) {
             if (of.st_mode & S_IWGRP) first(path);
         }
         // What the verifier's own run finds: red by the install's mode again, and at a whole gate alone.
-        if (!strcmp(name, "asks") && !stat(install, &of) && !(of.st_mode & S_IXOTH) && getenv("RON_VERIFY_ORACLE")) red = 1;
+        // By another bit of it, red at every gate: an input no row holds, in a process that asks for a verifier.
+        if (!strcmp(name, "asks") && !stat(install, &of)) {
+            if (!(of.st_mode & S_IXOTH) && getenv("RON_VERIFY_ORACLE")) red = 1;
+            if (!(of.st_mode & S_IROTH)) red = 1;
+        }
         if (!strcmp(name, "asks") && !*_NSGetEnviron()) return 9;  // As a test that starts a child does.
         if (!strcmp(name, "lists")) {  // And reads the file `late`, where it is there.
             DIR *all = opendir(install);
@@ -883,19 +887,41 @@ class Library(unittest.TestCase):
         self.assertEqual(code, kept.DRIFT, said)
         self.assertIn('Kept red: lists: read file install lists sha256:', said)
 
+    UNDER_A_VERIFIER = ('Kept: asks: FAILED where its record says ok, in a process that asks for RON_VERIFY_EMU, RON_VERIFY_ORACLE, which this gate '
+                        "turned on: a verifier's red, or an input its record misses, and the same tests run with those unset tell which; "
+                        'its record goes, and no store is set aside\n')
+
     def test_a_red_of_the_gate_s_own_verifier_is_no_miss_and_sets_nothing_aside(self):
         """Reader e's E6 (pass 1256, `rig_verifier.py`): exit 105, every store set aside, and each whole gate after it 105 until a hand."""
         self.gate()
         self.install.chmod(0o754)
         code, said, _ = self.gate(whole=True)
         self.assertEqual(code, reads.TESTS_FAILED, said)
-        self.assertIn('Kept: asks: FAILED where its record says ok, under RON_VERIFY_EMU, RON_VERIFY_ORACLE, which it asks for and this gate turned on: '
-                      'its record goes, and no store is set aside', said)
+        self.assertIn(self.UNDER_A_VERIFIER, said)
         self.assertNotIn('Kept red', said)
         self.assertNotIn('none is another', said)
         self.assertFalse(self.store.aside.exists())
         self.assertEqual(sorted(one.tests for one in self.store.read().values()), [('lists',), ('one', 'two'), ('turned',)])
         self.assertIn('Kept: 4 units left a green record', self.gate()[1])  # As no landing's gate asks it.
+
+    def test_the_hole_a_red_no_verifier_made_is_taken_for_one_in_a_process_that_asks_for_it(self):
+        """**The hole item 5794 shuts, as it stands**: whoever shuts it turns this test. `asks` is red by an input no row
+        holds and no verifier has a part in, a booking gate kept it `ok`, and the whole gate that finds it says the line of a verifier's
+        red and sets no store aside: exit 101, where before item 5791 it was 105 (pass 1258's reader b, B1 and B9)."""
+        self.gate()
+        self.install.chmod(0o751)
+        with patch.object(kept, 'KEEPING', True):
+            code, said, ran = self.gate()
+        self.assertEqual((code, ran), (0, ['guard']), said)
+        self.assertIn('test asks ... ok', said)
+        code, said, _ = self.gate(whole=True)
+        self.assertEqual(code, reads.TESTS_FAILED, said)
+        self.assertIn(self.UNDER_A_VERIFIER, said)
+        self.assertIn('; 1 red under a verifier', said)
+        self.assertNotIn('Kept red', said)
+        self.assertFalse(self.store.aside.exists())
+        shutil.rmtree(self.store.home)
+        self.assertEqual(self.gate()[0], reads.TESTS_FAILED)  # With every verifier unset: it was none of theirs.
 
     def test_a_verifier_s_red_is_forgiven_where_the_verdict_is_all_that_differs(self):
         """E6 is no door: a read beside the verdict is a miss. (A red of a unit that asks for no verifier is one in the test above these.)"""
@@ -1047,6 +1073,9 @@ class Beside(unittest.TestCase):
         (self.room / 'log').write_text(said.getvalue())
         summary = release_gate.summarize_tests(self.room / 'log', release_completed=True)
         self.assertNotIn('inconsistencies', summary, said.getvalue())
+        if code in (0, reads.TESTS_FAILED):
+            # The gate's own reader takes what the step left, whatever order it ran the binaries in.
+            self.assertIsNone(release_gate._isolated_exit_issue(report / 'out', summary), said.getvalue())
         self.results = [(row['name'], row['passed'], row['failed']) for row in summary['binaries']]
         return code, said.getvalue(), {name: sorted(sum(halves, [])) for name, halves in ran.items()}
 
@@ -1306,7 +1335,7 @@ class Beside(unittest.TestCase):
         code, said, order = self.client_landing(outlasts=True)  # The lane comes to its client first, and waits.
         self.assertEqual((code, order), (0, ['sim', 'client']), said)
         self.assertEqual([(seats, threads) for seats, threads, *_ in self.leases['client']], [(8, ['--test-threads=8'])] * 2)
-        self.assertRegex(said, r"; the client last, \d+\.\d s in wait of the library's pool and then 8 wide")
+        self.assertRegex(said, r"; the client last, \d+\.\d s in wait of the library's pool and then 8 wide\n")
         self.assertGreaterEqual(min(since for *_, since, _ in self.leases['client']), max(end for *_, end in self.leases['rondata']))
 
     def test_where_nothing_of_the_library_is_kept_the_client_is_as_it_was(self):
@@ -1316,17 +1345,30 @@ class Beside(unittest.TestCase):
                 self.assertEqual((code, order), (0, ['client', 'sim']), said)
                 self.assertEqual({seats for seats, *_ in self.leases['client']}, {4})
                 self.assertNotIn('the client last', said)
+                self.assertNotIn('the client not put last', said)
 
     def test_a_pool_with_more_left_than_the_eight_seats_save_is_not_waited_for(self):
         """One marked test of the library that takes ten minutes: beside it the client on four is over first."""
         code, said, order = self.client_landing(whole_seconds={'guard': 600.0})
         self.assertEqual((code, order), (0, ['client', 'sim']), said)
         self.assertEqual({seats for seats, *_ in self.leases['client']}, {4})
+        self.assertRegex(said, r"Release lanes: .*; the client not put last: the library's pool had 75\.0 s left and it waits for 40 at the "
+                               r"most \(1 of the pool's 1 tests timed by a whole gate\)\n")
+
+    def test_a_pool_that_reads_as_long_for_want_of_a_whole_gate_s_seconds_says_so(self):
+        """The drain of 2026-12-31: a rig had taken the seconds, one test stood at 272 s in the profile
+        of October, and the gate's log said nothing of an order that did not fire."""
+        with patch.object(runner, 'weights', side_effect=lambda names, *_: dict.fromkeys(names, 600.0)):
+            code, said, order = self.client_landing(whole_seconds={'a test the pool does not run': 1.0})
+        self.assertEqual((code, order), (0, ['client', 'sim']), said)
+        self.assertIn("; the client not put last: the library's pool had 75.0 s left and it waits for 40 at the most "
+                      "(0 of the pool's 1 tests timed by a whole gate)\n", said)
 
     def test_a_kept_client_s_marked_tests_wait_for_nothing(self):
         code, said, order = self.client_landing(moved=())
         self.assertEqual((code, order), (0, ['client', 'sim']), said)
         self.assertEqual([seats for seats, *_ in self.leases['client']], [4])
+        self.assertIn('; the client not put last: its own record is kept\n', said)
 
     def test_a_pool_that_never_opens_holds_no_client(self):
         """Every unit of the library replays: no lease of the pool is there to close."""

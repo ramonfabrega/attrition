@@ -597,7 +597,8 @@ the four seats the pool left it. It goes behind the lane's others, waits for the
 pool had (`Beside.short`, `Beside.closed`, `target_budget`'s `alone`); while it waits it counts for no seat, so the pool may be lent four. The order is Cargo's and the width four where nothing of the library is kept, where the client's own
 record replays (its marked tests are 3 s), and where the pool's units have more than `CLIENT_WAITS`, 40 s, left in it by the last whole gate's seconds: beside a longer pool the client on four is hidden. T3's had 15 s left by those
 seconds and took 13.9. A pool that never opens has closed, and one that is stopped starts no client. The width is no key of a record, so what four seats left is kept at eight. `Release lanes:` ends on it:
-`; the client last, 1.7 s in wait of the library's pool and then 8 wide`. `Library pool:` looks at the host while the pool stands and so says nothing of the client's eight: the budget's ledger does.
+`; the client last, 1.7 s in wait of the library's pool and then 8 wide`, or, with something of the library kept and the client not last, on why: `; the client not put last: the library's pool had
+278.0 s left and it waits for 40 at the most (2 of the pool's 41 tests timed by a whole gate)`, or `its own record is kept`. `Library pool:` looks at the host while the pool stands and so says nothing of the client's eight: the budget's ledger does.
 
 **Every test binary has a row in `isolated_tests.target_budget`** (item 5787): one that nobody named booked eight seats, sixteen by right with the
 library's. A new `tests/*.rs` or crate is red in the offline step, and stops the release step, until it is given the seats and memory it was measured at.
@@ -605,7 +606,8 @@ library's. A new `tests/*.rs` or crate is red in the offline step, and stops the
 **The pool starts its longest first by the last whole gate's own seconds**: a green run that left no test out writes
 `library-seconds.json` beside the budget's ledger, in no tree. Before, the order was the profile's and the timings file's of 2026-10-15, where eight
 score tests of 11 to 37 s stand at 0.01, and those ran alone at the end. A test no gate has timed keeps those files' seconds, or the
-median; a group's allowance stays by them.
+median; a group's allowance stays by them. A run that timed fewer than nine tenths of the tests that file names leaves it as it stands and says so on stderr
+(`isolated_tests.keep_seconds`): on 2026-12-31 a rig of 140 tests, run by hand on the host's own directory, had taken 3,895 tests' seconds.
 
 **A lent seat is no job's to wait for.** `resource_budget.LEND_TO` is twelve: the seats held and lent on the host
 together, at the moment one is lent. A lent seat is a lock of its own (`lent-N.lock`) outside the twenty, so a job that asks is
@@ -2253,7 +2255,7 @@ holds each such unit's run to its record, verdict by test and read by read: at a
 every record aside; those of another binary or another recorder are a miss and no red. What such a gate says otherwise is `kept.WHOLE_SAYS` and `WHOLE_READS`, a reason each, for the check alone.
 **What the check says of the odd ones** (item 5791). A row the host changed under the run is no miss, nor what the run then read of that place, or of a file laid since in a
 directory whose listing moved; the unit's verdicts and every other row of it are held all the same (`N in part`). A red that only a whole gate's verifier can make sets no store aside: where the
-unit's record asks for a verifier this gate turned on, its test is `FAILED` and nothing else differs, its record goes and a line says so. A binary beside the library held to
+unit's record asks for a verifier this gate turned on, its test is `FAILED` and nothing else differs, its record goes and a line says so; an input that record misses reads the same there, and the line names both. A binary beside the library held to
 nothing is named, with why (`Kept: held to nothing:`). `tools/gates.py`'s column `held/kept` has a whole gate's count beside the most that one gate kept since the whole gate before it.
 **Which tests were not run** is `<log>.kept` beside a booking gate's log, a line a test: in the log each is a line `ok` as one that ran.
 A group that ends badly after its last `ok` is said (`ended badly:`), and is exit 125 where it ended on that, the recorder's own word for a read it lost. `Shell:` names each `RON_` and `ATTRITION_` variable the

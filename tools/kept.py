@@ -42,8 +42,8 @@ A gate that is not whole says a disagreement, is not red, and drops that unit's 
 only where the unit ran, at a lane's gate or with the keeping off. A row the host itself has changed since is no such input, nor is what the run
 then read of that place: its unit is said to be held in part, and by its verdicts and its every
 other row (item 5791). A red whose unit asks for a verifier this gate turned on, and of which nothing
-else differs, is that verifier's: its record goes and no store is set aside. A binary beside
-the library whose record was held to nothing is named, with why.
+else differs, is that verifier's or an input its record misses, and nothing here tells which: the
+line says both, its record goes and no store is set aside. A binary beside the library whose record was held to nothing is named, with why.
 
 **A whole gate says other variables than the gate that left the record**, which is a
 landing's: its own is `unkept` by each verifier, so the one that stands is left standing
@@ -702,8 +702,9 @@ class Keeper:
                 self.drop(asked.tests, asked.of)
             on = sorted(of for of, value in recorded(one.rows).items() if of.startswith('RON_VERIFY_') and value == 'unset' and self.environ.get(of))
             if other and on and not gone and not more and all(now.get(test) == 'FAILED' for test in other):
-                forgiven.append(f'Kept: {", ".join(other[:SHOWN])}: FAILED where its record says ok, under {", ".join(on)}, which it asks for and '
-                                'this gate turned on: its record goes, and no store is set aside')
+                forgiven.append(f'Kept: {", ".join(other[:SHOWN])}: FAILED where its record says ok, in a process that asks for {", ".join(on)}, which '
+                                "this gate turned on: a verifier's red, or an input its record misses, and the same tests run with those unset "
+                                'tell which; its record goes, and no store is set aside')
                 continue
             wrong += [f'{test}: its record says {before.get(test, "nothing")} and it is {now.get(test, "not said")}' for test in other]
             wrong += [f'{name}: read {" ".join(key)}, which its record does not hold' for key in sorted(more)]

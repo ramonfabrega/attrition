@@ -94,6 +94,7 @@ lane gate is the confirmation of the word and the paperwork, not the
 search for a re-pin. Suites a landing: three to two.
 """
 import argparse
+from collections import Counter
 import fcntl
 import fnmatch
 import functools
@@ -246,11 +247,12 @@ def summarize_tests(log, *, release_completed):
     makes cargo run every binary; this is what makes the run readable
     afterwards — a red rondata by design on a word-moving item, and the
     sim suite behind it, are two lines instead of one truncated run."""
-    binaries = []
-    current = None
+    binaries, executables = [], []
+    current = executable = None
     failed_tests = []
     # A library and a binary may share the same crate name. Reconcile
-    # each heading separately before considering a lane exception.
+    # each heading separately before considering a lane exception; each
+    # row's executable, by its file's name, stands at its place in `executables`.
     named = set()
     issues = []
     targets_failed = None
@@ -264,9 +266,9 @@ def summarize_tests(log, *, release_completed):
             named.clear()
             if running:
                 name = Path(running.group(1)).name
-                current = name.rsplit('-', 1)[0] if '-' in name else name
+                current, executable = name.rsplit('-', 1)[0] if '-' in name else name, name
             else:
-                current = f'doc-tests {docs.group(1)}'
+                current, executable = f'doc-tests {docs.group(1)}', None
         elif match := FAILED_TEST.match(line):
             failed_tests.append(f'{current}::{match.group(1)}')
             if current is None:
@@ -277,11 +279,12 @@ def summarize_tests(log, *, release_completed):
         elif match := RESULT.match(line):
             status, passed, failed = match.group(1), int(match.group(2)), int(match.group(3))
             binaries.append({'name': current or '?', 'result': status, 'passed': passed, 'failed': failed})
+            executables.append(executable)
             if current is None:
                 issues.append('test result without a binary heading')
             if failed != len(named) or (status == 'FAILED') != bool(failed):
                 issues.append(f'{current}: {status}, {failed} failed, {len(named)} named')
-            current = None
+            current = executable = None
             named.clear()
         elif match := re.fullmatch(r'error: (\d+) targets? failed:', line):
             targets_failed = int(match.group(1))
@@ -291,7 +294,8 @@ def summarize_tests(log, *, release_completed):
     if targets_failed is not None and targets_failed != count:
         issues.append(f'cargo reported {targets_failed} failed targets, saw {count}')
     summary = {'schema': 1, 'release_completed': release_completed,
-               'binaries': binaries, 'failed_tests': failed_tests, 'binaries_failed': count}
+               'binaries': binaries, 'executables': executables,
+               'failed_tests': failed_tests, 'binaries_failed': count}
     if issues:
         summary['inconsistencies'] = issues
     return summary
@@ -2303,31 +2307,42 @@ EXIT_MEANINGS = {
 }
 
 
-def _isolated_exit_mismatches(directory, binaries):
+def _isolated_exits(directory, tests):
+    """`(ran, said, docs)` of an isolated release step: each test executable's exit as
+    `targets.json` and `exit-codes.json` have it and as its block of the log gives it, two lists
+    of `(file name, exit)`, and the one exit of all the doctests, had and given.
+
+    **The order is no evidence of anything here.** The two files stand in Cargo's and the log
+    in the order the blocks were printed: the library's first, and a kept library's client last
+    (item 5789). So an exit is found by the file Cargo laid the test binary in, which also tells
+    the rondata library from the binary of that name. Raises where the files cannot be read."""
+    targets = json.loads((directory / 'targets.json').read_text())
+    exits = json.loads((directory / 'exit-codes.json').read_text())
+    if (not isinstance(targets, list) or not targets or not isinstance(exits, list)
+            or len(exits) != len(targets) + 1 or any(type(rc) is not int for rc in exits)):
+        raise ValueError('the target and exit lists are incomplete')
+    ran = [(Path(executable).name, rc) for (executable, _), rc in zip(targets, exits)]
+    wants = [(row['name'], executable, 101 if row['result'] == 'FAILED' else 0)
+             for row, executable in zip(tests['binaries'], tests.get('executables', []))]
+    said = [(executable or name, want) for name, executable, want in wants if not name.startswith('doc-tests ')]
+    docs = [want for name, _, want in wants if name.startswith('doc-tests ')]
+    return ran, said, (exits[-1], max(docs, default=0))
+
+
+def _isolated_exit_mismatches(directory, tests):
     """The binaries whose isolated exit is not the one their test results
     give (`client exited 125 where its tests say 101`), in the log's order;
     empty when there is no isolated evidence or it cannot be read."""
     try:
-        targets = json.loads((directory / 'targets.json').read_text())
-        exits = json.loads((directory / 'exit-codes.json').read_text())
-        pairs = list(zip((t['name'] for _, t in targets), exits))
-        library = [pair for (_, t), pair in zip(targets, pairs) if t['name'] == 'rondata' and 'lib' in t['kind']]
-        side = [pair for (_, t), pair in zip(targets, pairs)
-                if not (t['name'] == 'rondata' and 'lib' in t['kind'])]
+        ran, said, (docs, docs_want) = _isolated_exits(directory, tests)
     except (OSError, ValueError, KeyError, TypeError):
         return []
-    said = []
-    expected = [(b['name'], 101 if b['result'] == 'FAILED' else 0)
-                for b in binaries if not b['name'].startswith('doc-tests ')]
-    for (name, rc), (_, want) in zip(library + side, expected):
-        if rc != want:
-            said.append(f'{name} exited {rc} where its tests say {want}')
-    docs = [b for b in binaries if b['name'].startswith('doc-tests ')]
-    if docs and len(exits) == len(targets) + 1:
-        want = 101 if any(b['result'] == 'FAILED' for b in docs) else 0
-        if exits[-1] != want:
-            said.append(f'the doctests exited {exits[-1]} where theirs say {want}')
-    return said
+    had = dict(ran)
+    out = [f"{name.rsplit('-', 1)[0]} exited {had[name]} where its tests say {want}"
+           for name, want in said if had.get(name, want) != want]
+    if docs != docs_want and any(row['name'].startswith('doc-tests ') for row in tests['binaries']):
+        out.append(f'the doctests exited {docs} where theirs say {docs_want}')
+    return out
 
 
 def lane_exit_verdict(returncode, failed_tests, mismatches=()):
@@ -3545,31 +3560,29 @@ def _run_clock(command, *, run, env, log, drained_log, lane=False, whole=True):
     print('Clock: green beside load', flush=True)
 
 
-def _isolated_exit_issue(directory, binaries):
-    """Match Cargo-order exits to the library-first log. The final exit
-    covers all doctests together. A combined run has no isolated directory."""
+def _isolated_exit_issue(directory, tests):
+    """What is wrong between the exits of an isolated release step and its log, or None: each
+    executable is once on each side, the same ones on both, and each exit is the one its test
+    results give; the last exit covers all doctests together. What each side holds is asked
+    and never its order, which says nothing here (`_isolated_exits`). A combined run has no
+    isolated directory."""
     if not directory.exists():
         return None
     try:
-        targets = json.loads((directory / 'targets.json').read_text())
-        exits = json.loads((directory / 'exit-codes.json').read_text())
-        if (not isinstance(targets, list) or not targets or not isinstance(exits, list)
-                or len(exits) != len(targets) + 1 or any(type(rc) is not int for rc in exits)):
-            return 'isolated target and exit lists are incomplete'
-        library, side = [], []
-        for (_, target), rc in zip(targets, exits):
-            name = target['name']
-            first = name == 'rondata' and 'lib' in target['kind']
-            (library if first else side).append((name, rc))
+        ran, said, (docs, docs_want) = _isolated_exits(directory, tests)
     except (OSError, ValueError, KeyError, TypeError) as error:
         return f'isolated exit evidence unreadable: {error}'
-    expected = [(b['name'], 101 if b['result'] == 'FAILED' else 0)
-                for b in binaries if not b['name'].startswith('doc-tests ')]
-    if library + side != expected:
-        return f'isolated exits {library + side} disagree with test results {expected}'
-    docs_failed = any(b['name'].startswith('doc-tests ') and b['result'] == 'FAILED' for b in binaries)
-    if exits[-1] != (101 if docs_failed else 0):
-        return f'isolated doctest exit {exits[-1]} disagrees with test results'
+    had, wants = dict(ran), dict(said)
+    wrong = [f'{name} is there twice by {where}' for where, side in (('targets.json', ran), ('the log', said))
+             for name, many in Counter(name for name, _ in side).items() if many > 1]
+    wrong += [f'{name} has an exit and no result in the log' for name in had if name not in wants]
+    wrong += [f'{name} has a result in the log and no exit' for name in wants if name not in had]
+    wrong += [f'{name} exited {had[name]} where its tests say {want}' for name, want in wants.items()
+              if had.get(name, want) != want]
+    if wrong:
+        return f"isolated exits disagree with test results: {'; '.join(wrong)}"
+    if docs != docs_want:
+        return f'isolated doctest exit {docs} disagrees with test results'
     return None
 
 
@@ -3598,7 +3611,7 @@ def _release_reports(audit_dir, report_dir, log, completed):
             if Path(log).is_file() else \
             {'schema': 1, 'release_completed': completed, 'binaries': [],
              'failed_tests': [], 'binaries_failed': 0}
-        if issue := _isolated_exit_issue(report_dir / 'isolated', tests['binaries']):
+        if issue := _isolated_exit_issue(report_dir / 'isolated', tests):
             tests.setdefault('inconsistencies', []).append(issue)
         (report_dir / 'test-summary.json').write_text(json.dumps(tests, indent=2) + '\n')
         print('Test summary: ' + ('; '.join(
@@ -3829,7 +3842,7 @@ def _run_step(command, *, run, env, audit_dir, report_dir, require_fixtures, rea
                     verdicts.append(line)
             raise held
         line = lane_exit_verdict(held.returncode, tests['failed_tests'],
-                                 _isolated_exit_mismatches(Path(report_dir) / 'isolated', tests['binaries']))
+                                 _isolated_exit_mismatches(Path(report_dir) / 'isolated', tests))
         print(line, flush=True)
         if verdicts is not None:
             verdicts.append(line)

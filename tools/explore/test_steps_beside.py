@@ -603,6 +603,67 @@ class AStepIsStopped(unittest.TestCase):
             said = self.stopped('early')
         self.assertRegex(said, r'^Stopping process \d+: (\d+) of \1 listings of what it began failed')
 
+    def test_one_that_cannot_be_ended_is_named(self):
+        # Pass 1258's D1: the line was an `IndexError`, its other half read where no listing had failed.
+        import io
+        from unittest.mock import patch
+        signalled = steps_beside._signal
+        for fails, said in (0, r'not ended: {}'), (1, r'1 of \d+ listings of what it began failed, the last with nobody listed: '
+                                                      r'one it began may outlive the gate; not ended: {}'):
+            with self.subTest(fails=fails):
+                for name in ('ready', 'late'):
+                    (self.here / name).unlink(missing_ok=True)
+                child = subprocess.Popen([sys.executable, str(self.here / 'late.py'), 'early', str(self.here)])
+                self.addCleanup(lambda child=child: child.poll() is None and child.kill())
+                self.until('ready')
+                late, listed, printed = self.standing(), [], io.StringIO()
+                self.assertIsNotNone(late)
+
+                def then(_):
+                    listed.append(1)
+                    if fails and len(listed) == 2:  # The first named both.
+                        raise OSError('nobody listed')
+
+                def refused(pid, signum):
+                    # `late` alone is let be, as another user's would be.
+                    if pid != late:
+                        signalled(pid, signum)
+                try:
+                    with self.listing(then), patch.object(steps_beside, '_signal', refused), \
+                            contextlib.redirect_stderr(printed):
+                        steps_beside.stop(child, patience=0.1)
+                    self.assertRegex(printed.getvalue(), rf'^Stopping process {child.pid}: {said.format(late)}\n$')
+                    self.assertEqual(self.standing(), late, 'the case held nobody back')
+                finally:
+                    self.sweep()  # The next one's stands under the same name.
+
+    def test_a_stop_that_raises_leaves_none_of_the_others_running(self):
+        import io
+        from unittest.mock import patch
+        stop = steps_beside.stop
+        for error in OSError('no such stop'), KeyboardInterrupt():
+            with self.subTest(error=type(error).__name__):
+                first, second = (subprocess.Popen(['sleep', '600']) for _ in range(2))
+                for child in first, second:
+                    self.addCleanup(child.wait)
+                    self.addCleanup(child.kill)
+
+                def stopping(child):
+                    if child is first:
+                        raise error
+                    stop(child)
+                children, printed = steps_beside.Children(), io.StringIO()
+                children.live = {1: first, 2: second}
+                with patch.object(steps_beside, 'stop', stopping), contextlib.redirect_stderr(printed):
+                    if isinstance(error, Exception):
+                        children.halt([1, 2])
+                    else:
+                        self.assertRaises(KeyboardInterrupt, children.halt, [1, 2])
+                self.assertIsNotNone(second.poll(), 'the second was not stopped')
+                self.assertIsNone(first.poll())
+                self.assertEqual(printed.getvalue(), f'Stopping process {first.pid} failed, {type(error).__name__}: {error}: '
+                                                     'it or one it began may outlive the gate\n')
+
     def test_a_kernel_that_lists_nobody_is_a_listing_that_failed(self):
         from unittest.mock import patch
         with patch.object(steps_beside, 'LIBPROC') as kernel:
