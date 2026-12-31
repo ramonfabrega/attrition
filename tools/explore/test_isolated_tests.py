@@ -834,6 +834,10 @@ class Manifest(MockGateCase):
         self.assertEqual(runner.target_budget({'kind': ['bin'], 'name': 'rondata'}, 8), (1, 512, 4096))
         self.assertEqual(runner.target_budget({'kind': ['bin'], 'name': 'client'}, 8), (4, 6144, 16384))
         self.assertEqual(runner.target_budget({'kind': ['bin'], 'name': 'client'}, 2), (2, 6144, 16384))
+        # Once the library's pool has closed it has that pool's eight, whatever width was asked of
+        # the lane (item 5789), and it is the one binary that does.
+        self.assertEqual(runner.target_budget({'kind': ['bin'], 'name': 'client'}, 4, alone=True), (8, 6144, 16384))
+        self.assertEqual(runner.target_budget({'kind': ['lib'], 'name': 'sim'}, 4, alone=True), (4, 4096, None))
         for camera in ('camera_packet', 'camera_sweep'):
             self.assertEqual(runner.target_budget({'kind': ['test'], 'name': camera}, 4), (1, 512, 32768))
         self.assertEqual(runner.target_budget({'kind': ['lib'], 'name': 'render'}, 4), (2, 512, 32768))
@@ -1178,6 +1182,20 @@ class Lent(unittest.TestCase):
         self.assertLessEqual(max(most), 12)
         self.assertLessEqual(max(map(int, summary['pool']['host_seconds_at'])), 12)
         self.assertRegex(said, r'; the host held 1[012] at the most, 0 s past twelve')
+
+    def test_a_binary_that_waits_for_the_pool_holds_no_seat_of_its_lending_until_it_has_its_eight(self):
+        lane = self.lane([4, 1, 2])
+        lane.last(0)
+        said = [lane.claim()]
+        for number in (0, 1):
+            lane.past(number)
+            said.append(lane.claim())
+        self.assertEqual(said, [('lane', 2), ('lane', 2), ('lane', 0)])
+        self.assertEqual(self.room((None, 8), lane.claim()), 4)
+        lane.given(8)
+        self.assertEqual((lane.claim(), self.room((None, 8), lane.claim())), (('lane', 8), 0))
+        lane.end()
+        self.assertEqual(lane.claim(), ('lane', 0))
 
     def test_the_seconds_past_twelve_say_whose_they_were(self):
         """Item 5787 (reader c's C6): `20 at the most, 136 s past twelve` read the same with

@@ -6,10 +6,12 @@ import json
 import os
 from pathlib import Path
 import shutil
+import signal
 import subprocess
 import sys
 import tempfile
 import threading
+import time
 import unittest
 from unittest.mock import patch
 
@@ -1048,6 +1050,136 @@ class Beside(unittest.TestCase):
                     patch.object(runner, 'discover', side_effect=lambda _, *ignored: [] if ignored else list(NAMES)):
                 code, said, _ = self.gate()
             self.assertEqual((code, len(store.read()), len(kept.Store(store.home, self.SWEEP).read())), (came_to, many, 1), said)
+
+    def client_landing(self, marked=('guard',), moved=('client',), whole_seconds=None, first=None, **says):
+        """Item 5789: a gate that files, over the client's binary first of Cargo's order, `sim` and the library, whose
+        `marked` tests run always; then one with the binaries `moved` built anew. The second's `(exit, what it printed,
+        the binaries beside the library in the order they ran)`, and `leases`, `{binary: [(seats, libtest's word for them, since, end), …]}`."""
+        if not hasattr(self, 'at'):
+            self.at = {}
+            for name, kind in (('client', 'bin'), ('sim', 'lib'), ('rondata', 'lib')):
+                binary = self.at[name] = self.room / f'{name}-4567'
+                binary.write_bytes((self.built / 'fake').read_bytes() + name.encode())
+                binary.chmod(0o755)
+                (self.lists / f'{kind}-{name}.tsv').write_text((self.lists / 'lib-sim.tsv').read_text())
+            self.targets = [(str(self.at[name]), dict(name=name, kind=[kind], src_path=f'crates/{name}.rs'))
+                            for name, kind in (('client', 'bin'), ('sim', 'lib'), ('rondata', 'lib'))]
+            (self.lists / 'always.tsv').write_text(''.join(
+                f'{of}\t{name}\ta guard\n' for of, names in (('bin-client', ('guard',)), ('lib-sim', ('guard',)), ('lib-rondata', marked))
+                for name in names))
+            self.landing()
+            if first:
+                first()
+        for name in moved:
+            anew = self.at[name].with_name('anew')  # Of another inode, as Cargo lays one: macOS kills a program written to where it ran.
+            anew.write_bytes(self.at[name].read_bytes() + b'another')
+            anew.chmod(0o755)
+            anew.replace(self.at[name])
+        return self.landing(whole_seconds, **says)
+
+    def landing(self, whole_seconds=None, outlasts=False, **says):
+        def late(_sig, _frame):
+            raise TimeoutError('the release step hung on its lane')
+        self.leases, begun, real = {name: [] for name in self.at}, set(), runner.monitored_command
+
+        def monitored(command, *args, **kwargs):
+            began, words = time.monotonic(), list(map(str, command))
+            of = next(name for name in self.at if str(self.at[name]) in words)
+            begun.add(of)
+            if of == 'rondata':
+                args[0].write('\nrunning its tests\n')  # Libtest's banner, on which the lane starts beside the pool.
+                args[0].flush()
+            code = real(command, *args, **kwargs)
+            while of == 'rondata' and outlasts and 'client' not in begun and time.monotonic() < began + 5:
+                time.sleep(0.05)  # The pool stands open for as long as the client is not seen to start under it.
+            self.leases[of].append((int(words[words.index('--cpu') + 1]), [word for word in words if word.startswith('--test-threads=')],
+                                    began, time.monotonic()))
+            return code
+        previous = signal.signal(signal.SIGALRM, late)
+        signal.alarm(60)
+        try:
+            with patch.object(runner, 'whole_gate_seconds', return_value=whole_seconds or {}), \
+                    patch.object(runner, 'monitored_command', monitored), patch.object(runner, 'load_groups', return_value={}):
+                code, said, _ = self.gate(**says)
+        finally:
+            signal.alarm(0)
+            signal.signal(signal.SIGALRM, previous)
+        lanes = json.loads((self.room / f'gate-{self.gates}/out/lanes.json').read_text())
+        return code, said, [row['name'] for row in lanes['side']]
+
+    def test_a_kept_library_s_client_is_given_eight_and_stands_last(self):
+        code, said, order = self.client_landing(outlasts=True)  # The lane comes to its client first, and waits.
+        self.assertEqual((code, order), (0, ['sim', 'client']), said)
+        self.assertEqual([(seats, threads) for seats, threads, *_ in self.leases['client']], [(8, ['--test-threads=8'])] * 2)
+        self.assertRegex(said, r"; the client last, \d+\.\d s in wait of the library's pool and then 8 wide")
+        self.assertGreaterEqual(min(since for *_, since, _ in self.leases['client']), max(end for *_, end in self.leases['rondata']))
+
+    def test_where_nothing_of_the_library_is_kept_the_client_is_as_it_was(self):
+        for moved in ('client', 'rondata'), ('rondata',):
+            with self.subTest(moved=moved):
+                code, said, order = self.client_landing(moved=moved)
+                self.assertEqual((code, order), (0, ['client', 'sim']), said)
+                self.assertEqual({seats for seats, *_ in self.leases['client']}, {4})
+                self.assertNotIn('the client last', said)
+
+    def test_a_pool_with_more_left_than_the_eight_seats_save_is_not_waited_for(self):
+        """One marked test of the library that takes ten minutes: beside it the client on four is over first."""
+        code, said, order = self.client_landing(whole_seconds={'guard': 600.0})
+        self.assertEqual((code, order), (0, ['client', 'sim']), said)
+        self.assertEqual({seats for seats, *_ in self.leases['client']}, {4})
+
+    def test_a_kept_client_s_marked_tests_wait_for_nothing(self):
+        code, said, order = self.client_landing(moved=())
+        self.assertEqual((code, order), (0, ['client', 'sim']), said)
+        self.assertEqual([seats for seats, *_ in self.leases['client']], [4])
+
+    def test_a_pool_that_never_opens_holds_no_client(self):
+        """Every unit of the library replays: no lease of the pool is there to close."""
+        code, said, order = self.client_landing(marked=())
+        self.assertEqual((code, order, self.leases['rondata']), (0, ['sim', 'client'], []), said)
+        self.assertEqual({seats for seats, *_ in self.leases['client']}, {8})
+
+    def test_a_pool_that_closed_before_the_lane_came_to_the_client_holds_it_no_longer(self):
+        real, closed = runner.run_beside, []
+
+        def beside(executable, target, *args):
+            if target['name'] == 'sim':
+                lane = next(one for one in args if isinstance(one, runner.Beside))
+                closed.append(lane.closed.wait(20))
+            return real(executable, target, *args)
+        self.client_landing()
+        with patch.object(runner, 'run_beside', beside):
+            code, said, order = self.client_landing()
+        self.assertEqual((code, order, closed), (0, ['sim', 'client'], [True]), said)
+
+    def test_a_red_of_the_library_s_leaves_the_client_its_turn(self):
+        code, said, order = self.client_landing(first=lambda: (self.install / 'guard').write_text('no\n'))
+        self.assertEqual((code, order), (reads.TESTS_FAILED, ['sim', 'client']), said)
+
+    def test_a_pool_that_was_stopped_leaves_no_client_waiting_and_none_starts(self):
+        def broken(*_args, **_how):
+            time.sleep(1)  # The lane has come to its client, which waits.
+            raise OSError('no process can be started')
+
+        self.client_landing()
+        with patch.object(runner, 'run_one', broken), self.assertRaisesRegex(OSError, 'no process can be started'):
+            self.client_landing()
+        self.assertEqual(self.leases['client'], [])
+        with patch.object(runner, 'run_one', side_effect=lambda _binary, name, *_args, **_how: (
+                time.sleep(1), os.kill(os.getpid(), signal.SIGINT), time.sleep(0.2),
+                dict(name=name, success=False, exit=130, user=0, system=0, log=''))[-1]):
+            code, said, order = self.client_landing()
+        self.assertEqual((code, self.leases['client']), (130, []), said)
+
+    def test_the_width_is_no_key_of_a_record(self):
+        """Recorded on four seats and kept where it would have eight, and the other way about."""
+        self.client_landing(moved=())
+        self.assertEqual([seats for seats, *_ in self.leases['client']], [4])
+        code, said, _ = self.client_landing()
+        self.assertEqual([seats for seats, *_ in self.leases['client']], [8, 8], said)
+        for moved in (), ('rondata',):
+            code, said, _ = self.client_landing(moved=moved)
+            self.assertEqual((code, [seats for seats, *_ in self.leases['client']]), (0, [4]), said)  # The marked one alone.
 
     def test_a_record_whose_row_moved_is_no_miss_and_one_that_can_never_be_held_is(self):
         """Of one unit: the library's rule, that some of hundreds is held, would be red at each moved document."""

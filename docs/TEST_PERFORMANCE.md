@@ -592,6 +592,13 @@ both: `… 12 at the most; … ; the host held 12 at the most, 0 s past twelve`,
 **Past twelve it says whose** (item 5787): `37 s past twelve, 0 of them on its own seats alone; the others there: guard.sh in att-5786 37 s`. The first
 number after it is the gate's own fault and is to be 0; the pool's and the lane's leases are known by their tags.
 
+**With the library kept, the client's binary runs last and on eight** (item 5789). A client landing is then that binary, 96.5 s of T3's 136.7 on
+the four seats the pool left it. It goes behind the lane's others, waits for the pool's last closed lease and not for the library's judging, and takes the eight that
+pool had (`Beside.short`, `Beside.closed`, `target_budget`'s `alone`); while it waits it counts for no seat, so the pool may be lent four. The order is Cargo's and the width four where nothing of the library is kept, where the client's own
+record replays (its marked tests are 3 s), and where the pool's units have more than `CLIENT_WAITS`, 40 s, left in it by the last whole gate's seconds: beside a longer pool the client on four is hidden. T3's had 15 s left by those
+seconds and took 13.9. A pool that never opens has closed, and one that is stopped starts no client. The width is no key of a record, so what four seats left is kept at eight. `Release lanes:` ends on it:
+`; the client last, 1.7 s in wait of the library's pool and then 8 wide`. `Library pool:` looks at the host while the pool stands and so says nothing of the client's eight: the budget's ledger does.
+
 **Every test binary has a row in `isolated_tests.target_budget`** (item 5787): one that nobody named booked eight seats, sixteen by right with the
 library's. A new `tests/*.rs` or crate is red in the offline step, and stops the release step, until it is given the seats and memory it was measured at.
 
