@@ -1,4 +1,4 @@
-# Every rondata release test's peak resident set alone, 2026-12-30, tools/suite_timings.py (tree 0093895c).
+# Every rondata release test's peak resident set alone, 2026-12-30, tools/suite_timings.py (tree 134f29f1).
 # /usr/bin/time -l, one test per process, --test-threads 1; MiB then the test; -1 when unread.
 5189	free::ages::the_draw_list_across_the_ages_resolves
 4480	diff::coverage::every_parsed_field_is_compared_by_the_instrument_or_pinned
@@ -2808,6 +2808,7 @@
 61	stores::tests::the_scan_s_premises_hold_on_the_image
 60	capture::archive::tests::byte_roundtrip_seeks_and_chunk_boundaries
 60	stores::tests::the_quiet_releases_writers_are_the_documented_ones
+59	diff::held_out::tests::a_leaf_absent_doubled_misplaced_or_unregistered_is_seen
 59	diff::setup::tests::the_simulation_is_built_from_the_dump_and_idle_units_hold
 58	diff::order::tests::the_path_stack_is_compared_bottom_first
 57	diff::harness::tests::great_lakes_s_word_draws_are_a_road_search_and_8186_spends_none
@@ -2878,6 +2879,7 @@
 28	diff::checksum_frames::record::the_ranges_record_is_the_hook_s_take
 28	diff::checksum_lines::the_coverage_section_is_the_whole_lines_walkers
 27	capture::archive::tests::truncation_corruption_and_trailing_bytes_fail_closed
+26	diff::held_out::tests::a_battery_s_leaf_tests_are_registered_by_their_rows
 23	capture::archive::tests::excessive_expansion_is_bounded_and_wrong_logical_length_is_rejected
 22	input::tests::no_group_on_disk_names_another_who
 21	recgame::tests::every_recording_on_disk_round_trips_byte_for_byte
@@ -2962,7 +2964,6 @@
 12	diff::held_thirty_ninth::tests::the_thirty_ninth_held_out_games_score_as_pinned_row_2031
 12	diff::coverage_rows::tests::every_window_is_a_replay_of_its_own
 11	diff::held_out::tests::a_leaf_in_a_battery_s_own_module_is_read
-11	diff::held_out::tests::a_battery_s_leaf_tests_stand_in_its_own_module_a_row_a_place
 11	diff::pivot_tables::release::the_original_s_release_agrees_on_every_cell_for_item_5134
 11	diff::pivot_tables::release::the_original_s_release_agrees_on_every_cell_for_piece_2122_s_walk
 11	diff::pivot_tables::release::the_original_s_release_agrees_on_every_cell_for_piece_208
@@ -3026,6 +3027,7 @@
 11	diff::pivot_tables::release::the_original_s_release_agrees_on_every_cell_for_piece_841
 11	walk::reader::tests::a_sparse_row_holds_a_whole_pin_and_no_other
 11	diff::game_end::tests::a_closed_game_off_its_tick_is_named
+10	diff::held_out::tests::a_battery_declared_as_rows_is_asked_for_no_module
 10	diff::coverage_rows::tests::a_reader_takes_a_whole_row_of_its_own_and_no_other
 10	diff::coverage_rows::tests::two_registrations_part_by_name
 10	walk::reader::tests::a_dense_row_answers_a_landing_s_reader

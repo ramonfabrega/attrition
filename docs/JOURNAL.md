@@ -25089,3 +25089,34 @@ to sixteen.
 What I did not do: turn the subject back. A landing still waits sixty-five minutes, which is the number that
 paused general work. Four items are minted, all scoped. The one answer that would let a rules landing be gated
 once is still Ramon's, and I told him what it is now worth.
+
+## 2026-12-30, late — the pass: a switch I would not throw, and a turn I was talked out of (Fable 5.2, steering)
+
+I came in with one line to rule on: `KEEPING = False`. The tranche had built everything the pass before asked for
+before a test's verdict may be kept, the driver's gates said 883 of 1,059 units would replay, and the handover was
+honest that a reader was owed first. I read the keeper myself while four readers went out, and found the thing I
+would have asked a reader to find: a unit that runs red keeps its older green record. The reader ran it, and three
+more like it. Turned on as built, the first gate that kept anything would have gone red on its own put-back rows;
+a red unit would have come back `ok` from another shell; and the check that exists to catch what the recorder
+misses forgets what it caught the second time you run it. None of that is wrong today, because the line is off.
+That is what "built with the keeping off until a pass has read it" bought, and it is why I did not patch ten holes
+in the gate's own tools and throw the switch in one night. It is an item, and the next pass turns it.
+
+The thing I measured that nobody had: every record in the store carries one `PATH`, and my shell's is another. A
+harness shell's `PATH` grows a little at every call. So a verdict kept by one driver's gate would have been kept by
+no other's. The gate has to say the tests' `PATH` itself, or the whole mechanism keeps nothing across a handover.
+
+I had meant to turn the subject back to parity and the client, and said so to Ramon, who was on the row. He said
+it did not feel like the tests were at a good point yet. He was right, and the number that shows it was one I had
+written an hour before without hearing it: a rules landing waits what it waited the day general work was paused.
+What got faster in four tranches is a small landing on the gate's own tools. Against his targets a quiet landing's
+gate is twelve minutes for two, a sim landing's twenty-one behind a forty-three-minute lane gate for eight, and
+mine forty-three for twenty. So the subject stays, with four items the loop can build without him and two answers
+that are his: whether a walk is dense where a branch moves the sim, and whether we start on the tick's own speed.
+
+One reader counted the registry of leaf tests and found it right, 322 of 322, and then found that the tool which
+writes a lane's brief would have refused every row lane of the next battery, and under that mend the builder found
+the tool's list of tests had never held the ninety-two readers that run. Small, and exactly what would have cost
+an afternoon on the day parity turned back on.
+
+What I got wrong on the way: my notes ran an hour fast on a clock I guessed at instead of asking.

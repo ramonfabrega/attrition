@@ -253,7 +253,8 @@ is append-only and amended in place, as it always was.
 - 224 amended by 225 — Two outside readings of the tests' design: one start is not one trajectory, four hashes do not make a row, a sparse walk has missed whole games, and an old test retires by its assertions (2026-12-29, evening)
 - 225 amended by 226 — The finished walk, read: a landing's walk is 258 s, the kept rows had no check, nothing forces a dense walk, and an old test leaves a landing's gate before it leaves the tree (2026-12-30)
 - 226 amended by 227 — The ordinary pass off the tests' tranche: twenty-one old tests leave a landing's gate, the scores stay until the walk beside them is dense, and a gate's tools are mended where a red could pass (2026-12-30)
-- 227 standing — The ordinary pass off the third tranche on the tests: eight more old tests leave a landing's gate, no verdict is kept until the record forbids what it must, and the tests want four items more (2026-12-30)
+- 227 amended by 228 — The ordinary pass off the third tranche on the tests: eight more old tests leave a landing's gate, no verdict is kept until the record forbids what it must, and the tests want four items more (2026-12-30)
+- 228 standing — The ordinary pass off the fourth tranche on the tests: the keeping stays off on four holes a reader ran, no record crosses a row until the gate writes the tests' `PATH`, and the subject stays the tests on Ramon's word (2026-12-30, night)
 
 ## 1. Fidelity before divergence
 
@@ -28369,7 +28370,9 @@ the 263; with the walk dense where a branch moves the sim they leave,
 the lane gates scoped, and the booking gate is the landing's one.
 **Put to Ramon**: that answer; and that the subject turn back to
 parity and the client when item 5782 has been read, since what is
-left after it is the tick and no structure.
+left after it is the tick and no structure. *(Answered on the
+row that night: the subject stays the tests and the gates, 228 §5;
+and item 5782, read, is not yet fit to turn, 228 §2.)*
 
 **§6. Not done, said here.** No still was drawn: no file of the
 client or the renderer moved. Act 8's scan was not run, the blind
@@ -28381,3 +28384,189 @@ be counted as one, and one input of a replay is in no row's name;
 neither has a case today. `RON_VERIFY_WINDOW_ROWS`, which holds a row
 to its walk window by window, is set by no gate. Item 5774's journal
 keeps its two cells as written.
+
+## 228. The ordinary pass off the fourth tranche on the tests: the keeping stays off on four holes a reader ran, no record crosses a row until the gate writes the tests' `PATH`, and the subject stays the tests on Ramon's word (2026-12-30, night)
+
+*The pass of 2026-12-30, fifty-sixth, from 21:20 −05:00, the `steer`
+row on Fable 5.2, called by supply. `commander` (2e80002b, Opus 5.6)
+had drained the fourth tranche on the tests at `2885f176a`
+(`gate-drain-1253b.log`, whole, green), four landings, 5781 to 5784.
+Four Opus 5.6 readers read the four, a landing each; the pass opened
+the lines its rulings rest on; one Opus 5.6 builder built. Ramon was
+on the row for part of it. The record is
+`docs/audit/2026-12-30-fable-pass-fifty-sixth.md`. No score moved.*
+
+**§1. What the readers found.** 4 `BLOCKS`, 19 `FIX-AFTER`, 1
+`UNSETTLED`, 15 notes. **All four `BLOCKS` are on the line that is
+off**: with `KEEPING` as it stands no booked number, pin or row state
+is wrong, and no file of the simulation or the client moved in the
+tranche. **Four sentences of the tranche are not so as written**:
+item 5782's "its reads are the same", which the drain's first whole
+gate had already found one site short (880 units of 881); its "2
+units of a booking gate's 1,061 are other units at a whole gate",
+which is so of a full tier-1 landing and is 211 units of 879, 441 of
+984 CPU-seconds, of a scoped gate (reader a, over two gates'
+manifests); item 5784's "every leaf is named, all 322", short by one
+that its name hides (`row_83_rebuilds_the_trade_road_…`, a leaf with
+no `_s_`); and item 5783's "a lane's gate reads it and writes
+nothing", which holds of a scoped lane and not of one that leaves no
+test out. Reader c found no state in which the pool waits for ever
+and no stale answer of `book.py` that a booking can meet; reader b
+found no unsound keep in rondata's library as it stands, and no
+verdict there that turns on the day, a duration or the machine
+outside a marked test.
+
+**§2. The keeping stays off.** 227 §3's four conditions are built,
+each with its test, and the keeper is not fit to turn. Reader a ran
+each of these on `tools/test_kept.py`'s own stand-in, the word patched
+on (`pass-1254/reader-a/demo.py`), and the pass opened each at its
+line:
+
+| | what the turned line does | where | lasts |
+|---|---|---|---|
+| A1 | the first gate that keeps anything is red, exit 102: the windows' reader reads the rows a kept widening left, which `restore` put back and told nobody, and `settle` calls a path no process of the run made a complaint | `reads.py:892`, `kept.py:367` | hides nothing, stops every gate |
+| A2 | a unit that ran red keeps its older green record: green from one `PATH`, red from another, back to the first with nothing mended, and it is `ok`, not run | `kept.py:398`, `:403`; `test_kept.py:176` asserts it | until the binary moves |
+| A3 | a test newly marked in `always.tsv` that stood alone in its unit, a row taken out of the library's list, a rule of the judge made stricter: none reaches a kept unit, and a whole gate between does not clear the mark | `kept.py:342`, `:95` | until the binary moves |
+| A4 | exit 105 clears itself: the store is set aside, the same whole gate run again holds no unit and is green, and the next landing files the unit anew over the same unrecorded input | `kept.py:444`, `:455` | as long as the recorder's hole |
+
+A2 and A4 can each print a red as green on a pin or a score; A3 un-asks
+a test whose point is to be asked. **The standing check does not
+reach what the journal says it reaches**: it holds nothing where the
+binary has moved since the last landing's gate (the 881 units of the
+drain were held to a gate the driver ran on the drained commit for
+that purpose), and it reaches none of a scoped gate's own units.
+Beside them: a gate all of whose units are kept exits 125; the
+`Suite:` and `Library pool:` lines count kept units as run and
+`pool_replay.py` raises on such a gate; `left.jsonl.gz` names no
+binary and, cut short, is red at every gate until a hand removes it;
+and a lane's second gate on one binary keeps as a booking gate does,
+which nobody asked for.
+
+- **The pass does not mend them.** Ten mends to the gate's own tools
+  are a landing, with its red-first tests and its gate, and a keeper
+  patched and turned in one night by the row that rules on it is what
+  "built with the keeping off until a pass has read it" was written
+  against.
+- **The line is the next pass's**, on three things: items 5785 and
+  5786 landed, each of A1 to A4 its scenario as a test; a trial, one
+  commit gated twice with the word on beside the same commit's gate
+  with it off, its `Windows:`, `Walk:`, `Fixture audit:` and counts
+  set side by side; and a reader of the mended keeper.
+- **A verdict is kept at a booking gate and nowhere else, and only of
+  a unit that is also a unit of the whole selection**, so that every
+  kept unit is one the whole gate's check can hold.
+- **A red unit has no record**: a unit that ran and is not green
+  drops what stood for it, at every kind of gate.
+- **While a store stands set aside, nothing is kept and a whole gate
+  is red**, the unit and the row named: whoever mends the recorder
+  removes the directory.
+
+**§3. No record crosses a row until the gate writes the tests'
+`PATH`.** Measured by the pass on the stood store (the gate tree's,
+1,026 units, 326,839 distinct rows): every record holds one value of
+`PATH`, and this row's shell hashes to another. A harness shell's
+`PATH` grows by the export line of every call (234 entries here, the
+four directories forty times over, their order differing by session),
+so item 5781b's "five values in six gates" is the rule and no
+accident. **A record made by one driver's gate is kept by no other
+driver's**, and by A2 a `PATH` that comes back is the common way an
+old green returns. The gate gives the tests one `PATH` of its own
+making (item 5786); what a unit looks for along it today is
+`llvm-objdump` and `uv`.
+
+**§4. What a kept library is worth, measured and not yet run.**
+`gate-5782c`, scoped at tier 1 on a quiet host, was 12.2 minutes:
+offline 1.4, the guard 1.2, the merge's pins 0.5, the release step
+8.6. In the release step the library is 450 s and the binaries beside
+it about 200 (the client's 115, the sweeps' 60, the sim's 16), one at
+a time on four seats. Kept, the library is some 90 CPU-seconds and
+**the step is the binaries beside it: a gate of about 8 minutes for
+12.2, and not "under two"** (223 §4.5). What is between 8 and 2: the
+lane beside, which may now have the pool's seats and may keep by
+binary where a landing does not move one (item 5787); and the 3.4
+minutes of steps that stand in line ahead of the release step in
+every gate, a sim landing's too (item 5788).
+
+**§5. The subject stays the tests and the gates, on Ramon's word.**
+The pass had leaned to turn back (227 §5's proposal) and said so to
+Ramon, who was on the row: "I still think we focus on improving tests
+/ gates? Doesnt quite feel weve gotten it to a good point yet." The
+numbers are his way. Against 223 §4.5's targets: a landing's gate
+with the walker unchanged, under two minutes, is 12.2; with it
+changed, under eight, is 21.4 (`gate-5781b`) behind the lane's own
+whole gate of 43; the pass's gate, under twenty, is 43.4. What fell
+in four tranches is the wait of a scoped landing on the gate's own
+tools, 64.8 minutes to 25.9. **A rules landing waits what it waited
+on the day general work was paused.**
+
+The items, each a reader's findings with a count: 5785, the record's
+holes (reader b); 5786, the keeper fit to turn, behind it (reader a,
+§2, §3); 5787, the binaries beside the library join the pool and keep
+by binary, behind 5786; 5788, the steps ahead of the release step run
+beside it. All four are scoped. **Parity's and the client's items
+stand in the queue and no lane takes one.** Neon's and Astra's
+attacks are still to be started by Ramon (224 §7.4): until they are
+in, no old test goes to the third place.
+
+**Put to Ramon, twice now in his own hearing**: whether a landing's
+walk is dense where a branch moves the sim (224 §12), which is one
+gate a landing and the 263 old scores out of a lane's gate, some 63
+minutes of gates to about 25 by the logs and not run; and whether the
+loop starts on the tick's and the sums' own speed (223 §6.3), since
+with every old test gone the walk and the library are a quarter of an
+hour and nothing else in sight brings a sim landing under eight
+minutes or the whole gate under twenty.
+
+**§6. The registry is right as it stands, and the brief's tool was
+not ready for a battery of rows.** Reader d counted the table against
+the tree: 322 entries, 322 `#[test]` functions, none ignored, each
+`ok` in the last whole gate. What it found is in what tells a lane
+where to write. Builder L built five mends, each red first and each
+broken once by hand, Python only (`gates/pass-1254-builder-l.md`):
+
+- **Item 5766's brief said nothing of the lines it must lay**: the
+  pattern wanted "to be declared" and the queue's title says
+  "declared". The test now asks the live queue's own item.
+- **Every row lane's brief would have been refused once the
+  forty-seventh stood open**: the filter named `held_forty_seventh::`,
+  a module the battery does not have. And under it a second fault the
+  builder met: the tool's list of tests did not read the modules
+  `held_all`'s macro writes, so it held one name no binary has and
+  none of the 92 that run. A battery with no module is now named where
+  its readers stand, and the list is `release_gate.row_readers`' own.
+- **The registry's guard is in every row lane's word**, whatever the
+  item's title: once the suite is re-timed a lane titled by its row
+  would have skipped it.
+- **A branch that moves a binary's list of reads runs that binary's
+  tests** (the sim's, the sweeps', the client's, the app's, the
+  clock's, the walk's): a line taken out of a list is judged only when
+  its binary runs, which is the exit 102 of `gate-5782` by another
+  file. Rondata's own list, the walker's and an unmarking are left,
+  named in the test that will fail when one is mended: what closes
+  them for seconds is a list's row held to the last whole gate's filed
+  record, which no item builds yet.
+- **The test of a queued gate ends when it fails** (reader c's C1): as
+  mended in the tranche its first red left the second case waiting on
+  a lock for ever, the offline step's timeout for the words of an
+  assertion.
+
+Three of reader d's are written into item 5766, the next to touch
+those files (206 §5): a leaf is "declared" by a line of text, so one
+that is ignored, compiled out, in a comment or in a file no `mod`
+reaches is green and never run; row 83's leaf that its name hides;
+and which file holds the forty-seventh's pins, where `book.py` drops a
+battery in silence.
+
+**§7. Not done, said here.** No still was drawn: no file of the
+client or the renderer moved. Act 8's scan was not run, the blind
+list's count not having moved. No outside branch moved, so act 13
+settled nothing. No mutant was run by the pass; §2 rests on reader
+a's rig and the lines the pass opened, and no gate has yet kept a
+unit. Reader b's listing order (ten sites take the first `map-*` or
+`.rcx` of a directory, and no run holds two), its eight wide
+variables' patterns, reader c's unnamed binary and the seconds file's
+shape are in items 5786 and 5787 or in the readers' reports with no
+item. The drain's sequence that would let a whole gate hold every
+kept unit (a landing's gate on the drained commit first) is item
+5786's to say and the next pass's to write. The pass's guess at the
+clock in its own notes ran an hour fast until `date` was asked.

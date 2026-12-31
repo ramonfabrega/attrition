@@ -1,7 +1,7 @@
-# Every rondata release test timed alone, 2026-12-30, tools/suite_timings.py (tree 0093895c).
+# Every rondata release test timed alone, 2026-12-30, tools/suite_timings.py (tree 134f29f1).
 # One test per process, --test-threads 1, sequential, RON_INSTALL set; seconds then the test.
-# Sum 9,409 s over 3754 tests; --stale-only merged. Top 10 = 654 s, top 30 = 1498, top 100 = 3281; 2163 tests under 1 s.
-# By module: held_out 1081 s / 404 tests, mapgen 644 s / 134 tests, held_forty_first 289 s / 15 tests, held_forty_sixth 278 s / 16 tests, golden 272 s / 350 tests.
+# Sum 9,410 s over 3756 tests; --stale-only merged. Top 10 = 654 s, top 30 = 1498, top 100 = 3281; 2165 tests under 1 s.
+# By module: held_out 1081 s / 406 tests, mapgen 644 s / 134 tests, held_forty_first 289 s / 15 tests, held_forty_sixth 278 s / 16 tests, golden 272 s / 350 tests.
 148.03	diff::game_end::tests::every_game_the_original_closes_ends_on_its_tick_in_ours
 83.61	diff::coverage::every_parsed_field_is_compared_by_the_instrument_or_pinned
 61.22	diff::held_twenty_seventh::tests::the_twenty_seventh_held_out_games_score_as_pinned_row_26
@@ -2868,6 +2868,7 @@
 0.16	diff::pivot_tables::release::the_original_s_release_agrees_on_every_cell_for_piece_169
 0.16	input::tests::the_order_kinds_on_disk
 0.16	walk::tests::a_head_holds_what_a_walk_opens_of_the_install_and_nothing_else
+0.15	diff::held_out::tests::a_leaf_absent_doubled_misplaced_or_unregistered_is_seen
 0.15	artdata::tests::the_pieces_decode
 0.15	blind::tests::what_only_the_dll_enters_is_off_the_list_and_unreferenced
 0.15	diff::negotiated::the_negotiated_minted_packages_round_trip
@@ -3023,6 +3024,7 @@
 0.03	typesdump::tests::reads_types_and_the_table_from_a_small_dump
 0.03	diff::held_forty_second::tests::the_forty_second_s_files_hold_only_what_a_person_can_send
 0.03	diff::coverage_rows::tests::every_window_is_a_replay_of_its_own
+0.03	diff::held_out::tests::a_battery_s_leaf_tests_are_registered_by_their_rows
 0.02	diff::coverage_rows::tests::a_reader_takes_a_whole_row_of_its_own_and_no_other
 0.02	diff::held_forty_fifth::tests::the_forty_fifth_s_files_are_one_stream_pumped_or_laid
 0.02	diff::pivot_tables::launch::the_original_s_release_agrees_at_every_heading_for_item_4574
@@ -3060,6 +3062,7 @@
 0.02	diff::pivot_tables::launch::the_original_s_release_agrees_at_every_heading_for_item_4618
 0.02	diff::game_end::tests::a_row_s_end_is_held_to_the_original_s_tick
 0.02	diff::game_end::tests::a_closed_game_off_its_tick_is_named
+0.01	diff::held_out::tests::a_battery_declared_as_rows_is_asked_for_no_module
 0.01	diff::game_end::tests::the_ends_pins_are_the_closed_rows
 0.01	diff::pivot_tables::launch::the_original_s_release_agrees_at_every_heading_for_item_4559
 0.01	diff::handlers::the_kinds_entered_before_a_first_parting_are_the_pinned_ones
@@ -3702,7 +3705,6 @@
 0.01	diff::held_out::tests::a_leaf_in_a_battery_s_own_module_is_read
 0.01	walk::reader::tests::a_walker_s_sources_hold_its_build_s_own_files
 0.01	walk::reader::tests::a_walker_older_than_its_source_is_refused
-0.01	diff::held_out::tests::a_battery_s_leaf_tests_stand_in_its_own_module_a_row_a_place
 0.01	walk::reader::tests::the_walker_s_crates_are_its_manifest_s
 0.01	walk::reader::tests::a_dense_row_answers_a_landing_s_reader
 0.01	diff::held_all::every_battery_s_rows_are_read

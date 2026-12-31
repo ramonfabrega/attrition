@@ -1,6 +1,6 @@
-# Every rondata release test's CPU alone, 2026-12-30, tools/suite_timings.py (tree 0093895c).
+# Every rondata release test's CPU alone, 2026-12-30, tools/suite_timings.py (tree 134f29f1).
 # /usr/bin/time -l, one test per process, --test-threads 1; CPU seconds (user + sys), instructions retired (1e9), the test; -1 when unread.
-# Sum 12,435 CPU-seconds and 220.71e12 instructions over 3754 tests; the host's load 2.6 at the start and 2.6 at the end.
+# Sum 12,435 CPU-seconds and 220.71e12 instructions over 3756 tests; the host's load 2.8 at the start and 2.8 at the end.
 590.01	8802.37	diff::game_end::tests::every_game_the_original_closes_ends_on_its_tick_in_ours
 302.91	5041.87	diff::coverage::every_parsed_field_is_compared_by_the_instrument_or_pinned
 110.20	1773.38	diff::held_fortieth::tests::the_fortieth_s_files_enter_each_kind_by_its_arm
@@ -2867,6 +2867,7 @@
 0.14	2.75	lobby::tests::the_names_of_every_capture_on_disk
 0.13	1.57	diff::floors::tests::the_widening_behind_each_pinned_word_exists
 0.13	2.15	diff::start_walk::recording::the_lobby_s_recording_is_written_and_reads_back
+0.13	2.00	diff::held_out::tests::a_leaf_absent_doubled_misplaced_or_unregistered_is_seen
 0.12	2.72	diff::harness::tests::run100_s_scholar_job_runs_to_the_word
 0.12	2.51	diff::golden::chapter_three_s_falsifiers_are_the_dump_s
 0.12	2.09	input::tests::every_recorded_pause_holds_its_frame
@@ -3036,6 +3037,7 @@
 0.01	0.43	typesdump::tests::reads_types_and_the_table_from_a_small_dump
 0.01	0.30	diff::held_thirty_fourth::tests::the_thirty_fourth_s_files_carry_the_declared_lobby_and_orders
 0.01	0.34	diff::pivot_tables::release::the_original_s_release_agrees_on_every_cell_for_piece_2122_s_walk
+0.01	0.35	diff::held_out::tests::a_battery_s_leaf_tests_are_registered_by_their_rows
 0.00	0.03	artdata::tests::a_building_piece_names_its_build_entry
 0.00	0.14	artdata::tests::a_building_pieces_bounding_volumes_are_read
 0.00	0.03	artdata::tests::a_chunk_whose_keys_do_not_fill_it_is_refused
@@ -3738,7 +3740,6 @@
 0.00	0.05	diff::game_end::tests::a_row_s_end_is_held_to_the_original_s_tick
 0.00	0.05	diff::game_end::tests::the_ends_pins_are_the_closed_rows
 0.00	0.04	diff::held_all::every_battery_s_rows_are_read
-0.00	0.05	diff::held_out::tests::a_battery_s_leaf_tests_stand_in_its_own_module_a_row_a_place
 0.00	0.11	diff::held_out::tests::a_leaf_in_a_battery_s_own_module_is_read
 0.00	0.04	walk::reader::tests::a_dense_row_answers_a_landing_s_reader
 0.00	0.04	walk::reader::tests::a_reader_refuses_every_row_but_its_own
@@ -3755,3 +3756,4 @@
 0.00	0.06	diff::coverage_rows::tests::every_window_is_a_replay_of_its_own
 0.00	0.04	diff::coverage_rows::tests::two_registrations_part_by_name
 0.00	0.08	diff::game_end::tests::a_closed_game_off_its_tick_is_named
+0.00	0.05	diff::held_out::tests::a_battery_declared_as_rows_is_asked_for_no_module
