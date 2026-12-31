@@ -669,6 +669,31 @@ class AStepIsStopped(unittest.TestCase):
         self.assertIsNone(self.standing(), 'outlived its step')
         self.assertEqual(said, '')
 
+    def test_a_session_led_by_a_pid_that_is_another_s_by_now_is_not_the_step_s(self):
+        """No process is here: the tables are the case's, and every signal is kept and sent to nobody."""
+        from unittest.mock import patch
+
+        class Child:
+            pid, returncode, kernel_id = 41, None, 500
+
+            def poll(self):
+                return self.returncode
+        for its_own, ended in (500, [(41, signal.SIGTERM), (42, signal.SIGTERM)]), (600, [(41, signal.SIGTERM)]):
+            with self.subTest(its_own=its_own):
+                child, sent = Child(), []
+                # The step leads its session; then 41 is `its_own`, and an orphan is of the session 41 leads.
+                tables = [{500: (41, 9)}, {its_own: (41, 1), 601: (42, 1)}]
+
+                def signalled(pid, signum):
+                    sent.append((pid, signum))
+                    child.returncode = 0
+                    if pid == 42:
+                        tables[:] = [{}]
+                with patch.object(steps_beside, '_table', lambda: tables.pop(0) if len(tables) > 1 else tables[0]), \
+                        patch.object(steps_beside, '_led_by', lambda pid: {41}), patch.object(steps_beside, '_signal', signalled):
+                    steps_beside.stop(child, patience=60)
+                self.assertEqual(sent, ended)
+
     def test_a_step_in_the_gate_s_own_session_ends_nobody_of_it(self):
         """No session but one a step's own process leads is asked: the gate's own holds every other step."""
         other = subprocess.Popen(['/bin/sh', '-c', 'sleep 600 >/dev/null 2>&1 & echo $!'], stdout=subprocess.PIPE, text=True)
