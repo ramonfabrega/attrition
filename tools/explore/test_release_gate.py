@@ -80,7 +80,7 @@ error: 1 target failed:
 # its `release-tests.log` cut to each binary's heading, count and result, the
 # failed test with its failures block, the supervisors' enumeration failures
 # and the lanes line, paths made relative; its `isolated/targets.json` as
-# (name, kind). Its `exit-codes.json` read [0, 0, 0, 0, 0, 0, 0, 125, 0, 125].
+# (file, kind). Its `exit-codes.json` read [0, 0, 0, 0, 0, 0, 0, 125, 0, 125].
 OUTAGE_RELEASE_LOG = """\
      Running unittests crates/rondata/src/lib.rs (target/release/deps/rondata-584e20e9b6354029)
 test result: ok. 221 passed; 0 failed; 19 ignored; 0 measured; 3114 filtered out; finished in 23.42s
@@ -135,9 +135,24 @@ running 3 tests
 test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
 resource budget: cannot enumerate owned process group
 """
-OUTAGE_TARGETS = [[f'target/release/deps/{name}', {'name': name, 'kind': [kind]}] for name, kind in (
-    ('camera_packet', 'test'), ('camera_sweep', 'test'), ('render', 'lib'), ('fixed', 'lib'), ('app', 'test'),
-    ('rondata', 'bin'), ('clock', 'test'), ('client', 'bin'), ('rondata', 'lib'))]
+def cargo_targets(*files):
+    """`targets.json` of `(file, kind)`, a file being the crate's name and Cargo's hash."""
+    return [[f'target/release/deps/{file}', {'name': file.rsplit('-', 1)[0], 'kind': [kind]}] for file, kind in files]
+
+
+OUTAGE_TARGETS = cargo_targets(
+    ('camera_packet-7d4cef101badae0c', 'test'), ('camera_sweep-807ab415bdd30d34', 'test'), ('render-20aba46475e869b6', 'lib'),
+    ('fixed-a56a4f7271458a31', 'lib'), ('app-f88e3316fe29d199', 'test'), ('rondata-9dacf10d8985b7a3', 'bin'),
+    ('clock-88d490d5a8c688a7', 'test'), ('client-b6904411fca651ed', 'bin'), ('rondata-584e20e9b6354029', 'lib'))
+# The third gate of the drain of 2026-12-31 (`~/Library/Caches/attrition/gates/trial-5789/G3.log`), a client
+# landing with the library kept: its `isolated/targets.json` in Cargo's order, and what each binary passed.
+CLIENT_LANDING = (
+    ('walk-aefe6b55c0920dc8', 'test', 1), ('app-00f99460e2b5b29a', 'test', 2), ('client-20ce6ba078b25cb9', 'bin', 918),
+    ('clock-cf1f50b529dc5daa', 'test', 5), ('rondata-8f412f2a6e075a6f', 'bin', 0), ('rondata-1a2ba9c827954319', 'lib', 3617),
+    ('sweep_p_t-823c774ca623e927', 'test', 254), ('sweep_a_f-7f5e726a2a31c776', 'test', 293), ('sim-75fc2a31ba20ddda', 'lib', 3394),
+    ('sweep_g_o-0cd05c5a3debee2a', 'test', 388), ('sweep_u_z-28f4f9e18dc03c90', 'test', 414),
+    ('camera_packet-7d4cef101badae0c', 'test', 1), ('camera_sweep-807ab415bdd30d34', 'test', 1),
+    ('render-20aba46475e869b6', 'lib', 69), ('fixed-a56a4f7271458a31', 'lib', 13))
 GREEN_LOG = (RELEASE_LOG.partition('failures:')[0].replace(' ... FAILED', ' ... ok')
              + 'test result: ok. 305 passed; 0 failed;'
              + RELEASE_LOG.partition('303 passed; 2 failed;')[2].partition('error: 1 target failed:')[0])
@@ -780,6 +795,57 @@ class ReleaseEvidence(unittest.TestCase):
                 self.assertEqual(caught.exception.returncode, 101)
                 self.assertIn('Lane verdict: incomplete', self.output.getvalue())
                 self.assertIn('isolated', self.output.getvalue())
+
+    def client_landing(self, *, exits=None, docs=0, red=(), targets=lambda targets: targets, log=lambda order: order, code=0, lane=False):
+        """The gate's reading of that landing's release step: the exits `exits` ({file: exit}) of its
+        binaries for 0, `red` those a test of which failed, and what the case makes of the targets
+        and of the order the blocks were printed in, the library first and the client last."""
+        listed, exits = targets(list(CLIENT_LANDING)), exits or {}
+        order = log(sorted(CLIENT_LANDING, key=lambda one: one[0].startswith('client') - one[0].startswith('rondata-1a2b')))
+        said = ''.join(
+            f'     Running unittests crates/{file}.rs (target/release/deps/{file})\nrunning {passed} tests\n'
+            + (f'test one ... FAILED\ntest result: FAILED. {passed} passed; 1 failed;\n' if file in red
+               else f'test result: ok. {passed} passed; 0 failed;\n') for file, _, passed in order)
+        return self.release(
+            code=code, lane=lane, log=said + '   Doc-tests rondata\nrunning 3 tests\ntest result: ok. 3 passed; 0 failed;\n', clock=False,
+            isolated={'targets.json': cargo_targets(*((file, kind) for file, kind, _ in listed)),
+                      'exit-codes.json': [exits.get(file, 0) for file, *_ in listed] + [docs]})
+
+    def test_the_order_the_binaries_were_printed_in_is_no_evidence_against_their_exits(self):
+        # Red first: item 5789 runs a kept library's client last, and the drain's third gate was `Gate red: release,
+        # ValueError: inconsistent release results: isolated exits [… client third …] disagree`, with every test green.
+        self.client_landing()
+        self.assertIn('Test summary: rondata ok 3617 passed; walk ok 1 passed;', self.output.getvalue())
+        self.assertNotIn('inconsistencies', json.loads((self.report / 'test-summary.json').read_text()))
+
+    def test_what_the_exits_and_the_log_do_not_both_hold_is_red_in_any_order(self):
+        client, library, binary, sim = (CLIENT_LANDING[at][0] for at in (2, 5, 4, 8))
+        def without(file):
+            return lambda order: [one for one in order if one[0] != file]
+        def twice(file):
+            return lambda order: [one for one in order if one[0] == file] + order
+        for case, (how, said) in {
+            'no block of it in the log': (dict(log=without(client)), f'{client} has an exit and no result in the log'),
+            'no exit of it': (dict(targets=without(client)), f'{client} has a result in the log and no exit'),
+            'printed twice': (dict(log=twice(sim)), f'{sim} is there twice by the log'),
+            'listed twice': (dict(targets=twice(sim)), f'{sim} is there twice by targets.json'),
+            'an exit its tests do not give': (dict(exits={client: 101}), f'{client} exited 101 where its tests say 0'),
+            "another's red": (dict(exits={sim: 101}, red=(client,)), f'{sim} exited 101 where its tests say 0'),
+            "the red of the library's namesake": (dict(exits={library: 101}, red=(binary,)), f'{binary} exited 0 where its tests say 101'),
+            'the doctests': (dict(docs=101), 'isolated doctest exit 101 disagrees with test results'),
+        }.items():
+            with self.subTest(case=case):
+                with self.assertRaises(ValueError):
+                    self.client_landing(**how)
+                self.assertIn(said, str(json.loads((self.report / 'test-summary.json').read_text()).get('inconsistencies')))
+
+    def test_a_lane_s_verdict_names_the_binary_whose_exit_it_was_in_any_order(self):
+        # Laid one over the other by place, the client's own 125 was the clock's, and the red client no one's.
+        client, app = CLIENT_LANDING[2][0], CLIENT_LANDING[1][0]
+        with self.assertRaises(subprocess.CalledProcessError):
+            self.client_landing(code=125, lane=True, exits={client: 125, app: 137}, red=(client,))
+        said, = (line for line in self.output.getvalue().splitlines() if line.startswith('Lane verdict:'))
+        self.assertIn("not the tests' exit: app exited 137 where its tests say 0, client exited 125 where its tests say 101;", said)
 
 
 class GateTests(MockGateCase):

@@ -1047,6 +1047,9 @@ class Beside(unittest.TestCase):
         (self.room / 'log').write_text(said.getvalue())
         summary = release_gate.summarize_tests(self.room / 'log', release_completed=True)
         self.assertNotIn('inconsistencies', summary, said.getvalue())
+        if code in (0, reads.TESTS_FAILED):
+            # The gate's own reader takes what the step left, whatever order it ran the binaries in.
+            self.assertIsNone(release_gate._isolated_exit_issue(report / 'out', summary), said.getvalue())
         self.results = [(row['name'], row['passed'], row['failed']) for row in summary['binaries']]
         return code, said.getvalue(), {name: sorted(sum(halves, [])) for name, halves in ran.items()}
 
