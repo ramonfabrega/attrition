@@ -540,7 +540,7 @@ class Keeper:
                 why[number] = NOT_WHOLE
                 continue
             one = self.stood[of.of].get(of.unit())
-            if one is None:
+            if one is None or not self.is_whole(number, of, one):
                 why[number] = (SET_ASIDE if self.drift is not None else
                                OTHER_RULES if self.store_of(of.of).other_rules else 'no green record')
                 continue
@@ -571,6 +571,13 @@ class Keeper:
                } if KEEPING and self.booking and not aside else {}
         self.kept.update(now)
         return now
+
+    @staticmethod
+    def is_whole(number, of, one):
+        """Whether a record has a verdict of each of its unit's tests and of no other, and the measurements its
+        process left: a row a test of the library's, and one of a binary beside it. One that is short is none (item 5797)."""
+        return (verdicts(one.rows).keys() == set(of.tests)
+                and sorted(row.get('name', '') for row in one.ran) == sorted(of.tests if of.of == BINARY else [number]))
 
     def lays(self, rows):
         """Whether a unit's rows by name are what the units kept before it left there, where they left one."""

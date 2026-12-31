@@ -793,6 +793,23 @@ class Library(unittest.TestCase):
             gate.write(records, {}, set(records))
             self.assertEqual(sorted(one.tests for one in self.store.read().values()), [('asks',), ('lists',), ('one', 'two')])
 
+    def test_a_record_short_of_its_own_tests_is_none(self):
+        """Reader a's A8 (pass 1258): a measurement short was 125 at every gate with `5 passed; 0 failed` and no line why,
+        and a verdict short was kept, green, and 105 at the whole gate."""
+        for what, short in (('a measurement', lambda one: one._replace(ran=one.ran[:1])),
+                            ('a verdict', lambda one: one._replace(rows=[row for row in one.rows if row[:3] != ('verdict', 'test', 'two')]))):
+            for whole in (False, True):
+                self.setUp()
+                with self.subTest(what, whole=whole), patch.object(kept, 'KEEPING', True):
+                    self.gate()
+                    records = {name: short(one) if len(one.tests) > 1 else one for name, one in self.store.read().items()}
+                    self.store.write(records, {}, set(records))
+                    code, said, ran = self.gate(whole=whole)
+                    self.assertEqual((code, ran), (0, sorted(NAMES) if whole else ['guard', 'one', 'two']), said)
+                    self.assertIn('not: 2 no green record', said)  # With the marked one's.
+                    if not whole:
+                        self.assertEqual(self.gate()[2], ['guard'])
+
     def test_a_red_that_cannot_be_written_leaves_no_record(self):
         """Reader a's A4 (pass 1256), a full disk: the gate ended in a traceback and the green record stood."""
         opened = Path.open
@@ -853,6 +870,7 @@ class Library(unittest.TestCase):
         self.assertIn('ended badly: game:one (exit 125) after its last verdict: a read of it was lost, and that is red\n', said)
         self.assertIn('test result: FAILED. 6 passed; 0 failed;', said)
         self.assertEqual(self.store.read(), {})
+        self.assertIn('`ended badly:`', release_gate.EXIT_MEANINGS[125])  # The line a lane is sent to is one that is there (A8).
 
     def test_a_read_lost_beside_a_red_test_is_said(self):
         """Reader b's B11 (pass 1258): exit 101, the one a lane forgives, and no line of the lost read."""
@@ -1463,17 +1481,15 @@ class Beside(unittest.TestCase):
         code, said, ran = self.gate()
         self.assertEqual((code, self.results, ran), (reads.TESTS_FAILED, [('sim', 5, 1)], {'sim': sorted(NAMES)}), said)
 
-    def test_a_kept_binary_whose_record_says_nothing_of_a_test_is_red_and_runs_again(self):
-        """Reader e's E5 (pass 1256): 5 passed for 6, exit 0, and the sixth neither run nor named."""
+    def test_a_binary_whose_record_says_nothing_of_a_test_is_not_kept(self):
+        """Reader e's E5 (pass 1256): 5 passed for 6, exit 0, and the sixth neither run nor named. Since item 5797 no such record is kept by."""
         self.gate()
         store = kept.Store(self.room / 'kept', self.SWEEP)
         (name, one), = store.read().items()
         store.write({name: one._replace(rows=[row for row in one.rows if row[:3] != ('verdict', 'test', 'two')])}, {}, {name})
         code, said, ran = self.gate()
-        self.assertEqual((code, ran), (125, {'sim': ['guard']}), said)
-        self.assertIn('crates/sweep_a_f.rs is kept for 6 tests and its record says 5 of them', said)
-        code, said, ran = self.gate()
         self.assertEqual((code, ran), (0, {'sim': ['guard'], 'sweep': sorted(NAMES)}), said)
+        self.assertEqual(self.gate()[2], {'sim': ['guard']})
 
     def test_a_binary_s_red_is_named_at_its_line(self):
         """A7 beside the library, where one process is a binary of thousands of tests and minutes."""

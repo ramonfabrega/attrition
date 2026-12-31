@@ -1264,13 +1264,7 @@ def run_beside(executable, target, number, output, directory, test_threads, skip
     stem, ran, exits, notes, seen = output / 'beside' / f'{number:02d}-{target["name"]}', [], [], [], 0
     words = {}
     for half in over:
-        says = kept.verdicts(keeper.kept[half.key].rows)
-        words.update(says)
-        if says.keys() != set(half.tests):
-            exits.append(125)
-            keeper.drop(half.tests, name)  # It runs at the next gate.
-            notes.append(f'{target["src_path"]} is kept for {len(half.tests)} tests and its record says {len(says.keys() & set(half.tests))} of them'
-                         f', and {len(says.keys() - set(half.tests))} others')
+        words.update(kept.verdicts(keeper.kept[half.key].rows))  # Each of its tests' (`Keeper.is_whole`).
 
     def run_half(half, log, raw, env, red=None):
         with log.open('x') as sink:
