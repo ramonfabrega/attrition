@@ -9,7 +9,11 @@ What it holds to, each a case of `tools/explore/test_steps_beside.py`:
 * the first red in time is the gate's: a chain's stops the front by its pid and
   the other chains; the front's own lets the chains end, since a red gate says
   all it can of the code, and stays the exit, from its step's own exit on: a chain
-  red while the front still reads what that step left stops nobody (item 5793);
+  red while the front still reads what that step left stops nobody (item 5793),
+  or what still runs once that exit is forgiven (item 5795);
+* a step of the front that has ended is never said stopped: green, it says so before
+  what it left is read, and a chain red meanwhile stops the others and what comes next;
+* a stopped step's line names the file that has what it said, and each test red in it;
 * a chain that ended with a step unrun, or whose output could not be written, is
   a red: no thread dies in silence under a green gate;
 * a chain the front begins behind one of its own steps is held to all of this from there on;
@@ -17,11 +21,13 @@ What it holds to, each a case of `tools/explore/test_steps_beside.py`:
   whole at its end, then the front, held until the chains are done;
 * no process outlives the call: a stopped step's descendants are listed ahead of
   the signal, so a supervisor whose parent died of it is ended too, and again until
-  it has ended, so that a child it began meanwhile is; a listing that fails is said.
+  it has ended, so that a child it began meanwhile is; a step that was dead when the
+  stop came is no other; a listing that fails is said. What is left is `stop`'s to say.
 """
 import contextlib
 import ctypes
 import os
+import re
 import signal
 import struct
 import sys
@@ -44,9 +50,30 @@ class GateStopped(BaseException):
         self.signum = signum
 
 
-LIBPROC = ctypes.CDLL('/usr/lib/libproc.dylib', use_errno=True)
+# `PyDLL` keeps the GIL: given up at each of a listing's 1,200 calls, one took 50 ms beside a busy thread (item 5795).
+LIBPROC = ctypes.PyDLL('/usr/lib/libproc.dylib', use_errno=True)
 # `PROC_PIDUNIQIDENTIFIERINFO`, in no SDK header: a uuid, the process's own id, its parent's, …
 UNIQUE_IDS, UNIQUE_IDS_SIZE = 17, 56
+LAUNCHD = 1  # Its id, and so the parent's of an orphan that has run another program since.
+
+
+WITH_THE_DEAD = 1  # `proc_pidinfo`'s argument for this kind: one ended and not yet reaped answers too.
+
+
+def _id_of(pid):
+    """The kernel's own id of `pid`, a dead one's until it is reaped; `None` where it says none."""
+    into = ctypes.create_string_buffer(UNIQUE_IDS_SIZE)
+    if LIBPROC.proc_pidinfo(pid, UNIQUE_IDS, ctypes.c_uint64(WITH_THE_DEAD), into, UNIQUE_IDS_SIZE) != UNIQUE_IDS_SIZE:
+        return None
+    return struct.unpack_from('<16xQ', into)[0]
+
+
+def _led_by(pid):
+    """The leaders of `pid`'s session and of its group."""
+    try:
+        return {os.getsid(pid), os.getpgid(pid)}
+    except OSError:  # It has ended.
+        return set()
 
 
 def _table():
@@ -78,9 +105,18 @@ def stop(child, patience=PATIENCE):
 
     Whoever is under it is listed again for as long as it is waited for, and once it
     has ended: what it began after the first listing is ended too (pass 1256's D5).
-    One way out is left: a child whose fork, whose step's end and whose `exec` all
-    fall between two listings says 1 for its parent, as anybody's orphan does."""
-    known, left, failed, looks, told = set(), {}, [], 0, set()
+    The step's id is of its start (`Children.of`), since one already dead is in no listing.
+    An orphan nobody listed under its parent is known by the session or the group it is
+    in, where one known leads that: a supervisor's child leads one, and its descendants
+    are of it but for those that began their own.
+
+    Three ways out are left, each an orphan's: its parent came and went between two
+    listings, or before the first; or its fork, its step's end and its `exec` all fell
+    between two. Each is out only where no known process leads its session or group: it
+    began one of its own, its leader had ended before the first listing, or the step has
+    no supervisor and is in the gate's own session, which is asked for nobody."""
+    own_id = getattr(child, 'kernel_id', None) or (_id_of(child.pid) if child.returncode is None else None)
+    known, left, failed, looks, told, led = {own_id} - {None}, {}, [], 0, set(), {}
 
     def look():
         nonlocal left, looks
@@ -90,10 +126,17 @@ def stop(child, patience=PATIENCE):
         except OSError as error:
             failed.append(error)
             return
-        if child.poll() is None:  # Not reaped, so the pid was its own when it was listed.
-            known.update(own for own, (pid, _) in table.items() if pid == child.pid)
-        while more := {own for own, (_, parent) in table.items() if parent in known} - known:
+        # A pid that is another's by now leads nothing of the step's.
+        whose = {pid: own for own, (pid, _) in table.items()}
+        for pid in [pid for pid, own in led.items() if whose.get(pid, own) != own]:
+            del led[pid]
+        orphans = {own: _led_by(pid) for own, (pid, parent) in table.items() if parent == LAUNCHD or parent not in table}
+        more = set(known)
+        while more:
             known.update(more)
+            led.update((table[own][0], own) for own in more & table.keys() if table[own][0] in _led_by(table[own][0]))
+            more = ({own for own, (_, parent) in table.items() if parent in known}
+                    | {own for own, leaders in orphans.items() if leaders & led.keys()}) - known
         left = {own: table[own][0] for own in known if own in table and table[own][0] != child.pid}
 
     def wait(ended, each=lambda: None):
@@ -162,6 +205,7 @@ class Children:
     def of(self, child):
         """`child` is this thread's until the block ends."""
         me = threading.get_ident()
+        child.kernel_id = _id_of(child.pid)
         with self.lock:
             self.live[me] = child
             late = me in self.halted
@@ -257,16 +301,27 @@ class Split:
         with self.lock:
             self.parts.setdefault(thread, [])
 
-    def give(self, thread, *, drop=False, last=''):
-        """The thread's part, whole, and `last` under it; the thread writes through again."""
+    def give(self, thread, *, stopped=None, last=''):
+        """The thread's part, whole, and `last` under it, or `stopped` of the part in its place;
+        the thread writes through again."""
         with self.lock:
             data = b''.join(self.parts.pop(thread, []))
-            if drop:
-                data = b''
+            if stopped is not None:
+                data, last = b'', stopped(data)
             if data and not data.endswith(b'\n'):
                 data += b'\n'
             self._out(data + (f'{last}\n'.encode() if last else b''))
             self.real.flush()
+
+
+RED_TEST = re.compile(rb'^test (\S+)(?: - should panic)? \.\.\. FAILED\s*$', re.M)
+
+
+def stopped_line(who, path, data):
+    """`Step stopped: …`: where what the step had said is, and the tests red in it already, `data` being that."""
+    red = [name.decode('utf-8', 'replace') for name in dict.fromkeys(RED_TEST.findall(data))]
+    return (f'Step stopped: {who}' + (f'; what it had said is {path}' if path else '')
+            + (f"; red in it already: {', '.join(red)}" if red else ''))
 
 
 def said_of(error):
@@ -278,28 +333,47 @@ def run_beside(chains, step, front, *, name, where=lambda command: '', children=
     """Run `step(command)` over each of `chains` beside `front()`. Raises the first
     red in time, its `.beside` the name of the step where a chain's it was.
 
-    `front(at, begin, exited)` tells `at(name)` which step it is on, and may start a chain of its
+    `front(at, begin, exited)` tells `at(command)` which step it is on, and may start a chain of its
     own beside what it does next, `begin(chain, ready)`: that returns once `ready()` holds
-    or the chain has ended, whichever is first (item 5792). `exited()` says that the step it is
-    on has exited red by itself, and is the first red unless one was said before it; the
-    front then raises, or goes on where that exit is forgiven."""
+    or the chain has ended, whichever is first (item 5792). `exited(red)` says that the step it is
+    on has exited by itself, before what it left is read. A red one is the first red unless one was
+    said before it; the front then raises, or goes on where that exit is forgiven."""
     me, lock, reds, running, ended = threading.get_ident(), threading.Lock(), [], {}, []
-    split, on, own = Split(sys.stdout), ['the front'], []
+    # `own`: whether the front's step has exited by itself, `RED` or `GREEN`, and is not left yet.
+    RED, GREEN = 'red', 'green'
+    split, on, own = Split(sys.stdout), [('the front', '')], []
 
     def red(who, error):
         with lock:
             reds.append((who, error))
-            return len(reds) == 1 and not own
+            return len(reds) == 1 and own != [RED]
 
-    def at(who):
+    def leave(goes_on):
+        """The front's step is behind it, and its exit was no red or is forgiven. One said of a chain while
+        what the step left was read is then the first: it stops what still runs, and the front where it `goes_on`."""
         with lock:
-            on[0] = who
+            forgiven, late = own == [RED], bool(own and reds)
             own.clear()
+            ends = dict(running) if late and forgiven else {}
+        if not late:
+            return
+        if forgiven:
+            with contextlib.suppress(Exception), split.lock:
+                split._out(f'{on[0][0].capitalize()} forgiven, and the first red is {reds[0][0]}'.encode()
+                           + (f"; stopped for it: {', '.join(ends.values())}" if ends else '').encode() + b'\n')
+        children.halt([*ends, *([me] if goes_on else [])])
+        if goes_on:
+            children.check()
 
-    def exited():
+    def at(command):
+        leave(True)
+        with lock:
+            on[0] = name(command), where(command)
+
+    def exited(red):
         with lock:
             if not reds:
-                own.append(on[0])
+                own.append(RED if red else GREEN)
 
     def chain_of(chain):
         mine, who = threading.get_ident(), name(chain[0])
@@ -319,14 +393,13 @@ def run_beside(chains, step, front, *, name, where=lambda command: '', children=
                 except BaseException as error:  # noqa: B036 - raised again on the gate's thread.
                     if mine in children.halted:
                         with contextlib.suppress(Exception):  # The gate is red already.
-                            split.give(mine, drop=True,
-                                       last=f'Step stopped: {who}; what it had said is {where(command)}')
+                            split.give(mine, stopped=lambda data: stopped_line(who, where(command), data))
                         return
                     first = red(who, error)
                     with lock:
                         ends = {t: w for t, w in running.items() if t != mine} if first else {}
-                        if first and not front_done.is_set():
-                            ends[me] = on[0]
+                        if first and not front_done.is_set() and not own:
+                            ends[me] = on[0][0]
                     with contextlib.suppress(Exception):  # The red is told; what it stops is still to stop.
                         split.give(mine, last=f'Step red: {who}, {said_of(error)}'
                                    + (f'; it had ended green, and what it said is {where(command)}' if ran else '')
@@ -353,6 +426,7 @@ def run_beside(chains, step, front, *, name, where=lambda command: '', children=
         return threading.Thread(target=chain_of, args=(chain,), name=f'beside-{name(chain[0])}', daemon=True)
 
     def begin(chain, ready):
+        leave(True)
         thread = thread_of(chain)
         with lock:
             begun = not reds
@@ -380,22 +454,22 @@ def run_beside(chains, step, front, *, name, where=lambda command: '', children=
             started.set()
         try:
             front(at, begin, exited)
-            at(on[0])
             front_done.set()
+            leave(False)
         except (GateStopped, KeyboardInterrupt):
             raise
         except BaseException as error:  # noqa: B036 - raised again below.
             front_done.set()
             # Halted, its red is only the stop's.
-            if own:
+            if own == [RED]:
                 with lock:
-                    reds.insert(0, (on[0], error))
-            if own or me not in children.halted and red(on[0], error):
+                    reds.insert(0, (on[0][0], error))
+            if own == [RED] or me not in children.halted and red(on[0][0], error):
                 with lock:
                     still = list(running.values())
                 if still:
                     with split.lock:
-                        split._out(f'Step red: {on[0]}, {said_of(error)}; still running, and printed ahead of what '
+                        split._out(f'Step red: {on[0][0]}, {said_of(error)}; still running, and printed ahead of what '
                                    f'it said: {", ".join(still)}\n'.encode())
             failure = error
         for thread in threads:
@@ -409,7 +483,7 @@ def run_beside(chains, step, front, *, name, where=lambda command: '', children=
     finally:
         stopped = me in children.halted
         try:
-            split.give(me, drop=stopped, last=f'Step stopped: {on[0]}' if stopped else '')
+            split.give(me, stopped=(lambda data: stopped_line(*on[0], data)) if stopped else None)
         finally:
             sys.stdout = real
             for ident in [me] + [t.ident for t in threads]:

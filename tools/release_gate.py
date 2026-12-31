@@ -3720,7 +3720,7 @@ def _run_steps(commands, *, run, env, audit_dir, report_dir, require_fixtures, r
     the clock is last and alone, since it measures the host."""
     passed = set()
 
-    def step(command, exited=lambda: None):
+    def step(command, exited=lambda red: None):
         is_release = step_name(command) == 'release'
         # Item 5344: the wait for a slot is before the step's clock starts,
         # so `Gate minutes:` stays the steps' own.
@@ -3748,7 +3748,7 @@ def _run_steps(commands, *, run, env, audit_dir, report_dir, require_fixtures, r
             if step_name(command) == BEHIND_THE_GUARD:
                 begin([command], lambda log=step_log(report_dir, command): pins_built(log))
             elif not is_clock(command):
-                at(step_name(command))
+                at(command)
                 step(command, exited)
     for command in ahead:
         step(command)
@@ -3765,10 +3765,10 @@ def step_log(report_dir, command):
 
 def _run_step(command, *, run, env, audit_dir, report_dir, require_fixtures, reached,
               lane, word, seconds, verdicts, is_release, whole=True, offline_left=False, passed=None,
-              exited=lambda: None):
+              exited=lambda red: None):
     """`passed` gathers the names of the steps that passed: `reached` holds
     every step begun, an offline red left to the booking gate among them.
-    `exited()` is called where the step has exited red by itself."""
+    `exited(red)` is called where the step has exited by itself, before what it left is read."""
     passed = set() if passed is None else passed
     began = time.monotonic()
     child_env = env.copy()
@@ -3804,11 +3804,12 @@ def _run_step(command, *, run, env, audit_dir, report_dir, require_fixtures, rea
             if is_merge_pins(command):
                 _check_merge_pins(extra['log'])
         completed = True
+        exited(False)  # Green, and no step beside that is red from here on stopped it (parked 5793a).
         if ok:
             passed.add(step_name(command))
     except subprocess.CalledProcessError as failure:
         CHILDREN.check()
-        exited()  # Before what it left is read: a step beside that is red meanwhile is the second (item 5793).
+        exited(True)  # Before what it left is read: a step beside that is red meanwhile is the second (item 5793).
         failure.walk_red = walk_red(extra['log']) if is_release else None
         if is_merge_pins(command):
             print(merge_pins_line(extra['log'], failure.returncode), flush=True)

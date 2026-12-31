@@ -45,6 +45,9 @@ for path in plan.get('builds', []):
     wait(f'{here}/{path}')
 if 'builds' in plan:
     print('     Running unittests crates/rondata/src/lib.rs (target/release/deps/rondata-0a1b)', flush=True)
+if plan.get('says red'):
+    print(f"test {plan['says red']} ... FAILED", flush=True)
+    mark('said-red')
 for path in plan.get('wait', []):
     wait(f'{here}/{path}')
 print(open(f'{here}/{name}.txt').read() if os.path.exists(f'{here}/{name}.txt') else f'{name} says its own', flush=True)
@@ -123,7 +126,13 @@ def drive(here):
         while plan.get('red while read') and any(t.name == f"beside-{plan['red while read']}" for t in threading.enumerate()):
             time.sleep(0.02)
         return reports(*rest)
-    real = gate.run_logged
+    real, began = gate.run_logged, gate._run_step
+
+    def step_of(command, **how):
+        began(command, **how)
+        while plan.get('red after guard') and gate.step_name(command) == 'guard' \
+                and any(t.name == f"beside-{plan['red after guard']}" for t in threading.enumerate()):
+            time.sleep(0.02)
 
     def stand(command, *, cwd, env, check, log=None, drain=False):
         name = gate.step_name(command)
@@ -138,7 +147,7 @@ def drive(here):
     with patch.object(offline_tests, 'SUITES', ('alpha',)), patch.object(offline_tests, 'HEAVY_SUITES', set()), \
             patch.object(gate, 'run_logged', stand), patch.object(gate, '_REAL_RUN', stand), \
             patch.object(threading.Thread, 'join', joined), patch.object(steps_beside.Split, 'hold', held), \
-            patch.object(gate, '_release_reports', reading), \
+            patch.object(gate, '_release_reports', reading), patch.object(gate, '_run_step', step_of), \
             patch.object(gate, 'host_load', return_value=1.0), patch.object(gate, 'refuse_stale_agent_worktrees'), \
             patch.object(gate, 'branch_paths', return_value=['crates/sim/src/ai/army.rs', 'crates/client/src/main.rs']), \
             patch.object(gate, 'refuse_a_bare_booking_gate'), patch.object(gate, 'bare_gate_lock', return_value=None), \
@@ -225,6 +234,7 @@ class StepsBeside(unittest.TestCase):
                    'Step red: offline, exit 7; stopped for it: ', 'Gate red: offline, exit 7',
                    'Lane verdict: red in the offline step', 'Gate minutes: ', 'Gate steps: ')
         self.assertNotIn('release begins', lines)  # Nothing of the release step's, stopped or not.
+        self.assertRegex('\n'.join(lines), r'(?m)^Step stopped: release; what it had said is \S+/release-tests\.log$')
         self.assertFalse((self.here / 'ended-release').exists())
         self.assertIn("returned non-zero exit status 7", lines[-1])
         self.assertFalse([l for l in lines if l.startswith(('Lane verdict: green', 'Test summary'))])
@@ -346,8 +356,7 @@ class StepsBeside(unittest.TestCase):
         """Pass 1256's D3: it was `Step stopped: release`, with its failed tests and its 137 unsaid."""
         for code, beside in ((101, 'offline'), (137, 'offline'), (101, 'merge pins'), (137, 'merge pins')):
             with self.subTest(code=code, beside=beside):
-                for left in self.here.iterdir():
-                    shutil.rmtree(left) if left.is_dir() else left.unlink()
+                self.empty()
                 gate = self.start(booking=beside == 'merge pins', red_while_read=beside, release=dict(failed=True, exit=code),
                                   **{beside.replace(' ', '_'): dict(builds=[], wait=['reading'], exit=7)})
                 ended, lines = self.ended(gate)
@@ -371,6 +380,80 @@ class StepsBeside(unittest.TestCase):
         self.order(lines, 'Step red: offline, exit 7', 'Test summary: ', 'Gate red: offline, exit 7')
         self.assertFalse([l for l in lines if l.startswith('Step stopped: release')])
         self.assertEqual([l.partition(',')[0] for l in self.verdicts(lines)], ['Lane verdict: red in the offline step'])
+
+    def test_a_red_while_a_release_exit_since_forgiven_is_read_stops_what_still_runs(self):
+        """Pass 1258's D5: the red stopped nobody, the exit was forgiven, and the red gate stood on clippy."""
+        gate = self.start(red_while_read='offline', release=dict(forgiven=True, exit=101),
+                          offline=dict(wait=['reading'], exit=7), clippy=dict(wait=['never'], grandchild=True))
+        code, lines = self.ended(gate)
+        self.assertNotEqual(code, 0)
+        self.order(lines, 'Step red: offline, exit 7', 'Step stopped: clippy', 'Test summary: ', 'Gate red: offline, exit 7')
+        self.assertIn('Release forgiven, and the first red is offline; stopped for it: clippy', lines)
+        self.assertFalse((self.here / 'began-debug').exists())
+        self.assertFalse([l for l in lines if l.startswith('Step stopped: release')])
+        self.assertEqual([l.partition(',')[0] for l in self.verdicts(lines)], ['Lane verdict: red in the offline step'])
+
+    def test_a_release_step_that_ended_green_is_not_said_stopped(self):
+        """Parked 5793a: a step beside red while the green step's reports were read dropped all it had said."""
+        import lane_gates
+        for beside in 'offline', 'merge pins':
+            with self.subTest(beside=beside):
+                self.empty()
+                gate = self.start(booking=beside == 'merge pins', red_while_read=beside,
+                                  **{beside.replace(' ', '_'): dict(builds=[], wait=['reading'], exit=7)})
+                code, lines = self.ended(gate)
+                self.assertNotEqual(code, 0)
+                self.order(lines, f'Step red: {beside}, exit 7', 'release begins', 'Test summary: ', f'Gate red: {beside}, exit 7', 'Gate steps: ')
+                self.assertFalse([l for l in lines if l.startswith('Step stopped: release')])
+                self.assertNotIn('release', next(l for l in lines if l.startswith(f'Step red: {beside}')))
+                run, said = {'slot_s': None, 'start': None, 'end': None}, self.said()
+                lane_gates.read_summary(run, said, lane_gates.GATE_MINUTES.findall(said)[-1])
+                lane_gates.finish(run)
+                self.assertTrue(run['full'], run)
+                if beside == 'offline':  # A booking gate's log is `gate_run.sh`'s to close.
+                    self.assertTrue(self.read()['verdict'].startswith('red'), self.read())
+
+    def test_a_green_guard_s_exit_leaves_no_release_step_behind_a_red(self):
+        """The front's word of its own exit is the step's alone: what comes after it is still stopped, or never begun."""
+        for booking in False, True:
+            with self.subTest(booking=booking):
+                self.empty()
+                gate = self.start(booking=booking, **{'red after guard': 'offline'}, offline=dict(wait=['ended-guard'], exit=7))
+                code, lines = self.ended(gate)
+                self.assertNotEqual(code, 0)
+                self.assertFalse((self.here / 'began-release').exists() or (self.here / 'began-merge-pins').exists())
+                self.order(lines, 'Step red: offline, exit 7', 'Gate red: offline, exit 7')
+
+    def test_a_release_test_red_before_the_step_was_stopped_is_named(self):
+        """Pass 1258's C8: the name stood in `release-tests.log` alone, and the gate's own said nothing of it."""
+        gate = self.start(booking=True, merge_pins=dict(builds=[], wait=['said-red-release'], exit=101),
+                          release=dict([('says red', 'diff::x::a_release_test')], wait=['never']))
+        code, lines = self.ended(gate)
+        self.assertNotEqual(code, 0)
+        line, = [l for l in lines if l.startswith('Step stopped: release')]
+        self.assertRegex(line, r'^Step stopped: release; what it had said is \S+/release-tests\.log; red in it already: diff::x::a_release_test$')
+
+    def test_a_step_whose_supervisor_is_dead_is_ended_with_what_it_began(self):
+        """Pass 1258's D2: the dead one was in no listing, so nobody was ended and the red gate stood on its tests."""
+        for signum in None, signal.SIGTERM:
+            with self.subTest(signum=signum):
+                self.empty()
+                gate = self.start(release=dict(seats=True, wait=['never']), offline=dict(exit=7, wait=['go']))
+                self.until('began-release', 'began-offline', gate=gate)
+                supervisor = int(subprocess.run(['/bin/ps', '-o', 'ppid=', '-p', (self.here / 'began-release').read_text()],
+                                                capture_output=True, text=True).stdout)
+                said = subprocess.run(['/bin/ps', '-o', 'command=', '-p', str(supervisor)], capture_output=True, text=True).stdout
+                self.assertTrue('resource_budget.py' in said and str(self.here) in said, said)
+                os.kill(supervisor, signal.SIGKILL)
+                while not subprocess.run(['/bin/ps', '-o', 'stat=', '-p', str(supervisor)], capture_output=True, text=True).stdout.startswith('Z'):
+                    time.sleep(0.02)
+                gate.send_signal(signum) if signum else (self.here / 'go').touch()
+                code, lines = self.ended(gate)
+                self.order(lines, 'Gate red: stopped by SIGTERM' if signum else 'Gate red: offline, exit 7')
+
+    def empty(self):
+        for left in self.here.iterdir():
+            shutil.rmtree(left) if left.is_dir() else left.unlink()
 
     def test_the_gate_stopped_ends_its_children_and_holds_no_seat(self):
         for signum in (signal.SIGTERM, signal.SIGINT):
@@ -467,6 +550,12 @@ def begin(name, *command):
 def wait(name):
     while not os.path.exists(f'{here}/{name}'):
         time.sleep(0.01)
+if kind == 'parent gone':
+    # The shell has come and gone before anybody listed it.
+    pid = subprocess.run(['/bin/sh', '-c', 'sleep 600 >/dev/null 2>&1 & echo $!'], stdout=subprocess.PIPE, text=True).stdout
+    with open(f'{here}/late.part', 'w') as f:
+        f.write(pid)
+    os.rename(f'{here}/late.part', f'{here}/late')
 def at_term(*_):
     if kind == 'at its end':
         begin('late')
@@ -572,6 +661,47 @@ class AStepIsStopped(unittest.TestCase):
         with self.listing(then):
             self.assertEqual(self.stopped('by one between'), '')
         self.assertIsNone(self.standing(), 'outlived its step')
+
+    def test_a_child_whose_parent_was_gone_before_any_listing_ends_with_its_step_under_the_supervisor(self):
+        """Pass 1258's D3: it names a parent nobody listed. It is of the session the supervisor's child leads."""
+        said = self.stopped('parent gone', sys.executable, str(Path(steps_beside.__file__).with_name('resource_budget.py')),
+                            '--directory', str(self.here / 'seats'), '--cpu', '2', '--memory-mib', '1024', '--')
+        self.assertIsNone(self.standing(), 'outlived its step')
+        self.assertEqual(said, '')
+
+    def test_a_step_in_the_gate_s_own_session_ends_nobody_of_it(self):
+        """No session but one a step's own process leads is asked: the gate's own holds every other step."""
+        other = subprocess.Popen(['/bin/sh', '-c', 'sleep 600 >/dev/null 2>&1 & echo $!'], stdout=subprocess.PIPE, text=True)
+        orphan = int(other.communicate()[0])
+        try:
+            self.stopped('early')
+            self.assertIsNone(self.standing(), 'outlived its step')
+            os.kill(orphan, 0)
+        finally:
+            os.kill(orphan, signal.SIGKILL)
+
+    def test_a_listing_gives_no_other_thread_its_turn(self):
+        """Pass 1258's GIL: each of a listing's 1,200 calls gave it up, 50 ms for 0.8 beside one busy thread."""
+        began, ended, ran = [], [], []
+
+        def busy():
+            while not began:
+                time.sleep(0)
+            if not ended:
+                ran.append(1)
+        interval = sys.getswitchinterval()
+        self.addCleanup(sys.setswitchinterval, interval)
+        sys.setswitchinterval(60)  # No turn is taken: one is had where it is given.
+        for _ in range(20):
+            thread = threading.Thread(target=busy)
+            thread.start()
+            time.sleep(0.001)
+            began.append(1)
+            steps_beside._table()
+            ended.append(1)
+            thread.join()
+            began.clear(), ended.clear()
+        self.assertEqual(ran, [])
 
     def test_a_ps_that_fails_leaves_nobody(self):
         from unittest.mock import patch
