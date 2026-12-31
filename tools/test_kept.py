@@ -34,6 +34,8 @@ import release_gate  # noqa: E402
 # place whole (`coverage_rows::flush`), and `guard` is red where it is not one row. Under
 # `SWEEPS` it reads an answer of the emulator's cache, as a sweep does, and asks after it once
 # more under the verifier, or `asked` at every gate; `once`, it asks after a file of `uv`'s that its verifier does not.
+# A file that begins with `r` names another of the install, which its test reads then; with `l`, a directory there, and with
+# `t` a file of the temporary directory, which its test reads where it stands (`l`: the file `deep` in it).
 # Under `WALKER`, `lists` and `turned` read a walk's rows: each asks after the walker by its name, reads it,
 # and says its stride in a file of its own, but where its file of the install begins with `q`.
 BINARY = r"""
@@ -46,10 +48,12 @@ BINARY = r"""
 #include <sys/stat.h>
 #include <unistd.h>
 static int ends;
+static char other[64];
 static int first(const char *path) {
     FILE *file = fopen(path, "r");
     int c = file ? fgetc(file) : 'y';
     if (c == 'e') fscanf(file, "%d", &ends);
+    if (c == 'r' || c == 'l' || c == 't') fscanf(file, " %63s", other);
     if (file) fclose(file);
     return c;
 }
@@ -91,6 +95,10 @@ int main(int argc, char **argv) {
         snprintf(path, sizeof path, "%s/%s", install, name);
         int said_of = first(path), red = said_of == 'n';
         struct stat of;
+        if (said_of == 'r' || said_of == 'l' || said_of == 't') {
+            snprintf(path, sizeof path, "%s/%s", said_of == 't' ? getenv("TMPDIR") : install, other);
+            if (said_of == 'r' || !stat(path, &of)) { if (said_of == 'l') strcat(path, "/deep"); first(path); }
+        }
         if (!strcmp(name, "turned") && !stat(install, &of)) {
             if (of.st_mode & S_IWOTH) red = 1;
             snprintf(path, sizeof path, "%s/other", install);
@@ -889,6 +897,108 @@ class Library(unittest.TestCase):
         self.assertEqual(code, kept.DRIFT, said)
         self.assertIn('Kept red: lists: read file install lists sha256:', said)
 
+    def missing(self, name):
+        """A record that holds no row of `name`, left by one gate."""
+        whole = reads.told_apart
+        with patch.object(reads, 'told_apart', lambda took: {key: value for key, value in whole(took).items() if key[2] != name}):
+            self.gate()
+
+    def test_a_verdict_that_followed_a_recorded_row_that_moved_is_no_miss(self):
+        """Reader b's B4 (pass 1258; H1, H1b): a recording filed under a whole gate turns the test that counts them, rightly, and it was 105."""
+        for name, first in (('turned', 'turned'), ('two', 'one')):  # The second asks for a verifier, and its run once more would be red too.
+            with self.subTest(name):
+                (self.install / name).write_text('yes\n')
+                self.gate()
+                with self.moving(None, lambda: (self.install / name).write_text('no\n'), at='ask'):
+                    code, said, _ = self.gate(whole=True)
+                self.assertEqual(code, reads.TESTS_FAILED, said)
+                self.assertIn(f'Kept: {name}: FAILED where its record says ok, and file install {name}, which it read, moved under the run: not told '
+                              'apart, and its record goes', said)
+                self.assertNotIn('Kept red', said)
+                self.assertFalse(self.store.aside.exists())
+                self.assertNotIn(first, {one.tests[0] for one in self.store.read().values()})
+
+    def test_a_read_that_follows_from_a_row_that_moved_is_not_compared(self):
+        """Reader b's B5 (H2): a name that was not there, laid under the run as a directory; and a file whose new words name another."""
+        (self.install / 'turned').write_text('l later\n')
+
+        def lay():
+            (self.install / 'later').mkdir()
+            (self.install / 'later/deep').write_text('yes\n')
+        for does in lay, lambda: (self.install / 'turned').write_text('r other\n'):
+            self.gate()
+            with self.moving(None, does, at='ask'):
+                code, said, _ = self.gate(whole=True)
+            self.assertEqual(code, 0, said)
+            self.assertNotIn('Kept red', said)
+            self.assertNotIn(('turned',), {one.tests for one in self.store.read().values()})
+            shutil.rmtree(self.install / 'later', ignore_errors=True)
+
+    def test_a_directory_made_older_by_a_new_file_forgives_no_old_one_in_it(self):
+        """Reader b's B6 (H3): the time of change of every directory above it did. One laid whole in the listed place is new, however old what is in it."""
+        (self.install / 'sub').mkdir()
+        (self.install / 'sub/old').write_text('yes')
+        (self.install / 'lists').write_text('r sub/old\n')
+        self.missing('sub/old')
+        with self.moving(None, lambda: ((self.install / 'late').write_text('yes'), (self.install / 'sub/new').write_text('x')), at='ask'):
+            code, said, _ = self.gate(whole=True)
+        self.assertEqual(code, kept.DRIFT, said)
+        self.assertIn('Kept red: lists: read file install sub/old sha256:', said)
+        shutil.rmtree(self.store.aside)
+        shutil.rmtree(self.install / 'sub')
+        aside = self.room / 'aside'
+        aside.mkdir()
+        (aside / 'old').write_text('yes')
+        (self.install / 'lists').write_text('l sub\n')
+        self.missing('sub')
+        time.sleep(0.01)
+        with self.moving(None, lambda: (os.rename(aside, self.install / 'sub'), (self.install / 'late').write_text('yes')), at='ask'):
+            code, said, _ = self.gate(whole=True)
+        self.assertEqual(code, 0, said)
+
+    def test_a_shared_temporary_file_laid_under_the_run_is_no_miss(self):
+        """Reader a's A2 (pass 1258): `absent temp` was no row the check held, so nothing said that it moved."""
+        shared = self.room / 'temp'
+        shared.mkdir()
+        (self.install / 'turned').write_text('t shared\n')
+        self.gate(TMPDIR=str(shared))
+        with self.moving(None, lambda: (shared / 'shared').write_text('yes\n'), at='ask'):
+            code, said, _ = self.gate(whole=True, TMPDIR=str(shared))
+        self.assertEqual(code, 0, said)
+        self.assertIn('1 in part, for the host moved under them: turned (absent temp shared)', said)
+
+    def test_units_held_in_part_are_held_to_what_did_not_move(self):
+        """Reader b's B8 (H4): one input of every unit moved, each was held to all its other rows, and that was `none was held`: 105."""
+        for name in NAMES:
+            (self.install / name).write_text('r other\n')
+        self.gate()
+        with self.moving('other', at='ask'):
+            code, said, _ = self.gate(whole=True)
+        self.assertEqual(code, 0, said)
+        self.assertIn('4 in part', said)
+
+    def test_a_library_unit_held_to_nothing_is_counted_and_the_first_is_named(self):
+        """Reader b's B7: the compressor moves a file's time of change ahead of a whole gate, and nothing named the unit it cost."""
+        self.gate()
+        self.assertNotIn('held to nothing', self.gate(whole=True)[1])
+        (self.install / 'two').write_text('yes, before the gate\n')
+        code, said, _ = self.gate(whole=True)
+        self.assertEqual(code, 0, said)
+        self.assertIn("Kept: held to nothing: 1 of the library's units, the first one (a row the host answers otherwise: file install two)\n", said)
+
+    def test_a_whole_gate_says_how_many_of_those_kept_since_the_last_it_held(self):
+        """Reader b's B12: `held/kept` was 1065/1034 on the drain, and the client's 896 tests, kept at a gate before it, were held to nothing."""
+        self.gate()
+        self.assertNotIn('kept since', self.gate(whole=True)[1])
+        with patch.object(kept, 'KEEPING', True):
+            self.gate(skips=('lists',))
+            self.gate(skips=('asks',))
+        (self.install / 'two').write_text('yes, before the gate\n')
+        code, said, _ = self.gate(whole=True)
+        self.assertEqual(code, 0, said)
+        self.assertIn('Kept: of 4 units kept since the last whole gate 3 were held to their records; not one\n', said)
+        self.assertNotIn('kept since', self.gate(whole=True)[1])
+
     OF_THE_GATE = ("Kept: {}: FAILED where its record says ok, and green run once more with {} as its record's gate said {}: the whole gate's own "
                    'red, and no miss of the record; that goes, and no store is set aside\n')
 
@@ -952,6 +1062,7 @@ class Library(unittest.TestCase):
         code, said, ran = self.gate(whole=True)
         self.assertEqual((code, ran), (reads.TESTS_FAILED, sorted(NAMES)), said)
         again = self.report / 'isolated/rondata/again'
+        self.assertEqual(self.rows['asks.row'], 'asks\n')  # What it leaves the run's readers is apart from theirs.
         self.assertEqual([sorted(reads.told_of(log).tests.items()) for log in again.glob('*/tests/*.log')], [[('asks', 'ok')]])
         self.assertNotIn(kept.unit(('asks',)), self.store.read())
         self.assertNotIn(('lib-rondata', 'asks'), {(self.keeper.asked[n].of, *self.keeper.asked[n].tests) for n in self.keeper.kept})
