@@ -123,6 +123,19 @@ class RuntimePolicy(MockGateCase):
         self.assertEqual(profile.get('opt-level', 3), 3)
         self.assertEqual(profile.get('panic', 'unwind'), 'unwind')
 
+    def test_two_gates_from_two_shells_give_the_tests_one_path(self):
+        """A harness shell's `PATH` grows by its export line at every call (item 5781b, DECISIONS 228 §3)."""
+        given = [runtime.child_environment({'HOME': '/home', 'PATH': path})['PATH']
+                 for path in ('/usr/bin:/bin', '/opt/homebrew/bin:/nowhere:/usr/bin:/nowhere:/bin', '')]
+        given.append(runtime.child_environment({'HOME': '/home'})['PATH'])
+        given.append(runtime.child_environment({'HOME': '/home', 'PATH': given[0]}, dispatcher=True)['PATH'])
+        self.assertEqual(len(set(given)), 1)
+        entries = given[0].split(':')
+        self.assertEqual(entries[0], '/home/.cargo/bin')
+        self.assertEqual(entries[-1], '/opt/homebrew/opt/llvm/bin')  # Last: its keg shadows nothing.
+        self.assertEqual(len(entries), len(set(entries)))
+        self.assertNotIn('.cargo', runtime.child_environment({})['PATH'])
+
     def test_darwin_default_is_child_local_and_preserves_overrides(self):
         original = {'RON_INSTALL': '/authored'}
         env = runtime.child_environment(original, platform='darwin')

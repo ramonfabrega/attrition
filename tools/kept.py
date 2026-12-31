@@ -10,6 +10,10 @@ each unit of one binary, and what the process left in its run's own directories,
 run's other readers want: another binary's records can replay nowhere, so its first green
 unit empties the store. A record that says `unkept` for any reason is never put there.
 
+**A verdict is kept at a booking gate alone** (`--booking`, which `release_gate.py` says), and only of
+a unit that a gate with no test left out has too: another is filed nowhere, for no whole gate
+would hold it to its record.
+
 **A record is replayed against the host, row by row, and never held to another record**
 (`Host.now`). A row that cannot be asked of the host is a unit not kept. A place with two
 roots (`temp`) is asked at both, and both are to answer as the row does.
@@ -61,10 +65,11 @@ BINARY = 'lib-rondata'
 # **Whether a verdict is kept.** A pass's to turn on (DECISIONS 227 §3), and this line's alone.
 KEEPING = False
 # What decides what is recorded, judged and kept, beside the library's list and the marks.
-TOOLS = tuple(ROOT / 'tools' / name for name in ('kept.py', 'reads.py', 'isolated_tests.py'))
+TOOLS = tuple(ROOT / 'tools' / name for name in ('kept.py', 'reads.py', 'isolated_tests.py', 'test_runtime.py'))
 # The one variable whose files a reader asks for by name. Every other's are a process's own,
 # named by its pid, and a pid comes again.
 BY_NAME = 'RON_WINDOW_ROWS'
+NOT_WHOLE = 'a unit of no whole gate'
 OTHER_RULES, SET_ASIDE = 'the tools or the lists are others', 'a store stands set aside'
 NO_LEAVINGS = 'nothing says what it left'
 # A unit's record replayed and its run did not do as it did: an exit no test gives.
@@ -89,7 +94,7 @@ WHOLE_READS = {
 # The variable that names the recorder: another source says other values.
 RECORDED_BY = 'DYLD_INSERT_LIBRARIES'
 # What a unit whose record could never have been held to is not kept for.
-OF_ANOTHER = (OTHER_RULES, SET_ASIDE, 'no green record', 'another binary', 'another system', 'another recorder')
+OF_ANOTHER = (NOT_WHOLE, OTHER_RULES, SET_ASIDE, 'no green record', 'another binary', 'another system', 'another recorder')
 SHOWN = 8
 
 
@@ -99,6 +104,7 @@ class Asked(NamedTuple):
     tests: tuple
     words: str
     env: dict
+    whole: bool = True  # Whether a gate that leaves no test out has this unit too.
 
 
 class Kept(NamedTuple):
@@ -214,19 +220,12 @@ def told_apart(rows):
     return was, host, out
 
 
-def looked_along_path(rows):
-    return any(row[1] == 'path' for row in rows)
-
-
-def not_as_it_was(was, host, asked, answers, whole):
+def not_as_it_was(was, asked, answers, whole):
     """Why what the process was is not what it would be now; None where it is. For
-    the check of a `whole` gate `WHOLE_SAYS` is set aside, and `PATH` in a unit that
-    looked for no program along it: that says who launched the gate."""
+    the check of a `whole` gate `WHOLE_SAYS` is set aside."""
     if recorded(was).get(RECORDED_BY) != asked.env.get(RECORDED_BY):
         return 'another recorder'
     aside = set(WHOLE_SAYS) if whole else set()
-    if whole and not looked_along_path(host):
-        aside.add('PATH')
     seen = set()
     for row in sorted(was, key=lambda row: ('binary', 'system', 'selection').index(row[0]) if row[0] in (
             'binary', 'system', 'selection') else 3):
@@ -255,14 +254,14 @@ def recorded(was):
     return {name: value for kind, _, name, value in was if kind == 'env'}
 
 
-def compared(rows, whole, path_aside):
+def compared(rows, whole):
     """The rows two records of a unit are to share, in names no run changes: how it
     was wide, how it came out and what a `whole` gate says otherwise left out."""
     out = {}
     for row in rows:
         kind, role, name, value = row
         if kind in ('width', 'verdict', 'unkept') or whole and (
-                kind == 'environ' or kind == 'env' and (name in WHOLE_SAYS or name == 'PATH' and path_aside)
+                kind == 'environ' or kind == 'env' and name in WHOLE_SAYS
                 or any((kind, role) == of[:2] and reads.matcher(of[2]).match(name) for of in WHOLE_READS)):
             continue
         # A temporary name holds its process and its moment.
@@ -384,11 +383,11 @@ class Store:
 
 class Keeper:
     """One gate's. `ask` before its first unit runs, `take` what each came to, `hold`
-    when they are done."""
+    when they are done. A verdict is kept at a `booking` gate alone."""
 
-    def __init__(self, *, store=None, whole=False):
+    def __init__(self, *, store=None, whole=False, booking=False):
         self.store = store if store is not None else Store()
-        self.environ, self.whole = {}, whole
+        self.environ, self.whole, self.booking = {}, whole, booking
         self.asked, self.why, self.stood, self.kept = {}, {}, {}, {}
         self.fresh, self.cost, self.first, self.replayed = {}, {}, {}, []
         self.left, self.red, self.drift = {}, set(), None
@@ -407,13 +406,16 @@ class Keeper:
         aside = self.whole or self.checks()
         waiting = {}
         for number, of in asked.items():
+            if not of.whole:
+                self.why[number] = NOT_WHOLE
+                continue
             one = self.stood.get(unit(of.tests))
             if one is None:
                 self.why[number] = (SET_ASIDE if self.drift is not None else
                                     OTHER_RULES if self.store.other_rules else 'no green record')
                 continue
             was, rows, _ = told_apart(one.rows)
-            self.why[number] = not_as_it_was(was, rows, of, host, aside)
+            self.why[number] = not_as_it_was(was, of, host, aside)
             if self.why[number] is None:
                 waiting[number] = [row for row in rows if not (aside and self.set_aside_read(row))]
         host.ahead({row for rows in waiting.values() for row in rows})
@@ -429,7 +431,7 @@ class Keeper:
             self.left = self.store.read_left(set(names.values()), asked[self.replayed[0]].binary)
             self.why.update({number: NO_LEAVINGS for number, name in names.items() if name not in self.left})
             self.replayed = [number for number in self.replayed if self.why[number] is None]
-        if KEEPING and not aside:
+        if KEEPING and self.booking and not aside:
             self.kept = {number: self.stood[unit(asked[number].tests)] for number in self.replayed}
         return self.kept
 
@@ -483,7 +485,7 @@ class Keeper:
         if self.drift is not None:
             return f'Kept: no record is filed while {self.store.aside} stands'
         green = {number: rows for number, (rows, _) in self.fresh.items()
-                 if not any(row[0] == 'unkept' for row in rows) and not self.red.intersection(self.asked[number].tests)}
+                 if self.asked[number].whole and not any(row[0] == 'unkept' for row in rows) and not self.red.intersection(self.asked[number].tests)}
         if not green:
             return 'Kept: no unit left a record to keep' + (', for the verifiers are on' if self.checks() else '')
         binary = {row for rows in green.values() for row in rows if row[0] == 'binary'}
@@ -506,7 +508,7 @@ class Keeper:
         return ((f'Kept: {len(self.kept)} of {len(self.asked)} units were not run' if self.kept else
                  f'Kept: {"would hold to their records" if self.whole or self.checks() else "would keep"} '
                  f'{len(self.replayed)} of {len(self.asked)} units, {self.seconds(self.replayed):.0f} of '
-                 f'{self.seconds(self.asked):.0f} CPU-seconds; the keeping is {"on" if KEEPING else "off"}, and all ran')
+                 f'{self.seconds(self.asked):.0f} CPU-seconds; the keeping is {"off" if not KEEPING else "on" if self.booking else "on at a booking gate alone"}, and all ran')
                 + (f"; not: {', '.join(f'{many} {why}' for why, many in named.most_common())}" if named else '')
                 + (f"; the first such rows: {', '.join(first)}" if first else ''))
 
@@ -522,8 +524,7 @@ class Keeper:
         held, moved, wrong = 0, [], []
         for number in ran:
             one, fresh = self.stood[unit(self.asked[number].tests)], self.fresh[number][0]
-            path_aside = not looked_along_path(one.rows)
-            old, new = compared(one.rows, aside, path_aside), compared(fresh, aside, path_aside)
+            old, new = compared(one.rows, aside), compared(fresh, aside)
             gone, more = old.keys() - new.keys(), new.keys() - old.keys()
             before, now = verdicts(one.rows), verdicts(fresh)
             name = self.asked[number].tests[0]

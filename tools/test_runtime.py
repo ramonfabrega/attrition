@@ -136,6 +136,20 @@ def check_timeout(command, names):
     return allowed
 
 
+# **Where a gate's processes look for a program** (item 5786, DECISIONS 228 §3): a `PATH` of the
+# gate's own making in place of its caller's, which is a row of every test's record and differs by
+# session. In the runner's order, `~` the user's home. Every binary's record of the whole gates of
+# 2026-12-30 looks for `cc`, `date`, `git`, `kill`, `ps`, `python3`, `sh`, `uv` and `zsh`, each found
+# before the last entry, and `llvm-objdump` and `llvm-pdbutil`, found in the last alone.
+TESTS_PATH = ('~/.cargo/bin', '/opt/homebrew/bin', '~/.local/bin', '~/.bun/bin', '/usr/local/bin', '/usr/bin', '/bin',
+              '/usr/sbin', '/sbin', '/opt/homebrew/opt/llvm/bin')
+
+
+def tests_path(home):
+    """`TESTS_PATH` under `home`; without one, its entries go."""
+    return ':'.join(entry.replace('~', home) if home else entry for entry in TESTS_PATH if home or entry[0] != '~')
+
+
 def child_environment(environ=None, *, platform=None, test_name=None, dispatcher=False):
     env = dict(os.environ if environ is None else environ)
     mode = env.get('RON_TEST_ALLOCATOR', 'auto')
@@ -148,6 +162,7 @@ def child_environment(environ=None, *, platform=None, test_name=None, dispatcher
         # Reclaim them promptly for competing suites. Preserve explicit overrides;
         # this does not change type isolation, zeroing or corruption checks.
         env.setdefault('MallocLargeCache', '0')
+    env['PATH'] = tests_path(env.get('HOME'))
     return env
 
 

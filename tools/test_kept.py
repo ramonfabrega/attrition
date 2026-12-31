@@ -121,7 +121,7 @@ class Library(unittest.TestCase):
             self.addCleanup(what.stop)
         self.store = kept.Store(self.room / 'kept')
 
-    def gate(self, names=NAMES, whole=False, **says):
+    def gate(self, names=NAMES, whole=False, booking=True, skips=(), **says):
         """`(exit, what it printed, the tests that ran)` of one gate's library."""
         self.gates += 1
         self.report = self.room / f'gate-{self.gates}'
@@ -129,11 +129,11 @@ class Library(unittest.TestCase):
         out.parent.mkdir(parents=True)
         bare = {name: value for name, value in os.environ.items() if not name.startswith(reads.ENV_PREFIXES)}
         environ = {**bare, 'RON_INSTALL': str(self.install), 'RON_WALK_STRIDE': '16 on x', **(WHOLE if whole else {}), **says}
-        said, keeper = io.StringIO(), kept.Keeper(store=self.store, whole=whole)
+        said, keeper = io.StringIO(), kept.Keeper(store=self.store, whole=whole, booking=booking)
         with patch.dict(os.environ, environ, clear=True), contextlib.redirect_stdout(said), \
                 patch.object(runner, 'discover', side_effect=[list(names), []]):
             code = runner.isolated(self.binary, out, self.room / 'budget', 4, groups={'game:one': ['one', 'two', 'three']},
-                                   peaks={}, keeper=keeper)
+                                   peaks={}, keeper=keeper, skips=skips)
             if code in (0, reads.TESTS_FAILED):
                 code = runner.keeping(keeper, code)
         self.keeper = keeper
@@ -158,8 +158,7 @@ class Library(unittest.TestCase):
         code, said, _ = self.gate((*NAMES, 'three'))
         self.assertIn('would keep 3 of 5 units', said)  # A test added to a group is another unit.
         self.assertIn('Kept: 4 units left a green record (1 more of this binary stand)', said)
-        for says, why in (({'RON_WALK_STRIDE': '8 on x'}, 'RON_WALK_STRIDE'), ({'RON_NEW': '1'}, 'RON_NEW'),
-                          ({'PATH': os.environ['PATH'] + ':/nowhere'}, 'PATH')):
+        for says, why in (({'RON_WALK_STRIDE': '8 on x'}, 'RON_WALK_STRIDE'), ({'RON_NEW': '1'}, 'RON_NEW')):
             _, said, _ = self.gate(**says)
             self.assertIn(f'would keep 0 of 5 units', said)
             self.assertIn(f'4 {why}', said)
@@ -170,6 +169,37 @@ class Library(unittest.TestCase):
         self.assertIn('4 another binary', said)
         self.assertIn('(0 more of this binary stand)', said)
         self.assertEqual(len(self.store.read()), 4)
+
+    def test_a_gate_from_another_shell_keeps_what_the_first_left(self):
+        """The gate writes the tests' `PATH` (item 5781b): each driver's own was a row of every record."""
+        self.gate()
+        code, said, _ = self.gate(PATH='/nowhere:' + ':'.join(reversed(os.environ['PATH'].split(':'))))
+        self.assertEqual(code, 0, said)
+        self.assertIn('would keep 4 of 5 units', said)
+        paths = {row[3] for one in self.store.read().values() for row in one.rows if row[:3] == ('env', 'env', 'PATH')}
+        self.assertEqual(paths, {reads.hashed(runner.child_environment()['PATH'])})
+
+    def test_a_verdict_is_kept_at_a_booking_gate_alone(self):
+        """Reader a's A11: a lane's second gate printed its own word's tests `ok`, not run."""
+        self.gate()
+        with patch.object(kept, 'KEEPING', True):
+            code, said, ran = self.gate(booking=False)
+            self.assertEqual((code, ran), (0, sorted(NAMES)), said)
+            self.assertIn('the keeping is on at a booking gate alone, and all ran', said)
+            self.assertEqual(self.gate()[2], ['guard'])
+
+    def test_a_unit_of_no_whole_gate_is_neither_kept_nor_filed(self):
+        """Reader a's A6: a scoped gate leaves a test out of a group, and no whole gate holds what is left of it."""
+        with patch.object(kept, 'KEEPING', True):
+            for _ in range(2):
+                code, said, ran = self.gate(skips=('two',))
+                self.assertEqual(code, 0, said)
+                self.assertIn('one', ran)
+            self.assertEqual(ran, ['guard', 'one'])
+            self.assertIn('1 a unit of no whole gate', said)
+            self.assertEqual({one.tests for one in self.store.read().values()}, {('lists',), ('asks',), ('turned',)})
+            self.assertEqual(self.gate(skips=('asks',))[2], ['guard', 'one', 'two'])
+            self.assertEqual(self.gate()[2], ['guard'])  # What a scoped gate leaves out whole stands on.
 
     def test_a_row_the_host_answers_otherwise_is_a_unit_not_kept(self):
         self.gate()
@@ -252,7 +282,7 @@ class Library(unittest.TestCase):
 
     def test_a_rule_of_the_judge_reaches_a_kept_unit(self):
         """Reader a's D7, the tools' sources being the store's head."""
-        self.assertEqual({path.name for path in kept.TOOLS}, {'kept.py', 'reads.py', 'isolated_tests.py'})
+        self.assertEqual({path.name for path in kept.TOOLS}, {'kept.py', 'reads.py', 'isolated_tests.py', 'test_runtime.py'})
         tool = self.room / 'reads.py'
         tool.write_text('one rule\n')
         with patch.object(kept, 'TOOLS', (tool,)), patch.object(kept, 'KEEPING', True):
