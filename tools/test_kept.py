@@ -17,18 +17,23 @@ import reads  # noqa: E402
 
 # A test binary in little. A test reads its own file of the install and is red where that
 # begins with `n`; `lists` lists the directory, `asks` looks for a file that is not there
-# and `turned` one that is red, or reads another file, by its own file's mode, which no
-# row of a record holds (item 5781a). Each leaves a row in the run's own directory.
+# and `turned` one that is red, or reads another file, by its directory's mode, which no
+# row of a record holds (item 5781a; a file's own is in its stamp since 5785). Each leaves a row in the run's own directory. A file
+# that begins with `e` and a number has the process end on it, once every verdict is said:
+# an exit, or a signal where it is negative.
 BINARY = r"""
 #include <dirent.h>
+#include <signal.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include <sys/stat.h>
 #include <unistd.h>
+static int ends;
 static int first(const char *path) {
     FILE *file = fopen(path, "r");
     int c = file ? fgetc(file) : 'y';
+    if (c == 'e') fscanf(file, "%d", &ends);
     if (file) fclose(file);
     return c;
 }
@@ -45,10 +50,10 @@ int main(int argc, char **argv) {
         snprintf(path, sizeof path, "%s/%s", install, name);
         int red = first(path) == 'n';
         struct stat of;
-        if (!strcmp(name, "turned") && !stat(path, &of)) {
-            if (of.st_mode & S_IXUSR) red = 1;
+        if (!strcmp(name, "turned") && !stat(install, &of)) {
+            if (of.st_mode & S_IWOTH) red = 1;
             snprintf(path, sizeof path, "%s/other", install);
-            if (of.st_mode & S_IXGRP) first(path);
+            if (of.st_mode & S_IWGRP) first(path);
         }
         if (!strcmp(name, "lists")) { DIR *all = opendir(install); while (readdir(all)); closedir(all); }
         if (!strcmp(name, "asks")) { snprintf(path, sizeof path, "%s/none", install); red |= !access(path, F_OK); }
@@ -62,6 +67,9 @@ int main(int argc, char **argv) {
     }
     printf("\ntest result: %s. %d passed; %d failed; 0 ignored; 0 measured; 9 filtered out; finished in 0.10s\n",
            failed ? "FAILED" : "ok", passed, failed);
+    fflush(stdout);
+    if (ends < 0) { signal(-ends, SIG_DFL); raise(-ends); }
+    if (ends) return ends;
     return failed ? 101 : 0;
 }
 """
@@ -118,6 +126,7 @@ class Library(unittest.TestCase):
                                    peaks={}, keeper=keeper)
             if code in (0, reads.TESTS_FAILED):
                 code = runner.keeping(keeper, code)
+        self.keeper = keeper
         self.rows = {path.name: path.read_text() for path in (out / 'windows').glob('*.row')}
         ran = sorted(name for log in (out / 'tests').glob('*.log') for name in reads.told_of(log).tests)
         return code, said.getvalue(), ran
@@ -174,6 +183,20 @@ class Library(unittest.TestCase):
         (self.install / 'none').unlink()
         self.assertIn('would keep 3 of 5 units', self.gate()[1])  # The listing's, made with the file there, is not.
 
+    def test_a_group_that_ended_badly_after_its_last_ok_leaves_no_green_record(self):
+        """Each of its tests said `ok`, and what came after is the process's own word (item 5785)."""
+        for ends in (101, 125, 137, -11):
+            with self.subTest(ends):
+                (self.install / 'two').write_text(f'e{ends}\n')
+                code, said, ran = self.gate()
+                self.assertEqual((code, ran), (0, sorted(NAMES)), said)  # What the gate says of its tests stands.
+                rows, = [rows for rows, _ in self.keeper.fresh.values() if ('verdict', 'test', 'two', 'ok') in rows]
+                self.assertIn(('unkept', 'run', 'failed', '1'), rows)
+                came_to, = [value for kind, _, name, value in rows if (kind, name) == ('verdict', 'exit')]
+                self.assertNotEqual(came_to, '0')
+                self.assertIn('Kept: 3 units left a green record', said)
+                self.assertNotIn(kept.unit(('one', 'two')), self.store.read())
+
     def test_a_row_that_cannot_be_asked_is_a_unit_not_kept(self):
         host = kept.Host({'HOME': str(self.room), 'RON_INSTALL': str(self.install), 'TMPDIR': str(self.room / 'temp')})
         good = reads.digest(self.install / 'one')
@@ -199,9 +222,9 @@ class Library(unittest.TestCase):
         self.assertIn('would keep 4 of 5 units', self.gate()[1])
 
     def test_a_verdict_that_turned_on_what_nobody_records_is_red(self):
-        """The standing check, on an input the recorder truly leaves out: a file's mode."""
+        """The standing check, on an input the recorder truly leaves out: a directory's mode."""
         self.gate()
-        (self.install / 'turned').chmod(0o744)
+        self.install.chmod(0o757)
         code, said, _ = self.gate(whole=True)
         self.assertEqual(code, kept.DRIFT, said)
         self.assertIn('turned: its record says ok and it is FAILED', said)
@@ -212,11 +235,11 @@ class Library(unittest.TestCase):
 
     def test_a_read_that_turned_on_what_nobody_records_is_red_though_the_verdict_stands(self):
         self.gate()
-        (self.install / 'turned').chmod(0o654)
+        self.install.chmod(0o775)
         code, said, _ = self.gate()
         self.assertEqual(code, 0, said)  # Said at any gate, and red at a whole one.
         self.assertIn('turned: read file install other sha256:', said)
-        (self.install / 'turned').chmod(0o644)
+        self.install.chmod(0o755)
         code, said, _ = self.gate(whole=True)
         self.assertEqual(code, kept.DRIFT, said)
         self.assertIn('turned: did not read file install other sha256:', said)
@@ -237,6 +260,30 @@ class Library(unittest.TestCase):
         code, said, _ = self.gate(whole=True)
         self.assertEqual(code, 0, said)
         self.assertIn('Kept: 0 units held', said)
+
+    def test_a_record_of_another_recorder_is_a_miss_and_no_red(self):
+        """A changed `recorder.c` says other values (item 5785): none of the old is held to, or missed."""
+        self.gate()
+        source = self.room / 'recorder.c'
+        source.write_bytes(reads.RECORDER.read_bytes() + b'// another\n')
+        with patch.object(reads, 'RECORDER', source):
+            self.addCleanup(lambda built=reads.recorder(): built.unlink())
+            code, said, _ = self.gate(whole=True)
+            self.assertEqual(code, 0, said)
+            self.assertIn('would hold to their records 0 of 5 units', said)
+            self.assertIn('4 another recorder', said)
+            self.assertEqual(len(self.store.read()), 4)
+            self.gate()
+            self.assertIn('would keep 4 of 5 units', self.gate()[1])
+
+    def test_a_link_s_old_words_are_a_miss(self):
+        """A record of before item 5785 says `link`, and `directory` of a link to one."""
+        (self.install / 'ln').symlink_to('one')
+        (self.install / 'dl').symlink_to('.')
+        host = kept.Host({'HOME': str(self.room), 'RON_INSTALL': str(self.install), 'TMPDIR': str(self.room / 'temp')})
+        for name, old, now in (('ln', 'link', 'link:one'), ('dl', 'directory', 'directory@'), ('dl', 'there', 'there@')):
+            self.assertEqual(host.now(('stat', 'install', name, old)), now)
+            self.assertEqual(host.now(('stat', 'install', name, now)), now)
 
     def test_the_keeping_when_a_pass_turns_it_on(self):
         self.gate()

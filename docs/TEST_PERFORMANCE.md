@@ -2183,15 +2183,17 @@ A third word, `always`, keeps a row for the tests of `always.tsv`: the guards re
 
 | what a run can depend on | held |
 |---|---|
-| a file opened | yes, with its hash; over 64 MiB by size, time and inode, so a rewrite that kept all three passes unseen |
+| a file opened | yes, with its hash; over 64 MiB by its stamp: size, time, inode and the inode's change time (item 5785) |
 | a library loaded | yes, with its hash: the binary's or a child's, linked or by `dlopen`; one asked for by a bare name and found nowhere is not seen |
 | a file found absent | yes, whichever call asked |
 | a file that was refused | red, whoever made the file, until a row `refused` `<role>/<path>` says it is meant; declared, it still keys nothing |
-| a file asked about | its size, time and inode at the call; `there` where the call says only that it stands; `directory` for one, whose time is no value |
+| a file asked about | its stamp at the call, which a mode or a link count moves too; `there` where the call says only that it stands; `directory` for one, whose time is no value; an `@` after any of them where the name is now itself a link |
+| a link a call was told of, `realpath`'s and `readlink`'s on their way too | `link:` and where it leads, held to the call (item 5785) |
 | a directory listed | yes, with the hash of its names, held to the directory's time at the call |
 | a program along `PATH`, a file looked for over the tree | the place it was found, and each place before it where it was not |
 | a variable | each one the binary asks for by name; and every `RON_` and `ATTRITION_` variable it was started with. The values are the process's own, hashed by the recorder, never the runner's. A child's own questions are not seen |
 | the binary, and what was asked of it | its hash, and a row `selection` for each process's arguments |
+| a child's program | its hash, held to its stamp as it started |
 | a child's reads | where the recorder could enter it (`uv`, Homebrew's `python3`, our own binaries), through any number of processes. **Not in an Apple program** (`/bin/zsh`, `/bin/sh`, `/usr/bin/git`) **nor in anything it starts** |
 
 The walker is such a child, and its reads are its tests'. Rows walked before the tests and handed to them
@@ -2212,7 +2214,8 @@ is not what the process was given and that it did not set itself. `UNSEEN` is as
 the one that times the host. A later gate that keeps a verdict runs these in a process of their own and records the rest
 without them: a cache one test fills and another reads is credited to the first alone.
 
-**The record says what forbids keeping it** (item 5781), in rows `unkept <why> <how many>` that a keeper reads first: `failed`,
+**The record says what forbids keeping it** (item 5781), in rows `unkept <why> <how many>` that a keeper reads first: `failed`
+(a process that ended badly after its last test's `ok` too),
 `always` (tests of `always.tsv` that ran), `opaque`, `unsaid` (a verdict not told by its test's name), `moved` (a file that changed
 between the call and the end), `replaced` (one the run read and then put its own in the place of, as the walker does), `refused`,
 `red`, and each `RON_VERIFY_` variable: such a run is a cache's check, and the next one is to check it again. The rows `verdict`
@@ -2230,7 +2233,7 @@ edit turns it on). Each process of rondata's library has a record of its own, an
 last green record of each unit of one binary stands in `target/reads/kept`; it is replayed against the host row by row,
 and the gate says `Kept: would keep N of M units, S of T CPU-seconds`, with why the others would not be. **The standing check**
 holds each such unit's run to its record, verdict by test and read by read: at a whole gate a difference exits 105 and sets
-every record aside. What such a gate says otherwise is `kept.WHOLE_SAYS` and `WHOLE_READS`, a reason each, for the check alone.
+every record aside; those of another binary or another recorder are a miss and no red. What such a gate says otherwise is `kept.WHOLE_SAYS` and `WHOLE_READS`, a reason each, for the check alone.
 
 **What is held, and what grew.** The release step ends with two lines. `Reads: 13 of 15 binaries held to their lists by all
 their tests` names the two others at a whole gate: `bin-rondata` has no test, and the clock's one game is played in the
