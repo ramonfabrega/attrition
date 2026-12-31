@@ -4314,6 +4314,13 @@ class DiffOwesOnALane(unittest.TestCase):
         self.assertEqual(gate.diff_owes(['docs/RUNS.md', 'docs/RECGAME.md'], WORD),
                          {'mapgen::tests': ['docs/RUNS.md']})
 
+    def test_a_row_of_the_marked_tests_owes_each_library_that_is_held_to_them(self):
+        # gate-5782: `harness_tests::…` for `tests::…`, exit 102, in a binary its lane never started.
+        owed = gate.diff_owes(['docs/audit/reads/always.tsv'], WORD)
+        live = gate.crate_tests()
+        ran = {crate for crate, names in live.items() for f in owed if any(f in n for n in names)}
+        self.assertLessEqual({'sim', 'client'}, ran)
+
     def test_every_row_names_a_path_and_a_test_that_stand(self):
         live = gate.crate_tests()
         for path, filters in gate.DIFF_OWES.items():

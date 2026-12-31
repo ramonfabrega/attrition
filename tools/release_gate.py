@@ -1818,6 +1818,10 @@ DIFF_OWES = {
     # branch that says so. The key is the path, so a reworded section owes
     # them too: 134 tests, 644 test-seconds, about three minutes at four threads.
     'docs/RUNS.md': ('mapgen::tests',),
+    # gate-5782: two of a lane's new rows named the sim's tests by their file and
+    # not by their module. A binary is held to its marked names where it runs, and
+    # the lane ran rondata's alone: one short test of each other library runs it.
+    'docs/audit/reads/always.tsv': ('tests::the_whole_run_is_deterministic', 'play::tests::the_play_list_is_as_pinned'),
 }
 
 

@@ -144,8 +144,8 @@ lib-sim	docs_guard::the_queue_caps_items_not_lines	a guard: reads the paperwork
 lib-sim	docs_guard::the_queue_deletes_rather_than_strikes	a guard: reads the paperwork
 lib-sim	docs_guard::the_queue_names_the_bounds_the_guard_holds	a guard: reads the paperwork
 lib-sim	economy::rares::tests::a_unit_s_speed_is_never_set_from_the_raw_moves	a guard: reads the sources
-lib-sim	harness_tests::the_same_seed_gives_the_same_fight	determinism: each run is another sample of the maps' seeds
-lib-sim	harness_tests::the_whole_run_is_deterministic	determinism: each run is another sample of the maps' seeds
+lib-sim	tests::the_same_seed_gives_the_same_fight	determinism: each run is another sample of the maps' seeds
+lib-sim	tests::the_whole_run_is_deterministic	determinism: each run is another sample of the maps' seeds
 lib-sim	ids::name::every_lookup_by_name_is_declared	a guard: reads the sources
 lib-sim	memcap_guard::memcap_kills_a_process_past_the_cap_with_137	starts zsh, which the recorder cannot enter
 lib-sim	memcap_guard::memcap_passes_the_command_s_own_exit_status_through	starts zsh, which the recorder cannot enter
