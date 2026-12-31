@@ -26,8 +26,8 @@ head is an empty one.
 **A red unit has no record** (`Keeper.named`, `Keeper.came_to`): what stood for a test that came out red goes
 as its line is seen, a fifth of a second after it at the most, whatever the gate then ends on, and at every kind of gate;
 what stood for one that was cut with no verdict goes as its process ends. A red another gate
-of the tree named since this one asked outlives what this one files (`Store.write`), and one
-that no disk has room for takes the binary's records with it (`Store.drop`).
+of the tree named since this one asked outlives what this one files (`Store.write`: a line has its moment), and one
+that no disk has room for takes the binary's records with it (`Store.drop`), as names that nobody can read do (`Store.readable`).
 
 **The keeping is on** (`KEEPING`, since the pass of 2026-12-31): a booking gate does not run a unit
 whose record replays, and every other gate runs every unit and prints what it would have kept. The
