@@ -119,6 +119,10 @@ WIDTHS = {
 # A dump of the archive is gigabytes: over this a file's identity stands for
 # its hash, its change time among it (`stamp`).
 BIG = 64 * 2**20
+# **What Cargo lays anew at every call though it built nothing**, under the tree's root: a copy of
+# `deps/walk-<hash>` with its bytes, time and mode, and an inode and a change time of its own. One
+# asked about is said by all but those two (`laid`), and a run is still held to both (`valued`).
+LAID_ANEW = ('target/release/walk',)
 SEALED = ('/System/', '/usr/lib/', '/usr/share/', '/usr/libexec/', '/usr/bin/', '/usr/sbin/', '/bin/', '/sbin/',
           '/Library/Apple/', '/dev/')
 KINDS = ('start', 'program', 'given', 'argument', 'file', 'library', 'list', 'stat', 'absent', 'refused', 'made', 'renamed', 'link', 'env',
@@ -643,6 +647,18 @@ def by_name(value, path):
     return f'{value}@' if os.path.islink(path) else value
 
 
+def laid_anew(path):
+    return any(path == f'{root}/{name}' for root in (spelled(str(ROOT)), os.path.realpath(ROOT)) for name in LAID_ANEW)
+
+
+def laid(path, stat):
+    """What a `stat` said of a file laid anew (`LAID_ANEW`): its bytes by their hash, taken of
+    the file that stands under this stamp, its size, its time, which the walk's readers hold
+    to its sources', and its mode."""
+    size, modified, _ = stamp(stat).split(':', 2)
+    return f'laid:{digest_once(path, stamp(stat)).removeprefix("sha256:")}:{size}:{modified}:{stat.st_mode & 0o7777:o}'
+
+
 def valued(kind, value, absolute):
     """What stands for this input in a key, held to what the call saw. `moved`
     is a file that is not now what it was then, or that two calls saw
@@ -670,7 +686,7 @@ def valued(kind, value, absolute):
         if kind == 'list':
             return 'names:' + hashlib.sha256('\n'.join(sorted(os.listdir(absolute))).encode()).hexdigest()
         if kind == 'stat':
-            return by_name(f'stamp:{value}', absolute)
+            return by_name(laid(absolute, now) if laid_anew(absolute) else f'stamp:{value}', absolute)
         if now.st_size > BIG or not os.path.isfile(absolute):
             return f'stamp:{value}'
         return digest_once(absolute, value)

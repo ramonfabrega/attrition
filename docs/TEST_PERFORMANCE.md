@@ -2192,7 +2192,7 @@ A third word, `always`, keeps a row for the tests of `always.tsv`: the guards re
 | a library loaded | yes, with its hash: the binary's or a child's, linked or by `dlopen`; one asked for by a bare name and found nowhere is not seen |
 | a file found absent | yes, whichever call asked |
 | a file that was refused | red, whoever made the file, until a row `refused` `<role>/<path>` says it is meant; declared, it still keys nothing |
-| a file asked about | its stamp at the call, which a mode or a link count moves too; `there` where the call says only that it stands; `directory` for one, whose time is no value; an `@` after any of them where the name is now itself a link |
+| a file asked about | its stamp at the call, which a mode or a link count moves too; `there` where the call says only that it stands; `directory` for one, whose time is no value; an `@` after any of them where the name is now itself a link. **The walker's file, which Cargo lays anew at every call, is said by its hash, size, time and mode, and not by its inode or change time** (`reads.LAID_ANEW`, item 5792) |
 | a link a call was told of, `realpath`'s and `readlink`'s on their way too | `link:` and where it leads, held to the call (item 5785) |
 | a directory listed | yes, with the hash of its names, held to the directory's time at the call |
 | a program along `PATH`, a file looked for over the tree | the place it was found, and each place before it where it was not |
