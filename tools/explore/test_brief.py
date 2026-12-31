@@ -14,6 +14,7 @@ import contextlib
 import re
 import sys
 import unittest
+import unittest.mock
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -394,6 +395,45 @@ class ABriefIsComposed(unittest.TestCase):
         self.assertEqual(brief.open_batteries(queue), ['twentieth', 'twenty-first'])
         text = self.compose(1133, queue=queue, tests=[])
         self.assertIn('--tests held_twentieth:: held_twenty_first:: a_battery_ diplomacy_take:: first_parting', text)
+
+    def test_a_battery_with_no_module_is_named_where_its_readers_stand(self):
+        # From the forty-seventh on a battery is rows of data (DECISIONS 223 §3): no `held_forty_seventh.rs`, so
+        # `held_forty_seventh::` matched no test and every row lane's brief was refused while it was open.
+        head = "1133. **Great Sahara's word: frame 8, ours 6 draws against 7** (1066),"
+        row = head.replace("Great Sahara's word: frame 8, ours 6 draws against 7",
+                           "Parity held out, {}: row 2088 from 6583, units and groups")
+
+        def queue(ordinal):
+            board = f'Parity held out, {ordinal}: 3 of 8 whole\nParity held out, twentieth: 7 of 8 whole\n\n**Opener'
+            return QUEUE.replace(head, row.format(ordinal)).replace('**Opener', board)
+        # One battery past the last: the live source lists it nowhere, so no filter is made of it, and it is said.
+        err = io.StringIO()
+        with contextlib.redirect_stderr(err):
+            text = self.compose(1133, queue=queue('ninety-ninth'), tests=[])
+        self.assertIn('--tests held_twentieth:: a_battery_', text)
+        self.assertNotIn('held_ninety_ninth', text)
+        self.assertNotIn('held_all::ninety_ninth', text)
+        self.assertIn('ninety-ninth', err.getvalue())
+        # The day it is declared: its one line in `held_all`'s list, which `every_battery_s_rows_are_read` asks for.
+        source = (ROOT / 'crates/rondata/src/diff/held_all.rs').read_text()
+        listed = source.replace('    forty_sixth: 46,\n', '    forty_sixth: 46,\n    ninety_ninth: 99,\n')
+        self.assertNotEqual(listed, source)
+        fns = {**brief.test_fns(), **brief.file_tests(listed, ['diff', 'held_all'])}
+        with unittest.mock.patch.object(brief, 'test_fns', return_value=fns):
+            text = self.compose(1133, queue=queue('ninety-ninth'), tests=[])
+        self.assertIn('--tests held_all::ninety_ninth:: held_twentieth:: a_battery_', text)
+        # A battery with a module of its own is named by it, as ever.
+        self.assertIn('--tests held_forty_sixth:: held_twentieth::', self.compose(1133, queue=queue('forty-sixth'), tests=[]))
+
+    def test_the_batteries_readers_are_named_as_the_binary_names_them(self):
+        # `$(mod $name { #[test] fn … })*`: each entry of the macro is a module, and none of the tests is the file's.
+        import release_gate
+        readers = {n for n in release_gate.row_readers() if n.startswith('diff::held_all::') and n.count('::') == 3}
+        fns = {n for n in brief.test_fns() if n.startswith('diff::held_all::')}
+        self.assertEqual({n for n in fns if n.count('::') == 3}, readers)
+        self.assertIn('diff::held_all::forty_sixth::the_rows_score_as_pinned', fns)
+        self.assertIn('diff::held_all::every_battery_s_rows_are_read', fns)
+        self.assertNotIn('diff::held_all::the_rows_score_as_pinned', fns)
 
     def test_a_row_s_item_names_the_spent_battery_s_test(self):
         # Items 5532 and 5539 headed `Row <N>: ...`, not `Parity held out,

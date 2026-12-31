@@ -285,6 +285,26 @@ TEST_MACRO = re.compile(r'macro_rules!\s*([A-Za-z_]\w*)\s*\{\s*\(\s*\$\(\s*\$(\w
                         r'(?:(?!macro_rules!)[\s\S])*?#\s*\[\s*test\s*\]\s*fn\s+\$\2\b')
 
 
+# One whose arm repeats `$($NAME:ident ...)` and writes `mod $NAME { ... }` (`diff::held_all`'s `batteries!`): each
+# entry is a module of that name, and the tests in it stand under it and nowhere else.
+MODULE_MACRO = re.compile(r'macro_rules!\s*([A-Za-z_]\w*)\s*\{\s*\(\s*\$\(\s*\$(\w+)\s*:\s*ident'
+                          r'(?:(?!macro_rules!)[\s\S])*?(\bmod\s+\$\2\s*\{)')
+
+
+def modules_written(clean):
+    """`clean` with each `MODULE_MACRO`'s module written out where it is invoked, an entry each."""
+    for m in reversed(list(MODULE_MACRO.finditer(clean))):
+        depth, end = 1, m.end()
+        while depth and end < len(clean):
+            depth += {'{': 1, '}': -1}.get(clean[end], 0)
+            end += 1
+        body = clean[m.end():end]
+        clean = clean[:m.start(3)] + clean[end:]
+        clean = re.sub(rf'\b{m[1]}!\s*\{{([^{{}}]*)\}}', lambda call: ' '.join(
+            f'mod {entry} {{{body}' for entry in re.findall(r'(?:^|[,;])\s*([A-Za-z_]\w*)\s*:(?!:)', call[1])), clean)
+    return clean
+
+
 def module_of(path, crate):
     """The module path cargo prints a test file's tests under, crate left out:
     `src/a/b.rs` and `src/a/b/mod.rs` are `a::b`; `lib.rs`, `main.rs`, a
@@ -309,7 +329,7 @@ def file_tests(text, prefix):
 @functools.lru_cache(maxsize=None)
 def _file_tests(text, prefix):
     prefix = list(prefix)
-    clean = RUST_NOISE.sub(' ', text)
+    clean = modules_written(RUST_NOISE.sub(' ', text))
     out, stack, depth, test, ignored = {}, [], 0, False, False
     for m in RUST_TOKEN.finditer(clean):
         if m.group(1):
@@ -467,7 +487,21 @@ def row_filters(item_text, queue):
         return []
     # The module's name: `twenty-first` is `held_twenty_first` (the tranche
     # of 2026-12-11, items 5194 to 5196 refused at the hyphen).
-    return [f"held_{o.replace('-', '_')}::" for o in open_batteries(queue)] + list(ROW_TESTS)
+    fns = test_fns()
+    of = [battery_filter(o.replace('-', '_'), fns) for o in open_batteries(queue)]
+    return [f for f in of if f] + list(ROW_TESTS)
+
+
+def battery_filter(name, fns):
+    """The filter an open battery's own tests answer to, or None where the source has none of it: its module, and
+    from the forty-seventh, which is rows of data and has no module (DECISIONS 223 §3), its readers' in `held_all`.
+    One made of the ordinal alone matched no test, and `filters` refused every row lane's brief on it."""
+    for f in (f'held_{name}::', f'held_all::{name}::'):
+        if any(f in n and not ignored for n, ignored in fns.items()):
+            return f
+    print(f"note: the {name.replace('_', '-')} is open and no test of the source is its own: neither held_{name}:: nor "
+          f'held_all::{name}:: matches one, so this gate names none', file=sys.stderr)
+    return None
 
 
 def filters(kind, tests, row=False):
