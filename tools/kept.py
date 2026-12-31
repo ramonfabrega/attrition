@@ -137,6 +137,7 @@ RECORDED_BY = 'DYLD_INSERT_LIBRARIES'
 OF_ANOTHER = (NOT_WHOLE, OTHER_RULES, SET_ASIDE, 'no green record', 'another binary', 'another system', 'another recorder')
 SHOWN = 8
 NAMES_IN = 2**20  # The largest file asked whether it names another,
+WAIT_SAID = 10  # Seconds in wait of another gate's filing before a line says so.
 NEW_AT_ONCE = 10  # and how many names of one directory are asked whether they are its new ones.
 
 
@@ -370,11 +371,23 @@ class Store:
 
     @contextlib.contextmanager
     def alone(self):
-        """No other gate of this tree names a red or files here while this one does."""
+        """No other gate of this tree names a red or files here while this one does. The wait has
+        no end, for two that write lose a red, and says itself after `WAIT_SAID` seconds."""
         self.directory.mkdir(parents=True, exist_ok=True)
         held = os.open(self.directory, os.O_RDONLY)
+        # A line of its own whatever line another thread is in.
+        said = threading.Timer(WAIT_SAID, lambda: print(
+            f'\nKept: this gate waits for {self.directory}, where another names a red or files; a filing is seconds, '
+            f'and a stopped process holds it for ever (`lsof {self.directory}`)\n', end='', flush=True))
+        said.daemon = True
         try:
-            fcntl.flock(held, fcntl.LOCK_EX)
+            try:
+                fcntl.flock(held, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            except BlockingIOError:
+                said.start()
+                fcntl.flock(held, fcntl.LOCK_EX)
+            finally:
+                said.cancel()
             yield
         finally:
             os.close(held)

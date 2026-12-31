@@ -733,6 +733,43 @@ class Library(unittest.TestCase):
                 self.assertFalse(self.store.named_red())  # It ran green, and is named no more.
                 self.assertEqual(self.gate()[2], ['guard'])
 
+    def test_a_red_named_as_another_gate_files_waits_for_it_and_says_so(self):
+        """Reader a's A6 (pass 1258): no test held the store's lock, and a gate that waited on it said nothing."""
+        self.gate()
+        other, opened = kept.Store(self.store.home), kept.gzip.open
+        stood, began, waits, named = other.read(), threading.Event(), threading.Event(), threading.Event()
+
+        def compress(path, *args, **kwargs):
+            """The other gate has read who is red, and goes on once the one that names a red waits, or has named it."""
+            if args[:1] == ('wt',) and not began.is_set():
+                began.set()
+                waits.wait(30)  # A gate that says nothing would hold this case for ever; none that speaks is timed.
+            return opened(path, *args, **kwargs)
+
+        class Said(io.StringIO):
+            def write(self, text):
+                if 'waits for' in text:
+                    waits.set()
+                return super().write(text)
+
+        def name():
+            kept.Keeper(store=self.store).drop({'turned'})
+            named.set()
+            waits.set()
+        with patch.object(kept, 'WAIT_SAID', 0, create=True), patch.object(kept.gzip, 'open', compress), contextlib.redirect_stdout(Said()) as said:
+            files = threading.Thread(target=other.write, args=(stood, {}, set(stood)))
+            files.start()
+            began.wait()
+            names = threading.Thread(target=name)
+            names.start()
+            waits.wait(30)
+            early = named.is_set()
+            files.join()
+            names.join()
+        self.assertFalse(early, 'the red was named while the other gate filed')
+        self.assertNotIn(('turned',), [one.tests for one in self.store.read().values()])
+        self.assertEqual(said.getvalue().count(f'Kept: this gate waits for {self.store.directory}, where another'), 1, said.getvalue())
+
     def test_a_red_that_nobody_can_read_is_put_aside_and_said(self):
         """Reader a's A5 (pass 1258): a traceback at every gate from then on, once every unit had run."""
         for what, spoil in (('no UTF-8', lambda red: red.write_bytes(b'\xff\xfe\n')), ('mode 000', lambda red: (red.write_text('x\n'), red.chmod(0))),
@@ -1548,6 +1585,23 @@ class Beside(unittest.TestCase):
         self.assertIn('turned', named_in(kept.Store(self.room / 'kept', 'lib-sim')))
         code, said, ran = self.gate()
         self.assertEqual((code, ran['sim']), (reads.TESTS_FAILED, sorted(NAMES)), said)
+
+    def test_the_line_of_a_wait_costs_the_gate_s_readers_nothing(self):
+        """A6: it is said from a thread of its own, in whatever the run is printing (`gate` drives `release_gate`'s readers)."""
+        self.gate()
+        (self.install / 'one').write_text('yes, and moved\n')
+        held = os.open(self.room / 'kept/test-sweep_a_f', os.O_RDONLY)
+        kept.fcntl.flock(held, kept.fcntl.LOCK_EX)
+
+        def says(*args, **how):
+            print(*args, **how)
+            if 'waits for' in args[0]:
+                os.close(held)
+        with patch.object(kept, 'WAIT_SAID', 0), patch.object(kept, 'print', says, create=True):
+            code, said, _ = self.gate()
+        self.assertEqual((code, self.results), (0, [('sim', 6, 0), ('sweep_a_f', 6, 0)]), said)
+        self.assertRegex(said, r"(?m)^Kept: this gate waits for \S+/test-sweep_a_f, where another names a red or files; ")
+        self.assertEqual(self.gate()[2], {'sim': ['guard']})
 
     def test_two_binaries_of_one_kind_and_name_stop_the_gate(self):
         """Reader c's C2 (pass 1256): they share a unit, and the second's green record kept the first, red."""
