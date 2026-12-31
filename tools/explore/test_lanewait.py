@@ -1185,6 +1185,40 @@ class AHeldDraftOnAStalledRowIsArmed(unittest.TestCase):
             self.assertEqual((code, out.splitlines()[-1]), (6, 'STALLED lane-1 45'), out)
         self.assertEqual(arms, [])
 
+    def idle_behind(self, minutes, command, *flags):
+        """What the wait says of a working row idle `minutes`, `command` as old under its shell."""
+        shell = f"/bin/zsh -c source ~/.zshrc && eval '{command}'"
+        table = {100: (1, 600.0, 'claude --model opus'), 101: (100, float(minutes), shell),
+                 102: (101, float(minutes), command), 103: (100, 600.0, 'bun /x/lazy/server.ts')}
+        with tempfile.TemporaryDirectory() as tmp:
+            code, out, err = self.run_main(['lane-1', 'lane-2'], tmp, [{'tips': {}, 'ps': table}],
+                                           rests=self.rests(minutes),
+                                           kids={100: [(m, c) for p, m, c in table.values() if p == 100]},
+                                           tail=['--stalled-after', '30', *flags])
+        said = f'STALLED lane-1 {minutes} (child {minutes} min: {shell})'
+        self.assertIn((code, out.splitlines()[-1] == said), ((6, True), (None, False)), out + err)
+        return code == 6
+
+    def test_a_lane_s_own_hung_script_is_named_before_a_gate_or_a_capture_would_be(self):
+        # Pass 1256: lane 5785's script hung 90.8 minutes under a bound of 90, which had
+        # already named a gate of 90.6.
+        script = 'python3 its_own_script.py'
+        gate = 'python3 tools/release_gate.py /x/game --lane'
+        capture = 'zsh tools/gamelog/waitrun.sh /tmp/ron-runs/viadriver-1.log'
+        for minutes, command, named in ((74, script, False), (80, script, True),
+                                        (80, gate, False), (119, gate, False), (125, gate, True),
+                                        (80, capture, False), (125, capture, True),
+                                        (80, 'grep -c x tools/gamelog/waitrun.sh', True)):
+            with self.subTest(minutes=minutes, command=command):
+                self.assertEqual(self.idle_behind(minutes, command), named)
+
+    def test_each_of_the_two_bounds_is_a_flag(self):
+        script, gate = 'python3 its_own_script.py', 'python3 tools/release_gate.py /x/game --lane'
+        self.assertFalse(self.idle_behind(80, script, '--stalled-child-after', '100'))
+        self.assertFalse(self.idle_behind(300, script, '--stalled-child-after', '0'))
+        self.assertTrue(self.idle_behind(80, gate, '--stalled-gate-after', '60'))
+        self.assertFalse(self.idle_behind(300, gate, '--stalled-gate-after', '0'))
+
 
 class TwoLanesPushInOnePoll(unittest.TestCase):
     """Loop 3817 (the sixty-fourth pass): `lanewait.py lane-3812 lane-3813

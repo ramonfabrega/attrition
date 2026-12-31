@@ -779,7 +779,7 @@ admits every test run; `memcap.sh` is `check.sh`'s now).
 - **A subagent never ends its turn on a background wait** (2820, the
   commander's): it is not re-invoked, and 2793 sat 1 h 50 on one that
   did; `lanewait.py` names a lane idle behind a child older than
-  `--stalled-child-after` (90 minutes).
+  `--stalled-child-after` (75 minutes; `--stalled-gate-after`, 120, under a gate or a capture's waiter).
 - The sweep rows name what the pass built for the lane: the `ui` mark
   (2819), the bare-citation list (2843), `@FILE` and `--port-file`
   (2796) and the regen that refuses to reset a hand port (2792).
