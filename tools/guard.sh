@@ -49,10 +49,11 @@ if [ "$1" = "--built" ]; then PROFILE=(--release); BUILT=1; shift; fi
 # booking gate, which runs it on every merge.
 SIM_LEFT=
 if [ -n "$BUILT" ] && [ "$1" = "--sim-left" ]; then SIM_LEFT=1; shift; fi
-# `release_gate.py` sets `RON_GUARD_PRIOR_STEPS_DONE=1` when its own `pins`,
-# `offline` and `fmt` steps each passed on this tree, and these three checks
-# (~11 s) are then not run again. An offline red a lane leaves to the booking
-# gate is no pass: the flag stays unset and the five suites below run here.
+# `release_gate.py` sets `RON_GUARD_PRIOR_STEPS_DONE=1` when its own `pins` and
+# `fmt` steps each passed on this tree, and these three checks (~11 s) are then
+# not run again. It does not wait for its `offline` step, which runs beside this
+# one (item 5788) and has the five suites below: an offline red is the gate's
+# own, and one a lane leaves to the booking gate has that step run the five.
 # Standalone `guard.sh` and `guard.sh --built` run all three.
 if [ "$RON_GUARD_PRIOR_STEPS_DONE" != "1" ]; then
   # The source pins, with nothing built (Loop 4070): 4063's builder ended a

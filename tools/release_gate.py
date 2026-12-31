@@ -2597,9 +2597,8 @@ def gate(install, *, report_dir=None, require_fixtures=False, test_threads=2, ru
                   'gate has their readers alone (DECISIONS 225 §4)'
                   + (f"; {len(named)} the word names run here: {', '.join(named)}" if named else ''), flush=True)
     sim_left = sim_crate_left(touched, lane=lane, whole=whole)
-    sim_clause = ("; the sim crate's test binaries left to the booking gate — no path under "
-                  f"{SIM_CRATE} touched (Loop 3653) — and its debug library in the guard step "
-                  "(DECISIONS 197 §2)" if sim_left else '')
+    sim_clause = ("; the sim crate's test binaries and its debug library left to the booking gate — no path under "
+                  f"{SIM_CRATE} touched (Loop 3653, DECISIONS 197 §2)" if sim_left else '')
     client_left = client_crate_left(touched, lane=lane, whole=whole)
     client_clause = ("; the client crate's test targets left to the booking gate — no path under "
                      "crates/client/ or crates/render/ touched, and its clock test is a wall-clock "
@@ -2839,8 +2838,9 @@ def gate(install, *, report_dir=None, require_fixtures=False, test_threads=2, ru
                 raise ValueError(f"the base moved under this branch and both sides touched "
                                  f"{', '.join(blocking)}: take `ccc update <your ref>` and gate again "
                                  "before your done line (Loop 3341)")
-            if not verdicts:
-                print(LANE_GREEN, flush=True)
+            # A forgiven red's line waits with the green one: a step beside, the
+            # clock or the base may still be red, and a log has one verdict (pass 1256).
+            print(verdicts[0] if verdicts else LANE_GREEN, flush=True)
     except GateStopped as stopped:
         print(f'Gate red: stopped by {signal.Signals(stopped.signum).name}; its children ended with it', flush=True)
         raise
@@ -3790,10 +3790,10 @@ def _run_step(command, *, run, env, audit_dir, report_dir, require_fixtures, rea
             census = next(filter(None, map(census_moved, census_logs(extra['log'], report_dir))), None)
         forgiven, line = lane_verdict(tests['failed_tests'], census=census,
                                       inconsistencies=tests.get('inconsistencies'))
-        print(line, flush=True)
         if verdicts is not None:
             verdicts.append(line)
         if not forgiven:
+            print(line, flush=True)
             raise held
     if is_release:
         if not summary['observed_requests']:

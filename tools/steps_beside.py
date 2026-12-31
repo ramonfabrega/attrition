@@ -9,6 +9,8 @@ What it holds to, each a case of `tools/explore/test_steps_beside.py`:
 * the first red in time is the gate's: a chain's stops the front by its pid and
   the other chains; the front's own lets the chains end, since a red gate says
   all it can of the code, and stays the exit;
+* a chain that ended with a step unrun, or whose output could not be written, is
+  a red: no thread dies in silence under a green gate;
 * the log is never interleaved and always reads in one order: each chain's step
   whole at its end, then the front, held until the chains are done;
 * no process outlives the call: a stopped step's descendants are listed ahead of
@@ -223,7 +225,7 @@ def run_beside(chains, step, front, *, name, where=lambda command: '', children=
     red in time, its `.beside` the name of the step where a chain's it was.
 
     `front` tells `at(name)`, its argument, which step it is on."""
-    me, lock, reds, running = threading.get_ident(), threading.Lock(), [], {}
+    me, lock, reds, running, ended = threading.get_ident(), threading.Lock(), [], {}, []
     split, on = Split(sys.stdout), ['the front']
 
     def red(who, error):
@@ -232,36 +234,46 @@ def run_beside(chains, step, front, *, name, where=lambda command: '', children=
             return len(reds) == 1
 
     def chain_of(chain):
-        mine = threading.get_ident()
+        mine, who = threading.get_ident(), name(chain[0])
         try:
             for command in chain:
                 who = name(command)
                 with lock:
                     running[mine] = who
                 split.hold(mine)
+                ran = False
                 try:
                     children.check()
                     step(command)
+                    ran = True
+                    split.give(mine)
+                    ended.append(command)
                 except BaseException as error:  # noqa: B036 - raised again on the gate's thread.
                     if mine in children.halted:
-                        split.give(mine, drop=True, last=f'Step stopped: {who}; what it had said is {where(command)}')
+                        with contextlib.suppress(Exception):  # The gate is red already.
+                            split.give(mine, drop=True,
+                                       last=f'Step stopped: {who}; what it had said is {where(command)}')
                         return
                     first = red(who, error)
                     with lock:
                         ends = {t: w for t, w in running.items() if t != mine} if first else {}
                         if first and not front_done.is_set():
                             ends[me] = on[0]
-                    split.give(mine, last=f'Step red: {who}, {said_of(error)}'
-                               + (f"; stopped for it: {', '.join(ends.values())}" if ends else ''))
+                    with contextlib.suppress(Exception):  # The red is told; what it stops is still to stop.
+                        split.give(mine, last=f'Step red: {who}, {said_of(error)}'
+                                   + (f'; it had ended green, and what it said is {where(command)}' if ran else '')
+                                   + (f"; stopped for it: {', '.join(ends.values())}" if ends else ''))
                     children.halt(list(ends))
                     return
-                split.give(mine)
         finally:
             with lock:
                 running.pop(mine, None)
                 over = not running and started.is_set() and not reds
-                if over:
+            if over:
+                try:
                     split.give(me)
+                except Exception as error:
+                    red(who, error)
 
     front_done, started = threading.Event(), threading.Event()
     threads = [threading.Thread(target=chain_of, args=(chain,), name=f'beside-{name(chain[0])}', daemon=True)
@@ -304,10 +316,15 @@ def run_beside(chains, step, front, *, name, where=lambda command: '', children=
         raise
     finally:
         stopped = me in children.halted
-        split.give(me, drop=stopped, last=f'Step stopped: {on[0]}' if stopped else '')
-        sys.stdout = real
-        for ident in [me] + [t.ident for t in threads]:
-            children.forget(ident)
+        try:
+            split.give(me, drop=stopped, last=f'Step stopped: {on[0]}' if stopped else '')
+        finally:
+            sys.stdout = real
+            for ident in [me] + [t.ident for t in threads]:
+                children.forget(ident)
+    unrun = [name(c) for chain in chains for c in chain if not any(c is e for e in ended)]
+    if unrun and not reds:
+        reds.append((unrun[0], RuntimeError(f"{', '.join(unrun)} never ended, and no step beside was red")))
     if reds:
         who, error = reds[0]
         if error is not failure:

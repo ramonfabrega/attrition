@@ -580,7 +580,7 @@ class ReleaseEvidence(unittest.TestCase):
         self.report = Path(tmp.name)
         self.audit = self.report / 'fixture-requests'
         self.audit.mkdir()
-        self.output = io.StringIO()
+        self.output, self.verdicts = io.StringIO(), []
         if block_summary:
             (self.report / 'test-summary.json').mkdir()
         if isolated:
@@ -603,7 +603,7 @@ class ReleaseEvidence(unittest.TestCase):
                 commands.append(gate.clock_command())
             gate._run_steps(commands, run=run, env={},
                             audit_dir=self.audit, report_dir=self.report, require_fixtures=True,
-                            reached=[], lane=lane)
+                            reached=[], lane=lane, verdicts=self.verdicts)
 
     def test_truncated_request_cannot_mask_a_child_exit_or_lose_test_results(self):
         for code, lane in ((137, False), (101, True), (1, False)):
@@ -677,7 +677,7 @@ class ReleaseEvidence(unittest.TestCase):
                 tests = json.loads((self.report / 'test-summary.json').read_text())
                 self.assertTrue(tests['inconsistencies'])
                 self.assertIn('Lane verdict: incomplete', self.output.getvalue())
-                self.assertNotIn('red only', self.output.getvalue())
+                self.assertNotIn('red only', self.output.getvalue() + ''.join(self.verdicts))
 
     def test_a_lane_release_that_exits_other_than_its_tests_still_prints_a_verdict(self):
         # Item 5480's lane gate `gate-20261221T110301-53152` (2026-12-21):
@@ -738,7 +738,9 @@ class ReleaseEvidence(unittest.TestCase):
 
         good = evidence(0, 101, 0, 0)
         self.release(code=101, log=log, lane=True, isolated=good, clock=False)
-        self.assertIn('red only', self.output.getvalue())
+        # Held for the gate to print once its other steps have ended.
+        self.assertIn('red only', self.verdicts[0])
+        self.assertNotIn('Lane verdict:', self.output.getvalue())
         for case, receipts in {
             'extra': evidence(0, 101, 101, 0),
             'swapped': evidence(101, 0, 0, 0),
