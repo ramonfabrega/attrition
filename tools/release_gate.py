@@ -207,7 +207,8 @@ def run_logged(command, *, cwd, env, check, log=None, drain=False):
     if log is None:
         return subprocess.run(command, cwd=cwd, env=env, check=check)
     CHILDREN.check()
-    with open(log, 'wb') as sink, subprocess.Popen(
+    # Unbuffered: `pins_built` reads it while its step runs.
+    with open(log, 'wb', buffering=0) as sink, subprocess.Popen(
             command, cwd=cwd, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT) as child, CHILDREN.of(child):
         for line in child.stdout:
             sys.stdout.buffer.write(line)
@@ -2417,6 +2418,22 @@ def before_release(install):
 # the release step itself. The pins and the format stay ahead of them all: they
 # cost seconds, and no build is begun on a tree they are red on.
 BESIDE = (('offline',), ('clippy', 'survey', 'debug'))
+# **And the merge's pins, a booking gate's, behind the guard** (item 5792, DECISIONS 229 §7), whose
+# build is their binary's: they hold `target/release`'s lock until Cargo has found nothing to build,
+# and the release step waits for that (`pins_built`) and not for their tests.
+BEHIND_THE_GUARD = 'merge pins'
+
+
+def pins_built(log):
+    """Whether Cargo has let its lock go: it says what it runs once it has built it."""
+    try:
+        return any(RUNNING.match(line) for line in Path(log).read_text(errors='replace').splitlines())
+    except FileNotFoundError:
+        return False
+
+
+def is_beside(command):
+    return step_name(command) in (*sum(BESIDE, ()), BEHIND_THE_GUARD)
 
 
 def debug_command():
@@ -2859,7 +2876,7 @@ def gate(install, *, report_dir=None, require_fixtures=False, test_threads=2, ru
         ordered = ran + [c for c in commands if not any(c is r for r in ran)]
         print(minutes_line([step_name(c) for c in ordered], [seconds.get(id(c), 0.0) for c in ran],
                            wall=time.monotonic() - gate_began,
-                           beside=[step_name(c) for c in ran if step_name(c) in sum(BESIDE, ())] if together else ()),
+                           beside=[step_name(c) for c in ran if is_beside(c)] if together else ()),
               flush=True)
         print(steps_line(ordered, ran), flush=True)
         print(admission_line(admission_summary(report_dir)), flush=True)
@@ -3658,7 +3675,8 @@ def _run_cleaning_a_stale_cache(command, *, run, env, log, report_dir, audit_dir
 def _run_steps(commands, *, run, env, audit_dir, report_dir, require_fixtures, reached,
                lane=False, word=(), seconds=None, verdicts=None, release_slot=None,
                whole=True, offline_left=False, together=False):
-    """The steps in line, and `BESIDE`'s chains beside those that follow them;
+    """The steps in line, `BESIDE`'s chains beside those that follow them, and the
+    merge's pins beside the release step (`BEHIND_THE_GUARD`);
     the clock is last and alone, since it measures the host."""
     passed = set()
 
@@ -3685,9 +3703,11 @@ def _run_steps(commands, *, run, env, audit_dir, report_dir, require_fixtures, r
     ahead = commands[:next(i for i, c in enumerate(commands) if step_name(c) in sum(BESIDE, ()))]
     rest = [c for c in commands if not any(c is x for x in ahead + of_chains)]
 
-    def front(at):
+    def front(at, begin):
         for command in rest:
-            if not is_clock(command):
+            if step_name(command) == BEHIND_THE_GUARD:
+                begin([command], lambda log=step_log(report_dir, command): pins_built(log))
+            elif not is_clock(command):
                 at(step_name(command))
                 step(command)
     for command in ahead:
