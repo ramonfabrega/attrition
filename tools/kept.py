@@ -227,6 +227,8 @@ class Host:
             if shape == 'names':
                 return 'names:' + hashlib.sha256('\n'.join(sorted(os.listdir(path))).encode()).hexdigest()
             stat = os.stat(path)
+            if shape == 'laid':
+                return reads.by_name(reads.laid(path, stat), path) if os.path.isfile(path) else 'gone'
             stamp = reads.held(kind, reads.stamp(stat))
             if shape == 'stamp':
                 return reads.by_name(f'stamp:{stamp}', path) if kind == 'stat' else f'stamp:{stamp}'

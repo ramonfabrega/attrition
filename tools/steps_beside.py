@@ -11,6 +11,7 @@ What it holds to, each a case of `tools/explore/test_steps_beside.py`:
   all it can of the code, and stays the exit;
 * a chain that ended with a step unrun, or whose output could not be written, is
   a red: no thread dies in silence under a green gate;
+* a chain the front begins behind one of its own steps is held to all of this from there on;
 * the log is never interleaved and always reads in one order: each chain's step
   whole at its end, then the front, held until the chains are done;
 * no process outlives the call: a stopped step's descendants are listed ahead of
@@ -224,7 +225,9 @@ def run_beside(chains, step, front, *, name, where=lambda command: '', children=
     """Run `step(command)` over each of `chains` beside `front()`. Raises the first
     red in time, its `.beside` the name of the step where a chain's it was.
 
-    `front` tells `at(name)`, its argument, which step it is on."""
+    `front(at, begin)` tells `at(name)` which step it is on, and may start a chain of its
+    own beside what it does next, `begin(chain, ready)`: that returns once `ready()` holds
+    or the chain has ended, whichever is first (item 5792)."""
     me, lock, reds, running, ended = threading.get_ident(), threading.Lock(), [], {}, []
     split, on = Split(sys.stdout), ['the front']
 
@@ -266,18 +269,38 @@ def run_beside(chains, step, front, *, name, where=lambda command: '', children=
                     children.halt(list(ends))
                     return
         finally:
+            failed = None
             with lock:
                 running.pop(mine, None)
-                over = not running and started.is_set() and not reds
-            if over:
-                try:
-                    split.give(me)
-                except Exception as error:
-                    red(who, error)
+                # Under the lock, so that a chain the front begins now holds the front's output again.
+                if not running and started.is_set() and not reds:
+                    try:
+                        split.give(me)
+                    except Exception as error:
+                        failed = error
+            if failed is not None:
+                red(who, failed)
 
     front_done, started = threading.Event(), threading.Event()
-    threads = [threading.Thread(target=chain_of, args=(chain,), name=f'beside-{name(chain[0])}', daemon=True)
-               for chain in chains if chain]
+    chains = list(chains)
+
+    def thread_of(chain):
+        return threading.Thread(target=chain_of, args=(chain,), name=f'beside-{name(chain[0])}', daemon=True)
+
+    def begin(chain, ready):
+        thread = thread_of(chain)
+        with lock:
+            begun = not reds
+            if begun:
+                split.hold(me)
+                chains.append(chain)
+                threads.append(thread)
+                thread.start()
+                running[thread.ident] = name(chain[0])
+        # A red already said is about to stop this thread, and nothing more begins.
+        while not begun or thread.is_alive() and not ready():
+            children.sleep(0.05)
+    threads = [thread_of(chain) for chain in chains if chain]
     print('Beside: ' + '; '.join(', then '.join(map(name, chain)) for chain in chains if chain)
           + ' run beside the steps below; each is printed whole at its end, and what follows them is held until '
             'they are done', flush=True)
@@ -291,7 +314,7 @@ def run_beside(chains, step, front, *, name, where=lambda command: '', children=
                 running[thread.ident] = 'a step to come'
             started.set()
         try:
-            front(lambda who: on.__setitem__(0, who))
+            front(lambda who: on.__setitem__(0, who), begin)
             front_done.set()
         except (GateStopped, KeyboardInterrupt):
             raise

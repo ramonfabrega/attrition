@@ -57,6 +57,7 @@ UNASKED = re.compile(r'\bUNASKED (.*)$', re.M)
 SAID = re.compile(r'^(\S+) (?:kept|[\d.]+ s: .*)$', re.M)
 STRIDE = re.compile(r'^WALK STRIDE (.*)$', re.M)
 PARTINGS = "the walk's partings are not asked"  # `Held::enters`, off sampled rows.
+PUT_BACK = re.compile(r'[0-9a-f]{24}-\d+\.said\Z')  # By its unit's name, `kept.unit`.
 TIMES = re.compile(r'([\d.]+) real\s+([\d.]+) user\s+([\d.]+) sys')
 
 
@@ -473,7 +474,9 @@ def readers_said(directory, word, due):
     hold a reader: one that returned early, or whose asks came back empty, is a
     green test that says nothing. Each has a file of its own under
     `RON_WALK_SAID`: in its log the words would stand inside a verdict's line,
-    which `isolated_tests.Verdicts` then does not read."""
+    which `isolated_tests.Verdicts` then does not read. One that was kept and not run has
+    there the file it left when it ran, put back under its unit's name (`kept.Keeper.restore`),
+    and is counted by it and by nothing else: a unit that said nothing then has none."""
     said, unasked = {}, 0
     for log in sorted(Path(directory).glob('*.said')):
         text = Path(log).read_text(errors='replace')
@@ -489,5 +492,7 @@ def readers_said(directory, word, due):
     if len(said[word]) != due:
         return INFRASTRUCTURE, (f'Walk: {len(said[word])} test processes read rows and {due} hold a test that does '
                                 '(`release_gate.row_readers`, less those the gate leaves)')
+    kept = sum(PUT_BACK.match(name) is not None for name in said[word])
     return 0, (f'Walk: {len(said[word])} test processes read rows, each at `{word}`'
+               + (f', {kept} of them kept and what each said put back' if kept else '')
                + (f'; {unasked} readers did not ask the walk\'s partings, off sampled rows' if unasked else ''))

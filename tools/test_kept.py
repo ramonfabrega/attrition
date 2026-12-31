@@ -34,6 +34,8 @@ import release_gate  # noqa: E402
 # place whole (`coverage_rows::flush`), and `guard` is red where it is not one row. Under
 # `SWEEPS` it reads an answer of the emulator's cache, as a sweep does, and asks after it once
 # more under the verifier, or `asked` at every gate; `once`, it asks after a file of `uv`'s that its verifier does not.
+# Under `WALKER`, `lists` and `turned` read a walk's rows: each asks after the walker by its name, reads it,
+# and says its stride in a file of its own, but where its file of the install begins with `q`.
 BINARY = r"""
 #include <crt_externs.h>
 #include <dirent.h>
@@ -122,6 +124,13 @@ int main(int argc, char **argv) {
             }
             FILE *file = strcmp(name, "guard") ? NULL : fopen(path, "r");
             if (file) { fread(said, 1, sizeof said - 1, file); fclose(file); red |= strcmp(said, whole) != 0; }
+        }
+        const char *walker = getenv("WALKER");
+        if (walker && (!strcmp(name, "lists") || !strcmp(name, "turned"))) {
+            red |= stat(walker, &of) != 0 || first(walker) == 'n';
+            snprintf(path, sizeof path, "%s/%d.said", getenv("RON_WALK_SAID"), getpid());
+            FILE *said = said_of == 'q' ? NULL : fopen(path, "a");
+            if (said) { fprintf(said, "WALK STRIDE %s\n", getenv("RON_WALK_STRIDE")); fclose(said); }
         }
         if (rows) snprintf(path, sizeof path, "%s/%s.row", rows, name);
         else snprintf(path, sizeof path, "%s/%d-%s.row", getenv("RON_FIXTURE_AUDIT_DIR"), getpid(), name);
@@ -485,6 +494,78 @@ class Library(unittest.TestCase):
             self.store.left.write_bytes(kept.gzip.compress(b''.join(line for line in lines if kept.unit(('asks',)).encode() not in line)))
             code, said, ran = self.gate()
             self.assertEqual((code, ran), (0, ['asks', 'guard']), said)
+
+    def walked(self):
+        """A walker of this tree, and `gate(...)`'s own answer with what the readers' count came to."""
+        real, tree = reads.recorder(), self.room / 'tree'
+        walker = tree / 'target/release/walk'
+        walker.parent.mkdir(parents=True)
+        walker.write_text('a walker\n')
+        with (reads.LISTS / 'lib-rondata.tsv').open('a') as sink:
+            sink.write('target\t**\n')
+        for what in (patch.object(reads, 'ROOT', tree), patch.object(reads, 'recorder', lambda directory=None: real),
+                     patch.object(kept, 'KEEPING', True)):
+            what.start()
+            self.addCleanup(what.stop)
+
+        def gate():
+            said_to = self.room / f'said-{self.gates}'
+            said_to.mkdir()
+            code, said, ran = self.gate(WALKER=str(walker), RON_WALK_SAID=str(said_to))
+            self.assertEqual(code, 0, said)
+            return ran, runner.walks.readers_said(said_to, '16 on x', 2), said
+        return walker, gate
+
+    @staticmethod
+    def laid_anew(walker):
+        """As Cargo lays it at every call: a copy with the same bytes, time and mode, and another inode."""
+        copy, before = walker.with_name('copy'), walker.stat()
+        shutil.copy2(walker, copy)
+        os.replace(copy, walker)
+        after = walker.stat()
+        assert before.st_ino != after.st_ino and before.st_mtime_ns == after.st_mtime_ns
+
+    def test_a_second_gate_s_walk_readers_are_kept(self):
+        """Item 5792 (parked 5786a): 141 of the 181 units a second gate ran again did so for the walker's inode."""
+        walker, gate = self.walked()
+        ran, count, _ = gate()
+        self.assertEqual((ran, count), (sorted(NAMES), (0, 'Walk: 2 test processes read rows, each at `16 on x`')))
+        self.assertEqual({row[:3] for one in self.store.read().values() for row in one.rows if row[3].startswith('laid:')},
+                         {('stat', 'target', 'release/walk')})
+        for _ in range(2):  # And what a kept unit put back is no record of its own.
+            self.laid_anew(walker)
+            ran, count, said = gate()
+            self.assertEqual((ran, count), (['guard'], (0, 'Walk: 2 test processes read rows, each at `16 on x`, 2 of them kept '
+                                                           'and what each said put back')), said)
+
+    def test_a_reader_is_not_kept_over_another_walker(self):
+        """Its bytes, where its size, time and inode are as they were; its time, which a reader holds to its sources'; its mode."""
+        walker, gate = self.walked()
+        gate()
+
+        def bytes_():
+            was = walker.stat()
+            with walker.open('r+') as sink:
+                sink.write('b walker\n')
+            os.utime(walker, ns=(was.st_atime_ns, was.st_mtime_ns))
+            self.assertEqual((was.st_ino, was.st_size, was.st_mtime_ns), (walker.stat().st_ino, walker.stat().st_size, walker.stat().st_mtime_ns))
+
+        # The bytes last: `digest_once` holds a `file` row's by less than its change time, and one process stands for every gate here.
+        for moved in (lambda: os.utime(walker, (1, 1)), lambda: walker.chmod(0o755), bytes_):
+            moved()
+            self.assertEqual(gate()[0], ['guard', 'lists', 'turned'])
+            self.assertEqual(gate()[0], ['guard'])
+
+    def test_a_reader_that_asked_no_walk_is_missed_beside_those_put_back(self):
+        """The count is of files: what was put back stands for its own unit and for no other."""
+        walker, gate = self.walked()
+        gate()
+        (self.install / 'turned').write_text('quiet\n')
+        for ran in (['guard', 'turned'], ['guard']):  # It ran and said nothing; then it is kept, and still says nothing.
+            self.laid_anew(walker)
+            got, (code, line), said = gate()
+            self.assertEqual((got, code), (ran, runner.walks.INFRASTRUCTURE), said)
+            self.assertIn('1 test processes read rows and 2 hold a test that does', line)
 
     def test_two_units_of_one_pid_leave_two_files(self):
         """`walks.readers_said` counts files, and a pid comes again (reader a's A9)."""

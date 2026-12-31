@@ -40,6 +40,10 @@ print(f'{name} begins', flush=True)
 if plan.get('grandchild'):
     mark('grandchild', subprocess.Popen(['sleep', '600'], start_new_session=True).pid)
 mark('began', os.getpid())
+for path in plan.get('builds', []):
+    wait(f'{here}/{path}')
+if 'builds' in plan:
+    print('     Running unittests crates/rondata/src/lib.rs (target/release/deps/rondata-0a1b)', flush=True)
 for path in plan.get('wait', []):
     wait(f'{here}/{path}')
 print(open(f'{here}/{name}.txt').read() if os.path.exists(f'{here}/{name}.txt') else f'{name} says its own', flush=True)
@@ -69,14 +73,15 @@ class FailsOnce:
 
 
 def drive(here):
-    """The gate of a lane that touches the sim and the client, its steps the plan's."""
+    """The gate of a lane that touches the sim and the client, or a `booking` gate, its steps the
+    plan's: every one is a stand-in, so what refuses a session's real booking gate is not asked."""
     import io
     from unittest.mock import patch
     with contextlib.redirect_stdout(io.StringIO()):
         import offline_tests
         import release_gate as gate
         import test_release_gate as fixtures
-        from gate_fixtures import CLOCK_LOG, offline_log
+        from gate_fixtures import CLOCK_LOG, merge_pins_log, offline_log
     here = Path(here)
     signal.signal(signal.SIGINT, signal.default_int_handler)  # A shell's background job ignores it.
     plan = json.loads((here / 'plan.json').read_text())
@@ -84,6 +89,9 @@ def drive(here):
     (here / 'install/Data/rules.xml').touch()
     (here / 'step.py').write_text(STEP)
     (here / 'clock.txt').write_text(CLOCK_LOG)
+    red = plan.get('merge-pins', {}).get('exit')
+    said = merge_pins_log(gate.MERGE_PINS).split('\n', 1)[1]  # What it runs, `builds` says.
+    (here / 'merge-pins.txt').write_text(said.replace('... ok', '... FAILED', 1) if red else said)
     (here / 'release.txt').write_text(fixtures.RELEASE_LOG if plan.get('release', {}).get('forgiven')
                                       else fixtures.GREEN_LOG)
     if plan.get('write fails'):
@@ -119,6 +127,7 @@ def drive(here):
             patch.object(threading.Thread, 'join', joined), patch.object(steps_beside.Split, 'hold', held), \
             patch.object(gate, 'host_load', return_value=1.0), patch.object(gate, 'refuse_stale_agent_worktrees'), \
             patch.object(gate, 'branch_paths', return_value=['crates/sim/src/ai/army.rs', 'crates/client/src/main.rs']), \
+            patch.object(gate, 'refuse_a_bare_booking_gate'), patch.object(gate, 'bare_gate_lock', return_value=None), \
             patch.object(gate, 'row_only_edits', return_value=set()), \
             patch.object(gate, 'game_end_moves', return_value=[]):
         (here / 'offline.txt').write_text(offline_log())
@@ -126,7 +135,8 @@ def drive(here):
         with patch.object(gate, 'gate', lambda install, **kw: real_gate(
                 install, **{**kw, 'git': fixtures.UNMOVED, 'release_slots': [here / 'slot.lock']})), \
                 patch.object(sys, 'argv', ['release_gate.py', str(here / 'install'), '--report-dir', str(here / 'report'),
-                                           '--test-threads', '4', '--lane', '--no-widen', '--tests', *fixtures.WORD]):
+                                           '--test-threads', '4', *(
+                                               [] if plan.get('booking') else ['--lane', '--no-widen', '--tests', *fixtures.WORD])]):
             gate.main()
 
 
@@ -159,7 +169,7 @@ class StepsBeside(unittest.TestCase):
         return found
 
     def start(self, **plan):
-        (self.here / 'plan.json').write_text(json.dumps({k.replace('_', ' '): v for k, v in plan.items()}))
+        (self.here / 'plan.json').write_text(json.dumps({'merge-pins' if k == 'merge_pins' else k.replace('_', ' '): v for k, v in plan.items()}))
         self.log = open(self.here / 'gate.log', 'wb')
         self.addCleanup(self.log.close)
         gate = subprocess.Popen([sys.executable, __file__, str(self.here)], stdout=self.log, stderr=subprocess.STDOUT)
@@ -344,6 +354,53 @@ class StepsBeside(unittest.TestCase):
         self.assertEqual((read['steps'], read['verdict']), ('9 of 9', 'green'))
         self.assertIsNotNone(read['clock_min'])
         self.assertEqual(read['fixture_requests'], 1)
+
+    def test_a_booking_gate_s_pins_run_beside_its_release_step_and_are_built_ahead_of_it(self):
+        """Item 5792: each waits for the other to begin, and the release step for the pins' build and not their tests."""
+        gate = self.start(booking=True, offline=dict(wait=['began-release']),
+                          merge_pins=dict(builds=['ended-guard', 'ended-debug'], wait=['began-release']), release=dict(wait=['ended-merge-pins']))
+        code, lines = self.ended(gate)
+        self.assertEqual(code, 0, '\n'.join(lines))
+        at = {name: (self.here / name).stat().st_mtime_ns for name in ('ended-guard', 'ended-debug', 'began-release', 'began-merge-pins')}
+        self.assertLess(at['ended-guard'], at['began-merge-pins'])
+        self.assertLess(at['ended-debug'], at['began-release'])
+        self.order(lines, 'merge-pins begins', 'guard begins', 'release begins', 'clock begins', 'Gate minutes: ')
+        self.assertRegex('\n'.join(lines), r'with offline, clippy, survey, debug, merge pins beside the rest')
+        self.assertTrue([l for l in lines if l.startswith('Gate steps: 10 of 10 ran')], '\n'.join(lines))
+
+    def test_pins_begun_when_every_other_step_beside_has_ended_hold_the_line_again(self):
+        gate = self.start(booking=True, guard=dict(wait=['ended-offline', 'ended-debug']),
+                          merge_pins=dict(builds=[], wait=['began-release']), release=dict(wait=['ended-merge-pins']))
+        code, lines = self.ended(gate)
+        self.assertEqual(code, 0, '\n'.join(lines))
+        self.order(lines, 'offline begins', 'guard begins', 'merge-pins begins', 'release begins', 'clock begins')
+        at = lines.index('merge-pins begins')
+        self.assertFalse([l for l in lines[at:next(i for i, l in enumerate(lines) if l.startswith('test ') and i > at)] if 'release' in l and 'deps' not in l])
+
+    def test_a_pin_red_beside_stops_the_release_step_and_is_named(self):
+        gate = self.start(booking=True, merge_pins=dict(builds=[], wait=['began-release'], exit=101),
+                          release=dict(wait=['never'], grandchild=True))
+        code, lines = self.ended(gate)
+        self.assertNotEqual(code, 0)
+        self.assertFalse((self.here / 'ended-release').exists())
+        self.assertRegex('\n'.join(lines), r'(?m)^Step red: merge pins, exit 101; stopped for it: .*release')
+        self.order(lines, 'merge-pins begins', 'Gate red: merge pins, exit 101', 'Gate steps: ')
+        import release_gate
+        self.assertTrue([l for l in lines if release_gate.MERGE_PINS[0] in l and not l.startswith('test ')], '\n'.join(lines))
+
+    def test_a_pin_red_before_its_step_was_built_begins_no_release_step(self):
+        gate = self.start(booking=True, merge_pins=dict(wait=['ended-guard'], exit=101))
+        code, lines = self.ended(gate)
+        self.assertNotEqual(code, 0)
+        self.assertFalse((self.here / 'began-release').exists())
+        self.assertIn('Gate red: merge pins, exit 101', '\n'.join(lines))
+
+    def test_a_guard_red_begins_no_pins(self):
+        gate = self.start(booking=True, guard=dict(exit=9))
+        code, lines = self.ended(gate)
+        self.assertNotEqual(code, 0)
+        self.assertFalse((self.here / 'began-merge-pins').exists() or (self.here / 'began-release').exists())
+        self.assertIn('Gate red: guard, exit 9', '\n'.join(lines))
 
 
 if __name__ == '__main__':
