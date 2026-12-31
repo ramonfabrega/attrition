@@ -130,6 +130,7 @@ SUITES = (
     'test_host_creations',  # the host outage of 2026-12-21: every gate's receipt carries the creation rate
     'test_drag_form_pins',  # item 5489: a changed form in `drag_form.py`'s run exits 1, and its pins are §82.2's table
     'test_leaf_moves',  # the pass of 2026-12-23, second: a parted record's moves, a side
+    'test_attack',  # item 5796: mutants put to the old tests and the readers, and the one the old side alone catches is printed
 )
 
 # The lab's suites (`docs/DECISIONS.md` entry 38: merged whole, its ledger
