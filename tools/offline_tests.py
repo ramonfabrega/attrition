@@ -43,6 +43,7 @@ SUITES = (
     'test_census',
     'test_queueledger',
     'test_release_gate',
+    'test_steps_beside',  # item 5788: the steps beside a gate's release step, on real processes
     'test_refill',  # the sixty-second pass, Loop 3769
     'test_ctx',  # the pass of 2026-11-14, second: a lane reads its own context
     'test_census_marks',  # the forty-seventh pass, Loop 3405
@@ -168,6 +169,7 @@ HEAVY_SUITES = PROCESS_SUITES | {
     'test_release_gate', 'test_disk', 'test_census', 'test_pass_takes',
     'test_lane_lock', 'test_sweep_gen', 'test_driver_watch',
     'test_hang_report',  # three fakes stopped at a two-second timeout, and a sample
+    'test_steps_beside',  # whole gates of stand-in steps, nine seconds
     'test_wait_on',  # real sleeps waited out, sixteen seconds
     'test_table_doors',  # item 5597: the tests that read a kept table past the fixture door
 
