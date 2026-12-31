@@ -396,6 +396,41 @@ class Recorded(unittest.TestCase):
                 after()
                 self.assertIn(row, self.otherwise(), self.record)
 
+    def test_a_link_a_spawn_or_dyld_follows_is_asked_again(self):
+        """Reader b's B1 (pass 1256), its five probes: both follow a link and tell nobody, and the
+        record held what stood behind it alone, which stands still when the link leads elsewhere."""
+        data = self.data.parent
+
+        def lead(name, to):
+            (data / name).unlink(missing_ok=True)
+            (data / name).symlink_to(to)
+        for keg in 'ab':
+            (data / keg).mkdir()
+            self.built('prog', f'#include <stdio.h>\nint main(void) {{ puts("{keg}"); }}').replace(data / keg / 'prog')
+            self.built('libx.dylib', f'const char *who(void) {{ return "{keg}"; }}', '-dynamiclib',
+                       f'-Wl,-install_name,{data}/cur/libx.dylib').replace(data / keg / 'libx.dylib')
+        self.built('uses', '#include <stdio.h>\nconst char *who(void);\nint main(void) { puts(who()); }',
+                   str(data / 'a/libx.dylib')).replace(data / 'uses')
+        starts = 'import subprocess; print(subprocess.run([{!r}], capture_output=True, text=True, check=True).stdout)'
+        opens = 'import ctypes; who = ctypes.CDLL({!r}).who; who.restype = ctypes.c_char_p; print(who())'
+        along = {'PATH': f'{data}/cur:/usr/bin:/bin'}
+        for told, script, name, row, given in (
+                ('a child by a link', starts.format(str(data / 'ln')), 'ln', 'stat ln', {}),
+                ('a child through a linked directory', starts.format(str(data / 'cur/prog')), 'cur', 'stat cur/prog', {}),
+                ('a child along PATH through one', starts.format('prog'), 'cur', 'stat prog', along),
+                ('a library linked through one', starts.format(str(data / 'uses')), 'cur', 'stat cur/libx.dylib', {}),
+                ('a library opened through one', opens.format(str(data / 'cur/libx.dylib')), 'cur', 'stat cur/libx.dylib', {})):
+            with self.subTest(told):
+                lead(name, 'a/prog' if name == 'ln' else 'a')
+                self.run_script(script, listed='ron-data\t**\nchild\t*\n', **given)
+                self.assertNotIn('unkept\trun\tmoved', self.record)
+                rows = [tuple(line.split('\t')) for line in self.record.splitlines() if '\tron-data\t' in line or f' {data}/' in line or f'\t{data}/' in line]
+                host = kept.Host(self.environ)
+                self.assertEqual([line for line in rows if host.now(line) != line[3]], [])
+                lead(name, 'b/prog' if name == 'ln' else 'b')
+                host = kept.Host(self.environ)
+                self.assertIn(row, [f'{line[0]} {line[2]}' for line in rows if host.now(line) != line[3]])
+
     def test_a_stamp_holds_what_changed_the_file_and_left_its_time(self):
         """A10 of pass-1254 and 5781a: a file's mode, and a rewrite in place whose time was set back.
         A row valued by its hash says what it holds, and its change time says no more."""
@@ -441,7 +476,7 @@ class Recorded(unittest.TestCase):
         self.assertIn(f'program\tron-data\tran\t{reads.digest(program["ran"])}\n', self.record)
         self.run_script(ran + f'subprocess.run(["/bin/cp",{program["later"]!r},{program["ran"]!r}],check=True)', listed=listed)
         self.assertIn('program\tron-data\tran\tmoved\n', self.record)
-        self.assertRegex(self.record, r'(?m)^unkept\trun\tmoved\t1$')
+        self.assertRegex(self.record, r'(?m)^unkept\trun\tmoved\t2$')  # And the name it was started by.
 
     def test_a_stat_or_a_listing_that_moved_keys_nothing(self):
         """D7: valued at the end, the record claims what no test saw."""

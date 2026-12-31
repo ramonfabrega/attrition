@@ -500,6 +500,35 @@ class Library(unittest.TestCase):
         self.assertEqual({path.name for path in windows.iterdir()}, {f'{one}.row' for one in units})
         self.assertEqual(told, {str(path) for room in (audit, windows) for path in room.iterdir()})
 
+    def test_a_library_led_to_another_keg_while_the_first_stands_is_a_miss_and_no_drift(self):
+        """Reader b's B1 (pass 1256): `two`, red by the library its link came to lead to, read `ok` unrun; and with
+        two kegs of the same bytes a whole gate was 105 with nothing wrong."""
+        kegs, link = self.room / 'Cellar', self.room / 'opt'
+        for keg in 'ab':
+            (kegs / keg).mkdir(parents=True)
+            (kegs / keg / 'l.c').write_text(f'int red_by_library(void) {{ return {int(keg == "b")}; }}')
+            subprocess.run(['/usr/bin/cc', '-dynamiclib', '-o', kegs / keg / 'libx.dylib', kegs / keg / 'l.c'], check=True)
+        link.symlink_to('Cellar/a')
+        opens = f'((int (*)(void))dlsym(dlopen("{link}/libx.dylib", RTLD_NOW), "red_by_library"))()'
+        source = BINARY.replace("red = said_of == 'n';", f"red = said_of == 'n' || (!strcmp(name, \"two\") && {opens});")
+        self.assertNotEqual(source, BINARY)
+        (self.room / 'opens.c').write_text('#include <dlfcn.h>\n' + source)
+        subprocess.run(['/usr/bin/cc', '-w', '-o', self.binary, self.room / 'opens.c'], check=True)
+        temp = self.room / 'temp'
+        temp.mkdir()  # The kegs stand on the host, and not under the temporary directory.
+        with patch.object(kept, 'KEEPING', True):
+            self.assertEqual(self.gate(TMPDIR=str(temp))[0], 0)
+            self.assertEqual(self.gate(TMPDIR=str(temp))[2], ['guard'])
+            link.unlink(), link.symlink_to('Cellar/b')
+            code, said, ran = self.gate(TMPDIR=str(temp))
+            self.assertEqual((code, ran), (reads.TESTS_FAILED, ['guard', 'one', 'two']), said)
+            (kegs / 'b/libx.dylib').write_bytes((kegs / 'a/libx.dylib').read_bytes())
+            self.assertEqual(self.gate(TMPDIR=str(temp))[0], 0)
+            link.unlink(), link.symlink_to('Cellar/a')
+            code, said, _ = self.gate(whole=True, TMPDIR=str(temp))
+            self.assertEqual(code, 0, said)
+            self.assertIn('Kept: 3 units held to their records', said)
+
     def test_a_file_of_a_fixed_name_left_in_the_temporary_directory_is_a_miss(self):
         """Reader a's A1 (pass 1256): no row held the name, and the test, red the second time, read `ok` unrun."""
         temp = self.room / 'temp'

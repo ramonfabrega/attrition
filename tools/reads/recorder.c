@@ -18,7 +18,9 @@
 //   library   loaded by dyld, which opens it by itself, at the start or later
 //   list      a directory opened to be listed
 //   stat      asked about and there; value `there` where the call says no more,
-//             `link:` and its text's hash where it was told of a link itself
+//             `link:` and its text's hash where it was told of a link itself. A program
+//             or a library has one by the name it was asked for by, which may be a
+//             link's: `program` and `library` name what stood behind it
 //   absent    asked for and not there, whichever call asked
 //   refused   there or not, the host would not say or not open it: value errno
 //   made      created, emptied, or renamed to by this process: from here on
@@ -45,6 +47,7 @@
 #include <limits.h>
 #include <mach-o/dyld.h>
 #include <mach-o/getsect.h>
+#include <mach-o/loader.h>
 #include <paths.h>
 #include <pthread.h>
 #include <spawn.h>
@@ -250,6 +253,15 @@ static void asked(int dir, const char *path, int failed, int e, const struct sta
   }
   if (told && (!failed || told == &s)) described(value, sizeof value, told, dir, path);
   row("stat", value, whole(dir, path, room), 1);
+}
+
+// What is there behind `path`, which a spawn or dyld follows and tells nobody:
+// a link in it that is led elsewhere is another file, though the first stands.
+static void followed(const char *path) {
+  struct stat s;
+  int e = errno;
+  if (path && strchr(path, '/') && stat(path, &s) == 0) asked(AT_FDCWD, path, 0, 0, &s);
+  errno = e;
 }
 
 static void made(int dir, const char *path) {
@@ -633,6 +645,7 @@ static char ***my_environ(void) {
 INTERPOSE(my_environ, _NSGetEnviron);
 
 static void child(pid_t pid, const char *path, char *const argv[]) {
+  followed(path);
   char name[2 * PATH_MAX], value[32];
   strlcpy(name, path ? path : "", sizeof name);
   for (int i = 1; argv && argv[0] && argv[i] && i < 12; i++) {
@@ -734,6 +747,21 @@ static int my_execvp(const char *path, char *const argv[]) {
 }
 INTERPOSE(my_execvp, execvp);
 
+// The libraries an image names by an absolute path, each as it names it.
+static void links(const struct mach_header *image) {
+  const char *at = (const char *)image + (image->magic == MH_MAGIC_64 ? sizeof(struct mach_header_64) : sizeof *image);
+  for (uint32_t i = 0; i < image->ncmds; i++) {
+    const struct load_command *of = (const struct load_command *)at;
+    at += of->cmdsize;
+    if (of->cmd != LC_LOAD_DYLIB && of->cmd != LC_LOAD_WEAK_DYLIB && of->cmd != LC_REEXPORT_DYLIB &&
+        of->cmd != LC_LOAD_UPWARD_DYLIB && of->cmd != LC_LAZY_LOAD_DYLIB)
+      continue;
+    const char *name = (const char *)of + ((const struct dylib_command *)of)->dylib.name.offset;
+    // The system's come with it.
+    if (name[0] == '/' && strncmp(name, "/usr/lib/", 9) && strncmp(name, "/System/", 8)) followed(name);
+  }
+}
+
 // dyld says what it loads and asks nobody for it: called for every image that
 // is in already, then for each as it comes. The shared cache is the system's.
 static void loaded(const struct mach_header *image, intptr_t slide) {
@@ -741,7 +769,9 @@ static void loaded(const struct mach_header *image, intptr_t slide) {
   struct stat s;
   char value[96] = "-";
   (void)slide;
-  if ((image->flags & MH_DYLIB_IN_CACHE) || image->filetype == MH_EXECUTE) return;
+  if (image->flags & MH_DYLIB_IN_CACHE) return;
+  links(image);
+  if (image->filetype == MH_EXECUTE) return;
   if (!dladdr(image, &told) || !told.dli_fname) return;
   if (told.dli_fbase == (const void *)&__dso_handle) return;
   if (stat(told.dli_fname, &s) == 0) stamp(value, sizeof value, &s);
@@ -754,6 +784,7 @@ static void loaded(const struct mach_header *image, intptr_t slide) {
 static void *my_dlopen(const char *path, int mode) {
   struct stat s;
   if (path && path[0] == '/' && lstat(path, &s) != 0) asked(AT_FDCWD, path, 1, errno, NULL);
+  else if (path && path[0] != '@') followed(path);
   __attribute__((musttail)) return dlopen(path, mode);
 }
 INTERPOSE(my_dlopen, dlopen);
