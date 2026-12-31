@@ -108,6 +108,8 @@ def processes(report):
     held = {}
     for line in (report / 'isolated/rondata/measurements.jsonl').read_text().splitlines():
         row = json.loads(line)
+        if row.get('kept'):
+            continue  # Not run: its row is of the gate that left the record (item 5786).
         held.setdefault(row['log'], []).append(row)
     out = []
     for log, rows in held.items():
@@ -118,7 +120,7 @@ def processes(report):
                         seats=rows[0]['cpu_slots'], widest=int(profile.get(rows[0]['name'], {}).get('cpu', 1)), mib=rows[0]['reservation_mib'],
                         peak=max((r['rss_bytes'] or 0) for r in rows) >> 20))
     out.sort(key=lambda p: p['start'])
-    return out, max(p['end'] for p in out) - out[0]['start']
+    return out, max(p['end'] for p in out) - out[0]['start'] if out else 0.0
 
 
 def measured(process):

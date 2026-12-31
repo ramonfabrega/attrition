@@ -903,7 +903,8 @@ def gathered(complaints):
     return [first[what] + (f' (and {len(of) - 1} more tests)' if len(of) > 1 else '') for what, of in tests.items()]
 
 
-def settle(binary, raw, filed, tests, environ, lists=None, processes=None, code=0, said_by=None, apart=None):
+def settle(binary, raw, filed, tests, environ, lists=None, processes=None, code=0, said_by=None, apart=None,
+           restored=(), kept=0):
     """`(exit, [line, …])`: judge a finished run's rows and file its record.
     `raw` is the run's one record, or the list of them, and `processes` how
     many the runner started: each leaves one. `code` is the exit the run came
@@ -912,7 +913,11 @@ def settle(binary, raw, filed, tests, environ, lists=None, processes=None, code=
     `apart`, `{record's name: (its exit, Told)}` of the run's processes, is given in place
     of each such pair that process's own record (item 5782): `(rows, the paths it made)`.
     One that ended badly after its last test said `ok` is `unkept failed`. What it read
-    that another of them left is `unkept left` there, an input of its own."""
+    that another of them left is `unkept left` there, an input of its own.
+
+    `kept` is how many of the run's processes were not started, their verdicts kept, and
+    `restored` the paths put back for them: the run's own, as if they had made them
+    (item 5786). The run's record then says `unkept kept`, for their inputs are not in it."""
     lists = LISTS if lists is None else Path(lists)
     marked = always(lists / 'always.tsv')
     complaints = [f'{binary}: `{name}` is marked to run always and is not in the binary'
@@ -927,7 +932,7 @@ def settle(binary, raw, filed, tests, environ, lists=None, processes=None, code=
     many = len(raw)
     results = each(settle_one, [binary] * many, raw, [environ] * many, [listed] * many, [marked] * many)
     took = sorted(set().union(*(one.took for one in results)), key=repr)
-    made = set().union(*(one.made for one in results))
+    made = set(restored).union(*(one.made for one in results))
     # Trusted to be the run's own, so held to be: a row that stood there before
     # it is an input its record names nowhere (DECISIONS 227 §3).
     stood = {f'{binary}: `{reader or "a thread no test names"}` reads {path}, which no process of the run made'
@@ -944,7 +949,7 @@ def settle(binary, raw, filed, tests, environ, lists=None, processes=None, code=
     own = [told_apart(one.took) for one in results] if apart is not None else []
     told_ = told_apart(took)
     values = answered([told_, *own])
-    lines, moved, replaced = lines_of(took, told_, values, was, where, outside)
+    lines, moved, replaced = lines_of(took, told_, values, was, where, outside, [('kept', kept)])
     write_record(Path(filed), lines)
     for record, one, asked in zip(raw, results, own):
         ended, did = apart[Path(record).name]
@@ -968,7 +973,7 @@ def settle(binary, raw, filed, tests, environ, lists=None, processes=None, code=
     return (RED if complaints else 0), said
 
 
-def judged(binary, executable, raw, filed, tests, environ, code, processes=None, said_by=None, apart=None):
+def judged(binary, executable, raw, filed, tests, environ, code, processes=None, said_by=None, apart=None, restored=(), kept=0):
     """A finished run's exit with its reads judged, and the lines to print. A
     run that was stopped or never ran its tests keeps its own exit; a record
     that cannot be read is an infrastructure failure. A caller that says no
@@ -976,7 +981,8 @@ def judged(binary, executable, raw, filed, tests, environ, code, processes=None,
     if code not in (0, TESTS_FAILED):
         return code, []
     try:
-        red, said = settle(binary, raw, filed, tests, environ, processes=processes, code=code, said_by=said_by, apart=apart)
+        red, said = settle(binary, raw, filed, tests, environ, processes=processes, code=code, said_by=said_by, apart=apart,
+                           restored=restored, kept=kept)
         if calls := unseen(executable):
             red = RED
             said.append(f'{binary}: calls {", ".join(calls)}, which tools/reads/recorder.c does not stand in front of')
