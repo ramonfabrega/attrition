@@ -1041,6 +1041,7 @@ class Width(unittest.TestCase):
 STUB = """#!{python}
 import os, sys, time
 name = [a for a in sys.argv[1:] if not a.startswith('--')][0]
+time.sleep({late!r} * (ord(name[-1]) % 8))
 with open({spans!r}, 'a') as spans:
     spans.write(f"{{name}} {{os.environ['RON_TEST_CPU']}} 1 {{time.time()!r}}\\n")
 print('running 1 test', flush=True)
@@ -1067,13 +1068,14 @@ class Lent(unittest.TestCase):
         self.d = Path(self.dir.name)
         self.budget = self.d / 'budget'
 
-    def library(self, names, *, lend, slots=8, nap=0.6, tests=None, beside=None, started=None, go='', seats_beside=None, skips=()):
+    def library(self, names, *, lend, slots=8, nap=0.6, tests=None, beside=None, started=None, go='', seats_beside=None, skips=(), late=0):
         """`(rows, summary, the printed lines, the most seats at once by the stubs' own spans)`;
         `beside(spans)` runs on a thread of its own from the start. With `go`, a stub runs
-        until the file `go`, or `go` and its own name, is there."""
+        until the file `go`, or `go` and its own name, is there. `late`: a loaded host's stubs, each
+        up to seven times that late to its start."""
         spans = self.d / 'spans'
         binary = self.d / 'stub'
-        binary.write_text(STUB.format(python=sys.executable, spans=str(spans), nap=nap, go=str(go)))
+        binary.write_text(STUB.format(python=sys.executable, spans=str(spans), nap=nap, go=str(go), late=late))
         binary.chmod(0o755)
         spans.write_text('')
         profile = self.d / 'profile.json'
@@ -1127,10 +1129,21 @@ class Lent(unittest.TestCase):
     NAMES = [f't{n:02d}' for n in range(24)]
 
     def test_twelve_run_at_once_on_an_idle_host_where_eight_did(self):
-        _, summary, said, most = self.library(self.NAMES, lend=0)
+        # The stubs run until so many do, and half a second more for one too many: on naps alone eleven of
+        # twelve overlapped where a gate's own release step ran beside this (`gate-pass-1256c.log`; item 5791).
+        go = self.d / 'go'
+
+        def until(many):
+            def beside(spans):
+                self.until(lambda: self.most(spans) >= many)
+                time.sleep(0.6)
+                go.touch()
+            return beside
+        _, summary, said, most = self.library(self.NAMES, lend=0, go=go, beside=until(8), late=0.1)
+        go.unlink()
         self.assertEqual((most, summary['pool']['lent_processes']), (8, 0))
         self.assertIn('8 by right, none lent', said)
-        rows, summary, said, most = self.library(self.NAMES, lend=4)
+        rows, summary, said, most = self.library(self.NAMES, lend=4, go=go, beside=until(12), late=0.1)
         self.assertEqual(most, 12)
         lent = sum(row['lent'] for row in rows.values())
         self.assertGreaterEqual(lent, 4)

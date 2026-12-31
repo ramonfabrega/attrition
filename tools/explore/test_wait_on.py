@@ -186,6 +186,20 @@ class TheActsPid(Case):
             self.assertFalse(self.pid_file.exists(), sig)
             self.assertNotIn('== done', (self.dir / 'acts.log').read_text())
 
+    def test_a_run_killed_as_its_pid_file_appears_leaves_none(self):
+        """The case above was red in two gates (items 5671, 5787's T4, `-15 != 143`): the file stood ahead of the
+        traps, and a poll with no nap found it so in 58 runs of 60 (item 5791)."""
+        for _ in range(8):
+            (self.d / 'hold').touch()
+            acts = self.run()
+            end = time.monotonic() + LONG
+            while not self.pid_file.exists() and time.monotonic() < end:
+                pass
+            acts.send_signal(signal.SIGTERM)
+            (self.d / 'hold').unlink()
+            out, _ = acts.communicate(timeout=LONG)
+            self.assertEqual((acts.returncode, self.pid_file.exists()), (143, False), out)
+
     def test_a_later_run_s_pid_is_not_removed(self):
         (self.d / 'hold').touch()
         acts = self.run()

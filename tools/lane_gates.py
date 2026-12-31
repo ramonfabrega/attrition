@@ -12,7 +12,7 @@ and `Lane verdict:` lines. This pairs them, run by run:
 
   wall      launch to the first read that carries the gate's minutes
   steps     the `Gate minutes:` line, step by step
-  how       full (the release step ran) or stopped (a red before it)
+  how       full (the release step ran) or stopped (a red before it, or beside it)
   beside    the mean number of other gates running over the run's wall:
             the other lanes' gates from the same transcripts, and every
             `gate-*.log` under the gates directory (birth to last write)
@@ -58,6 +58,8 @@ GATE_MINUTES = re.compile(GREP + r'(Gate minutes: pins \d[^\n]*)', re.M)
 GATE_STEPS = re.compile(GREP + r'(Gate steps: [^\n]*)', re.M)
 ADMISSION = re.compile(GREP + r'Admission wait: (\d+(?:\.\d+)?) s over (\d+) leases[^\n]*', re.M)
 VERDICT = re.compile(GREP + r'Lane verdict: ([^\n(:]*)', re.M)
+# A release step another's red stopped has its minutes and ran no whole suite (items 5788, 5791).
+STOPPED = re.compile(GREP + r'Step stopped: release\b', re.M)
 SLOT_WAITED = re.compile(GREP + r'Lane release: waited (\d+) s for slot', re.M)
 SLOT_AT_ONCE = re.compile(GREP + r'Lane release: slot \d+ of \d+, taken at once', re.M)
 KEPT = re.compile(r'gate-(\d{8}T\d{6})-\d+\.log$')
@@ -122,6 +124,7 @@ def read_summary(run: dict, text: str, minutes: str) -> None:
     run['steps'] = steps_of(minutes)
     s = GATE_STEPS.findall(text)
     run['gate_steps'] = s[-1] if s else ''
+    run['cut'] = bool(STOPPED.search(text))
     a = ADMISSION.findall(text)
     run['admission_s'] = float(a[-1][0]) if a else None
     v = VERDICT.findall(text)
@@ -131,7 +134,7 @@ def read_summary(run: dict, text: str, minutes: str) -> None:
 
 
 def finish(run: dict) -> None:
-    run['full'] = 'release' in run['steps']
+    run['full'] = 'release' in run['steps'] and not run.get('cut')
     run['wall'] = (round((ts(run['end']) - ts(run['start'])) / 60, 1)
                    if run['start'] and run['end'] else None)
 
@@ -172,6 +175,7 @@ def merge_kept(runs: list[dict], kept: list[dict], within: float = 120.0, slack:
             continue
         r = near[-1]
         r['kept'] = k['kept']
+        r['full'] = r['full'] and k['full']  # What a lane read of its log may be the last lines alone.
         if r['wall'] is None and k['wall'] is not None:
             for key in ('end', 'steps', 'gate_steps', 'admission_s', 'verdict', 'full', 'wall'):
                 r[key] = k[key]
