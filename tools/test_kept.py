@@ -733,6 +733,37 @@ class Library(unittest.TestCase):
                 self.assertFalse(self.store.named_red())  # It ran green, and is named no more.
                 self.assertEqual(self.gate()[2], ['guard'])
 
+    def test_a_red_named_after_a_green_took_the_one_before_it_out_outlives_the_gate_that_files_last(self):
+        """Reader a's A4 (pass 1258), three gates of one tree: how often a name stood said that the last of them knew of
+        it, and the next gate read `ok`, not run."""
+        filed = kept.Keeper.file
+        for stood in (1, 2):
+            self.setUp()
+            with self.subTest(stood), patch.object(kept, 'KEEPING', True):
+                self.gate()
+                for _ in range(stood):
+                    kept.Keeper(store=self.store).drop({'turned'})
+                others = []
+
+                def file(keeper):
+                    """The first gate comes to file. Another files `turned` green ahead of it, and a lane then finds it red."""
+                    if not others:
+                        others.append(None)
+                        self.store = kept.Store(self.store.home)
+                        others.append(Library.gate(self))
+                        self.assertFalse(self.store.named_red())
+                        self.install.chmod(0o757)  # What no row holds.
+                        self.store = kept.Store(self.store.home)
+                        others.append(Library.gate(self, booking=False, **VERIFIERS))
+                        self.install.chmod(0o755)
+                    return filed(keeper)
+                with patch.object(kept.Keeper, 'file', file):
+                    code, said, _ = self.gate()
+                self.assertEqual((code, others[1][0], others[2][0]), (0, 0, reads.TESTS_FAILED), said)
+                self.install.chmod(0o757)
+                code, said, ran = self.gate()
+                self.assertEqual((code, ran), (reads.TESTS_FAILED, ['guard', 'turned']), said)
+
     def test_a_red_named_as_another_gate_files_waits_for_it_and_says_so(self):
         """Reader a's A6 (pass 1258): no test held the store's lock, and a gate that waited on it said nothing."""
         self.gate()

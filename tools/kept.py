@@ -358,7 +358,7 @@ class Store:
     """The records of one binary under one head (`rules`): `records.jsonl.gz`, whose first
     line is the head and their rows, each once, and then a line a unit, its rows by number;
     `left.jsonl.gz`, headed by the binary, what each left in its run's directories; and
-    `red`, the tests that came out red since, each of which has no record."""
+    `red`, the tests that came out red since, a line each with its moment, each of which has no record."""
 
     def __init__(self, directory=None, of=BINARY):
         self.home, self.name = STORE if directory is None else Path(directory), of
@@ -367,7 +367,7 @@ class Store:
         self.reds = self.directory / 'red'
         self.aside = self.home.with_name(f'{self.home.name}-drift')
         self.since = self.home / 'since'
-        self.other_rules, self.stood_red, self.stood_unread = False, Counter(), []
+        self.other_rules, self.stood_red, self.stood_unread = False, {}, []
 
     @contextlib.contextmanager
     def alone(self):
@@ -393,8 +393,9 @@ class Store:
             os.close(held)
 
     def named_red(self):
-        """The tests named red, as often as each was."""
-        return Counter(filter(None, self.reds.read_text().split('\n'))) if self.reds.exists() else Counter()
+        """`{line: test}` of those named red. A line begins with its moment, so two of one name are two, and one
+        named again after a green took it out is none that stood before (item 5797)."""
+        return {line: line.rpartition('\t')[2] for line in self.reds.read_text().split('\n') if line} if self.reds.exists() else {}
 
     def unread(self):
         """The files of reds nobody could read, which stand until a hand removes them."""
@@ -422,7 +423,7 @@ class Store:
             except (OSError, ValueError):
                 with self.alone():
                     red = self.readable()
-            self.stood_red, self.stood_unread = red, self.unread()
+            self.stood_red, self.stood_unread, named = red, self.unread(), set(red.values())
             with gzip.open(self.records, 'rt') as stream:
                 head = json.loads(stream.readline())
                 if not isinstance(head, dict) or head['rules'] != rules(self.name):
@@ -431,7 +432,7 @@ class Store:
                 rows = [tuple(row) for row in head['rows']]
                 for text in stream:
                     one = json.loads(text)
-                    if red.keys() & one['tests']:
+                    if not named.isdisjoint(one['tests']):
                         continue
                     at, numbers = 0, []
                     for step in one['rows']:
@@ -470,7 +471,7 @@ class Store:
             with self.alone():
                 self.readable()
                 with self.reds.open('a') as sink:
-                    sink.write(''.join(f'\n{name}\n' for name in tests))
+                    sink.write(''.join(f'\n{time.time_ns()}.{os.getpid()}\t{name}\n' for name in tests))
         except OSError:
             self.records.unlink(missing_ok=True)
             raise
@@ -484,10 +485,11 @@ class Store:
             red = self.readable()
             if self.unread() != self.stood_unread:
                 return set()
-            since = red - self.stood_red
+            named, since = set(red.values()), {name for line, name in red.items() if line not in self.stood_red}
             binary, = {row for one in records.values() for row in one.rows if row[0] == 'binary'}
-            records = {name: one for name, one in records.items() if not (red if name in carried else since).keys() & one.tests}
-            red = sorted(red.keys() - {test for one in records.values() for test in one.tests})
+            records = {name: one for name, one in records.items() if (named if name in carried else since).isdisjoint(one.tests)}
+            green = {test for one in records.values() for test in one.tests}
+            red = [line for line, name in red.items() if name not in green]
             numbers = {row: n for n, row in enumerate(sorted({row for one in records.values() for row in one.rows}))}
             half = {path: path.with_name(f'{path.name}.{os.getpid()}') for path in (self.left, self.records, *([self.reds] if red else []))}
             try:
@@ -505,7 +507,7 @@ class Store:
                     for name in left.keys() & records.keys():
                         stream.write('{"unit":"' + name + '","left":' + json.dumps(left[name]) + '}\n')
                 if red:
-                    half[self.reds].write_text(''.join(f'{name}\n' for name in red))
+                    half[self.reds].write_text(''.join(f'{line}\n' for line in red))
                 # The records after what each left: a unit stands once that does. The reds last, which no record holds.
                 for path, whole in half.items():
                     os.replace(whole, path)
