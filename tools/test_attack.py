@@ -181,6 +181,35 @@ class Drawn(unittest.TestCase):
                                  ('call', '        self.go(1);', '        ();'), ('call', '        self.stop();', '        ();'),
                                  ('arms', 'self.a < 3', '!(self.a < 3)'), ('neighbour', 'a', 'b')})
 
+    def test_what_a_release_leaves_out_has_no_mutant(self):
+        """A function, a statement and a file under `#[cfg(test)]`: no release
+        build holds one, so its mutant could only be quiet."""
+        text = ('#[cfg(test)]\n#[allow(unused)]\npub(crate) fn planted(&self) {\n    self.go(1);\n}\n'
+                '#[cfg(all(test, feature = "x"))]\nimpl A {\n    fn inner(&self) {\n        self.go(1);\n    }\n}\n'
+                '#[cfg(not(test))]\nfn think(&self) {\n    #[cfg(test)]\n    self.seen(2);\n    self.go(1);\n}\n')
+        (name, _, start, end), = attack.functions(text)
+        self.assertEqual(name, 'think')
+        self.assertEqual({(o, old) for o, _, old, _ in attack.candidates(text, start, end)},
+                         {('constant', '1'), ('call', '    self.go(1);')})
+        with tempfile.TemporaryDirectory() as held:
+            source = Path(held)
+            for path, words in {'lib.rs': 'mod core;\n#[cfg(test)]\nmod sweep;\n', 'sweep.rs': 'mod one;\n', 'sweep/one.rs': '',
+                                'core.rs': '#[cfg(test)]\nmod callers;\n#[cfg(test)]\n#[path = "../held/env.rs"]\npub(crate) mod env;\nmod think;\n',
+                                'core/callers.rs': '', 'core/think.rs': '', 'held/env.rs': '', 'callers.rs': ''}.items():
+                (source / path).parent.mkdir(exist_ok=True)
+                (source / path).write_text(words)
+            left = {str(p.relative_to(source.resolve())) for p in attack.release_files(source)}
+            self.assertEqual(left, {'lib.rs', 'core.rs', 'core/think.rs'})
+
+    def test_a_row_no_rule_draws_is_replaced_in_its_place_and_no_other(self):
+        def one(line):
+            return {'file': 'x', 'group': 'core', 'operator': 'call', 'function': 'f', 'line': line, 'nth': 1, 'old': f'a({line})', 'new': '()'}
+        rows, planted = [one(1), one(2), one(3)], {**one(9), 'group': 'planted'}
+        sites = {'core': {'call': [one(n) for n in (1, 3, 4)]}}
+        listed, put = attack.mended([*rows[:2], planted, rows[2]], sites, lambda row: True)
+        self.assertEqual([r['line'] for r in listed], [1, 4, 9, 3])
+        self.assertEqual([(old['line'], new['line']) for old, new in put], [(2, 4)])
+
     def test_a_function_is_entered_by_its_name_or_an_address_it_cites(self):
         self.assertTrue(attack.enters('think', '', {'think'}, set()))
         self.assertTrue(attack.enters('ours', self.TEXT, set(), {'00aa00bb'}))

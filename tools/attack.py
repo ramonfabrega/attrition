@@ -4,6 +4,7 @@ readers of the walk's rows (item 5796; DECISIONS 230 §6, 224 §7.4).
 
     attack.py entered --to FILE                 # the functions the walked games enter (minutes)
     attack.py draw --entered FILE --to LIST     # the list, by rule and seed; each candidate type-checked
+    attack.py mend LIST --entered FILE          # a row the rule no longer draws, replaced in its place
     attack.py run LIST --to DIR [--only K,K] [--battery WORD] [--most N]   # the campaign, stopped and gone on with
     attack.py table LIST --to DIR --out TSV     # the matrix and its counts
 
@@ -86,18 +87,62 @@ def closes(text, at):
     return len(text)
 
 
+def attributes(text, at):
+    """The attributes on the lines above `at`."""
+    return re.search(r'(?:^[ \t]*(?:#\[|//)[^\n]*\n)*\Z', text[:at], re.M)[0]
+
+
+OF_TESTS = r'#\[cfg\((?:all\()?test\b[^\]\n]*\]'
+
+
+def of_tests(blank):
+    """The spans of a masked text no release build holds: what stands under a
+    `#[cfg(test)]`, a module, a function or a statement, to its brace or its `;`."""
+    out = []
+    for m in re.finditer(OF_TESTS, blank):
+        ends = [at for at in (blank.find('{', m.end()), blank.find(';', m.end())) if at >= 0]
+        at = min(ends, default=len(blank) - 1)
+        out.append((m.start(), closes(blank, at) if blank[at] == '{' else at + 1))
+    return out
+
+
+def release_files(source):
+    """The files of a crate's source a release build compiles: those `lib.rs`
+    comes to by `mod x;`, none declared under `#[cfg(test)]`."""
+    source = Path(source).resolve()
+    out, todo = [], [source / 'lib.rs']
+    shape = re.compile(r'((?:^[ \t]*#\[[^\n]*\n)*)^[ \t]*(?:pub(?:\([^)]*\))? )?mod (\w+);', re.M)
+    while todo:
+        path = todo.pop()
+        out.append(path)
+        text = path.read_text()
+        spans = of_tests(masked(text))
+        home = path.parent if path.name in ('lib.rs', 'mod.rs') else path.with_suffix('')
+        for m in shape.finditer(text):
+            if re.search(OF_TESTS, m[1]) or any(a <= m.start(2) < z for a, z in spans):
+                continue
+            named = re.search(r'#\[path = "([^"]+)"\]', m[1])
+            places = [path.parent / named[1]] if named else [home / f'{m[2]}.rs', home / m[2] / 'mod.rs']
+            found = [p.resolve() for p in places if p.is_file()]
+            if not found:
+                raise SystemExit(f'{path}: `mod {m[2]};` has no file')
+            todo.append(found[0])
+    return sorted(out)
+
+
 def functions(text):
-    """`(name, head, start, end)` of each function outside a test: `head` where
-    its doc comment starts, `start` and `end` its body's."""
+    """`(name, head, start, end)` of each function a release build holds: `head`
+    where its doc comment starts, `start` and `end` its body's."""
     blank = masked(text)
-    tests = [(m.start(), closes(blank, blank.index('{', m.end()))) for m in
-             re.finditer(r'#\[cfg\(test\)\]\s*(?:pub(?:\(\w+\))? )?mod \w+ (?=\{)', blank)]
+    tests = of_tests(blank)
     out = []
     for m in re.finditer(r'^[ \t]*(?:pub(?:\([^)]*\))? )?(?:const )?fn (\w+)', blank, re.M):
         brace, semi = blank.find('{', m.end()), blank.find(';', m.end())
         if brace < 0 or 0 <= semi < brace or any(a <= m.start() < z for a, z in tests):
             continue
         head = m.start()
+        if re.search(OF_TESTS, attributes(text, m.start())):
+            continue
         while head and text[text.rfind('\n', 0, head - 1) + 1:head].lstrip().startswith(('//', '#[')):
             head = text.rfind('\n', 0, head - 1) + 1
         out.append((m[1], head, brace, closes(blank, brace)))
@@ -107,6 +152,8 @@ def functions(text):
 def candidates(text, start, end):
     """`(operator, at, old, new)` of the body `text[start:end]`."""
     blank = masked(text)
+    for a, z in of_tests(blank):
+        blank = blank[:a] + re.sub(r'[^\n]', ' ', blank[a:z]) + blank[z:]
     out = []
 
     def swap(operator, shape, new):
@@ -171,8 +218,8 @@ def pool(entered, source=ROOT / 'crates/sim/src'):
     """`{group: {operator: [candidate, ...]}}` over the functions entered."""
     names, addresses = set(entered['names']), set(entered['addresses'])
     out, held = {g: {} for g in GROUPS}, 0
-    for path in sorted(source.rglob('*.rs')):
-        inner = path.relative_to(source)
+    for path in release_files(source):
+        inner = path.relative_to(source.resolve())
         group = group_of(inner)
         if group is None or 'tests' in inner.stem or 'tests' in inner.parts:
             continue
@@ -239,6 +286,26 @@ def draw(entered, count, builds, seed=SEED, planted=None):
             raise SystemExit(f"a planted mutant does not type-check: {row['file']} {row['why']}")
     first = len(GROUPS)
     return rows[:first] + planted + rows[first:], refused, held
+
+
+def mended(rows, sites, builds, seed=SEED):
+    """The list with each row the rule no longer draws, a planted one never,
+    replaced in its place by another of its group and operator; and which."""
+    rng, taken, put, out = random.Random(f'{seed} mended'), {identity(r) for r in rows}, [], []
+    stand = {identity(c) for of in sites.values() for found in of.values() for c in found}
+    for row in rows:
+        new = row
+        if row['group'] != 'planted' and identity(row) not in stand:
+            of = sites[row['group']][row['operator']]
+            while True:
+                new = rng.choice(of)
+                if identity(new) not in taken and builds(new):
+                    break
+                taken.add(identity(new))
+            taken.add(identity(new))
+            put.append((row, new))
+        out.append(new)
+    return out, put
 
 
 FRAME = 'crates/sim/src/core/frame.rs'
@@ -681,6 +748,9 @@ def main(argv=None):
     of = ap.add_subparsers(dest='what', required=True)
     one_ = of.add_parser('entered')
     one_.add_argument('--to', required=True)
+    one_ = of.add_parser('mend')
+    one_.add_argument('list')
+    one_.add_argument('--entered', required=True)
     one_ = of.add_parser('draw')
     one_.add_argument('--entered', required=True)
     one_.add_argument('--to', required=True)
@@ -718,6 +788,18 @@ def act(a):
         write_list(a.to, rows, f'{len(rows)} mutants, seed {SEED}: `tools/attack.py draw`, over {held} functions of `crates/sim`; '
                    f'{len(refused)} drawn that do not type-check are not here')
         print(f'{len(rows)} mutants, {len(refused)} did not type-check, {held} functions')
+    elif a.what == 'mend':
+        sites, held = pool(json.loads(Path(a.entered).read_text()))
+        texts = {}
+        for found in (c for of in sites.values() for of_ in of.values() for c in of_):
+            text = texts.setdefault(found['file'], (ROOT / found['file']).read_text())
+            found |= edit(text, *found.pop('at'))
+        rows, put = mended(read_list(a.list), sites, type_checks)
+        write_list(a.list, rows, f'{len(rows)} mutants, seed {SEED}: `tools/attack.py draw`, then `mend`, over {held} functions of '
+                   f'`crates/sim` a release build holds; {len(put)} replaced in their places')
+        for old, new in put:
+            print(f"{old['file']}:{old['line']} {old['operator']} -> {new['file']}:{new['line']}")
+        print(f'{len(put)} replaced; {held} functions')
     elif a.what == 'tests':
         job = json.loads(a.job.read_text())
         b = Bench(Path(job['root']), None, [], Path(job['library']), None, None, None, [], [], {}, {}, limit=job['limit'],
