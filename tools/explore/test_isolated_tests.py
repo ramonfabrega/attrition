@@ -2189,3 +2189,47 @@ class LastWholeGateSSeconds(unittest.TestCase):
                 dict(name='c', elapsed=5.0, resource_timing=None), dict(name='d', elapsed=None)]
         runner.keep_seconds(self.room, rows, 'a report')
         self.assertEqual(runner.whole_gate_seconds(self.room), {'a': 10.0, 'b': 0.0, 'c': 5.0})
+
+    def run_of(self, names, standing=None):
+        """`(exit, stderr)` of a green run over the tests `names`, `discover` patched to them as a rig does, in a
+        directory of this case's own whose seconds file holds `standing`."""
+        fake, self.runs = self.room / 'rondata-0123', getattr(self, 'runs', 0) + 1
+        fake.write_text(FAKE_BINARY.replace('time.sleep(0.05)', 'pass'))
+        fake.chmod(0o755)
+        profile = self.room / 'profile.json'
+        profile.write_text(json.dumps({'tree': 'fixture', 'tests': {}}))
+        if standing is not None:
+            (self.room / runner.SECONDS).write_text(standing)
+        said = io.StringIO()
+        with patch.dict(os.environ, {'FAKE_RAN': str(self.room / 'ran')}), patch.object(runner, 'PROFILE', profile), \
+                patch.object(runner, 'discover', side_effect=[list(names), []]), \
+                patch.object(runner.reads, 'ENVIRONMENT', (*runner.reads.ENVIRONMENT, 'FAKE_RAN', 'FAKE_SHARE')), \
+                contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(said):
+            code = runner.isolated(fake, self.room / f'out-{self.runs}', self.room, 4, groups={'g': list(names)})
+        return code, said.getvalue()
+
+    def file_of(self, many, prefix='t'):
+        """The file of a whole gate over `many` tests."""
+        return json.dumps({'report': 'a whole gate', 'at': 1, 'seconds': {f'{prefix}{n}': 1.5 for n in range(many)}})
+
+    def test_a_run_of_a_few_tests_leaves_a_whole_gate_s_file_as_it_was(self):
+        # Red first, as `hold.py` did on 2026-12-31: `discover` patched to 140 names over a file of 3,895.
+        for many, standing in ((5, 200), (17, 20)):
+            with self.subTest(many=many):
+                whole = self.file_of(standing)
+                code, said = self.run_of([f't{n}' for n in range(many)], whole)
+                self.assertEqual((code, (self.room / runner.SECONDS).read_text()), (0, whole), said)
+                self.assertIn(f'library seconds not kept: this run timed {many} tests and {self.room / runner.SECONDS} holds {standing}', said)
+                self.assertEqual(said.count('\n'), 1)
+
+    def test_a_whole_gate_writes_it_though_tests_came_went_or_were_renamed(self):
+        for case, standing in {
+            'none stands': None, 'unreadable': '{"seconds": {"t0"', 'as many': self.file_of(40), 'some came': self.file_of(37),
+            'some went': self.file_of(43), 'all renamed': self.file_of(40, 'was'), "a rig's of a few": self.file_of(3),
+        }.items():
+            with self.subTest(case=case):
+                (self.room / runner.SECONDS).unlink(missing_ok=True)
+                names = [f't{n}' for n in range(40)]
+                code, said = self.run_of(names, standing)
+                self.assertEqual((code, said), (0, ''))
+                self.assertEqual(set(runner.whole_gate_seconds(self.room)), set(names))
