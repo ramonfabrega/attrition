@@ -4,7 +4,7 @@ readers of the walk's rows (item 5796; DECISIONS 230 §6, 224 §7.4).
 
     attack.py entered --to FILE                 # the functions the walked games enter (minutes)
     attack.py draw --entered FILE --to LIST     # the list, by rule and seed; each candidate type-checked
-    attack.py run LIST --to DIR [--only K,K] [--games N] [--most N]   # the campaign, stopped and gone on with
+    attack.py run LIST --to DIR [--only K,K] [--battery WORD] [--most N]   # the campaign, stopped and gone on with
     attack.py table LIST --to DIR --out TSV     # the matrix and its counts
 
 **The question**: is there a mutant an old test is red on and no reader is? The
@@ -283,7 +283,7 @@ class Bench:
     own: dict              # {old test: [its readers]}
     windows: dict          # {old test: its windows' reader}
     slots: int = SLOTS
-    games: int | None = None
+    battery: str | None = None  # its games and its tests alone: a price, and no verdict of the campaign
     limit: int = 1800
     weights: dict = dataclasses.field(default_factory=dict)
     wide: dict = dataclasses.field(default_factory=dict)  # {test: its own threads}
@@ -304,7 +304,7 @@ def own_readers(old, readers, table):
     return out
 
 
-def bench(out, slots, games):
+def bench(out, slots, battery):
     """The host's own."""
     from isolated_tests import PROFILE, discover
     release = ROOT / 'target/release'
@@ -318,6 +318,9 @@ def bench(out, slots, games):
     windows = {o: r for r, o in release_gate.WINDOWS_READERS.items()}
     if missing := [n for n in [*old, *readers, *windows.values()] if n not in set(names)]:
         raise SystemExit(f'{len(missing)} tests are not in {library}: {missing[:3]}')
+    if battery:
+        old, readers = ([n for n in of if re.search(rf'::(the_)?{battery}(_|::)', n)] for of in (old, readers))
+        windows = {}
     own = own_readers(old, readers, table)
     if bare := [o for o in old if not own[o] and o not in windows]:
         raise SystemExit(f'{len(bare)} old tests have no reader: {bare[:3]}')
@@ -332,7 +335,7 @@ def bench(out, slots, games):
     return Bench(ROOT, out, [[*check, 'build', '--release', '-p', 'rondata', '--bin', 'walk'],
                              [*check, 'test', '--release', '-p', 'rondata', '--lib', '--no-run']],
                  library, release / 'walk', os.environ.get('RON_INSTALL') or str(ROOT / 'game'), front,
-                 readers, old, own, windows, slots, games, weights=weights, wide=wide)
+                 readers, old, own, windows, slots, battery, weights=weights, wide=wide)
 
 
 def environment(b, work):
@@ -446,8 +449,11 @@ def carry(b, work, base):
         raise Stop(f'the asks were not written: {log}')
     paths = sorted(asks.glob('*.ask'))
     whole = len(paths)
-    if b.games:
-        paths = paths[::max(1, whole // b.games)][:b.games]
+    if b.battery:
+        of = {int(m[1]) for n in b.old if (m := re.search(r'_row_(\d+)$', n))}
+        paths = [p for p in paths if int(re.search(r'row(\d+)', p.stem)[1]) in of]
+    if not paths:
+        raise Stop('no game is asked')
     took('asks')
     rows, log = work / 'rows', work / 'walk.log'
     rows.mkdir()
@@ -536,7 +542,7 @@ def free_gib(path):
 def campaign(b, rows, most=None, only=None):
     """The rows, one at a time; `{id: row}` of all that stand."""
     tree = mutate.git(b.root, 'rev-parse', 'HEAD:crates').strip()[:12]
-    home = b.out / (tree + (f'-{b.games}' if b.games else ''))
+    home = b.out / (tree + (f'-{b.battery}' if b.battery else ''))
     home.mkdir(parents=True, exist_ok=True)
     base = home / 'base-rows'
     ran = 0
@@ -683,7 +689,7 @@ def main(argv=None):
         one_ = of.add_parser(what)
         one_.add_argument('list')
         one_.add_argument('--to', type=Path, required=True)
-        one_.add_argument('--games', type=int, help='so many of the games, evenly: a price, and no verdict of the campaign')
+        one_.add_argument('--battery', help="its games and its tests alone, as `forty_sixth`: a price, and no verdict of the campaign")
         one_.add_argument('--slots', type=int, default=SLOTS)
         one_.add_argument('--most', type=int)
         one_.add_argument('--only', help='ids, comma between')
@@ -719,7 +725,7 @@ def act(a):
         red = tests(b, job['names'], Path(job['work']), dict(os.environ), job['slots'])
         a.answer.write_text(json.dumps(red))
     else:
-        rows, b = read_list(a.list), bench(a.to.expanduser().resolve(), a.slots, a.games)
+        rows, b = read_list(a.list), bench(a.to.expanduser().resolve(), a.slots, a.battery)
         stood = campaign(b, rows, a.most if a.what == 'run' else 0, set(a.only.split(',')) if a.only else None)
         lines, counts = matrix(rows, stood, b.own, b.windows)
         if a.out:
