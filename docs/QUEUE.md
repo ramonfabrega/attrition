@@ -54,14 +54,14 @@ parenthesis: a `structure` item (`docs/STRUCTURE.md` §1), a `render` item (`doc
 lane's gate reads (DECISIONS 133 §2). A residue or chapter item books only when another track's frame needs one.
 **The lanes** (the standing rules are `docs/LOOP.md`, "The lanes" and "The chain"; this line's retired clauses are `docs/audit/2026-11-09-loop-retired-clauses.md`): **one whole lane at a time (225 §7): none is out and none of the tests' four is whole. 5787 is out, scoped, the last of the four; its trial's gates are the driver's to run; each item's note is `pass-1254/notes/note-<N>.md`. `KEEPING` is the next pass's to turn and no lane's (228 §2). Neon and Astra hold the attack by their lines and no lane waits on them** (224 §10, 228 §5); no rules or client lane while the tests are the subject, on Ramon's word of 2026-12-30. Parity's next are then 5766, as rows, and 5763, 5764 and 5748, each whole, one at a time; a term's and a reserve's ledger rows (A-25 the stance and the copied follow, A-21 the plunder, A-28's five) are built by no lane ahead of the pin. The client's next are ranked, a file family each: 5757, 5737, 5758, 5759. Drafts: `pass-1244/items-draft.md` Parts 1 and 2, and `pass-1250/items-draft.md` Part 2, six; each item's note is `handover/seat-1245/note-<N>.md`. **The capture lane is up and a row's item may take**; a stall before the window is sampled before it is relaunched (`docs/ORACLE.md`). **A booking is `book.py --message`, which makes the commit** (DECISIONS 209 §5), **behind `book.py <item> --before-merge`** (221 §5). **A fidelity item strikes ledger rows and leaves its row's state to the pass** (DECISIONS 206 §3). The fifth seat, the gate lane's, stands empty with no item, Ramon's (DECISIONS 198 §6).
 
-5787. **The binaries beside the library take the pool's seats and keep their verdicts by binary** (a structure item, scoped;
-DECISIONS 228 §4, 227 §4; behind 5786; in `tools/isolated_tests.py`). With the library kept the release step is the lane beside
-it: about 200 s in `gate-5782c`, one binary at a time on four seats (the client's 115 s, the sweeps' 60, the sim's 16). They join
-the pool where it has seats, the host held to twelve; a binary whose record replays is not run, under 5786's rules to the letter
-and **with its keeping off by the same word**; `target_budget` has a row for every test binary and a new one is red until it has
-(reader c's C2: the fall-through books eight, `isolated_tests.py:921`); `s past twelve` says whose (C6). Its count is the lane
-beside of a landing that moves no crate, by `tools/pool_replay.py` and then a gate: 200 s → what they say; of a client landing,
-200 s → the client's binary alone.
+5789. **The client's binary takes the seats a kept library leaves** (a structure item, scoped; DECISIONS 228 §4, 227 §4; in
+`tools/isolated_tests.py`; behind the keeping's turn, for with the word off it saves nothing). The pool does not bind (item 5787's
+trial): where everything runs the lane beside ends 280 s before the library, and where the library is kept it is the client's
+binary alone, on four seats while the host's twelve stand idle. Run whole on a quiet host it takes 90 s at four threads, 53 at
+eight and 44 at twelve, for 430, 469 and 500 CPU-seconds. The build: its width is asked at its start, of what the host leaves
+under twelve, eight at the most, and it starts after the library where that is what frees them; `target_budget`'s memory for it
+at that width (4.1 GiB at the peak); four, as now, beside a library that runs. Red first: a kept library's client is given eight.
+Its count is a client landing's gate, by item 5787's T3: 4.2 minutes → what it says, about 3.6.
 
 5766. **Parity held out, forty-seventh, declared: a stance by a `0x49` past frame 0, a follow copied at an insert, the Despot's
 plunder, a `come_out` at a plane in flight** (a rules item, whole; RECGAME §256; a parity seat). **Declared as rows of data, its
