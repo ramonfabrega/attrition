@@ -1077,15 +1077,21 @@ class Beside(unittest.TestCase):
             anew.replace(self.at[name])
         return self.landing(whole_seconds, **says)
 
-    def landing(self, whole_seconds=None, **says):
+    def landing(self, whole_seconds=None, outlasts=False, **says):
         def late(_sig, _frame):
             raise TimeoutError('the release step hung on its lane')
-        self.leases, real = {name: [] for name in self.at}, runner.monitored_command
+        self.leases, begun, real = {name: [] for name in self.at}, set(), runner.monitored_command
 
         def monitored(command, *args, **kwargs):
             began, words = time.monotonic(), list(map(str, command))
-            code = real(command, *args, **kwargs)
             of = next(name for name in self.at if str(self.at[name]) in words)
+            begun.add(of)
+            if of == 'rondata':
+                args[0].write('\nrunning its tests\n')  # Libtest's banner, on which the lane starts beside the pool.
+                args[0].flush()
+            code = real(command, *args, **kwargs)
+            while of == 'rondata' and outlasts and 'client' not in begun and time.monotonic() < began + 5:
+                time.sleep(0.05)  # The pool stands open for as long as the client is not seen to start under it.
             self.leases[of].append((int(words[words.index('--cpu') + 1]), [word for word in words if word.startswith('--test-threads=')],
                                     began, time.monotonic()))
             return code
@@ -1102,7 +1108,7 @@ class Beside(unittest.TestCase):
         return code, said, [row['name'] for row in lanes['side']]
 
     def test_a_kept_library_s_client_is_given_eight_and_stands_last(self):
-        code, said, order = self.client_landing()
+        code, said, order = self.client_landing(outlasts=True)  # The lane comes to its client first, and waits.
         self.assertEqual((code, order), (0, ['sim', 'client']), said)
         self.assertEqual([(seats, threads) for seats, threads, *_ in self.leases['client']], [(8, ['--test-threads=8'])] * 2)
         self.assertRegex(said, r"; the client last, \d+\.\d s in wait of the library's pool and then 8 wide")
