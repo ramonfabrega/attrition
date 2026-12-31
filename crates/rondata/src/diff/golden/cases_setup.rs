@@ -1713,15 +1713,26 @@ pub(super) fn stage_walk() {
     );
 }
 
+/// A directory of one test's own, gone with it on a panic too: a dump's index
+/// is laid beside the dump, under a name the reader makes.
+struct Room(std::path::PathBuf);
+impl Drop for Room {
+    fn drop(&mut self) {
+        let _ = std::fs::remove_dir_all(&self.0);
+    }
+}
+
 pub(super) fn indexed_near_reads_preserve_duplicates_missing_fields_and_trailing_records() {
-    let path = std::env::temp_dir().join(format!(
-        "ron-near-{}-{}.txt",
+    let room = Room(std::env::temp_dir().join(format!(
+        "ron-near-{}-{}",
         std::process::id(),
         std::time::SystemTime::now()
             .duration_since(std::time::UNIX_EPOCH)
             .unwrap()
             .as_nanos()
-    ));
+    )));
+    std::fs::create_dir(&room.0).unwrap();
+    let path = room.0.join("dump.txt");
     let text = "BEGIN GAME\r\n BEGIN FRAME 2\r\n  BEGIN UNITDATA\r\n   near_o 8\r\n   near_o 99\r\n   near_who 1\r\n   BEGIN SUBOBJECT\r\n    who 0\r\n    o 7\r\n BEGIN FRAME 2\r\n  BEGIN UNITDATA\r\n   near_o 77\r\n   near_who 0\r\n   who 1\r\n   o 8\r\n BEGIN FRAME 1\r\n  BEGIN UNITDATA\r\n   near_o 3\r\n   who 0\r\n   o 9\r\n BEGIN FULL DUMP\r\n  BEGIN UNITDATA\r\n   near_o 5\r\n   near_who 0\r\n   who 1\r\n   o 10\r\n";
     use std::io::Write;
     let mut file = std::fs::OpenOptions::new()
@@ -1741,6 +1752,8 @@ pub(super) fn indexed_near_reads_preserve_duplicates_missing_fields_and_trailing
     assert_eq!(indexed_ch2_near(&mut source, 2)[&(0, 7)], (8, 1));
     assert_eq!(indexed_ch2_near(&mut source, 1)[&(0, 9)], (3, i64::MIN));
     assert_eq!(indexed_ch2_near(&mut source, 1)[&(1, 10)], (5, 0));
-    drop(source);
-    std::fs::remove_file(path).unwrap();
+    // The dump and its index, and neither stays.
+    assert_eq!(std::fs::read_dir(&room.0).unwrap().count(), 2);
+    drop(room);
+    assert!(!path.exists());
 }
