@@ -650,6 +650,7 @@ class TheLastGreenGate(unittest.TestCase):
     def test_the_wait_holds_to_the_end_of_a_queued_gate_past_its_last_step(self):
         # The log's `gate exit` comes minutes after `release_gate.py`'s last
         # step, and a queued gate has not opened its log at all.
+        import signal
         import subprocess
         import threading
         import time
@@ -677,23 +678,37 @@ class TheLastGreenGate(unittest.TestCase):
                     holder = subprocess.Popen(['/usr/bin/lockf', '-k', str(d / '.git/gate-run.lock'), 'sh', '-c', 'echo held; read _'],
                                               stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True)
                     self.addCleanup(holder.kill)
-                    self.assertEqual(holder.stdout.readline(), 'held\n')
-                    begun = time.monotonic()
-                    gate = subprocess.Popen(['zsh', str(tools / 'gate_run.sh'), 'HEAD', log.name], cwd=d,
-                                            env=dict(env, FAKE_EXIT=str(code)), stdout=subprocess.PIPE, text=True)
-                    while not record.exists() and time.monotonic() - begun < 30:
-                        time.sleep(0.02)
-                    self.assertTrue(record.exists(), 'a queued gate has recorded its pid')
-                    self.assertFalse(log.exists(), 'and has not opened its log')
-                    threading.Timer(1, lambda: holder.communicate('go\n')).start()  # Under the wait below.
-                    waited, said = self.wait(log, tools)
-                    self.assertEqual(waited, code, said + (log.read_text() if log.exists() else ''))
-                    self.assertEqual(log.read_text().splitlines()[-1], f'gate exit {code}')
-                    # And the gate says it itself: no caller needs a `tail` whose exit hides this one's.
-                    self.assertEqual(gate.communicate()[0], f'gate exit {code}\n')
-                    self.assertEqual(gate.returncode, code)
-                    self.assertFalse(record.exists(), 'the record goes with the gate')
-                    holder.wait()
+                    let_go = threading.Timer(1, lambda: holder.communicate('go\n'))
+                    gate = None
+                    try:
+                        self.assertEqual(holder.stdout.readline(), 'held\n')
+                        begun = time.monotonic()
+                        gate = subprocess.Popen(['zsh', str(tools / 'gate_run.sh'), 'HEAD', log.name], cwd=d,
+                                                env=dict(env, FAKE_EXIT=str(code)), stdout=subprocess.PIPE, text=True, start_new_session=True)
+                        while not record.exists() and time.monotonic() - begun < 30:
+                            time.sleep(0.02)
+                        self.assertTrue(record.exists(), 'a queued gate has recorded its pid')
+                        self.assertFalse(log.exists(), 'and has not opened its log')
+                        let_go.start()  # Under the wait below.
+                        waited, said = self.wait(log, tools)
+                        self.assertEqual(waited, code, said + (log.read_text() if log.exists() else ''))
+                        self.assertEqual(log.read_text().splitlines()[-1], f'gate exit {code}')
+                        # And the gate says it itself: no caller needs a `tail` whose exit hides this one's.
+                        self.assertEqual(gate.communicate()[0], f'gate exit {code}\n')
+                        self.assertEqual(gate.returncode, code)
+                        self.assertFalse(record.exists(), 'the record goes with the gate')
+                        holder.wait()
+                    finally:
+                        # `subTest` goes on past a red: with this holder still on the lock the second case's waited
+                        # behind it for ever, and the red's words were never printed (the pass of 2026-12-30, fifty-sixth).
+                        if gate and gate.poll() is None:
+                            os.killpg(gate.pid, signal.SIGKILL)  # Before the lock is free, or it would run.
+                            gate.communicate()
+                        let_go.cancel()
+                        if let_go.is_alive():
+                            let_go.join()
+                        if holder.poll() is None:
+                            holder.communicate('go\n')
 
     def test_scope_last_is_the_last_green_gate_s_commit_and_a_stranger_is_refused(self):
         with tempfile.TemporaryDirectory() as repo, tempfile.TemporaryDirectory() as logs:
