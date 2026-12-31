@@ -255,7 +255,8 @@ is append-only and amended in place, as it always was.
 - 226 amended by 227 — The ordinary pass off the tests' tranche: twenty-one old tests leave a landing's gate, the scores stay until the walk beside them is dense, and a gate's tools are mended where a red could pass (2026-12-30)
 - 227 amended by 228 — The ordinary pass off the third tranche on the tests: eight more old tests leave a landing's gate, no verdict is kept until the record forbids what it must, and the tests want four items more (2026-12-30)
 - 228 amended by 229 — The ordinary pass off the fourth tranche on the tests: the keeping stays off on four holes a reader ran, no record crosses a row until the gate writes the tests' `PATH`, and the subject stays the tests on Ramon's word (2026-12-30, night)
-- 229 standing — The ordinary pass off the fifth tranche on the tests: the keeping is turned on as it was read and trialled, eight sequences with no way in today are the next landing's, and the whole gate is bound by CPU (2026-12-31)
+- 229 amended by 230 — The ordinary pass off the fifth tranche on the tests: the keeping is turned on as it was read and trialled, eight sequences with no way in today are the next landing's, and the whole gate is bound by CPU (2026-12-31)
+- 230 standing — The ordinary pass off the sixth tranche on the tests: a whole gate's own red is told from the keeper's by a run, under twenty minutes is the 292 old tests and not the tick, and the loop attacks them itself (2026-12-31, midday)
 
 ## 1. Fidelity before divergence
 
@@ -28677,7 +28678,8 @@ over before its verdicts are compared (`kept.py:594-596`), so a kept
 verdict that turned reads "not compared" (E1, C3); a red that only a
 whole gate's verifier makes is laid on the record, exit 105 and every
 store set aside for a hand (E6; 225 of the 894 held units ask a
-verifier); a binary beside the library whose input moved is held to
+verifier); (**230 §2**: the mend as item 5791 built it forgave 7,356
+of 9,199 tests, and is earned by a run since); a binary beside the library whose input moved is held to
 nothing and named nowhere (C3); and a whole gate that holds one
 record of a thousand is as green as one that holds them all, its
 count read by no tool (A6). Each is item 5791's. **The drain's
@@ -28730,6 +28732,9 @@ its lane's whole gate; the pass's gate, under twenty, is 40.5.
   minutes on the twelve, 25 on all sixteen, were nothing ever to
   wait. Under twenty is fewer CPU-seconds, which is the tick's and
   the sums' own speed (223 §6.3, Ramon's), or fewer whole gates.
+  **Amended by 230 §5**: counted, the 292 old tests are 39.4 % of
+  it; with them gone it is 20.0 minutes at best, and speed alone
+  ends at 23.2.
 - **What the loop can still build on this line without him**: items
   5790 and 5791 (the readers'), 5789, and 5792 (the merge's pins
   beside the build and the walk's readers held by the walker's hash:
@@ -28764,3 +28769,202 @@ reader a's lock in `Keeper.ask`, reader c's `#[should_panic]` and the
 tests owed to four unheld words (`came_to`'s second half, `void`, the
 marked half's exit, the emulator's one way) ride items 5790 and 5791.
 The pass's notes ran fast on a guessed clock again, until `date`.
+
+## 230. The ordinary pass off the sixth tranche on the tests: a whole gate's own red is told from the keeper's by a run, under twenty minutes is the 292 old tests and not the tick, and the loop attacks them itself (2026-12-31, midday)
+
+*The pass of 2026-12-31, fifty-eighth, from 11:33 −05:00, the `steer`
+row on Fable 5.2, called by supply. `commander` (02fbb55c, Opus 5.6)
+had drained the sixth tranche on the tests at `5a091372f`
+(`gate-drain-1257.log`, whole, green), five landings: 5790, 5789,
+5792, 5791, 5793. Five Opus 5.6 readers read them, a landing each; a
+sixth agent measured where the gate's CPU goes; one Opus 5.6 builder
+built. The record is `docs/audit/2026-12-31-fable-pass-fifty-eighth.md`.
+No score moved, and nothing under `crates/`.*
+
+**§1. What the readers found.** No `BLOCKS`; 24 `FIX-AFTER` (a 5, b 8,
+c 3, d 5, e 3); nothing unsettled. **On today's tree no sequence of
+the loop's own gates ends with a red read `ok`** (reader a, who drove
+the last pass's rigs and thirteen sequences of its own on the tip).
+**The tranche's gates were derived again from their logs** (reader e,
+its own scripts, before it read the driver's): nine gates, fifteen
+binaries each, tests a whole gate ran that a scoped one neither ran
+nor named in its own skip list 0, the other way 0, verdicts that
+differ 0, and each test a booking gate kept (6,713, 9,145 and 8,249)
+ran `ok` at the whole gate on its commit. The floor: reader a, 25 of
+26 mutants red (the one green is the store's lock, which no test
+holds); b, each of the nine mends red taken out; c, 11 of 11; e, 13 of
+its own 22, the nine green being `short`'s arithmetic and what a lane
+is told. **Reader d's floor is owed**: the auto-mode classifier
+refused its batch of mutants over `stop`, a function that ends
+processes, and neither it nor the pass went round that; item 5793's
+mutants stand on its lane's word until item 5795 runs them again.
+**Sentences of the tranche that are not so as written**: 5791's "in
+the 237 units" (§2); 5793's "one way out is left" (three: reader d
+ran a step already dead when the stop comes, and a child whose parent
+came and went before any listing) and "names the pids" (the line
+raised instead, §4); 5792's "four seats do what eight did" (§3); the
+handoff's "some 65 s" for the client's kept half on eight (57.1, as
+5789's journal had worked out), "1,768 s for 1,691" (the pool's 1,713:
+the lost order cost a whole gate 22 s), and "3,895 names, checked" (of
+3,896); 5789's thirteen mutants, of which its journal names two.
+
+**§2. Item 5791's forgiving (E6) is not ratified as built, and the
+door is earned by a run.** As built, a unit whose tests are `FAILED`
+where its record says `ok`, with no row differing, is forgiven when
+the record asks for a `RON_VERIFY_` this gate turned on: the record
+goes and no store is set aside. Reader b ran it and the pass opened
+`kept.py:700-712`:
+
+- **The door is 7,356 of 9,199 tests wide, not "237 units"**: a record
+  is a process, and `lib-sim`, the client and the four sweeps are one
+  process each. A test that asks no verifier is forgiven for its
+  neighbour's asking.
+- **The keeper's own error and a verifier's red print the same lines,
+  word for word.** In the reader's rig a red by an input no row holds
+  was kept `ok` by the booking gate, and the whole gate after it said
+  "red under a verifier", exit 101, the store standing: the one case
+  the standing check exists for, and before item 5791 it was 105. The
+  test that held it was the one the landing changed (§3).
+- **A red only the dense walk makes is the same case by another
+  variable, and is not forgiven at all** (reader c's C2 and reader
+  b's B3, apart): 105, every store set aside, and 105 at each whole
+  gate after it with the parting mended, until a hand removes the
+  store. Item 5792 opened it, no walk reader's record having replayed
+  before; item 5768's row 76 is such a parting.
+
+**Ruled**: where a unit a whole gate holds is `FAILED` against a
+record that says `ok`, no row differs, and this gate said a variable
+otherwise than the record's gate (a verifier, the stride), **the unit
+is run once more as its record's gate said them**. Green there, the
+red is the whole gate's own: the record goes and no store is set
+aside. Red there, the keeper kept a red: 105. One unit, on a gate
+that is red already; the forgiving stops resting on a predicate that
+cannot fail. It is item 5794, the next landing. **Until it lands the
+door stands as built, under a line that says what is known** ("a
+verifier's red, or an input its record misses"; builder M, the words
+alone, with a test that names the hole), **and no lane that moves
+`crates/` goes out**: with nothing of the simulation or the client
+moving, neither a verifier's red nor a dense one has a landing to
+come from. The gate is red for the test in every case (reader b
+found no path to exit 0); what is at stake is whether the keeper is
+told of its own miss.
+
+**§3. The other points the driver put.**
+- **The two old tests item 5791 changed.** The 125 end left for a
+  test of its own lost nothing (reader b put the old assertion back).
+  The stand-in's `turned` asking for no verifier did: "a verdict that
+  turned on what nobody records, in a unit that asks a verifier, is
+  105" is held by nothing now. It returns with item 5794's run. **A
+  landing that changes an old test's stand-in says which assertion it
+  no longer reaches**; this one said its assertions were as they were.
+- **D6 stands as proposed**: the offline step stays beside the
+  release step and a red of it under load is run once more. Three of
+  sixteen gates since `gate-pass-1256` ran it twice, none of five
+  since the landing; each of the four reds on record needed the load
+  to show and one was a tool's own race. **The line that forgives
+  names no test**: `Offline: red beside load …, then green` is to say
+  what was red the first time (item 5795).
+- **Item 5792's four seats stand**, and its sentence is of a landing's
+  gate: at a whole gate under the verifiers the sim's debug library is
+  172 s on four seats for 113 to 122 on eight (reader c, the ledger),
+  beside a release step of 39.8 minutes, so no wall moved. What a
+  landing that moves the sim pays is on no log: the first such
+  landing reads `debug` in `Gate minutes:`.
+- **D5 by the kernel's listing stands**, against 229 §5's "`ps`
+  again": `ps` each 50 ms still left a child in 3 runs of 9. Reader d
+  checked the 56 bytes against this host's own processes: a misread,
+  a zombie or a short answer is skipped and names nobody, zeros match
+  nobody, and the journal's rig left a child in 0 of 40 runs.
+- **Item 5790's mends hold, and the next keeper item has nineteen
+  findings**, none with a way in by the loop's own gates today. The
+  one that will be met: `reads.py learn` writes a run's temporary
+  names into a committed list (`reads.py:1031`).
+
+**§4. The two faults on the pushed tip, and three things more, are
+mended in the pass** (builder M, Opus 5.6, a worktree of its own,
+Python only; `gates/pass-1258-builder-m.md`; each red first, and
+each mend taken out red in its own cases).
+- **The gate's check of the lanes' exits asks no order**
+  (`release_gate._isolated_exits`): an exit is found by the file Cargo
+  laid the binary in. Item 5789 printed the client's block last and
+  the check held Cargo's order to the log's: every client landing
+  with a kept library was red with every test green (one log of 2,391
+  on disk, the drain's trial). Its sibling, which words a lane's
+  verdict, zipped by place and is mended with it (reader e's E7).
+- **A run of a few tests leaves the host's seconds file as it
+  stands**: under nine tenths of the count the file names, it keeps
+  none and says so. A lane's rig of 140 names had taken 3,895 tests'
+  seconds for two hours. `Release lanes:` says why a client was not
+  put last.
+- **A stop that leaves somebody standing says who**: the line raised
+  `IndexError` where it should have printed (`steps_beside.py:127`,
+  opened by the pass after reader d ran it), and `halt` died at that
+  child with the others unstopped.
+- **The rule this is a case of**: item 5789's tests drove the runner
+  and not the gate's reader of what the runner writes. **A landing
+  that changes the order or the shape of what a tool writes drives
+  each reader of it in a test**, and a brief of a tools item says so.
+
+**§5. The subject, measured: under twenty minutes is the old tests,
+and not the tick.** 229 §7 said the whole gate's target is "the
+tick's and the sums' own speed, or fewer whole gates". A runner
+counted the drain's gate (`gates/pass-1258-runner-f.md`): 23,728
+CPU-seconds, of which the library 15,584, the dense walk 4,658, the
+four sweep binaries 2,495. **The 292 old tests are 9,348 of them,
+39.4 %**: the 29 of `WHOLE_GATES_ALONE` 4,804 (`coverage`'s one test
+1,670) and the 263 held-out scores 4,544. The 140 readers that hold
+what they hold are 41.
+
+| | best on twelve cores, minutes | at today's packing |
+|---|---|---|
+| as it is | 33.0 | 39.8 |
+| the walk and the 292 twice as fast, none gone | 23.2 | 28.0 |
+| the 292 gone, nothing faster | 20.0 | 24.1 |
+| the 292 gone and the walk's CPU halved | 16.7 | 20.2 |
+
+**Speed alone does not reach twenty.** And the profile (four games of
+368, sampled) says a halving is no few functions: the sums are 62 to
+65 % of a dense walk of a first-age game and 27 to 36 % of a late
+one, ten functions making 56 to 65 % of them; the tick's one large
+place is the path search, 39.5 % of a late game's tick and under 2 %
+of a first-age one's; the rest is flat.
+
+**What the old tests wait for is Ramon's twice over**: 224 §7's
+fourth line (Neon's and Astra's attacks, whose two lines have waited
+to be pasted since 2026-12-30), and for the 263 at a lane's gate his
+word on the dense walk (226 §2). **The subject stays the tests on his
+word**, and the pass turns nothing of it.
+
+**§6. The seventh tranche on the tests: three items, and the loop
+attacks the readers itself.**
+- **5794**, the keeper: §2's run, the check's other arms and the
+  record's (readers a, b, c; nineteen findings). First, and alone on
+  its files.
+- **5795**, the steps beside and the runner (readers c, d, e;
+  thirteen findings, and 5793's owed floor). Beside 5794.
+- **5796, the attack as a matrix.** Mutants of `crates/sim` drawn by
+  rule over the functions the walked games enter, each walked dense
+  and put to both sides: the 292 old tests, and the readers. Its
+  count is the mutants the old tests catch and the readers miss. **It
+  deletes nothing and moves nothing under `crates/`**: 224 §7.4
+  stands as written, Neon's and Astra's lines stand, and no old test
+  leaves a gate on a matrix alone. It is the evidence that line asks
+  for, as a diff and by the loop, so that whichever way Ramon answers
+  the number is already there. Behind the other two: its walks are
+  hours of the host.
+- **Put to Ramon**, with 229 §7's two: paste the two lines, or say a
+  matrix of a hundred mutants with none missed is attack enough; and
+  the dense walk. Those two words are 39.4 % of the whole gate; the
+  walk's CPU halved, with nothing gone, is 3.3 minutes of 33.
+
+**§7. Not done, said here.** No still was drawn: no file of the
+client, the renderer or the simulation moved. Act 8's scan was not
+run, the blind list's open count standing at 53. No outside branch
+moved, so act 13 settled nothing. Reader d's mutants were not run
+(§1). The pass ran no rig of its own: every "ran" above is a
+reader's, and the pass opened `kept.py:700-712`, `:304`,
+`reads.py:1031`, `steps_beside.py:47-133`, `release_gate.py:2306`
+and `:3548` at the lines. The profile is four games on a loaded
+host: its shares stand, its seconds do not. A dense-only red under a
+real whole gate, and a recording filed under one, were run on
+stand-ins alone.

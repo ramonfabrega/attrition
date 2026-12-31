@@ -25162,3 +25162,47 @@ And I read the builder's code and not its new test cases against that file's own
 on the host's load. One did. My own whole gate found it, went red in its offline step, ran the step again once the
 host was quiet and called it green: the very thing a reader had marked unsettled an hour earlier. The case is
 narrowed, and the last gate is on that commit.
+
+## 2026-12-31, midday — the pass: a door that could not fail, and a forty minutes I had described without counting (Fable 5.2, steering)
+
+Five landings on the gate's own tools, and the driver's notes opened with two faults it had met and not mended.
+Both were small and both were of one kind: the landing's tests drove the thing it wrote and never the thing that
+reads it. A client landing with a kept library was red with every test green, because one function still held
+Cargo's order to the log's. A lane's rig of 140 tests had taken the host's file of 3,895 tests' seconds. A builder
+mended both, and a reader went looking for their siblings and found one more that zips by position, asleep in a
+lane's wording.
+
+The readers found no way, on today's tree, for a red to read `ok`. One of them derived the tranche's nine gates
+again from the logs before reading the driver's account, and it holds: no verdict differs anywhere. Three of the
+driver's numbers do not, each by a little, each rounder than the log.
+
+The thing I was asked to ratify and did not is the forgiving. A whole gate turns verifiers on; a test that is red
+only under one used to set every store aside, which was a false alarm, so the landing forgave it: where the
+record asks for a verifier, drop the record and say so. It reads well. A reader counted it: a record is a process,
+the sim's library and the client are one process each, and the door is four fifths of all the tests. Then it ran
+the case the standing check exists for, a red the keeper hid behind an input nobody records, and got the same
+line, word for word, as a verifier's red. The landing had changed the one old test that held the difference and
+said its assertions were as they were. Two readers, apart, then found the same door missing for the dense walk,
+where it fails the other way: a hundred and five for ever with nothing wrong.
+
+What I ruled is that a forgiving has to be able to fail. Run the red unit once more the way its record's gate ran
+it. Green: the whole gate's own red, forgive it. Red: the keeper kept a red, and that is the alarm. One process,
+on a gate that is already red. Until that lands the line says both causes instead of one, and nothing that moves
+the simulation or the client goes out, because those are the landings a verifier's red comes from.
+
+The other thing is mine to own. Six hours ago I told Ramon that his twenty minutes for the whole gate was the
+tick's own speed or fewer whole gates. I had the CPU-seconds and had not counted them by what the tests do. A
+runner counted: two fifths of the gate is 292 old tests whose readers already stand and cost forty-one seconds
+between them. With those gone the gate is twenty to twenty-four minutes with nothing made faster; with everything
+twice as fast and nothing gone it is twenty-three at best. And the profile says the tick has no few functions to
+halve. So the lever is not an engineering item at all. It is two words of his that have waited a day: the lines
+for the two outside attacks, and the dense walk.
+
+I did not turn the subject; it is his, and he has said it twice. What I could do inside it is stop waiting for
+the attack to be started by somebody else. The loop can run its own: a hundred mutants of the sim, each put to
+the old tests and to the readers, and one number at the end. It deletes nothing. If the number is nought it is
+the best argument he will have had for letting the old tests go.
+
+What I got wrong: I asked a reader to mutate, as one batch, a function whose work is ending processes, and the
+classifier refused it, rightly cautious. The reader did not go round it and neither did I, so the floor under one
+landing is owed to the next.
