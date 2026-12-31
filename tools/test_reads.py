@@ -10,6 +10,7 @@ import unittest
 import unittest.mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import kept  # noqa: E402
 import reads  # noqa: E402
 
 # Entered by the recorder: neither Apple's own nor hardened.
@@ -60,6 +61,7 @@ class Recorded(unittest.TestCase):
         red, said = reads.settle('lib-x', [raw, *others], self.room / 'x.tsv.gz', tests, environ, lists=self.lists,
                                  code=ran.returncode, said_by=reads.told(ran.stdout.splitlines()))
         self.record = gzip.decompress((self.room / 'x.tsv.gz').read_bytes()).decode()
+        self.environ = environ
         return red, '\n'.join(said)
 
     def test_an_undeclared_file_is_red_and_a_declared_one_is_not(self):
@@ -341,6 +343,80 @@ class Recorded(unittest.TestCase):
         self.assertEqual(self.run_script('import os; ' + own)[0], 0)
         red, said = self.run_script(f'import os; os.symlink({str(self.data)!r},{links!r}+"2")')
         self.assertIn('asks about ron-data\ttold.txt', said)
+
+    def otherwise(self):
+        """The record's rows of `ron-data` that the host answers otherwise now, each as a replay asks it."""
+        rows = [tuple(line.split('\t')) for line in self.record.splitlines() if '\tron-data\t' in line]
+        host = kept.Host(self.environ)
+        return sorted(f'{row[0]} {row[2]}' for row in rows if host.now(row) != row[3])
+
+    def test_where_a_link_leads_is_in_the_record_and_is_asked_again(self):
+        """B2 of pass-1254: a link that came to lead elsewhere, each row of the old record holding."""
+        data = self.data.parent
+        real = 'import ctypes,os; of = ctypes.CDLL(None).realpath; of.restype = ctypes.c_char_p; '
+        def lead(name, to):
+            (data / name).unlink(missing_ok=True)
+            (data / name).symlink_to(to)
+        for told, script, before, after, row in (
+                ('canonicalize', f'open(of({str(data / "ln")!r}.encode(), None)).read()',
+                 lambda: lead('ln', 'told.txt'), lambda: lead('ln', 'other.txt'), 'stat ln'),
+                ('through a directory', f'open(of({str(data / "dl/in.txt")!r}.encode(), None)).read()',
+                 lambda: lead('dl', data / 'one'), lambda: lead('dl', data / 'two'), 'stat dl'),
+                ('a chain', f'open(of({str(data / "far")!r}.encode(), None)).read()',
+                 lambda: (lead('ln', 'told.txt'), lead('far', 'ln')), lambda: lead('ln', 'other.txt'), 'stat ln'),
+                ('readlink', f'os.readlink({str(data / "ln")!r})',
+                 lambda: lead('ln', 'a name\twith both'), lambda: lead('ln', 'a name'), 'stat ln'),
+                ('beside a stat of the file', f'os.lstat({str(data / "ln")!r}); os.stat({str(data / "ln")!r})',
+                 lambda: lead('ln', 'told.txt'), lambda: lead('ln', 'second.txt'), 'stat ln'),
+                ('a directory moved, a link in its place', f'open(of({str(data / "was/in.txt")!r}.encode(), None)).read()',
+                 lambda: None, lambda: ((data / 'was').rename(data / 'is'), lead('was', 'is')), 'stat was'),
+                ('a file moved, a link in its place', f'open(of({str(data / "alone.txt")!r}.encode(), None)).read()',
+                 lambda: None, lambda: ((data / 'alone.txt').rename(data / 'gone.txt'), lead('alone.txt', 'gone.txt')),
+                 'stat alone.txt')):
+            for name in ('one', 'two', 'was'):
+                if not (data / name).is_dir():
+                    (data / name).mkdir()
+                    (data / name / 'in.txt').write_text('in')
+            (data / 'other.txt').write_text('other')
+            (data / 'alone.txt').write_text('alone')
+            if not (data / 'second.txt').exists():
+                os.link(self.data, data / 'second.txt')
+            with self.subTest(told):
+                before()
+                self.run_script(real + script, listed='ron-data\t**\n')
+                self.assertNotIn('unkept\trun\tmoved', self.record)
+                self.assertEqual(self.otherwise(), [])
+                after()
+                self.assertIn(row, self.otherwise(), self.record)
+
+    def test_a_link_the_run_made_and_asked_about_is_its_own(self):
+        link = str(self.home / 'links')
+        script = (f'import os; os.symlink({str(self.data)!r},{link!r}); os.lstat({link!r}); os.readlink({link!r}); '
+                  f'open({link!r}).read(); os.unlink({link!r})\n')
+        self.run_script(script + self.GREEN, listed='ron-data\t**\n')
+        self.assertEqual(self.unkept(), [])
+
+    def test_a_link_moved_under_the_run_keys_nothing(self):
+        link = self.data.parent / 'ln'
+        link.symlink_to('told.txt')
+        self.run_script(f'import os,subprocess; os.lstat({str(link)!r}); '
+                        f'subprocess.run(["/bin/ln","-sfh","other",{str(link)!r}])', listed='ron-data\t**\nopaque\tln\n')
+        self.assertIn('stat\tron-data\tln\tmoved\n', self.record)
+
+    def test_a_program_replaced_after_it_ran_keys_nothing(self):
+        """B4 of pass-1254: the record held the new one's digest, and nothing said it was not the one that ran."""
+        program = {}
+        for name in ('ran', 'later'):
+            program[name] = str(self.data.parent / name)
+            subprocess.run(['/usr/bin/cc', '-x', 'c', '-o', program[name], '-'], input=f'int main(void) {{ return !"{name}"; }}',
+                           text=True, check=True)
+        listed = 'ron-data\t**\nchild\tran\nopaque\tcp\n'
+        ran = f'import subprocess; subprocess.run([{program["ran"]!r}],check=True); '
+        self.run_script(ran, listed=listed)
+        self.assertIn(f'program\tron-data\tran\t{reads.digest(program["ran"])}\n', self.record)
+        self.run_script(ran + f'subprocess.run(["/bin/cp",{program["later"]!r},{program["ran"]!r}],check=True)', listed=listed)
+        self.assertIn('program\tron-data\tran\tmoved\n', self.record)
+        self.assertRegex(self.record, r'(?m)^unkept\trun\tmoved\t1$')
 
     def test_a_stat_or_a_listing_that_moved_keys_nothing(self):
         """D7: valued at the end, the record claims what no test saw."""

@@ -70,6 +70,10 @@ WHOLE_SAYS = {
 WHOLE_READS = {
     ('file', 'target', 'release/walks/*'): 'a row walked dense is another text: the walk\'s own check holds it (`walks.DRIFT`)',
 }
+# The variable that names the recorder: another source says other values.
+RECORDED_BY = 'DYLD_INSERT_LIBRARIES'
+# What a unit whose record could never have been held to is not kept for.
+OF_ANOTHER = ('no green record', 'another binary', 'another system', 'another recorder')
 SHOWN = 8
 
 
@@ -101,7 +105,7 @@ def given(env, limit_mib):
     and its budget's ceiling `limit_mib`: `{name: value}`, the widths among them."""
     env = {**env, **dict.fromkeys(reads.BETWEEN, '1'), 'RON_TEST_MEMCAP_GIB': str(-(-limit_mib // 1024))}
     of = {name: env[name] for name in names_given(frozenset(env), reads.LISTS)}
-    of.update(ATTRITION_READS_TO='', DYLD_INSERT_LIBRARIES=str(reads.recorder()))
+    of.update(ATTRITION_READS_TO='', **{RECORDED_BY: str(reads.recorder())})
     return {name: 'set' if name in reads.PER_RUN else reads.hashed(value) for name, value in of.items()}
 
 
@@ -147,19 +151,21 @@ class Host:
 
     def at(self, kind, value, path):
         """The answer of one place, in the words of the row's own value (`reads.valued`)."""
-        shape = value.split(':')[0]
+        shape = value.removesuffix('@').split(':')[0]
         try:
             if kind == 'absent' or shape == 'there':
-                return ('there' if os.path.lexists(path) else 'absent') if value in ('absent', 'there') else None
+                there = reads.by_name('there', path) if os.path.lexists(path) else 'absent'
+                return there if shape in ('absent', 'there') else None
             if shape == 'link':
-                return 'link' if os.path.islink(path) else 'no link'
+                return reads.leads(path) if os.path.islink(path) else 'no link'
             if shape == 'directory':
-                return 'directory' if os.path.isdir(path) else 'no directory'
+                return reads.by_name('directory', path) if os.path.isdir(path) else 'no directory'
             if shape == 'names':
                 return 'names:' + hashlib.sha256('\n'.join(sorted(os.listdir(path))).encode()).hexdigest()
             stat = os.stat(path)
             if shape == 'stamp':
-                return f'stamp:{reads.stamp(stat)}'
+                said = f'stamp:{reads.stamp(stat)}'
+                return reads.by_name(said, path) if kind == 'stat' else said
             if shape == 'sha256':
                 whole = os.path.isfile(path) and (kind == 'program' or stat.st_size <= reads.BIG)
                 return reads.digest_once(path, reads.stamp(stat)) if whole else f'stamp:{reads.stamp(stat)}'
@@ -192,6 +198,8 @@ def not_as_it_was(was, host, asked, answers, whole):
     """Why what the process was is not what it would be now; None where it is. For
     the check of a `whole` gate `WHOLE_SAYS` is set aside, and `PATH` in a unit that
     looked for no program along it: that says who launched the gate."""
+    if recorded(was).get(RECORDED_BY) != asked.env.get(RECORDED_BY):
+        return 'another recorder'
     aside = set(WHOLE_SAYS) if whole else set()
     if whole and not looked_along_path(host):
         aside.add('PATH')
@@ -441,7 +449,7 @@ class Keeper:
             wrong += [f'{test}: its record says {before.get(test, "nothing")} and it is {now.get(test, "not said")}' for test in other]
             wrong += [f'{name}: read {" ".join(key)}, which its record does not hold' for key in sorted(more)]
             wrong += [f'{name}: did not read {" ".join(key)}, which its record holds' for key in sorted(gone)]
-        stand = [number for number, why in self.why.items() if why not in ('no green record', 'another binary', 'another system')]
+        stand = [number for number, why in self.why.items() if why not in OF_ANOTHER]
         said = [f'Kept: {held} units held to their records' + (', what a whole gate says otherwise set aside' if aside else '')
                 + (f'; {len(moved)} not compared, for the host moved under them: {", ".join(moved[:SHOWN])}' if moved else '')
                 + (f'; {len(wrong)} do not agree' if wrong else ', and none is another' if held else '')]

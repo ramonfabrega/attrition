@@ -261,6 +261,30 @@ class Library(unittest.TestCase):
         self.assertEqual(code, 0, said)
         self.assertIn('Kept: 0 units held', said)
 
+    def test_a_record_of_another_recorder_is_a_miss_and_no_red(self):
+        """A changed `recorder.c` says other values (item 5785): none of the old is held to, or missed."""
+        self.gate()
+        source = self.room / 'recorder.c'
+        source.write_bytes(reads.RECORDER.read_bytes() + b'// another\n')
+        with patch.object(reads, 'RECORDER', source):
+            self.addCleanup(lambda built=reads.recorder(): built.unlink())
+            code, said, _ = self.gate(whole=True)
+            self.assertEqual(code, 0, said)
+            self.assertIn('would hold to their records 0 of 5 units', said)
+            self.assertIn('4 another recorder', said)
+            self.assertEqual(len(self.store.read()), 4)
+            self.gate()
+            self.assertIn('would keep 4 of 5 units', self.gate()[1])
+
+    def test_a_link_s_old_words_are_a_miss(self):
+        """A record of before item 5785 says `link`, and `directory` of a link to one."""
+        (self.install / 'ln').symlink_to('one')
+        (self.install / 'dl').symlink_to('.')
+        host = kept.Host({'HOME': str(self.room), 'RON_INSTALL': str(self.install), 'TMPDIR': str(self.room / 'temp')})
+        for name, old, now in (('ln', 'link', 'link:one'), ('dl', 'directory', 'directory@'), ('dl', 'there', 'there@')):
+            self.assertEqual(host.now(('stat', 'install', name, old)), now)
+            self.assertEqual(host.now(('stat', 'install', name, now)), now)
+
     def test_the_keeping_when_a_pass_turns_it_on(self):
         self.gate()
         rows = self.rows

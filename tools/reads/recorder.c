@@ -11,12 +11,14 @@
 // file that changed under the run can be told from one that did not.
 //   start     a process this library stands in; value its parent's pid, name
 //             its executable
+//   program   the same, value the executable's own stamp as it started
 //   given     a variable the binary was started with, value its hash
 //   argument  one of the binary's own, value its place
 //   file      opened to be read
 //   library   loaded by dyld, which opens it by itself, at the start or later
 //   list      a directory opened to be listed
-//   stat      asked about and there; value `there` where the call says no more
+//   stat      asked about and there; value `there` where the call says no more,
+//             `link:` and its text's hash where it was told of a link itself
 //   absent    asked for and not there, whichever call asked
 //   refused   there or not, the host would not say or not open it: value errno
 //   made      created, emptied, or renamed to by this process: from here on
@@ -191,11 +193,27 @@ static void stamp(char *value, size_t size, const struct stat *s) {
            s->st_mtimespec.tv_nsec, (unsigned long long)s->st_ino);
 }
 
-// What a stat tells: a directory's time is no input, the names in it are.
-static void described(char *value, size_t size, const struct stat *s) {
-  if (S_ISDIR(s->st_mode)) strlcpy(value, "directory", size);
-  else if (S_ISLNK(s->st_mode)) strlcpy(value, "link", size);
-  else stamp(value, size, s);
+static void hashed(char *to, size_t size, const char *text) {
+  unsigned char sum[CC_SHA256_DIGEST_LENGTH];
+  CC_SHA256(text, (CC_LONG)strlen(text), sum);
+  int n = snprintf(to, size, "sha256:");
+  for (unsigned i = 0; i < sizeof sum; i++) n += snprintf(to + n, size - (size_t)n, "%02x", sum[i]);
+}
+
+// What a stat tells: a directory's time is no input, the names in it are; and
+// of a link, where it leads: `realpath` asks each on its way by `lstat`.
+static void described(char *value, size_t size, const struct stat *s, int dir, const char *path) {
+  if (S_ISDIR(s->st_mode)) {
+    strlcpy(value, "directory", size);
+  } else if (S_ISLNK(s->st_mode)) {
+    char to[PATH_MAX];
+    ssize_t n = readlinkat(dir, path, to, sizeof to - 1);
+    to[n < 0 ? 0 : n] = 0;
+    strlcpy(value, "link:", size);
+    hashed(value + 5, size - 5, to);
+  } else {
+    stamp(value, size, s);
+  }
 }
 
 static int missing(int e) { return e == ENOENT || e == ENOTDIR; }
@@ -229,7 +247,7 @@ static void asked(int dir, const char *path, int failed, int e, const struct sta
     }
     told = &s;
   }
-  if (told && (!failed || told == &s)) described(value, sizeof value, told);
+  if (told && (!failed || told == &s)) described(value, sizeof value, told, dir, path);
   row("stat", value, whole(dir, path, room), 1);
 }
 
@@ -401,10 +419,15 @@ static int my_faccessat(int dir, const char *path, int mode, int flag) {
 }
 INTERPOSE(my_faccessat, faccessat);
 
+static void link_asked(int dir, const char *path, ssize_t r, int e) {
+  struct stat s;
+  asked(dir, path, r < 0, e, r >= 0 && fstatat(dir, path, &s, AT_SYMLINK_NOFOLLOW) == 0 ? &s : NULL);
+}
+
 static ssize_t my_readlink(const char *path, char *to, size_t size) {
   ssize_t r = readlink(path, to, size);
   int e = errno;
-  asked(AT_FDCWD, path, r < 0, e, NULL);
+  link_asked(AT_FDCWD, path, r, e);
   errno = e;
   return r;
 }
@@ -413,7 +436,7 @@ INTERPOSE(my_readlink, readlink);
 static ssize_t my_readlinkat(int dir, const char *path, char *to, size_t size) {
   ssize_t r = readlinkat(dir, path, to, size);
   int e = errno;
-  asked(dir, path, r < 0, e, NULL);
+  link_asked(dir, path, r, e);
   errno = e;
   return r;
 }
@@ -563,13 +586,6 @@ static int by_the_binary(void *from) {
 // A child's program may be a stub over a library of its own, as Python's is.
 static int asks(void *from) {
   return by_the_binary(from) || (is_child && !((uintptr_t)from >= system_from && (uintptr_t)from < system_to));
-}
-
-static void hashed(char *to, size_t size, const char *text) {
-  unsigned char sum[CC_SHA256_DIGEST_LENGTH];
-  CC_SHA256(text, (CC_LONG)strlen(text), sum);
-  int n = snprintf(to, size, "sha256:");
-  for (unsigned i = 0; i < sizeof sum; i++) n += snprintf(to + n, size - (size_t)n, "%02x", sum[i]);
 }
 
 static char *my_getenv(const char *name) {
@@ -778,6 +794,9 @@ __attribute__((constructor)) static void begin(void) {
   system_from = (uintptr_t)_dyld_get_shared_cache_range(&length);
   system_to = system_from + length;
   row("start", parent, self, 0);
+  char ran[96] = "-";
+  if (stat(self, &s) == 0) stamp(ran, sizeof ran, &s);
+  row("program", ran, self, 0);
   if (first) started_with();
   _dyld_register_func_for_add_image(loaded);
 }

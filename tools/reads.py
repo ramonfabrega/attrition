@@ -38,6 +38,9 @@ the binary is red afterwards, naming the path and the test.
   a library loaded    yes, with its hash, by the binary or a child, linked
                       or `dlopen`ed; one looked for by a bare name and found
                       nowhere is not seen
+  a link              where it leads, where a call was told of the link itself:
+                      `realpath` and `readlink` of a program, and each link on
+                      the way; one asked about through its name is marked `@`
   a file absent       yes, whichever call asked
   a file refused      red: a test takes it for "missing, skipping"
   a directory listed  yes, with the hash of its names; it and a file asked
@@ -48,6 +51,7 @@ the binary is red afterwards, naming the path and the test.
                       other (`environment`). `environ` where it takes the
                       whole, with the hash of the names. A script's question
                       of its own `os.environ` is not seen, a `width` no key
+  a child's program   its hash, held to what it was as it started
   a child's reads     yes for a child the recorder could enter. Apple's own
                       programs refuse it (`/bin/zsh`, `/usr/bin/git`): such a
                       child is `opaque`: its own reads and its children's are
@@ -74,6 +78,7 @@ import subprocess
 import sys
 import tempfile
 from typing import NamedTuple
+import urllib.parse
 
 ROOT = Path(__file__).resolve().parents[1]
 LISTS = ROOT / 'docs/audit/reads'
@@ -109,7 +114,7 @@ WIDTHS = {
 BIG = 64 * 2**20
 SEALED = ('/System/', '/usr/lib/', '/usr/share/', '/usr/libexec/', '/usr/bin/', '/usr/sbin/', '/bin/', '/sbin/',
           '/Library/Apple/', '/dev/')
-KINDS = ('start', 'given', 'argument', 'file', 'library', 'list', 'stat', 'absent', 'refused', 'made', 'renamed', 'link', 'env',
+KINDS = ('start', 'program', 'given', 'argument', 'file', 'library', 'list', 'stat', 'absent', 'refused', 'made', 'renamed', 'link', 'env',
          'setenv', 'environ', 'child', 'failed', 'search')
 # The variables a path is placed by: a run judged under others is misread.
 PLACED_BY = ('HOME', 'PATH', 'TMPDIR', 'RON_INSTALL')
@@ -359,6 +364,8 @@ def inputs(raw, where, environ=None, run=None):
             continue
         if kind == 'start':
             image += pid == reader.binary
+            continue
+        if kind == 'program':
             if pid == reader.binary and image == 1:
                 continue
             absolute = os.path.realpath(name)
@@ -411,9 +418,14 @@ def inputs(raw, where, environ=None, run=None):
                 links.pop(absolute, None)
                 make(absolute)
                 continue
-            absolute = through(absolute)
-            if value == 'link' and os.path.normpath(name) in LINKED:
-                value = 'directory'
+            if value.startswith('link:'):
+                # Told of the link itself, and not of what stands behind it.
+                absolute = os.path.join(through(os.path.dirname(absolute)), os.path.basename(absolute))
+                if absolute in links:
+                    continue  # The run's own.
+                value = 'directory' if os.path.normpath(name) in LINKED else value
+            else:
+                absolute = through(absolute)
             if kind == 'refused':
                 role, path = placed(absolute, where)
                 if sealed(role, path):
@@ -599,6 +611,17 @@ def hashed(text):
     return 'sha256:' + hashlib.sha256(os.fsencode(text)).hexdigest()
 
 
+def leads(path):
+    """A link's row: `link:` and where it leads, quoted into one word."""
+    return f'link:{urllib.parse.quote(os.readlink(path), errors="surrogateescape")}'
+
+
+def by_name(value, path):
+    """What a `stat` said of `path`, ended as `ls -F` ends a name that is itself a link:
+    a run moved with a link left in its place is the same files by another name."""
+    return f'{value}@' if os.path.islink(path) else value
+
+
 def valued(kind, value, absolute):
     """What stands for this input in a key, held to what the call saw. `moved`
     is a file that is not now what it was then, or that two calls saw
@@ -610,22 +633,24 @@ def valued(kind, value, absolute):
     if kind in ('env', 'refused'):
         return 'refused' if kind == 'refused' else value
     if kind == 'program':
-        return digest(absolute) if os.path.isfile(absolute) else 'moved'
+        return digest_once(absolute, value) if stamp_now(absolute) == value else 'moved'
     if kind == 'absent':
         return 'absent' if value == 'made' or not os.path.lexists(absolute) else 'moved'
     try:
         if value == 'there':
-            return 'there' if os.path.lexists(absolute) else 'moved'
-        if value == 'link':
-            return 'link' if os.path.islink(absolute) else 'moved'
+            return by_name('there', absolute) if os.path.lexists(absolute) else 'moved'
+        if value.startswith('link:'):
+            return leads(absolute) if hashed(os.readlink(absolute)) == value[len('link:'):] else 'moved'
         now = os.stat(absolute)
         if value == 'directory':
-            return 'directory' if os.path.isdir(absolute) else 'moved'
+            return by_name('directory', absolute) if os.path.isdir(absolute) else 'moved'
         if stamp(now) != value:
             return 'moved'
         if kind == 'list':
             return 'names:' + hashlib.sha256('\n'.join(sorted(os.listdir(absolute))).encode()).hexdigest()
-        if kind == 'stat' or now.st_size > BIG or not os.path.isfile(absolute):
+        if kind == 'stat':
+            return by_name(f'stamp:{value}', absolute)
+        if now.st_size > BIG or not os.path.isfile(absolute):
             return f'stamp:{value}'
         return digest_once(absolute, value)
     except OSError:
@@ -693,12 +718,13 @@ def verdict(code, said, always_ran):
 
 
 def told_apart(took):
-    """`{(kind, role, name, absolute): what the calls saw}` of what a record asks of
-    the host; the rows that ask nothing of it are `itself`'s and `unasked`'s."""
+    """`{(kind, role, name, absolute, link): what the calls saw}` of what a record asks of
+    the host; the rows that ask nothing of it are `itself`'s and `unasked`'s. What was
+    told of a `link` itself is a question of its own, beside what stands behind it."""
     asked = {}
     for kind, role, name, value, _, absolute in took:
         if not sealed(role, name) and role not in ('child', 'opaque') and kind not in ('env', 'environ'):
-            asked.setdefault((kind, role, name, absolute), set()).add(value)
+            asked.setdefault((kind, role, name, absolute, value.startswith('link:')), set()).add(value)
     told = {}
     for key, values in asked.items():
         # What says most: a call that says only that a file stands says no
@@ -714,7 +740,7 @@ def told_apart(took):
 
 def answered(told):
     """`{(kind, what the calls saw, absolute): value}`, each asked of the host once."""
-    asked = list({(kind, value, absolute) for one in told for (kind, _, _, absolute), value in one.items()})
+    asked = list({(kind, value, absolute) for one in told for (kind, _, _, absolute, _), value in one.items()})
     with ThreadPoolExecutor(max_workers=8) as pool:
         return dict(zip(asked, pool.map(lambda of: valued(*of), asked)))
 
@@ -749,7 +775,7 @@ def lines_of(took, told, values, was, where, outside=0, more=()):
     lines = {('width', 'run', name, value) if kind == 'env' and name in WIDTHS else (kind, role, name, value)
              for kind, role, name, value in lines}
     counts, moved = dict.fromkeys(('moved', 'replaced', 'refused'), 0), []
-    for (kind, role, name, absolute), saw in told.items():
+    for (kind, role, name, absolute, _), saw in told.items():
         value = values[kind, saw, absolute]
         lines.add(line(kind, role, name, absolute, value))
         if value in counts:
