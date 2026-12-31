@@ -41,9 +41,19 @@ whole gate is red**, by what was found in it: whoever mends the recorder removes
 A gate that is not whole says a disagreement, is not red, and drops that unit's record: there it runs
 only where the unit ran, at a lane's gate or with the keeping off. A row the host itself has changed since is no such input, nor is what the run
 then read of that place: its unit is said to be held in part, and by its verdicts and its every
-other row (item 5791). A red whose unit asks for a verifier this gate turned on, and of which nothing
-else differs, is that verifier's or an input its record misses, and nothing here tells which: the
-line says both, its record goes and no store is set aside. A binary beside the library whose record was held to nothing is named, with why.
+other row (item 5791). What follows from such a row is not compared, and the record goes: a verdict that turned in a unit
+that read the row anew, a read beneath a name that was not there, one of a file its new words name. A binary beside the
+library whose record was held to nothing is named, with why; the library's units are counted, the first of them named.
+
+**How many of those kept were held**: a gate that keeps a unit leaves its name in the store's `since`, and the next whole
+gate says how many of them it held, and which not.
+
+**A red is told from the keeper's own by a run** (`Keeper.told_by_a_run`, DECISIONS 230 §2). Where a unit's tests
+are `FAILED` that its record says `ok`, and it asks for a variable a whole gate said otherwise than the
+record's gate (a verifier, the stride), the unit runs once more as that gate said them, by the runner's own path, and
+that run is held to the record whole. Green, and its every row the record's: the red is the whole gate's own, a read
+its red path made with it, the record goes and no store is set aside. Else, and where the run cannot be made,
+the keeper kept a red. That run is filed nowhere.
 
 **A whole gate says other variables than the gate that left the record**, which is a
 landing's: its own is `unkept` by each verifier, so the one that stands is left standing
@@ -56,6 +66,7 @@ import fcntl
 import functools
 import gzip
 import hashlib
+import itertools
 import json
 import os
 from pathlib import Path
@@ -124,6 +135,8 @@ RECORDED_BY = 'DYLD_INSERT_LIBRARIES'
 # What a unit whose record could never have been held to is not kept for.
 OF_ANOTHER = (NOT_WHOLE, OTHER_RULES, SET_ASIDE, 'no green record', 'another binary', 'another system', 'another recorder')
 SHOWN = 8
+NAMES_IN = 2**20  # The largest file asked whether it names another,
+NEW_AT_ONCE = 10  # and how many names of one directory are asked whether they are its new ones.
 
 
 class Asked(NamedTuple):
@@ -147,6 +160,26 @@ class Kept(NamedTuple):
     tests: tuple
     rows: list
     ran: list
+    said: dict = {}  # `WHOLE_SAYS` in the words of the gate that left it, where the rows hold a digest.
+
+
+class Differs(NamedTuple):
+    """A run of a unit against its record, what `moved` under the run and what follows from it left out of `gone` and `more`."""
+    moved: set
+    gone: set
+    more: set
+    verdicts: list  # The tests that came out otherwise,
+    now: dict  # each by what it came to.
+    emulated: int
+    anew: list  # Of what moved, the rows the run read.
+    loose: bool  # Whether a row was left out for what follows from one that moved: the record goes.
+
+
+class Again(NamedTuple):
+    """A unit run once more: its record's rows, or `why` there are none; `stopped`, the gate is."""
+    rows: list = ()
+    why: str = ''
+    stopped: bool = False
 
 
 def binary_row(binary, environ):
@@ -296,12 +329,11 @@ def recorded(was):
 
 def compared(rows, whole):
     """The rows two records of a unit are to share, in names no run changes: how it
-    was wide, how it came out and what a `whole` gate says otherwise left out, and so is a
-    temporary name that was not there, which Python draws by letters."""
+    was wide, how it came out and what a `whole` gate says otherwise left out."""
     out = {}
     for row in rows:
         kind, role, name, value = row
-        if kind in ('width', 'verdict', 'unkept') or (kind, role) == ('absent', 'temp') or whole and (
+        if kind in ('width', 'verdict', 'unkept') or whole and (
                 kind == 'environ' or kind == 'env' and name in WHOLE_SAYS
                 or any((kind, role) == of[:2] and reads.matcher(of[2]).match(name) for of in WHOLE_READS)):
             continue
@@ -332,6 +364,7 @@ class Store:
         self.records, self.left = self.directory / 'records.jsonl.gz', self.directory / 'left.jsonl.gz'
         self.reds = self.directory / 'red'
         self.aside = self.home.with_name(f'{self.home.name}-drift')
+        self.since = self.home / 'since'
         self.other_rules, self.stood_red = False, Counter()
 
     @contextlib.contextmanager
@@ -369,7 +402,7 @@ class Store:
                     for step in one['rows']:
                         at += step
                         numbers.append(rows[at])
-                    out[one['unit']] = Kept(tuple(one['tests']), numbers, one['ran'])
+                    out[one['unit']] = Kept(tuple(one['tests']), numbers, one['ran'], one['said'])
         except FileNotFoundError:
             return {}
         except (OSError, EOFError, ValueError, KeyError, IndexError, TypeError, zlib.error) as error:
@@ -417,24 +450,28 @@ class Store:
             red = sorted(red.keys() - {test for one in records.values() for test in one.tests})
             numbers = {row: n for n, row in enumerate(sorted({row for one in records.values() for row in one.rows}))}
             half = {path: path.with_name(f'{path.name}.{os.getpid()}') for path in (self.left, self.records, *([self.reds] if red else []))}
-            with gzip.open(half[self.records], 'wt', compresslevel=1) as stream:
-                stream.write(json.dumps(dict(rules=rules(self.name), rows=list(numbers))) + '\n')
-                for name, one in records.items():
-                    at, steps = 0, []
-                    for number in sorted(numbers[row] for row in one.rows):
-                        steps.append(number - at)
-                        at = number
-                    stream.write(json.dumps(dict(unit=name, tests=one.tests, ran=one.ran, rows=steps)) + '\n')
-            with gzip.open(half[self.left], 'wt', compresslevel=1) as stream:
-                stream.write(json.dumps(dict(binary=binary)) + '\n')
-                stream.writelines(text for _, text in (self.lines_left(carried & records.keys(), binary) if carried else ()))
-                for name in left.keys() & records.keys():
-                    stream.write('{"unit":"' + name + '","left":' + json.dumps(left[name]) + '}\n')
-            if red:
-                half[self.reds].write_text(''.join(f'{name}\n' for name in red))
-            # The records after what each left: a unit stands once that does. The reds last, which no record holds.
-            for path, whole in half.items():
-                os.replace(whole, path)
+            try:
+                with gzip.open(half[self.records], 'wt', compresslevel=1) as stream:
+                    stream.write(json.dumps(dict(rules=rules(self.name), rows=list(numbers))) + '\n')
+                    for name, one in records.items():
+                        at, steps = 0, []
+                        for number in sorted(numbers[row] for row in one.rows):
+                            steps.append(number - at)
+                            at = number
+                        stream.write(json.dumps(dict(unit=name, tests=one.tests, ran=one.ran, said=one.said, rows=steps)) + '\n')
+                with gzip.open(half[self.left], 'wt', compresslevel=1) as stream:
+                    stream.write(json.dumps(dict(binary=binary)) + '\n')
+                    stream.writelines(text for _, text in (self.lines_left(carried & records.keys(), binary) if carried else ()))
+                    for name in left.keys() & records.keys():
+                        stream.write('{"unit":"' + name + '","left":' + json.dumps(left[name]) + '}\n')
+                if red:
+                    half[self.reds].write_text(''.join(f'{name}\n' for name in red))
+                # The records after what each left: a unit stands once that does. The reds last, which no record holds.
+                for path, whole in half.items():
+                    os.replace(whole, path)
+            finally:  # Where the disk filled, the halves that never came into place.
+                for whole in half.values():
+                    whole.unlink(missing_ok=True)
             if not red:
                 self.reds.unlink(missing_ok=True)
         return records.keys()
@@ -471,6 +508,7 @@ class Keeper:
         self.fresh, self.cost, self.first, self.replayed = {}, {}, {}, []
         self.moved, self.since = {}, None  # The first row that kept each from replaying; when the first record was asked.
         self.left, self.red, self.drift = {}, set(), None
+        self.again, self.abreast = {}, 4  # `{number: a unit's run once more}`, which the runner gives, and how many at once.
         self.laid, self.asking = {}, threading.Lock()  # The library's thread asks beside the lane's.
 
     def checks(self):
@@ -610,7 +648,8 @@ class Keeper:
         new, more = 0, 0
         for of, units in green.items():
             binary = {self.asked[number].binary for number in units}
-            fresh = {self.asked[number].unit(): Kept(self.asked[number].tests, list(rows), self.cost[number])
+            fresh = {self.asked[number].unit(): Kept(self.asked[number].tests, list(rows), self.cost[number],
+                                                     {name: self.environ[name] for name in WHOLE_SAYS if name in self.environ})
                      for number, rows in units.items()}
             carried = {name: one for name, one in self.stood[of].items() if name not in fresh and binary & set(one.rows)
                        and not self.is_red(one.tests, of)}
@@ -639,34 +678,128 @@ class Keeper:
         path.write_text(''.join(f'{self.asked[number].of}\t{test}\n' for number in self.kept for test in self.asked[number].tests))
         return path
 
+    def follows(self, row, moved, anew, host):
+        """Whether a row more follows from what `moved` under the run and was read `anew`: it is beneath a name that was not
+        there when the record was made, or a file that was written since names it."""
+        _, role, name, _ = row
+        if any(key[0] == 'absent' and key[1] == role and name.startswith(key[2] + '/') for key in moved):
+            return True
+        word = re.compile(rb'(?<![\w.-])' + re.escape(os.fsencode(os.path.basename(name))) + rb'(?![\w-])')
+        for key in anew:
+            for place in host.places(*key[1:3]) if key[0] == 'file' else ():
+                with contextlib.suppress(OSError):
+                    if os.path.isfile(place) and os.path.getsize(place) <= NAMES_IN and word.search(Path(place).read_bytes()):
+                        return True
+        return False
+
     def is_of(self, row, moved, host):
         """Whether a row more is of what `moved` under the run: the same place, whatever the
         row says of it, or one in a directory whose listing did, laid there since the records were asked."""
         kind, role, name, _ = row
         if any((role, name) == key[1:3] for key in moved):
             return True
-        for _, _, place, _ in (key for key in moved if key[0] == 'list' and key[1] == role):
+        for _, _, place, listed in (key for key in moved if key[0] == 'list' and key[1] == role):
             if place != '.' and not name.startswith(place + '/'):
                 continue
-            under = [] if place == '.' else place.split('/')
+            under = name if place == '.' else name[len(place) + 1:]
             for root in host.places(role, place):
-                path = Path(root)
-                for part in name.split('/')[len(under):]:
-                    path /= part
-                    with contextlib.suppress(OSError):
-                        if path.lstat().st_ctime_ns >= self.since:
-                            return True
+                if self.laid_since(f'{root}/{under}') or self.new_in(root, under.split('/')[0], listed):
+                    return True
+        return False
+
+    def laid_since(self, path):
+        """By its own time of change: a directory's is a neighbour's too (reader b's B6, pass 1258)."""
+        try:
+            return os.lstat(path).st_ctime_ns >= self.since
+        except OSError:
+            return False
+
+    def new_in(self, root, name, listed):
+        """Whether the names that were `listed` in `root` are those there now less `name`, and less some of what changed there since."""
+        with contextlib.suppress(OSError):
+            names = set(os.listdir(root)) - {name}
+            others = [other for other in sorted(names) if self.laid_since(f'{root}/{other}')][:NEW_AT_ONCE]
+            return any('names:' + hashlib.sha256('\n'.join(sorted(names - set(less))).encode()).hexdigest() == listed.removesuffix('@')
+                       for many in range(len(others) + 1) for less in itertools.combinations(others, many))
         return False
 
     def held_to_nothing(self):
-        """The line of a whole gate that names the binaries beside the library of which no unit ran against its record."""
-        whys = {}
+        """The line of a whole gate that names the binaries beside the library of which no unit ran against its record,
+        and the library's units of which each did not: how many, and the first."""
+        whys, ours = {}, []
         for number, why in self.why.items():
+            why = why and why + (f': {" ".join(self.moved[number])}' if number in self.moved else '')
             if self.asked[number].of != BINARY:
-                whys.setdefault(self.asked[number].of, []).append(why and why + (f': {" ".join(self.moved[number])}' if number in self.moved else ''))
+                whys.setdefault(self.asked[number].of, []).append(why)
+            elif why not in (None, 'no green record'):
+                ours.append(f'{self.asked[number].name()} ({why})')
         # A marked half has no record ever, and its binary's other half says why.
-        named = [f'{of} ({next((why for why in said if why != "no green record"), said[0])})' for of, said in sorted(whys.items()) if None not in said]
+        named = [f"{len(ours)} of the library's units, the first {ours[0]}"] if ours else []
+        named += [f'{of} ({next((why for why in said if why != "no green record"), said[0])})' for of, said in sorted(whys.items()) if None not in said]
         return [f'Kept: held to nothing: {", ".join(named)}'] if self.whole and named else []
+
+    def kept_since(self, held):
+        """What was kept, not run, since the last whole gate: one leaves the names of its own, and a whole gate says how many of
+        those stood among the units it `held`, and begins anew."""
+        if not self.whole:
+            if self.kept:
+                self.store.home.mkdir(parents=True, exist_ok=True)
+                with self.store.since.open('a') as sink:
+                    sink.writelines(f'{self.asked[number].of}\t{self.asked[number].unit()}\t{self.asked[number].name()}\n' for number in self.kept)
+            return []
+        try:
+            kept = {tuple(line.split('\t')) for line in self.store.since.read_text().splitlines()}
+        except FileNotFoundError:
+            return []
+        self.store.since.unlink()
+        units = {(self.asked[number].of, self.asked[number].unit()) for number in held}
+        left = sorted(one[-1] for one in kept if one[:2] not in units)
+        return [f'Kept: of {len(kept)} units kept since the last whole gate {len(kept) - len(left)} were held to their records'
+                + (f'; not {", ".join(left[:SHOWN])}' + (f' and {len(left) - SHOWN} more' if len(left) > SHOWN else '') if left else '')]
+
+    def differs(self, one, fresh, aside, host, emulated=False):
+        """How the run whose rows are `fresh` is not the record `one`."""
+        old, new = compared(one.rows, aside), compared(fresh, aside)
+        gone, more, own = old.keys() - new.keys(), new.keys() - old.keys(), set()
+        if emulated and 'RON_VERIFY_EMU' in recorded(one.rows):
+            answers = {name for _, role, name, _ in one.rows if role == 'cache'}
+            own = {key for key in more if of_the_emulator(key, answers)}
+        # What moved under the run is no miss, nor what the run then read of it; all else is held.
+        moved = {key for key in gone if old[key][0] not in ('env', 'environ', 'selection') and host.now(old[key]) != key[3]}
+        places = {key[1:3] for key in more}
+        anew = sorted(key for key in moved if key[1:3] in places)
+        # A temporary name that was not there is one Python draws by letters, or it moved.
+        gone, more = ({key for key in of if key[:2] != ('absent', 'temp')} for of in (gone - moved, more - own))
+        more = {key for key in more if not self.is_of(new[key], moved, host)}
+        after = {key for key in more if self.follows(new[key], moved, anew, host)}
+        before, now = verdicts(one.rows), verdicts(fresh)
+        # A row its record holds and a run over other words did not ask after is no input it misses.
+        return Differs(moved, set() if anew else gone, more - after,
+                       sorted(test for test in before.keys() | now.keys() if before.get(test) != now.get(test)), now, len(own), anew,
+                       bool(after or anew and gone))
+
+    def otherwise(self, number):
+        """The variables unit `number` asks for that this gate said otherwise than its record's."""
+        asked = self.asked[number]
+        return sorted(name for name, value in recorded(self.stood[asked.of][asked.unit()].rows).items()
+                      if name in WHOLE_SAYS and asked.env.get(name, 'unset') != value)
+
+    def told_by_a_run(self, numbers):
+        """`{number: Again}`, each unit run once more as its record's gate said `WHOLE_SAYS`."""
+        def run(number):
+            asked = self.asked[number]
+            one = self.stood[asked.of][asked.unit()]
+            says = {name: one.said.get(name) for name in WHOLE_SAYS}
+            other = [name for name in self.otherwise(number)
+                     if recorded(one.rows)[name] != ('unset' if says[name] is None else reads.hashed(says[name]))]
+            if other or number not in self.again:
+                return Again(why=f'its record does not say {", ".join(other)}' if other else 'nobody gave its run')
+            try:
+                return self.again[number](says)
+            except (OSError, ValueError, RuntimeError) as error:
+                return Again(why=f'{type(error).__name__}: {error}')
+        with ThreadPoolExecutor(max_workers=self.abreast) as pool:
+            return dict(zip(numbers, pool.map(run, numbers)))
 
     def hold(self):
         """`(exit, lines)` of the standing check."""
@@ -676,55 +809,60 @@ class Keeper:
             return (DRIFT if self.whole else 0), said
         ran = [number for number in self.replayed if number in self.fresh]
         aside = self.whole or self.checks()
-        again = Host(self.environ)
-        held, part, wrong, forgiven, verifying = Counter(), [], [], [], 0
+        host = Host(self.environ)
+        held, part, wrong, forgiven, followed, verifying = Counter(), [], [], [], [], 0
+        found, records = {}, {number: self.stood[self.asked[number].of][self.asked[number].unit()] for number in ran}
         for number in ran:
-            asked, fresh = self.asked[number], self.fresh[number][0]
-            one = self.stood[asked.of][asked.unit()]
-            old, new = compared(one.rows, aside), compared(fresh, aside)
-            gone, more = old.keys() - new.keys(), new.keys() - old.keys()
-            if aside and self.environ.get('RON_VERIFY_EMU') and 'RON_VERIFY_EMU' in recorded(one.rows):
-                answers = {name for _, role, name, _ in one.rows if role == 'cache'}
-                emulated = {key for key in more if of_the_emulator(key, answers)}
-                more, verifying = more - emulated, verifying + len(emulated)
-            before, now = verdicts(one.rows), verdicts(fresh)
-            name = asked.name()
-            # What moved under the run is no miss, nor what the run then read of it; all else is held.
-            moved = {key for key in gone if old[key][0] not in ('env', 'environ', 'selection') and again.now(old[key]) != key[3]}
-            gone -= moved
-            more = {key for key in more if not self.is_of(new[key], moved, again)}
-            if moved:
-                part.append(f'{name} ({" ".join(min(moved)[:3])})')
+            one = found[number] = self.differs(records[number], self.fresh[number][0], aside, host, aside and bool(self.environ.get('RON_VERIFY_EMU')))
+            if one.gone or one.more or one.verdicts or one.loose:
+                self.drop(self.asked[number].tests, self.asked[number].of)
+        red = [number for number, one in found.items() if one.verdicts and not one.anew and all(one.now.get(test) == 'FAILED' for test in one.verdicts)
+               and self.whole and self.otherwise(number)]
+        again = self.told_by_a_run(red)
+        if any(one.stopped for one in again.values()):
+            return 0, ['Kept: the check was stopped under a run made once more, and holds nothing']
+        for number, one in found.items():
+            asked = self.asked[number]
+            name, verifying = asked.name(), verifying + one.emulated
+            if one.moved:
+                part.append(f'{name} ({" ".join(min(one.moved)[:3])})')
             else:
                 held[asked.of] += 1
-            other = sorted(test for test in before.keys() | now.keys() if before.get(test) != now.get(test))
-            if gone or more or other:
-                self.drop(asked.tests, asked.of)
-            on = sorted(of for of, value in recorded(one.rows).items() if of.startswith('RON_VERIFY_') and value == 'unset' and self.environ.get(of))
-            if other and on and not gone and not more and all(now.get(test) == 'FAILED' for test in other):
-                forgiven.append(f'Kept: {", ".join(other[:SHOWN])}: FAILED where its record says ok, in a process that asks for {", ".join(on)}, which '
-                                "this gate turned on: a verifier's red, or an input its record misses, and the same tests run with those unset "
-                                'tell which; its record goes, and no store is set aside')
+            by, which = '' if asked.of == BINARY else f'{name}: ', ''
+            before = verdicts(records[number].rows)
+            if one.verdicts and one.anew:
+                followed += [f'Kept: {by}{test}: {one.now.get(test, "not said")} where its record says {before.get(test, "nothing")}, and {" ".join(one.anew[0][:3])}, '
+                             'which it read, moved under the run: not told apart, and its record goes' for test in one.verdicts[:SHOWN]]
                 continue
-            wrong += [f'{test}: its record says {before.get(test, "nothing")} and it is {now.get(test, "not said")}' for test in other]
-            wrong += [f'{name}: read {" ".join(key)}, which its record does not hold' for key in sorted(more)]
-            wrong += [f'{name}: did not read {" ".join(key)}, which its record holds' for key in sorted(gone)]
+            if number in again:
+                on, two = ', '.join(self.otherwise(number)), None if again[number].why else self.differs(records[number], again[number].rows, aside, host)
+                them = 'them' if ',' in on else 'it'
+                if two and not (two.gone or two.more or two.verdicts):
+                    forgiven.append(f'Kept: {by}{", ".join(one.verdicts[:SHOWN])}: FAILED where its record says ok, and green run once more with {on} as its '
+                                    f"record's gate said {them}: the whole gate's own red, and no miss of the record; that goes, and no store is set aside")
+                    continue
+                which = (f', and it could not be run once more: {again[number].why}' if not two else
+                         f", and {'FAILED' if two.verdicts else 'ok by other reads'} run once more with {on} as its record's gate said {them}")
+            wrong += [f'{by}{test}: its record says {before.get(test, "nothing")} and it is {one.now.get(test, "not said")}{which}' for test in one.verdicts]
+            wrong += [f'{name}: read {" ".join(key)}, which its record does not hold' for key in sorted(one.more)]
+            wrong += [f'{name}: did not read {" ".join(key)}, which its record holds' for key in sorted(one.gone)]
         # Of the binaries that came to their verdict: one that was stopped held none for that.
         # A whole binary's one record may have a row that moved, and says nothing of a miss; for
         # hundreds of the library's to have is one.
         stand = Counter(self.asked[number].of for number, why in self.why.items() if why not in OF_ANOTHER
                         and (self.asked[number].of == BINARY or why not in (MOVED, None))
                         and self.asked[number].of in {self.asked[ran].of for ran in self.fresh})
+        touched = held + Counter(self.asked[number].of for number, one in found.items() if one.moved)
         said = [f'Kept: {held.total()} units held to their records' + (', what a whole gate says otherwise set aside' if aside else '')
-                + (f'; {len(wrong)} do not agree' if wrong else f'; {len(forgiven)} red under a verifier' if forgiven else
-                   ', and none is another' if held or part else '')
+                + (f'; {len(wrong)} do not agree' if wrong else f'; {len(forgiven)} red by what this gate says otherwise' if forgiven else
+                   ', and none is another' if (held or part) and not followed else '')
                 + (f'; {len(part)} in part, for the host moved under them: {", ".join(part[:SHOWN])}' if part else '')
-                + (f"; {verifying} rows more are the emulator's own run" if verifying else ''), *forgiven, *self.held_to_nothing()]
+                + (f"; {verifying} rows more are the emulator's own run" if verifying else ''), *forgiven, *followed, *self.held_to_nothing(), *self.kept_since(ran)]
         red = [f'Kept red: {line}' for line in wrong[:SHOWN * 2]]
         if len(wrong) > SHOWN * 2:
             red.append(f'Kept red: and {len(wrong) - SHOWN * 2} more')
         red += [f'Kept red: records of {"this binary" if of == BINARY else of} stand for {many} units and none was held to one'
-                for of, many in stand.items() if self.whole and not wrong and not held[of]]
+                for of, many in stand.items() if self.whole and not wrong and not touched[of]]
         said += red
         if not red or not self.whole:
             return 0, said

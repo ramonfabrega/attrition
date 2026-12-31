@@ -64,6 +64,7 @@ sha="$1"; log="$2"; shift 2
 # passed through read as the gate tree's own HEAD, the commit of the gate
 # before (the tranche of 2026-11-27, second: a driver's `gate_run.sh HEAD`
 # gated the last landing again). Resolved here, before any `cd`.
+[ -n "${GATE_RUN_PRINT_FLAGS:-}" ] || rm -f "$log.kept"  # An older gate's of that name, ahead of every exit that writes the log anew.
 sha="$(git rev-parse --verify --quiet "$sha^{commit}")" || { echo "gate exit 96 (no commit $1 in $PWD)" > "$log"; exit 96; }
 case "$log" in /*) ;; *) log="$PWD/$log" ;; esac
 # **`--scope last` is the commit the last green gate ran on** (the pass of
@@ -127,7 +128,6 @@ esac
 cd "$root/.claude/worktrees/gate" || { echo "gate exit 97 (no gate tree)" > "$log"; exit 97; }
 git checkout -q --detach "$sha" || { echo "gate exit 96 (checkout $sha refused)" > "$log"; exit 96; }
 echo "Gate tree: $(pwd) at $(git rev-parse HEAD)" > "$log"
-rm -f "$log.kept"  # An older gate's of that name.
 # When it began, for `tools/gates.py`: `>` keeps the birth time of a log
 # name written before, and two such read 443 and 481 minutes (2026-11-16).
 echo "Gate start: $(date +%s) $(date '+%F %T %z')" >> "$log"

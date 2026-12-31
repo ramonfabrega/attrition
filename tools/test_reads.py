@@ -901,5 +901,26 @@ class WhoLaunchedIt(unittest.TestCase):
         self.assertFalse(any(map(reads.withheld, ('RON_INSTALL', 'ATTRITION_READS_TO', 'HOME', 'WORLD_FIRST'))))
 
 
+
+@unittest.skipUnless(sys.platform == 'darwin', 'the recorder is a dyld library')
+class Learnt(unittest.TestCase):
+    def test_a_temporary_name_the_run_made_is_no_line_of_a_list(self):
+        """Reader a's A1 (pass 1258, `learn.py`): the name holds a process, and the list is committed. `judge` passes it over."""
+        with tempfile.TemporaryDirectory() as room:
+            room = Path(os.path.realpath(room))
+            (room / 'x.c').write_text('#include <stdio.h>\n#include <stdlib.h>\n#include <unistd.h>\nint main(void) { char p[4096];'
+                                      'snprintf(p, sizeof p, "%s/drawn-%d", getenv("TMPDIR"), getpid()); FILE *f = fopen(p, "r");'
+                                      'if (!f) f = fopen(p, "w"); fclose(f); unlink(p);'
+                                      'snprintf(p, sizeof p, "%s/shared", getenv("TMPDIR")); access(p, F_OK); puts("test a ... ok"); }\n')
+            subprocess.run(['/usr/bin/cc', '-o', room / 'x', room / 'x.c'], check=True)
+            (room / 'tmp').mkdir()
+            (room / 'lists').mkdir()
+            (room / 'lists/always.tsv').write_text('')
+            env = {**{name: value for name, value in os.environ.items() if not name.startswith(reads.ENV_PREFIXES)}, 'TMPDIR': str(room / 'tmp')}
+            subprocess.run(reads.recorded([room / 'x'], room / 'r.rows', 'lib-x', env, room / 'lists'), env=env, check=True, stdout=subprocess.DEVNULL)
+            learnt = reads.learn('lib-x', [room / 'r.rows'], env, room / 'lists')
+        self.assertEqual([row[1] for row in learnt if row[0] == 'temp'], ['shared'])  # A name another laid is an input still.
+
+
 if __name__ == '__main__':
     unittest.main()
