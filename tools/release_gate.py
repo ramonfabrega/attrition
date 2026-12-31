@@ -1187,8 +1187,15 @@ SIM_CRATE = 'crates/sim/'
 # twenty rows, all `load.rs`. Not the whole of `crates/rondata/src/`, which
 # nearly every row lane touches; `TheGuardStepOnALane` reads the table and is
 # red on a row naming a file this list does not hold.
+# And the lists its binaries' reads are held to (the pass of 2026-12-30,
+# fifty-sixth): a list is judged by the tests that ran (`reads.settle`), so a
+# line taken out of one was red at the booking alone. No timings file names a
+# test of the sim or the client, so a crate that is kept runs them all. The
+# client's lists are beside its own inputs.
+READS_LISTS = 'docs/audit/reads/'
 SIM_BUILD_INPUTS = (SIM_CRATE, 'Cargo.toml', 'Cargo.lock', 'rust-toolchain.toml', '.cargo/',
-                    'tools/emu/', 'docs/NATIONS.md', 'tools/memcap.sh', 'crates/rondata/src/load.rs')
+                    'tools/emu/', 'docs/NATIONS.md', 'tools/memcap.sh', 'crates/rondata/src/load.rs',
+                    READS_LISTS + 'lib-sim.tsv', READS_LISTS + 'test-sweep_')
 
 
 # **A `--no-widen` lane that moves the sim's own source keeps the widenings**
@@ -1475,7 +1482,7 @@ def sim_crate_left(touched, *, lane, whole):
 # and a render lane's own.
 CLIENT_PACKAGE = 'client'
 CLIENT_BUILD_INPUTS = ('crates/client/', 'crates/render/', 'Cargo.toml', 'Cargo.lock', 'rust-toolchain.toml',
-                       '.cargo/')
+                       '.cargo/', *(f'{READS_LISTS}{name}.tsv' for name in ('bin-client', 'test-app', 'test-clock')))
 
 
 def client_crate_left(touched, *, lane, whole):
@@ -1822,6 +1829,10 @@ DIFF_OWES = {
     # not by their module. A binary is held to its marked names where it runs, and
     # the lane ran rondata's alone: one short test of each other library runs it.
     'docs/audit/reads/always.tsv': ('tests::the_whole_run_is_deterministic', 'play::tests::the_play_list_is_as_pinned'),
+    # Any other list is judged by its binary's tests, all of them: the sim's and
+    # the client's keep their crates (`SIM_BUILD_INPUTS`), and this binary's one
+    # is timed, so a lane left it. The one row here by a reading, no gate's red.
+    'docs/audit/reads/test-walk.tsv': ('a_game_that_fails_is_its_own_red_row',),
 }
 
 
