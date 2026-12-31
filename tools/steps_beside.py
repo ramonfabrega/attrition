@@ -8,7 +8,8 @@ What it holds to, each a case of `tools/explore/test_steps_beside.py`:
 
 * the first red in time is the gate's: a chain's stops the front by its pid and
   the other chains; the front's own lets the chains end, since a red gate says
-  all it can of the code, and stays the exit;
+  all it can of the code, and stays the exit, from its step's own exit on: a chain
+  red while the front still reads what that step left stops nobody (item 5793);
 * a chain that ended with a step unrun, or whose output could not be written, is
   a red: no thread dies in silence under a green gate;
 * a chain the front begins behind one of its own steps is held to all of this from there on;
@@ -260,16 +261,28 @@ def run_beside(chains, step, front, *, name, where=lambda command: '', children=
     """Run `step(command)` over each of `chains` beside `front()`. Raises the first
     red in time, its `.beside` the name of the step where a chain's it was.
 
-    `front(at, begin)` tells `at(name)` which step it is on, and may start a chain of its
+    `front(at, begin, exited)` tells `at(name)` which step it is on, and may start a chain of its
     own beside what it does next, `begin(chain, ready)`: that returns once `ready()` holds
-    or the chain has ended, whichever is first (item 5792)."""
+    or the chain has ended, whichever is first (item 5792). `exited()` says that the step it is
+    on has exited red by itself, and is the first red unless one was said before it; the
+    front then raises, or goes on where that exit is forgiven."""
     me, lock, reds, running, ended = threading.get_ident(), threading.Lock(), [], {}, []
-    split, on = Split(sys.stdout), ['the front']
+    split, on, own = Split(sys.stdout), ['the front'], []
 
     def red(who, error):
         with lock:
             reds.append((who, error))
-            return len(reds) == 1
+            return len(reds) == 1 and not own
+
+    def at(who):
+        with lock:
+            on[0] = who
+            own.clear()
+
+    def exited():
+        with lock:
+            if not reds:
+                own.append(on[0])
 
     def chain_of(chain):
         mine, who = threading.get_ident(), name(chain[0])
@@ -349,14 +362,18 @@ def run_beside(chains, step, front, *, name, where=lambda command: '', children=
                 running[thread.ident] = 'a step to come'
             started.set()
         try:
-            front(lambda who: on.__setitem__(0, who), begin)
+            front(at, begin, exited)
+            at(on[0])
             front_done.set()
         except (GateStopped, KeyboardInterrupt):
             raise
         except BaseException as error:  # noqa: B036 - raised again below.
             front_done.set()
             # Halted, its red is only the stop's.
-            if me not in children.halted and red(on[0], error):
+            if own:
+                with lock:
+                    reds.insert(0, (on[0], error))
+            if own or me not in children.halted and red(on[0], error):
                 with lock:
                     still = list(running.values())
                 if still:

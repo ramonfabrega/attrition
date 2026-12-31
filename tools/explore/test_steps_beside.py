@@ -9,6 +9,7 @@ import contextlib
 import json
 import os
 from pathlib import Path
+import shutil
 import signal
 import subprocess
 import sys
@@ -53,6 +54,8 @@ mark('ended')
 sys.exit(plan.get('exit', 0))
 '''
 
+OWN_TEST = 'walk::tests::a_rule_of_the_lane_s'
+
 
 class FailsOnce:
     """The gate's output on a disk that is full for one write: the first that holds `word`."""
@@ -94,6 +97,8 @@ def drive(here):
     (here / 'merge-pins.txt').write_text(said.replace('... ok', '... FAILED', 1) if red else said)
     (here / 'release.txt').write_text(fixtures.RELEASE_LOG if plan.get('release', {}).get('forgiven')
                                       else fixtures.GREEN_LOG)
+    if plan.get('release', {}).get('failed'):
+        (here / 'release.txt').write_text(fixtures.RELEASE_LOG.replace('diff::endpoint::the_handoff_s_endpoint', OWN_TEST))
     if plan.get('write fails'):
         sys.stdout = FailsOnce(sys.stdout, plan['write fails'])
     join, hold = threading.Thread.join, steps_beside.Split.hold
@@ -110,6 +115,14 @@ def drive(here):
                 and (here / f"ended-{plan['thread ends']}").exists():
             sys.exit()
         return hold(split, thread)
+    reports = gate._release_reports
+
+    def reading(*rest):
+        # The release step's own exit is behind it. `red while read` has said its red, and has done all it does of it.
+        (here / 'reading').touch()
+        while plan.get('red while read') and any(t.name == f"beside-{plan['red while read']}" for t in threading.enumerate()):
+            time.sleep(0.02)
+        return reports(*rest)
     real = gate.run_logged
 
     def stand(command, *, cwd, env, check, log=None, drain=False):
@@ -125,6 +138,7 @@ def drive(here):
     with patch.object(offline_tests, 'SUITES', ('alpha',)), patch.object(offline_tests, 'HEAVY_SUITES', set()), \
             patch.object(gate, 'run_logged', stand), patch.object(gate, '_REAL_RUN', stand), \
             patch.object(threading.Thread, 'join', joined), patch.object(steps_beside.Split, 'hold', held), \
+            patch.object(gate, '_release_reports', reading), \
             patch.object(gate, 'host_load', return_value=1.0), patch.object(gate, 'refuse_stale_agent_worktrees'), \
             patch.object(gate, 'branch_paths', return_value=['crates/sim/src/ai/army.rs', 'crates/client/src/main.rs']), \
             patch.object(gate, 'refuse_a_bare_booking_gate'), patch.object(gate, 'bare_gate_lock', return_value=None), \
@@ -311,6 +325,15 @@ class StepsBeside(unittest.TestCase):
         self.assertNotEqual(code, 0)
         self.assertEqual([l.partition(',')[0] for l in self.verdicts(lines)], ['Lane verdict: red in the offline step'])
 
+    def test_a_red_beside_after_a_forgiven_release_step_stops_the_other_chain(self):
+        # Forgiven, that exit is no red, and the first in time is the chain's.
+        gate = self.start(release=dict(forgiven=True, exit=101), offline=dict(wait=['front-ended'], exit=7),
+                          clippy=dict(wait=['never'], grandchild=True))
+        code, lines = self.ended(gate)
+        self.assertNotEqual(code, 0)
+        self.assertTrue([l for l in lines if l == 'Step red: offline, exit 7; stopped for it: clippy'], '\n'.join(lines))
+        self.order(lines, 'Step red: offline', 'Step stopped: clippy', 'Gate red: offline, exit 7')
+
     def test_a_release_step_forgiven_with_every_step_beside_green(self):
         gate = self.start(release=dict(forgiven=True, exit=101), offline=dict(wait=['front-ended']))
         code, lines = self.ended(gate)
@@ -318,6 +341,36 @@ class StepsBeside(unittest.TestCase):
         self.assertEqual([l.partition(':')[2].partition(' (')[0] for l in self.verdicts(lines)],
                          [" red only on the commander's lines"])
         self.order(lines, 'Test summary', 'clock begins', "Lane verdict: red only on the commander's lines", 'Gate minutes: ')
+
+    def test_a_release_step_red_by_itself_says_so_whoever_is_red_while_its_reports_are_read(self):
+        """Pass 1256's D3: it was `Step stopped: release`, with its failed tests and its 137 unsaid."""
+        for code, beside in ((101, 'offline'), (137, 'offline'), (101, 'merge pins'), (137, 'merge pins')):
+            with self.subTest(code=code, beside=beside):
+                for left in self.here.iterdir():
+                    shutil.rmtree(left) if left.is_dir() else left.unlink()
+                gate = self.start(booking=beside == 'merge pins', red_while_read=beside, release=dict(failed=True, exit=code),
+                                  **{beside.replace(' ', '_'): dict(builds=[], wait=['reading'], exit=7)})
+                ended, lines = self.ended(gate)
+                self.assertNotEqual(ended, 0)
+                self.order(lines, f'Step red: {beside}, exit 7', 'release begins', 'Test summary: ', f'  failed: rondata::{OWN_TEST}',
+                           f'Gate red: release, exit {code}; also red: {beside}', 'Gate steps: ')
+                self.assertFalse([l for l in lines if l.startswith('Step stopped: release')])
+                self.assertIn(f'returned non-zero exit status {code}', lines[-1])
+                self.assertTrue((self.here / 'ended-debug').exists())  # The second red stops no other chain.
+                if beside == 'offline':
+                    self.assertEqual(len(self.verdicts(lines)), 1)
+                    self.assertIn(OWN_TEST, self.verdicts(lines)[0])
+                    self.assertIn('(137)' if code == 137 else 'red', self.verdicts(lines)[0])
+                    self.assertTrue(self.read()['verdict'].startswith('red'), self.read())
+
+    def test_a_release_step_forgiven_and_a_step_beside_red_while_its_reports_are_read(self):
+        gate = self.start(red_while_read='offline', release=dict(forgiven=True, exit=101),
+                          offline=dict(wait=['reading'], exit=7))
+        code, lines = self.ended(gate)
+        self.assertNotEqual(code, 0)
+        self.order(lines, 'Step red: offline, exit 7', 'Test summary: ', 'Gate red: offline, exit 7')
+        self.assertFalse([l for l in lines if l.startswith('Step stopped: release')])
+        self.assertEqual([l.partition(',')[0] for l in self.verdicts(lines)], ['Lane verdict: red in the offline step'])
 
     def test_the_gate_stopped_ends_its_children_and_holds_no_seat(self):
         for signum in (signal.SIGTERM, signal.SIGINT):
