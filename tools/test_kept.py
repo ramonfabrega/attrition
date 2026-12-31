@@ -17,8 +17,8 @@ import reads  # noqa: E402
 
 # A test binary in little. A test reads its own file of the install and is red where that
 # begins with `n`; `lists` lists the directory, `asks` looks for a file that is not there
-# and `turned` one that is red, or reads another file, by its own file's mode, which no
-# row of a record holds (item 5781a). Each leaves a row in the run's own directory. A file
+# and `turned` one that is red, or reads another file, by its directory's mode, which no
+# row of a record holds (item 5781a; a file's own is in its stamp since 5785). Each leaves a row in the run's own directory. A file
 # that begins with `e` and a number has the process end on it, once every verdict is said:
 # an exit, or a signal where it is negative.
 BINARY = r"""
@@ -50,10 +50,10 @@ int main(int argc, char **argv) {
         snprintf(path, sizeof path, "%s/%s", install, name);
         int red = first(path) == 'n';
         struct stat of;
-        if (!strcmp(name, "turned") && !stat(path, &of)) {
-            if (of.st_mode & S_IXUSR) red = 1;
+        if (!strcmp(name, "turned") && !stat(install, &of)) {
+            if (of.st_mode & S_IWOTH) red = 1;
             snprintf(path, sizeof path, "%s/other", install);
-            if (of.st_mode & S_IXGRP) first(path);
+            if (of.st_mode & S_IWGRP) first(path);
         }
         if (!strcmp(name, "lists")) { DIR *all = opendir(install); while (readdir(all)); closedir(all); }
         if (!strcmp(name, "asks")) { snprintf(path, sizeof path, "%s/none", install); red |= !access(path, F_OK); }
@@ -222,9 +222,9 @@ class Library(unittest.TestCase):
         self.assertIn('would keep 4 of 5 units', self.gate()[1])
 
     def test_a_verdict_that_turned_on_what_nobody_records_is_red(self):
-        """The standing check, on an input the recorder truly leaves out: a file's mode."""
+        """The standing check, on an input the recorder truly leaves out: a directory's mode."""
         self.gate()
-        (self.install / 'turned').chmod(0o744)
+        self.install.chmod(0o757)
         code, said, _ = self.gate(whole=True)
         self.assertEqual(code, kept.DRIFT, said)
         self.assertIn('turned: its record says ok and it is FAILED', said)
@@ -235,11 +235,11 @@ class Library(unittest.TestCase):
 
     def test_a_read_that_turned_on_what_nobody_records_is_red_though_the_verdict_stands(self):
         self.gate()
-        (self.install / 'turned').chmod(0o654)
+        self.install.chmod(0o775)
         code, said, _ = self.gate()
         self.assertEqual(code, 0, said)  # Said at any gate, and red at a whole one.
         self.assertIn('turned: read file install other sha256:', said)
-        (self.install / 'turned').chmod(0o644)
+        self.install.chmod(0o755)
         code, said, _ = self.gate(whole=True)
         self.assertEqual(code, kept.DRIFT, said)
         self.assertIn('turned: did not read file install other sha256:', said)

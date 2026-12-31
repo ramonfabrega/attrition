@@ -163,12 +163,12 @@ class Host:
             if shape == 'names':
                 return 'names:' + hashlib.sha256('\n'.join(sorted(os.listdir(path))).encode()).hexdigest()
             stat = os.stat(path)
+            stamp = reads.held(kind, reads.stamp(stat))
             if shape == 'stamp':
-                said = f'stamp:{reads.stamp(stat)}'
-                return reads.by_name(said, path) if kind == 'stat' else said
+                return reads.by_name(f'stamp:{stamp}', path) if kind == 'stat' else f'stamp:{stamp}'
             if shape == 'sha256':
                 whole = os.path.isfile(path) and (kind == 'program' or stat.st_size <= reads.BIG)
-                return reads.digest_once(path, reads.stamp(stat)) if whole else f'stamp:{reads.stamp(stat)}'
+                return reads.digest_once(path, stamp) if whole else f'stamp:{stamp}'
         except OSError:
             return 'gone'
         return None

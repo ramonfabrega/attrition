@@ -270,7 +270,7 @@ class Recorded(unittest.TestCase):
             path = f'{first}:{second}:/usr/bin:/bin'
             red, said = self.run_script('', program=[asks], code=number, listed='child\ttool\n', PATH=path)
             self.assertEqual(red, 0, said)
-            self.assertRegex(self.record, rf'(?m)^stat\tpath\ttool\t{at}/tool stamp:\d+:[\d.]+:\d+$')
+            self.assertRegex(self.record, rf'(?m)^stat\tpath\ttool\t{at}/tool stamp:\d+:[\d.]+:\d+:[\d.]+$')
             self.assertEqual(f'absent\tpath\ttool\t{first}/tool absent\n' in self.record, at is second)
 
     def test_a_file_looked_for_over_the_tree_is_a_row_a_directory(self):
@@ -388,6 +388,24 @@ class Recorded(unittest.TestCase):
                 self.assertEqual(self.otherwise(), [])
                 after()
                 self.assertIn(row, self.otherwise(), self.record)
+
+    def test_a_stamp_holds_what_changed_the_file_and_left_its_time(self):
+        """A10 of pass-1254 and 5781a: a file's mode, and a rewrite in place whose time was set back.
+        A row valued by its hash says what it holds, and its change time says no more."""
+        path = str(self.data)
+        def rewritten():
+            was = os.stat(path)
+            self.data.write_text('TOLD\n')
+            os.utime(path, ns=(was.st_atime_ns, was.st_mtime_ns))
+        for told, script, big, act, moved in (
+                ('its mode', f'import os; os.stat({path!r})', reads.BIG, lambda: self.data.chmod(0o600), ['stat told.txt']),
+                ('rewritten', f'open({path!r}).read()', 3, rewritten, ['file told.txt']),
+                ('its mode, hashed', f'open({path!r}).read()', reads.BIG, lambda: self.data.chmod(0o644), [])):
+            with self.subTest(told), unittest.mock.patch.object(reads, 'BIG', big):
+                self.run_script(script, listed='ron-data\t**\n')
+                self.assertEqual(self.otherwise(), [])
+                act()
+                self.assertEqual(self.otherwise(), moved)
 
     def test_a_link_the_run_made_and_asked_about_is_its_own(self):
         link = str(self.home / 'links')

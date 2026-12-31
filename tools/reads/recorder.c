@@ -7,7 +7,7 @@
 // is a green that tested nothing. `reads.py` judges the rows afterwards.
 //
 // A row is tab-separated: kind, pid, value, thread, name; thread and name in
-// hex. A value is what the call saw at that moment (`size:mtime:inode`), so a
+// hex. A value is what the call saw at that moment (`size:mtime:inode:ctime`), so a
 // file that changed under the run can be told from one that did not.
 //   start     a process this library stands in; value its parent's pid, name
 //             its executable
@@ -189,8 +189,9 @@ static const char *whole(int dir, const char *path, char *room) {
 }
 
 static void stamp(char *value, size_t size, const struct stat *s) {
-  snprintf(value, size, "%lld:%lld.%09ld:%llu", (long long)s->st_size, (long long)s->st_mtimespec.tv_sec,
-           s->st_mtimespec.tv_nsec, (unsigned long long)s->st_ino);
+  snprintf(value, size, "%lld:%lld.%09ld:%llu:%lld.%09ld", (long long)s->st_size, (long long)s->st_mtimespec.tv_sec,
+           s->st_mtimespec.tv_nsec, (unsigned long long)s->st_ino, (long long)s->st_ctimespec.tv_sec,
+           s->st_ctimespec.tv_nsec);
 }
 
 static void hashed(char *to, size_t size, const char *text) {

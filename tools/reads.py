@@ -34,7 +34,7 @@ Nothing here refuses a read either: the tests run to their own verdicts and
 the binary is red afterwards, naming the path and the test.
 
 **What a record holds**, of the five ways a run can depend on the host:
-  a file opened       yes, with its hash (over `BIG`, its size, time and inode)
+  a file opened       yes, with its hash (over `BIG`, its `stamp`)
   a library loaded    yes, with its hash, by the binary or a child, linked
                       or `dlopen`ed; one looked for by a bare name and found
                       nowhere is not seen
@@ -110,7 +110,7 @@ WIDTHS = {
     '--test-threads': 'how many of a binary\'s tests run at once, each in a thread of its own',
 }
 # A dump of the archive is gigabytes: over this a file's identity stands for
-# its hash. A rewrite that kept size, time and inode would pass unseen.
+# its hash, its change time among it (`stamp`).
 BIG = 64 * 2**20
 SEALED = ('/System/', '/usr/lib/', '/usr/share/', '/usr/libexec/', '/usr/bin/', '/usr/sbin/', '/bin/', '/sbin/',
           '/Library/Apple/', '/dev/')
@@ -598,13 +598,23 @@ def digest(path):
 
 @functools.lru_cache(maxsize=None)
 def digest_once(path, _stamp):
-    """A file's digest, one time for one size, time and inode: what the replay ahead of
+    """A file's digest, one time for one stamp (`held`): what the replay ahead of
     a run hashed (`tools/kept.py`) is not hashed again to judge it."""
     return digest(path)
 
 
 def stamp(stat):
-    return f'{stat.st_size}:{stat.st_mtime_ns // 10**9}.{stat.st_mtime_ns % 10**9:09d}:{stat.st_ino}'
+    """What stands for a file that is not hashed: its size, time and inode, and the inode's
+    change time, which a mode, a link or a rewrite moves though its own time is set back."""
+    modified, changed = (f'{ns // 10**9}.{ns % 10**9:09d}' for ns in (stat.st_mtime_ns, stat.st_ctime_ns))
+    return f'{stat.st_size}:{modified}:{stat.st_ino}:{changed}'
+
+
+def held(kind, value):
+    """As much of a stamp as a row of `kind` is held to: all of it where the stamp is the
+    row's value, and no change time where a hash is, or the names of a directory."""
+    hashes = kind in ('list', 'program') or kind in ('file', 'library') and int(value.split(':')[0]) <= BIG
+    return value.rpartition(':')[0] if hashes else value
 
 
 def hashed(text):
@@ -633,7 +643,7 @@ def valued(kind, value, absolute):
     if kind in ('env', 'refused'):
         return 'refused' if kind == 'refused' else value
     if kind == 'program':
-        return digest_once(absolute, value) if stamp_now(absolute) == value else 'moved'
+        return digest_once(absolute, value) if stamp_now(absolute, kind) == value else 'moved'
     if kind == 'absent':
         return 'absent' if value == 'made' or not os.path.lexists(absolute) else 'moved'
     try:
@@ -644,7 +654,7 @@ def valued(kind, value, absolute):
         now = os.stat(absolute)
         if value == 'directory':
             return by_name('directory', absolute) if os.path.isdir(absolute) else 'moved'
-        if stamp(now) != value:
+        if held(kind, stamp(now)) != value:
             return 'moved'
         if kind == 'list':
             return 'names:' + hashlib.sha256('\n'.join(sorted(os.listdir(absolute))).encode()).hexdigest()
@@ -657,9 +667,9 @@ def valued(kind, value, absolute):
         return 'moved'
 
 
-def stamp_now(path):
+def stamp_now(path, kind):
     try:
-        return stamp(os.stat(path))
+        return held(kind, stamp(os.stat(path)))
     except OSError:
         return None
 
@@ -724,14 +734,15 @@ def told_apart(took):
     asked = {}
     for kind, role, name, value, _, absolute in took:
         if not sealed(role, name) and role not in ('child', 'opaque') and kind not in ('env', 'environ'):
-            asked.setdefault((kind, role, name, absolute, value.startswith('link:')), set()).add(value)
+            asked.setdefault((kind, role, name, absolute, link := value.startswith('link:')), set()).add(
+                held(kind, value) if ':' in value and not link else value)
     told = {}
     for key, values in asked.items():
         # What says most: a call that says only that a file stands says no
         # other than a stat does; two stats that differ are a file that moved.
         most = [value for value in values if ':' in value] or [value for value in values if value != 'there'] or ['there']
         told[key] = most[0] if len(most) == 1 or key[0] in ('refused', 'absent') else '-'
-        if 'replaced' in values and all(value == stamp_now(key[3]) for value in values if ':' in value):
+        if 'replaced' in values and all(value == stamp_now(key[3], key[0]) for value in values if ':' in value):
             told[key] = 'replaced'  # And what the run left there is all its others read.
         elif 'replaced' in values:
             told[key] = '-'
@@ -767,7 +778,7 @@ def lines_of(took, told, values, was, where, outside=0, more=()):
     holds a record to."""
     lines = {('system', 'host', 'build', system_build())}
     for kind, role, name, value in was:
-        lines.add((kind, *placed(name, where), digest_once(name, stamp_now(name)) if os.path.isfile(name) else 'moved')
+        lines.add((kind, *placed(name, where), digest_once(name, stamp_now(name, 'program')) if os.path.isfile(name) else 'moved')
                   if kind == 'binary' else (kind, role, name, value))
     for kind, role, name, value, *_ in took:
         if role in ('child', 'opaque') or kind in ('env', 'environ'):
