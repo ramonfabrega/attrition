@@ -56,8 +56,10 @@ int main(int argc, char **argv) {
     const char *install = getenv("RON_INSTALL"), *rows = getenv("RON_WINDOW_ROWS");
     int passed = 0, failed = 0;
     getenv("RON_WALK_STRIDE");
+    // `turned` alone asks for no verifier (item 5791): its red is no verifier's.
+    int bare = argc > 2 && !strcmp(argv[2], "turned");
     // The emulator run again on a hit, as a sweep's verifier does: its `uv` looks here.
-    if (getenv("RON_VERIFY_EMU")) { snprintf(path, sizeof path, "%s/.cache/uv/emulated", getenv("HOME")); access(path, F_OK); }
+    if (!bare && getenv("RON_VERIFY_EMU")) { snprintf(path, sizeof path, "%s/.cache/uv/emulated", getenv("HOME")); access(path, F_OK); }
     if (getenv("SWEEPS")) {
         snprintf(path, sizeof path, "%s/Library/Caches/attrition/emu-cache/one.rows.gz", getenv("HOME"));
         first(path);
@@ -65,7 +67,8 @@ int main(int argc, char **argv) {
         snprintf(path, sizeof path, "%s/.cache/uv/once", getenv("HOME"));
         if (!strcmp(getenv("SWEEPS"), "once") && !getenv("RON_VERIFY_EMU")) access(path, F_OK);
     }
-    if (!getenv("RON_VERIFY_ORACLE")) getenv("RON_VERIFY_PREFIX_REUSE");
+    if (bare) ;
+    else if (!getenv("RON_VERIFY_ORACLE")) getenv("RON_VERIFY_PREFIX_REUSE");
     else { getenv("RON_DISABLE_FAST_COMPARE_NOTES"); getenv("RON_VERIFY_COMPARE_NOTES"); }
     // A binary beside the library is asked for its tests, and told what it leaves out.
     char *all[] = {argv[0], "one", "two", "lists", "asks", "turned", "guard"}, *left[8];
@@ -91,8 +94,15 @@ int main(int argc, char **argv) {
             snprintf(path, sizeof path, "%s/other", install);
             if (of.st_mode & S_IWGRP) first(path);
         }
+        // What the verifier's own run finds: red by the install's mode again, and at a whole gate alone.
+        if (!strcmp(name, "asks") && !stat(install, &of) && !(of.st_mode & S_IXOTH) && getenv("RON_VERIFY_ORACLE")) red = 1;
         if (!strcmp(name, "asks") && !*_NSGetEnviron()) return 9;  // As a test that starts a child does.
-        if (!strcmp(name, "lists")) { DIR *all = opendir(install); while (readdir(all)); closedir(all); }
+        if (!strcmp(name, "lists")) {  // And reads the file `late`, where it is there.
+            DIR *all = opendir(install);
+            for (struct dirent *entry; (entry = readdir(all));)
+                if (!strcmp(entry->d_name, "late")) { snprintf(path, sizeof path, "%s/late", install); first(path); }
+            closedir(all);
+        }
         if (!strcmp(name, "asks")) { snprintf(path, sizeof path, "%s/none", install); red |= !access(path, F_OK); }
         if (getenv("READS") && (!strcmp(name, "guard") || !strcmp(name, "reader"))) {
             snprintf(path, sizeof path, "%s/one.row", rows);
@@ -723,6 +733,78 @@ class Library(unittest.TestCase):
         code, said, _ = self.gate(whole=True)
         self.assertEqual(code, reads.TESTS_FAILED, said)  # The test's own red, and no record to hold it to.
 
+    def moving(self, what, does=None, at='hold'):
+        """The host moves under a gate: `what` of the install is written anew, or `does` done, ahead of the check, or once the records were asked."""
+        real = getattr(kept.Keeper, at)
+
+        def moved(keeper, *args):
+            out = real(keeper, *args) if at == 'ask' else None
+            does() if does else (self.install / what).write_text('yes, at another moment\n')
+            return out if at == 'ask' else real(keeper, *args)
+        return patch.object(kept.Keeper, at, moved)
+
+    def test_a_verdict_that_turned_is_said_though_a_row_moved_under_the_run(self):
+        """Reader e's E1 (pass 1256, `rig_hold.py`): exit 101, `1 not compared … and none is another`, and the record had said `ok`."""
+        self.install.chmod(0o775)  # `turned` reads `other`, which is the row that moves.
+        self.gate()
+        self.install.chmod(0o757)
+        with self.moving('other'):
+            code, said, _ = self.gate(whole=True)
+        self.assertEqual(code, kept.DRIFT, said)
+        self.assertIn('Kept red: turned: its record says ok and it is FAILED', said)
+        self.assertIn('1 in part, for the host moved under them: turned (file install other)', said)
+        self.assertNotIn('none is another', said)
+        self.assertTrue(self.store.aside.exists())
+
+    def test_a_row_that_moved_under_the_run_is_no_miss_and_what_is_beside_it_is_held(self):
+        self.gate()
+        with self.moving('two', at='ask'):
+            code, said, _ = self.gate(whole=True)
+        self.assertEqual(code, 0, said)
+        self.assertIn('Kept: 3 units held to their records, what a whole gate says otherwise set aside, and none is another; '
+                      '1 in part, for the host moved under them: one (file install two)', said)
+        self.assertEqual(len(self.store.read()), 4)
+        # A file laid in a directory whose listing is a row, and read: the listing's, and no miss.
+        with self.moving(None, lambda: (self.install / 'late').write_text('yes'), at='ask'):
+            code, said, _ = self.gate(whole=True)
+        self.assertEqual(code, 0, said)
+        self.assertIn('lists (list install .)', said)
+
+    def test_a_read_nobody_recorded_beneath_a_listing_that_moved_is_a_miss(self):
+        """What stood there before the gate was no less an input for a neighbour laid since."""
+        whole = reads.told_apart
+        with patch.object(reads, 'told_apart', lambda took: {key: value for key, value in whole(took).items() if key[2] != 'lists'}):
+            self.gate()
+        with self.moving(None, lambda: (self.install / 'late').write_text('yes'), at='ask'):
+            code, said, _ = self.gate(whole=True)
+        self.assertEqual(code, kept.DRIFT, said)
+        self.assertIn('Kept red: lists: read file install lists sha256:', said)
+
+    def test_a_red_of_the_gate_s_own_verifier_is_no_miss_and_sets_nothing_aside(self):
+        """Reader e's E6 (pass 1256, `rig_verifier.py`): exit 105, every store set aside, and each whole gate after it 105 until a hand."""
+        self.gate()
+        self.install.chmod(0o754)
+        code, said, _ = self.gate(whole=True)
+        self.assertEqual(code, reads.TESTS_FAILED, said)
+        self.assertIn('Kept: asks: FAILED where its record says ok, under RON_VERIFY_EMU, RON_VERIFY_ORACLE, which it asks for and this gate turned on: '
+                      'its record goes, and no store is set aside', said)
+        self.assertNotIn('Kept red', said)
+        self.assertNotIn('none is another', said)
+        self.assertFalse(self.store.aside.exists())
+        self.assertEqual(sorted(one.tests for one in self.store.read().values()), [('lists',), ('one', 'two'), ('turned',)])
+        self.assertIn('Kept: 4 units left a green record', self.gate()[1])  # As no landing's gate asks it.
+
+    def test_a_verifier_s_red_is_forgiven_where_the_verdict_is_all_that_differs(self):
+        """E6 is no door: a read beside the verdict is a miss. (A red of a unit that asks for no verifier is one in the test above these.)"""
+        whole = reads.told_apart
+        with patch.object(reads, 'told_apart', lambda took: {key: value for key, value in whole(took).items() if key[2] != 'asks'}):
+            self.gate()
+        self.install.chmod(0o754)
+        code, said, _ = self.gate(whole=True)
+        self.assertEqual(code, kept.DRIFT, said)
+        self.assertIn('Kept red: asks: its record says ok and it is FAILED', said)
+        self.assertIn('Kept red: asks: read file install asks sha256:', said)
+
     def test_a_read_that_turned_on_what_nobody_records_is_red_though_the_verdict_stands(self):
         self.gate()
         self.install.chmod(0o775)
@@ -1190,6 +1272,30 @@ class Beside(unittest.TestCase):
         code, said, _ = self.gate(whole=True, RON_NEW='1')
         self.assertEqual(code, kept.DRIFT, said)
         self.assertIn('Kept red: records of test-sweep_a_f stand for 1 units and none was held to one', said)
+
+    def test_a_binary_whose_record_was_held_to_nothing_is_named(self):
+        """Reader c's C3 (a) (pass 1256): three whole gates in a row held the sweep to nothing, and none said its name."""
+        self.gate()
+        code, said, _ = self.gate(whole=True)
+        self.assertNotIn('held to nothing', said)
+        with open(self.targets[0][0], 'ab') as sink:
+            sink.write(b'another')
+        for n in range(2):
+            (self.install / 'one').write_text(f'yes, {n}\n')
+            code, said, _ = self.gate(whole=True)
+            self.assertEqual(code, 0, said)
+            self.assertIn('Kept: held to nothing: lib-sim (another binary), test-sweep_a_f (a row the host answers otherwise: file install one)', said)
+
+    def test_a_row_that_moved_under_the_run_waives_no_other_of_a_binary_s_one_record(self):
+        """Reader c's C3 (b) (pass 1256): `two` written after the replay, and a record that names no `one` was exit 0."""
+        whole = reads.told_apart
+        with patch.object(reads, 'told_apart', lambda took: {key: told for key, told in whole(took).items() if key[2] != 'one'}):
+            self.gate()
+        with Library.moving(self, 'two', at='ask'):
+            code, said, _ = self.gate(whole=True)
+        self.assertEqual(code, kept.DRIFT, said)
+        self.assertIn('Kept red: test-sweep_a_f, its 6 tests,: read file install one sha256:', said)
+        self.assertNotIn('install two sha256', said)
 
     def test_a_binary_that_said_other_tests_than_it_was_asked_is_red(self):
         """The two halves are the whole by the names the loader gives, or the binary is no pass."""
