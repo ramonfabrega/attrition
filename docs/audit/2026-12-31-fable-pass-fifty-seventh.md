@@ -51,7 +51,7 @@ both archives. The ordinary pass before it is
 | the rubric (`pass-1256/rubric.txt`) | unmoved in every cell: ported 751, replaced by design 331, open 559 of 3,611, lockstep bytes 78.1 % |
 | the suite (`docs/audit/2026-10-15-suite-timings.txt`) | 3,756 tests, 9,410 s, as the pass before; no test untimed |
 | the disk (`pass-1256/acts.log`) | 116 GB free; the archives 141.2 GiB of 140, the twelve wrong-file games, Ramon's; the caches 30.3 of 30, the 0.3 being the five readers' copies of `tools/`, which item 5790's note starts from and the next pass clears; the temporary directory 6.2 of 6, gate reports the gates sweep after a day; the build trees 31.8 of 40 |
-| the pass's gates | three on the pass's commit, in the gate tree: a booking gate at tier 1 to file the records under the turned word's head (`gates/gate-pass-1256a.log`), the same again to see the keeping fire (`-1256b.log`), and the whole gate (`gate-pass-1256.log`), which holds what the second kept; their lines and exits are the logs', and the handover and the opener quote them |
+| the pass's gates, on `4fcb7d69c` in the gate tree | **the first booking gate** (`gates/gate-pass-1256a.log`, tier 1, 9.6 minutes): `would keep 0 of 1075 units … not: 1072 the tools or the lists are others`, and 1,037 units left a green record. **The second, the same line** (`-1256b.log`, **2.3 minutes**, release 1.2): `Kept: 894 of 1075 units were not run`, 3,358 of the library's 3,617 tests and 5,661 of eleven binaries beside it; `Test summary:` and `Fixture audit: 330731 requests, 0 missing` as the first's. **The whole gate** (`gate-pass-1256.log`, verifiers on, 10 of 10 steps, 40.6 minutes): `Kept: 894 units held to their records, what a whole gate says otherwise set aside, and none is another; 2444 rows more are the emulator's own run`; 3,896 library tests, 0 missing fixtures of 338,863 requests; `368 walked, 0 kept; 4725 CPU-seconds, 617 s; 368 rows stood`; `Windows: 434 of 436`; library 1,691 s at 9.25 cores, 0 s past twelve. Its offline step was red once and green when run again: below. The last gate, whole, is on the commit that mends that case, and its log is the handover's |
 
 No still was drawn: no file of `crates/client`, `crates/render` or
 `crates/sim` moved between `3a18af687` and `f17c500bd`. Act 8's scan
@@ -137,7 +137,21 @@ six ran `claude-opus-5-6` in every request.
 
 ## What the pass got wrong
 
+**A case the pass merged rode on the host's load, and the pass's own
+whole gate found it.** Builder M's case for D7 asked that no step at
+all be stopped; under the whole gate (a load of 46.5 on 16 cores) the
+other chain was still at `debug`, was rightly stopped, and the case
+was red. The gate ran its offline step once more "when the host falls
+under its cores" and it was green 125 s on, 5.5 minutes for 1.6: which
+is reader d's D6, unsettled an hour before and now seen, as item
+5787's T4 had seen it (reader e's E2). The case asks now for what it
+is about, that nothing of the release step is stopped; three runs
+green, the mutant it stands for still red. The pass had read the
+builder's diff of the code and not its new cases against the file's
+own first paragraph, "no case rides on the host's load".
+
 Its notes' times ran fast on a guessed clock from 05:46 to 06:08,
 the second pass running to do so; corrected from `date` and the
 agents' own durations. Its first handoff was 95 bytes over the
-section's bound.
+section's bound, and its clause for `docs/LOOP.md` 617 over that
+section's.

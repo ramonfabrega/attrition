@@ -287,9 +287,11 @@ class StepsBeside(unittest.TestCase):
         self.assertTrue((self.here / 'ended-release').exists())
         self.order(lines, 'Step red: offline, exit 7', 'release begins', 'Test summary', 'Gate red: offline, exit 7',
                    'Lane verdict: red in the offline step')
-        # The release step had ended: nothing of it is stopped, and what it said is printed.
+        # The release step had ended: nothing of it is stopped, and what it said is printed. The other
+        # chain may still be at `debug` and is then stopped, rightly: under a whole gate's load (46.5 on
+        # 16 cores, `gate-pass-1256.log`) it was, and a case that asked for no stopped step at all was red.
         self.assertNotIn('release', next(l for l in lines if l.startswith('Step red: offline')))
-        self.assertFalse([l for l in lines if l.startswith('Step stopped: ')])
+        self.assertFalse([l for l in lines if l.startswith('Step stopped: release')])
         self.assertEqual(len(self.verdicts(lines)), 1)
         self.assertTrue(self.read()['verdict'].startswith('red'), self.read())
 

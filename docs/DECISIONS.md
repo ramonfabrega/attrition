@@ -28699,6 +28699,13 @@ item 5791's: a release step red by itself printed as stopped in a
 window of half a second, a stopped release step counted a full gate
 by `lane_gates.py`, the child that outlives the stop, and, unsettled,
 whether the gate's own load now earns its offline red a second run.
+**That last was then seen in the pass's own whole gate**
+(`gate-pass-1256.log`): a case builder M had written asked that no
+step at all be stopped, the other chain was still at `debug` under a
+load of 46.5 on 16 cores, the offline step was red, and it was run
+once more and green 125 s on, as item 5787's T4 had been (reader e's
+E2). The case is narrowed to the step it is about; the two logs are
+what item 5791 starts D6 from.
 
 **§6. Item 5789 is seated, amended** (reader c's C10). Its numbers
 stand and two of its means do not: asked at its start the client's

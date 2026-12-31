@@ -25158,3 +25158,7 @@ subject has left moves the keeper's own tools, and on those it pays nothing. I h
 instrument is built, and what it is for is the work that was paused to build it.
 
 What I got wrong: I guessed at the clock in my notes again, and ran fast again, a day after writing that down.
+And I read the builder's code and not its new test cases against that file's own first promise, that no case rides
+on the host's load. One did. My own whole gate found it, went red in its offline step, ran the step again once the
+host was quiet and called it green: the very thing a reader had marked unsettled an hour earlier. The case is
+narrowed, and the last gate is on that commit.
