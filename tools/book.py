@@ -236,14 +236,14 @@ is the reflex after it.
 import itertools
 import argparse
 import ast
+import atexit
 import bisect
-import io
+import operator
 import os
 import re
 import shlex
 import subprocess
 import sys
-import tarfile
 import tempfile
 from pathlib import Path
 
@@ -538,13 +538,71 @@ class Expr:
         return items, trailing
 
 
+# **What a process has read once is not read again** (item 5783): a file at a commit named
+# by its hash, by root and revision; a text and the addresses it cites, by git's name for
+# the object; and a constant's tokens, a function's body and a
+# tuple of the gate's, by the text they stand in, so a text that moved is read anew. The
+# offline step replays some twenty bookings of the past through here, 221 askings that
+# read the same files, tokens and documents over: 137 tests, 168 s.
+FIXED = re.compile(r'[0-9a-f]{7,40}(?:\^\d*|~\d+)*\Z')
+AT_A_COMMIT, TEXT_OF, CITED_IN = {}, {}, {}
+TOKENS, BODIES, TUPLES = {}, {}, {}
+
+
+class Blobs:
+    """One `git cat-file --batch` over a repository, kept open: a `git show` a file is
+    23 ms, and a replay of a booking reads a hundred."""
+
+    kept = None
+
+    def __init__(self, root):
+        self.root = str(root)
+        self.git = subprocess.Popen(['git', 'cat-file', '--batch'], cwd=root, stdin=subprocess.PIPE,
+                                    stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
+
+    def read(self, spec):
+        self.git.stdin.write(spec.encode() + b'\n')
+        self.git.stdin.flush()
+        head = self.git.stdout.readline().split()
+        if len(head) != 3 or head[1] != b'blob':
+            raise ValueError(f'{spec}: {head}')
+        said = self.git.stdout.read(int(head[2]) + 1)[:-1]
+        if len(said) != int(head[2]):
+            raise ValueError(f'{spec}: cut')
+        return head[0].decode(), said
+
+    @classmethod
+    def close(cls):
+        blobs, cls.kept = cls.kept, None
+        if blobs is not None:
+            blobs.git.kill()
+            blobs.git.communicate()
+
+
+atexit.register(Blobs.close)
+
+
+def blob(root, spec):
+    """`(object, bytes)` of `revision:path` or of an object's name, or None where the
+    reader has none to give: `git show` says why."""
+    try:
+        if Blobs.kept is None or Blobs.kept.root != str(root):
+            Blobs.close()
+            Blobs.kept = Blobs(root)
+        return Blobs.kept.read(spec)
+    except (OSError, ValueError):
+        Blobs.close()  # What it had left to say would be the next one's answer.
+        return None
+
+
 class Tree:
     """The Rust a booking is held to: the working tree under `root`, or the
     tree at git revision `rev`."""
 
     def __init__(self, root=ROOT, rev=None):
         self.root, self.rev = Path(root), rev
-        self.texts = {}
+        self.fixed = (str(self.root), rev) if rev is not None and FIXED.match(rev) else None
+        self.texts = {} if self.fixed is None else AT_A_COMMIT.setdefault(self.fixed, {})
         self.since = False  # `base`, once asked
         self.batteries = None  # `battery_scores`, once read
         self.cited = []  # every constant read, `NAME (file:line)`, the ones it names first
@@ -562,11 +620,19 @@ class Tree:
                 except OSError as e:
                     raise Refused(f'cannot read {rel}: {e}')
             else:
-                got = subprocess.run(['git', 'show', f'{self.rev}:{rel}'], cwd=self.root,
-                                     capture_output=True, text=True)
-                if got.returncode:
-                    raise Refused(f'cannot read {rel}{self.where()}: {got.stderr.strip()}')
-                self.texts[rel] = got.stdout
+                said = blob(self.root, f'{self.rev}:{rel}')
+                if said is None:
+                    got = subprocess.run(['git', 'show', f'{self.rev}:{rel}'], cwd=self.root,
+                                         capture_output=True, text=True)
+                    if got.returncode:
+                        raise Refused(f'cannot read {rel}{self.where()}: {got.stderr.strip()}')
+                    self.texts[rel] = got.stdout
+                else:
+                    # One text an object: most files stand unmoved from commit to commit.
+                    name, raw = said
+                    if name not in TEXT_OF:
+                        TEXT_OF[name] = raw.decode().replace('\r\n', '\n').replace('\r', '\n')
+                    self.texts[rel] = TEXT_OF[name]
         return self.texts[rel]
 
     def base(self):
@@ -598,29 +664,18 @@ class Tree:
         if name in seen:
             raise Refused(f'cannot read {name} from {rel}{self.where()}: it is defined by itself')
         text = self.read(rel)
-        heads = list(re.finditer(r'\bconst\s+' + re.escape(name) + r'\s*:[^=]*=', text))
-        if len(heads) != 1:
+        if (text, name) not in TOKENS:
+            TOKENS[text, name] = const_tokens(text, name)
+        defined, line, toks, unreadable = TOKENS[text, name]
+        if defined != 1:
             raise Refused(f'cannot read {name} from {rel}{self.where()}: '
-                          f'it is defined {len(heads)} times, and a pin is read from one definition')
-        at = f'{rel}:{text.count(chr(10), 0, heads[0].start()) + 1}'
+                          f'it is defined {defined} times, and a pin is read from one definition')
+        at = f'{rel}:{line}'
         try:
-            toks, depth, pos = [], 0, heads[0].end()
-            while True:
-                m = TOKEN.match(text, pos)
-                if not m:
-                    raise ValueError(f'unreadable at {text[pos:pos + 24]!r}')
-                pos = m.end()
-                kind, tok = m.lastgroup, m.group()
-                if kind == 'skip':
-                    continue
-                if kind == 'punct' and tok in '([{':
-                    depth += 1
-                elif kind == 'punct' and tok in ')]}':
-                    depth -= 1
-                elif tok == ';' and depth == 0:
-                    break
-                toks.append((kind, tok))
-            value = Expr(toks, lambda n: self.const(rel, n, seen + (name,))[0]).parse()
+            if unreadable:
+                raise ValueError(unreadable)
+            # Evaluated anew each time: a value is a list its caller may write.
+            value = Expr(list(toks), lambda n: self.const(rel, n, seen + (name,))[0]).parse()
         except (ValueError, IndexError, TypeError) as e:
             raise Refused(f'cannot read {name} from {at}{self.where()}: {e}')
         self.cited.append(f'{name} ({at})')
@@ -632,6 +687,30 @@ class Tree:
         if type(v) is not int:
             raise Refused(f'cannot read {name} from {at}{self.where()}: it is not an integer')
         return v, at
+
+
+def const_tokens(text, name):
+    """`(times defined, line, tokens, what could not be read)` of `const name` in a text."""
+    heads = list(re.finditer(r'\bconst\s+' + re.escape(name) + r'\s*:[^=]*=', text))
+    if len(heads) != 1:
+        return len(heads), None, (), None
+    line = text.count(chr(10), 0, heads[0].start()) + 1
+    toks, depth, pos = [], 0, heads[0].end()
+    while True:
+        m = TOKEN.match(text, pos)
+        if not m:
+            return 1, line, (), f'unreadable at {text[pos:pos + 24]!r}'
+        pos = m.end()
+        kind, tok = m.lastgroup, m.group()
+        if kind == 'skip':
+            continue
+        if kind == 'punct' and tok in '([{':
+            depth += 1
+        elif kind == 'punct' and tok in ')]}':
+            depth -= 1
+        elif tok == ';' and depth == 0:
+            return 1, line, tuple(toks), None
+        toks.append((kind, tok))
 
 
 def rust_lines(text):
@@ -1244,10 +1323,24 @@ def rust_fn(tree, rel, name):
     """`(body, 'file:line')` of `fn name` in `rel`: its braces matched past
     strings, chars and comments. Refused unless the file defines it once."""
     text = tree.read(rel)
+    if (text, name) not in BODIES:
+        BODIES[text, name] = fn_body(text, name)
+    defined, line, body = BODIES[text, name]
+    if defined != 1:
+        raise Refused(f'cannot read fn {name} from {rel}{tree.where()}: it is defined {defined} times')
+    at = f'{rel}:{line}'
+    if body is None:
+        raise Refused(f'cannot read fn {name} from {at}{tree.where()}: its braces do not close')
+    tree.cited.append(f'{name} ({at})')
+    return body, at
+
+
+def fn_body(text, name):
+    """`(times defined, line, body)` of `fn name` in a text; no body where its braces do not close."""
     heads = list(re.finditer(r'\bfn\s+' + re.escape(name) + r'\s*[(<]', text))
     if len(heads) != 1:
-        raise Refused(f'cannot read fn {name} from {rel}{tree.where()}: it is defined {len(heads)} times')
-    at = f'{rel}:{text.count(chr(10), 0, heads[0].start()) + 1}'
+        return len(heads), None, None
+    line = text.count(chr(10), 0, heads[0].start()) + 1
     start = text.find('{', heads[0].end())
     depth, pos = 0, start
     while 0 <= pos < len(text):
@@ -1258,9 +1351,8 @@ def rust_fn(tree, rel, name):
         depth += {'{': 1, '}': -1}.get(text[pos], 0)
         pos += 1
         if depth == 0:
-            tree.cited.append(f'{name} ({at})')
-            return text[start:pos], at
-    raise Refused(f'cannot read fn {name} from {at}{tree.where()}: its braces do not close')
+            return 1, line, text[start:pos]
+    return 1, line, None
 
 
 def literal(body, pattern, what, at, tree, count=1):
@@ -1565,19 +1657,20 @@ def cited(text):
 
 
 def documents(tree):
-    """`(path under docs/, text)` of every `.md` of the tree, or of its commit."""
+    """`(path under docs/, git's name for it, bytes)` of every `.md` of the tree, which has no
+    name, or of its commit, whose bytes `blob` reads by the name."""
     if tree.rev is None:
         root = tree.root / 'docs'
         for p in sorted(root.rglob('*.md')):
-            yield str(p.relative_to(root)), p.read_bytes()
+            yield str(p.relative_to(root)), None, p.read_bytes()
         return
-    got = subprocess.run(['git', 'archive', '--format=tar', tree.rev, 'docs'], cwd=tree.root, capture_output=True)
-    if got.returncode:
-        raise Refused(f'cannot read docs/{tree.where()}: {got.stderr.decode(errors="replace").strip()}')
-    with tarfile.open(fileobj=io.BytesIO(got.stdout)) as tar:
-        for m in tar:
-            if m.isfile() and m.name.endswith('.md'):
-                yield m.name.removeprefix('docs/'), tar.extractfile(m).read()
+    got = subprocess.run(['git', 'ls-tree', '-r', '-z', tree.rev, 'docs/'], cwd=tree.root, capture_output=True)
+    if got.returncode or not got.stdout:
+        raise Refused(f'cannot read docs/{tree.where()}: {got.stderr.decode(errors="replace").strip() or "none there"}')
+    for row in got.stdout.decode().split('\0')[:-1]:
+        (_, kind, name), rel = row.split('\t')[0].split(), row.split('\t', 1)[1]
+        if kind == 'blob' and rel.endswith('.md'):
+            yield rel.removeprefix('docs/'), name, None
 
 
 ENTERED = {}
@@ -1619,7 +1712,7 @@ def entered(path, hooks, keep=None):
                 if raw is None:
                     vas.update(va for kind, va in zip(seen, words[1::8]) if kind == 0)
                 else:  # asked of the set as it is read: the whole set of a log is never built
-                    vas.update(va for kind, va in zip(seen, words[1::8]) if kind == 0 and va in raw)
+                    vas |= raw.intersection(itertools.compress(words[1::8], map(operator.not_, seen)))
                 full = got == TRACE_PIECE
                 del words, seen
                 if not full:
@@ -1632,6 +1725,29 @@ def entered(path, hooks, keep=None):
         ENTERED[key] = (hits, kinds)
     hits, kinds = ENTERED[key]
     return hits | {rva + IMAGE_BASE for rva, kind in hooks if kind in kinds}
+
+
+def citations(tree):
+    """`(path under docs/, the addresses it cites)` of every `.md` the Rust reads."""
+    out = []
+    for rel, name, raw in documents(tree):
+        if rel.startswith('audit/') and '-territory-' in rel:
+            continue
+        if name not in CITED_IN:
+            if raw is None:
+                _, raw = blob(tree.root, name) or (None, None)
+                if raw is None:
+                    raise Refused(f'cannot read docs/{rel}{tree.where()}: git has no object {name}')
+            try:
+                addresses = cited(raw.decode())
+            except UnicodeDecodeError:
+                addresses = []  # the Rust reads such a file as empty
+            if name is None:
+                out.append((rel, addresses))
+                continue
+            CITED_IN[name] = addresses
+        out.append((rel, CITED_IN[name]))
+    return out
 
 
 def blind_refusals(text, tree):
@@ -1659,15 +1775,8 @@ def blind_refusals(text, tree):
     names = {int(f[0], 16): f[1] for f in (line.split('\t') for line in rust_lines(index.read_text())) if len(f) > 1
              and re.fullmatch(r'[0-9a-fA-F]{1,8}', f[0])}
     cites = {}
-    for rel, raw in itertools.chain(((r, b) for r, b in documents(tree) if r != 'QUEUE.md'),
-                                    [('QUEUE.md', text.encode())]):
-        if rel.startswith('audit/') and '-territory-' in rel:
-            continue
-        try:
-            said = raw.decode()
-        except UnicodeDecodeError:
-            continue  # the Rust reads such a file as empty
-        for a in cited(said):
+    for rel, addresses in [(r, a) for r, a in citations(tree) if r != 'QUEUE.md'] + [('QUEUE.md', cited(text))]:
+        for a in addresses:
             if a in names:
                 cites.setdefault(a, set()).add(rel)
     # The union is kept, a set a tree's list and never a set a log: the same
@@ -2137,16 +2246,20 @@ def gate_tuple(tree, name):
     """A tuple of strings `release_gate.py` assigns `name`; None where the
     tree's copy assigns it nowhere."""
     src = tree.read(GATE_PY)
+    if (src, name) in TUPLES:
+        return TUPLES[src, name]
     try:
         found = [n.value for n in ast.parse(src).body if isinstance(n, ast.Assign)
                  and any(isinstance(t, ast.Name) and t.id == name for t in n.targets)]
         if not found:
+            TUPLES[src, name] = None
             return None
         if len(found) != 1:
             raise ValueError(f'it is assigned {len(found)} times')
         value = ast.literal_eval(found[0])
         if not isinstance(value, tuple) or not all(isinstance(v, str) for v in value):
             raise ValueError('it is not a tuple of strings')
+        TUPLES[src, name] = value
         return value
     except (SyntaxError, ValueError) as e:
         raise Refused(f'cannot read {name} from {GATE_PY}{tree.where()}: {e}')

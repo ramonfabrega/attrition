@@ -13,6 +13,7 @@ import unittest
 from unittest.mock import patch
 
 from explore import test_release_gate as mock
+from explore.gate_fixtures import host_read_once
 import gates
 import isolated_tests
 import release_gate
@@ -20,6 +21,10 @@ import test_runtime
 import walks
 
 LANDING = walks.landing_stride()
+
+
+def setUpModule():
+    host_read_once(mock.gate)
 
 
 def ask(name, stride):

@@ -19,7 +19,11 @@ spec = importlib.util.spec_from_file_location('release_gate', Path(__file__).res
 gate = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(gate)
 import offline_tests
-from explore.gate_fixtures import CLOCK_LOG, MockGateCase, merge_pins_log, offline_log, write_check_log
+from explore.gate_fixtures import CLOCK_LOG, MockGateCase, host_read_once, merge_pins_log, offline_log, write_check_log
+
+
+def setUpModule():
+    host_read_once(gate)
 
 
 def write_request(directory, present=True, name='fixture', test='test'):

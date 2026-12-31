@@ -219,7 +219,7 @@ class Lease:
                 # Its own locks say whose they are before the seats are counted.
                 self._describe()
                 self.lent = min(self.lend, _room(
-                    self.directory, pool=(self.pool, self.pool_seats) if self.pool else None))
+                    self.directory, pools=[(self.pool, self.pool_seats)] if self.pool else ()))
                 self.fds += _take(self.directory, 'lent', self.lent, LEND_TO)
                 if not self.cpu and not self.lent:
                     self._close()
@@ -363,24 +363,36 @@ def _quiet(path):
     return True
 
 
-def _room(directory, memory_mib=0, pool=None):
+def seats_held(directory=DEFAULT):
+    """The seats held on the host now, by right and lent, off one look at the locks."""
+    try:
+        mutex = (Path(directory) / 'admission.lock').open('r')
+    except FileNotFoundError:
+        return 0
+    with mutex:
+        fcntl.flock(mutex, fcntl.LOCK_SH)
+        return len(_status(directory)) + len(_status(directory, 'lent', LEND_TO))
+
+
+def _room(directory, memory_mib=0, pools=()):
     """How many seats may be lent now, to a lease that has its memory already or to
-    one of `memory_mib` more. `pool` is `(tag, seats)`: what the asking pool holds by
-    its own count, in place of its leases here, since one it has started and the host
-    has not yet admitted is in no lock. The caller holds `admission.lock`."""
+    one of `memory_mib` more. `pools` is `(tag, seats)` of the asking pool and of the
+    lane beside it, each counted as the larger of what it says and the locks its tag
+    holds: a lease started and not yet admitted is in no lock, and a killed supervisor's
+    child holds one its pool has taken off its count. The caller holds `admission.lock`."""
     directory = Path(directory)
     if not all(_quiet(directory / name) for name in ('waiting.lock', 'drain.lock')):
         return 0
     held = _status(directory) + _status(directory, 'lent', LEND_TO)
-    tag, own = pool or (None, 0)
-    seats = LEND_TO - own - sum(tag is None or (row['owner'] or {}).get('pool') != tag for row in held)
+    of = [(row['owner'] or {}).get('pool') for row in held]
+    seats = LEND_TO - sum(max(own, of.count(tag)) for tag, own in pools) - sum(tag not in dict(pools) for tag in of)
     if seats <= 0:
         return 0
     free = (MEMORY_MIB // QUANTUM_MIB - len(_status(directory, 'memory', MEMORY_MIB // QUANTUM_MIB))) * QUANTUM_MIB
     return seats if free - memory_mib >= LEND_FREE_MIB else 0
 
 
-def room(directory=DEFAULT, memory_mib=0, pool=None):
+def room(directory=DEFAULT, memory_mib=0, pools=()):
     """The seats the host would lend a lease of `memory_mib` now: a peek, which the
     lease itself settles. None where admission is off, since nobody can be asked."""
     if admission_off():
@@ -390,7 +402,7 @@ def room(directory=DEFAULT, memory_mib=0, pool=None):
     ensure_nofile()
     with (directory / 'admission.lock').open('a') as mutex:
         fcntl.flock(mutex, fcntl.LOCK_EX)
-        return _room(directory, memory_mib, pool)
+        return _room(directory, memory_mib, pools)
 
 
 @contextlib.contextmanager
