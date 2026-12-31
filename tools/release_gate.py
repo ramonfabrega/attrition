@@ -103,6 +103,7 @@ import os
 from pathlib import Path
 import re
 import shutil
+import signal
 import subprocess
 import time
 import sys
@@ -115,6 +116,7 @@ from test_runtime import DEFAULT_LIBRARY_SLOTS, LENT_LIBRARY_SLOTS, QUIET_LIBRAR
 from resource_budget import CPU as HOST_CPU_SLOTS, MEMORY_MIB as HOST_MEMORY_MIB, OFF_MARKER, admission_off
 from resource_budget import lent as lease_lent, status as lease_status
 import host_creations
+from steps_beside import CHILDREN, GateStopped, ends_with_its_children, run_beside, said_of
 import walks
 
 # One whole lane gate at a time, host-wide (the tranche of 2026-11-12).
@@ -146,7 +148,7 @@ def phase_budget(command, *, drain=False):
         return CLOCK_BESIDE_LOAD  # the clock's first attempt, beside load (`CLOCK_TARGET`)
     if any(str(a).endswith('offline_tests.py') for a in command):
         return 4, 1024
-    if any(str(a).endswith('source_pins.sh') for a in command) or 'fmt' in command:
+    if any(str(a).endswith('source_pins.sh') for a in command) or 'fmt' in command or is_guard_suites(command):
         return 2, 1024
     if any(str(a).endswith('guard.sh') for a in command) and '--built' not in command:
         return 2, 4096  # the reflex's reservation (3 GiB measured); its rebuild ceiling is phase_limit's
@@ -204,8 +206,9 @@ def run_logged(command, *, cwd, env, check, log=None, drain=False):
             (['--drain'] if drain else []) + ['--'] + command
     if log is None:
         return subprocess.run(command, cwd=cwd, env=env, check=check)
+    CHILDREN.check()
     with open(log, 'wb') as sink, subprocess.Popen(
-            command, cwd=cwd, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT) as child:
+            command, cwd=cwd, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT) as child, CHILDREN.of(child):
         for line in child.stdout:
             sys.stdout.buffer.write(line)
             sys.stdout.buffer.flush()
@@ -1618,6 +1621,7 @@ def wait_for_quiet(cores, within, *, load, poll=QUIET_POLL):
     the last load read."""
     waited = 0
     while load is not None and load > cores and waited < within:
+        CHILDREN.check()  # Another step's red ends the wait.
         quiet_sleep(poll)
         waited += poll
         load = host_load()
@@ -2372,7 +2376,7 @@ def check_combined(*, combined, lane, scope):
                          'give it --scope or --lane')
 
 
-def before_release(install, sim_left=False):
+def before_release(install):
     """Every gate's steps before its merge pins or its release step, in order.
     `tools/pregate.py` runs this same list before a lane's gate."""
     # **The pins that read the tree go first** (Loop 4070): 4063's inline
@@ -2388,9 +2392,9 @@ def before_release(install, sim_left=False):
     # step still runs every one of them.
     return [
         ['sh', 'tools/source_pins.sh'],
+        ['cargo', 'fmt', '--check'],
         [sys.executable, 'tools/offline_tests.py', '--jobs', '6'],
         ['cargo', 'clippy', '--all-targets', '--', '-D', 'warnings'],
-        ['cargo', 'fmt', '--check'],
         ['cargo', 'run', '-p', 'rondata', '--', str(install)],
         # The reflex script on the release profile (the thirty-fifth steer: a
         # debug build a gate was three minutes, forty-four gates a tranche);
@@ -2399,19 +2403,55 @@ def before_release(install, sim_left=False):
         # release run. It also runs the sim's library in debug (item 5096,
         # DECISIONS 177 §6), the one place a `debug_assert` a fixture trips is
         # a red.
-        # A lane that leaves the sim crate's release binaries leaves its debug
-        # library too (`--sim-left`, DECISIONS 197 §2): no path it builds from moved.
-        ['zsh', 'tools/guard.sh', '--built'] + (['--sim-left'] if sim_left else []),
+        # The gate runs that library as a step of its own (`debug_command`): it
+        # takes the debug build's lock and the rest of the guard the release one's.
+        ['zsh', 'tools/guard.sh', '--built', '--sim-left'],
     ]
+
+
+# **The steps that run beside the release step** (item 5788, DECISIONS 228 §4),
+# off the table of its journal: what each holds while it runs. The offline step
+# holds no lock of Cargo's; clippy, the survey and the sim's debug library hold
+# `target/debug`'s, one after another, so none waits on it with its seats held.
+# What takes `target/release`'s stays in line: the guard, the merge's pins and
+# the release step itself. The pins and the format stay ahead of them all: they
+# cost seconds, and no build is begun on a tree they are red on.
+BESIDE = (('offline',), ('clippy', 'survey', 'debug'))
+
+
+def debug_command():
+    """The sim's library in debug, `guard.sh --built`'s own line (item 5096),
+    which a test holds this to."""
+    return ['cargo', 'test', '-q', '-p', 'sim', '--lib', '--', f'--test-threads={DEBUG_THREADS}',
+            '--skip', 'docs_guard', '--skip', 'no_float']
+
+
+DEBUG_THREADS = 8  # `phase_budget`'s seats for it.
+
+
+# The suites of the offline step that `guard.sh` runs when that step has not
+# passed. A lane whose offline red is left to the booking gate runs them again.
+GUARD_SUITES = ('test_brief', 'test_queueledger', 'test_guard_reflex', 'test_corpus_pins',
+                'test_sweep_gen.FamilyRegistrations')
+
+
+def guard_suites_command():
+    return ['zsh', '-c', f"cd tools/explore && python3 -m unittest -q {' '.join(GUARD_SUITES)}"]
+
+
+def is_guard_suites(command):
+    return list(command) == guard_suites_command()
 
 
 def gate(install, *, report_dir=None, require_fixtures=False, test_threads=2, run=None,
          lane=False, tests=None, item=None, base='worktree-replan-pdb', scope=None, isolated=None,
          no_widen=False, whole=False, git=subprocess.run, whole_lock=None, gate_lock=None,
-         shadow_from=None, library_slots=None, tier=2, release_slots=None):
+         shadow_from=None, library_slots=None, tier=2, release_slots=None, together=None):
     if run is None:
         run = run_logged
     mock_run = run is not _REAL_RUN
+    # A mock's steps run one after another, in the list's order, by the same code.
+    together = not mock_run if together is None else together
     # `git` runs the gate's own reads of the tree (`branch_paths`,
     # `base_moved`); the offline cases hand it a fixture so none reads the
     # tree the gate runs in (item 3366).
@@ -2688,7 +2728,11 @@ def gate(install, *, report_dir=None, require_fixtures=False, test_threads=2, ru
     # and never inferred.
     # The steps before the release step are `before_release`'s, the list the
     # lane's reflex before a gate reads too (`tools/pregate.py`).
-    commands = before_release(install, sim_left)
+    commands = before_release(install)
+    if not sim_left:
+        # A lane that leaves the sim crate's release binaries leaves its debug
+        # library too (DECISIONS 197 §2): no path it builds from moved.
+        commands.insert(-1, debug_command())
     # The booking gate's two (the pass of 2026-11-15): the pins a merge moves
     # before its release step (`MERGE_PINS`), and the clock after it
     # (`clock_command`; beside load first, alone under a drained lease only
@@ -2757,7 +2801,7 @@ def gate(install, *, report_dir=None, require_fixtures=False, test_threads=2, ru
               + (f"; base {base} is not a ref here, so nothing widened" if touched is None else '')
               + kept_line(paperwork, kept) + sim_clause + client_clause, flush=True)
     reached = []
-    seconds = []
+    seconds = {}  # By the command's identity: the steps end in no order.
     verdicts = []
     held = whole_lane_lock(lane=lane, whole=whole, item=item, path=whole_lock)
     gate_held = (None if (mock_run and gate_lock is None)
@@ -2774,12 +2818,14 @@ def gate(install, *, report_dir=None, require_fixtures=False, test_threads=2, ru
     slots = (None if not lane or (mock_run and release_slots is None)
              else (release_slots or lane_release_slot_paths()))
     release_slot = (None if slots is None
-                    else lambda: lane_release_slot(lane=lane, item=item, paths=slots))
+                    else lambda: lane_release_slot(lane=lane, item=item, paths=slots, sleep=CHILDREN.sleep))
+    gate_began = time.monotonic()
     try:
-        _run_steps(commands, run=run, env=env, audit_dir=audit_dir, report_dir=report_dir,
-                   require_fixtures=require_fixtures, reached=reached, lane=lane, word=tests,
-                   seconds=seconds, verdicts=verdicts, release_slot=release_slot,
-                   whole=booking_whole, offline_left=offline_left(touched, lane=lane))
+        with ends_with_its_children():
+            _run_steps(commands, run=run, env=env, audit_dir=audit_dir, report_dir=report_dir,
+                       require_fixtures=require_fixtures, reached=reached, lane=lane, word=tests,
+                       seconds=seconds, verdicts=verdicts, release_slot=release_slot,
+                       whole=booking_whole, offline_left=offline_left(touched, lane=lane), together=together)
         if lane:
             # Loop 3341: the base is read after the steps, so the line is
             # the freshest a lane can have before its done line.
@@ -2794,14 +2840,27 @@ def gate(install, *, report_dir=None, require_fixtures=False, test_threads=2, ru
                                  "before your done line (Loop 3341)")
             if not verdicts:
                 print(LANE_GREEN, flush=True)
+    except GateStopped as stopped:
+        print(f'Gate red: stopped by {signal.Signals(stopped.signum).name}; its children ended with it', flush=True)
+        raise
+    except Exception as failure:
+        if lane and (who := getattr(failure, 'beside', None)):
+            print(f'Lane verdict: red in the {who} step, beside the release step ({said_of(failure)})', flush=True)
+        raise
     finally:
         # Item 5353: above the receipt's tail, which readers take by position
         # (`Gate steps:` fourth from last, `Host top:` last).
         print(host_creations.line(creations_at_start, creations_reading()), flush=True)
         print(threads_line(host_threads(), threads_at_start), flush=True)
         print(lease_line(host_lease(), lease_at_start), flush=True)
-        print(minutes_line([step_name(c) for c in commands], seconds), flush=True)
-        print(steps_line(commands, reached), flush=True)
+        # In the list's order, whichever began first.
+        ran = [c for c in commands if any(c is r for r in reached)]
+        ordered = ran + [c for c in commands if not any(c is r for r in ran)]
+        print(minutes_line([step_name(c) for c in ordered], [seconds.get(id(c), 0.0) for c in ran],
+                           wall=time.monotonic() - gate_began,
+                           beside=[step_name(c) for c in ran if step_name(c) in sum(BESIDE, ())] if together else ()),
+              flush=True)
+        print(steps_line(ordered, ran), flush=True)
         print(admission_line(admission_summary(report_dir)), flush=True)
         print(load_line(load_at_start, host_load(), os.cpu_count() or 0), flush=True)
         print(top_line(host_top(), top_at_start), flush=True)
@@ -3223,6 +3282,10 @@ def step_name(command):
         return 'fmt'
     if command[:3] == ['cargo', 'run', '-p']:
         return 'survey'
+    if is_guard_suites(command):
+        return 'guard suites'
+    if list(command) == debug_command():
+        return 'debug'
     if '--release' in command:
         return 'release'
     if any(str(a).endswith('guard.sh') for a in command):
@@ -3230,14 +3293,17 @@ def step_name(command):
     return command[-1]
 
 
-def minutes_line(names, seconds):
+def minutes_line(names, seconds, wall=None, beside=()):
     """`Gate minutes: offline 0.3, clippy 1.9, …; not reached: …` — where a
     gate's minutes went, step by step (the forty-second pass: the lane gate
     is two thirds of what a landing waits, and the receipt said only that
-    its steps ran)."""
+    its steps ran). `wall` is the gate's own, which its steps no longer sum to
+    since some run `beside` the rest (item 5788): named, and past a `;`."""
     ran = [f'{n} {s / 60:.1f}' for n, s in zip(names, seconds)]
     rest = names[len(seconds):]
     line = 'Gate minutes: ' + (', '.join(ran) or 'none ran')
+    if wall is not None:
+        line += f'; wall {wall / 60:.1f}' + (f", with {', '.join(beside)} beside the rest" if beside else '')
     if rest:
         line += f"; not reached: {', '.join(rest)}"
     return line
@@ -3590,9 +3656,12 @@ def _run_cleaning_a_stale_cache(command, *, run, env, log, report_dir, audit_dir
 
 def _run_steps(commands, *, run, env, audit_dir, report_dir, require_fixtures, reached,
                lane=False, word=(), seconds=None, verdicts=None, release_slot=None,
-               whole=True, offline_left=False):
+               whole=True, offline_left=False, together=False):
+    """The steps in line, and `BESIDE`'s chains beside those that follow them;
+    the clock is last and alone, since it measures the host."""
     passed = set()
-    for command in commands:
+
+    def step(command):
         is_release = step_name(command) == 'release'
         # Item 5344: the wait for a slot is before the step's clock starts,
         # so `Gate minutes:` stays the steps' own.
@@ -3605,6 +3674,32 @@ def _run_steps(commands, *, run, env, audit_dir, report_dir, require_fixtures, r
         finally:
             if slot is not None:
                 free_slot(slot)
+
+    chains = [[c for c in commands if step_name(c) in names] for names in BESIDE]
+    of_chains = [c for chain in chains for c in chain]
+    if not together or not of_chains:
+        for command in commands:
+            step(command)
+        return
+    ahead = commands[:next(i for i, c in enumerate(commands) if step_name(c) in sum(BESIDE, ()))]
+    rest = [c for c in commands if not any(c is x for x in ahead + of_chains)]
+
+    def front(at):
+        for command in rest:
+            if not is_clock(command):
+                at(step_name(command))
+                step(command)
+    for command in ahead:
+        step(command)
+    run_beside(chains, step, front, name=step_name, where=lambda c: step_log(report_dir, c))
+    for command in rest:
+        if is_clock(command):
+            step(command)
+
+
+def step_log(report_dir, command):
+    name = step_name(command)
+    return report_dir / ('release-tests.log' if name == 'release' else name.replace(' ', '-') + '.log')
 
 
 def _run_step(command, *, run, env, audit_dir, report_dir, require_fixtures, reached,
@@ -3623,10 +3718,11 @@ def _run_step(command, *, run, env, audit_dir, report_dir, require_fixtures, rea
     if step_name(command) == 'guard':
         if lane:
             child_env['RON_LANE'] = '1'
-        if {'pins', 'offline', 'fmt'} <= passed:
+        # The offline step is every gate's, beside this one: its red is the
+        # gate's, and one left to the booking gate runs these suites itself.
+        if {'pins', 'fmt'} <= passed:
             child_env['RON_GUARD_PRIOR_STEPS_DONE'] = '1'
-    extra = {'log': str(report_dir / ('release-tests.log' if is_release
-                                      else step_name(command).replace(' ', '-') + '.log'))}
+    extra = {'log': str(report_dir / 'release-tests.log' if is_release else step_log(report_dir, command))}
     try:
         reached.append(command)
         ok = True
@@ -3636,6 +3732,9 @@ def _run_step(command, *, run, env, audit_dir, report_dir, require_fixtures, rea
         elif step_name(command) == 'offline':
             ok = _run_offline(command, run=run, env=child_env, log=extra['log'],
                               again_log=str(report_dir / 'offline-again.log'), lane=lane, left=offline_left)
+            if not ok:
+                run(guard_suites_command(), cwd=ROOT, env=child_env, check=True,
+                    log=str(report_dir / 'guard-suites.log'))
         else:
             _run_cleaning_a_stale_cache(command, run=run, env=child_env, log=extra['log'],
                                         report_dir=report_dir, audit_dir=audit_dir, is_release=is_release)
@@ -3645,6 +3744,7 @@ def _run_step(command, *, run, env, audit_dir, report_dir, require_fixtures, rea
         if ok:
             passed.add(step_name(command))
     except subprocess.CalledProcessError as failure:
+        CHILDREN.check()
         failure.walk_red = walk_red(extra['log']) if is_release else None
         if is_merge_pins(command):
             print(merge_pins_line(extra['log'], failure.returncode), flush=True)
@@ -3655,8 +3755,9 @@ def _run_step(command, *, run, env, audit_dir, report_dir, require_fixtures, rea
         held = failure
     finally:
         if seconds is not None:
-            seconds.append(time.monotonic() - began)
-        if is_release:
+            seconds[id(command)] = time.monotonic() - began
+        # A release step stopped for another's red has no verdict of its own.
+        if is_release and not CHILDREN.stopped():
             try:
                 summary, tests = _release_reports(audit_dir, report_dir, extra['log'], completed)
             except (OSError, ValueError) as error:
@@ -3922,6 +4023,10 @@ def main():
             raise
         print(f'Gate red in the walk ahead of the tests, exit {failure.returncode}: {said}', flush=True)
         sys.exit(failure.returncode)
+    except GateStopped as stopped:
+        # As the signal would have ended it, which `gate_run.sh` writes as `gate exit`.
+        signal.signal(stopped.signum, signal.SIG_DFL)
+        os.kill(os.getpid(), stopped.signum)
     finally:
         if held is not None:
             free_slot(held)

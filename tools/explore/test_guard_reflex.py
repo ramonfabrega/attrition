@@ -321,7 +321,7 @@ class BeforeTheGate(unittest.TestCase):
     def test_the_last_line_says_what_ran_and_what_is_the_gate_s(self):
         code, _, out = self.pregate()
         self.assertEqual(code, 0)
-        self.assertIn('Ran pins, offline, clippy, fmt, survey, guard. Left to the gate:', out[-1])
+        self.assertIn('Ran pins, fmt, offline, clippy, survey, guard. Left to the gate:', out[-1])
         for left in ('slow offline suites', "sim's debug library", 'release step', 'clock', 'no verdict'):
             self.assertIn(left, out[-1])
         # `docs_guard` takes a journal's quoted verdict: this must not read as one.

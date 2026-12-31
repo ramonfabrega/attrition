@@ -34,7 +34,7 @@ TIMED_OUT = 124  # `resource_budget.supervise`'s own exit
 def steps(install, filters=()):
     """The gate's list, the two slow parts cut."""
     out = []
-    for command in gate.before_release(install, sim_left=True):
+    for command in gate.before_release(install):
         name = gate.step_name(command)
         out.append(command + (['--light'] if name == 'offline' else list(filters) if name == 'guard' else []))
     return out
