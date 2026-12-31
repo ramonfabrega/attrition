@@ -18,17 +18,22 @@ import reads  # noqa: E402
 # A test binary in little. A test reads its own file of the install and is red where that
 # begins with `n`; `lists` lists the directory, `asks` looks for a file that is not there
 # and `turned` one that is red, or reads another file, by its own file's mode, which no
-# row of a record holds (item 5781a). Each leaves a row in the run's own directory.
+# row of a record holds (item 5781a). Each leaves a row in the run's own directory. A file
+# that begins with `e` and a number has the process end on it, once every verdict is said:
+# an exit, or a signal where it is negative.
 BINARY = r"""
 #include <dirent.h>
+#include <signal.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include <sys/stat.h>
 #include <unistd.h>
+static int ends;
 static int first(const char *path) {
     FILE *file = fopen(path, "r");
     int c = file ? fgetc(file) : 'y';
+    if (c == 'e') fscanf(file, "%d", &ends);
     if (file) fclose(file);
     return c;
 }
@@ -62,6 +67,9 @@ int main(int argc, char **argv) {
     }
     printf("\ntest result: %s. %d passed; %d failed; 0 ignored; 0 measured; 9 filtered out; finished in 0.10s\n",
            failed ? "FAILED" : "ok", passed, failed);
+    fflush(stdout);
+    if (ends < 0) { signal(-ends, SIG_DFL); raise(-ends); }
+    if (ends) return ends;
     return failed ? 101 : 0;
 }
 """
@@ -118,6 +126,7 @@ class Library(unittest.TestCase):
                                    peaks={}, keeper=keeper)
             if code in (0, reads.TESTS_FAILED):
                 code = runner.keeping(keeper, code)
+        self.keeper = keeper
         self.rows = {path.name: path.read_text() for path in (out / 'windows').glob('*.row')}
         ran = sorted(name for log in (out / 'tests').glob('*.log') for name in reads.told_of(log).tests)
         return code, said.getvalue(), ran
@@ -173,6 +182,20 @@ class Library(unittest.TestCase):
         self.assertEqual(self.store.read()[kept.unit(('asks',))].rows, before.rows)
         (self.install / 'none').unlink()
         self.assertIn('would keep 3 of 5 units', self.gate()[1])  # The listing's, made with the file there, is not.
+
+    def test_a_group_that_ended_badly_after_its_last_ok_leaves_no_green_record(self):
+        """Each of its tests said `ok`, and what came after is the process's own word (item 5785)."""
+        for ends in (101, 125, 137, -11):
+            with self.subTest(ends):
+                (self.install / 'two').write_text(f'e{ends}\n')
+                code, said, ran = self.gate()
+                self.assertEqual((code, ran), (0, sorted(NAMES)), said)  # What the gate says of its tests stands.
+                rows, = [rows for rows, _ in self.keeper.fresh.values() if ('verdict', 'test', 'two', 'ok') in rows]
+                self.assertIn(('unkept', 'run', 'failed', '1'), rows)
+                came_to, = [value for kind, _, name, value in rows if (kind, name) == ('verdict', 'exit')]
+                self.assertNotEqual(came_to, '0')
+                self.assertIn('Kept: 3 units left a green record', said)
+                self.assertNotIn(kept.unit(('one', 'two')), self.store.read())
 
     def test_a_row_that_cannot_be_asked_is_a_unit_not_kept(self):
         host = kept.Host({'HOME': str(self.room), 'RON_INSTALL': str(self.install), 'TMPDIR': str(self.room / 'temp')})

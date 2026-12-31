@@ -872,9 +872,10 @@ def settle(binary, raw, filed, tests, environ, lists=None, processes=None, code=
     many the runner started: each leaves one. `code` is the exit the run came
     to and `said_by` what its tests did (`Told`): the record holds both.
 
-    `apart`, `{record's name: Told}` of the run's processes, is given in place of each
-    `Told` that process's own record (item 5782): `(rows, the paths it made)`. What it
-    read that another of them left is `unkept left` there, an input of its own."""
+    `apart`, `{record's name: (its exit, Told)}` of the run's processes, is given in place
+    of each such pair that process's own record (item 5782): `(rows, the paths it made)`.
+    One that ended badly after its last test said `ok` is `unkept failed`. What it read
+    that another of them left is `unkept left` there, an input of its own."""
     lists = LISTS if lists is None else Path(lists)
     marked = always(lists / 'always.tsv')
     complaints = [f'{binary}: `{name}` is marked to run always and is not in the binary'
@@ -909,11 +910,11 @@ def settle(binary, raw, filed, tests, environ, lists=None, processes=None, code=
     lines, moved, replaced = lines_of(took, told_, values, was, where, outside)
     write_record(Path(filed), lines)
     for record, one, asked in zip(raw, results, own):
-        did = apart[Path(record).name]
+        ended, did = apart[Path(record).name]
         always_ran = sum(name in marks.whole for name, word in did.tests.items() if word != 'ignored') if did else 0
         left = {path for path, _ in one.taken if not {path, *map(str, Path(path).parents)} & one.made}
         apart[Path(record).name] = lines_of(
-            one.took, asked, values, one.was | verdict(TESTS_FAILED if did and did.failed else 0, did, always_ran), where,
+            one.took, asked, values, one.was | verdict(ended, did, always_ran), where,
             len(one.complaints) + (listed is None), [('left', len(left))]).rows, one.made
     if listed is None:
         complaints.append(f'{binary}: no list of what it reads (docs/audit/reads/{binary}.tsv); '

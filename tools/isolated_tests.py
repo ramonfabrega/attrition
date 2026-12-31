@@ -861,7 +861,7 @@ def isolated(binary, output, directory, slots=DEFAULT_LIBRARY_SLOTS, skips=(), s
     by_name = {row['name']: row for row in rows}
     ran = {f'{members[0][0]:04d}.rows': [by_name[name] for _, name in members]
            for _, members in units if members[0][0] not in held_over}
-    apart = {} if keeper is None else {name: told_by(own, ()) for name, own in ran.items()}
+    apart = {} if keeper is None else {name: (ended(own), told_by(own, ())) for name, own in ran.items()}
     code, said = reads.judged('lib-rondata', binary, sorted((output / 'reads').glob('*.rows')),
                               output.parent / 'reads/lib-rondata.tsv.gz', all_tests, child_environment(),
                               0 if success else 101, processes=len(ran), said_by=told_by(rows, ignored),
@@ -963,6 +963,12 @@ def told_by(rows, ignored):
     tests = {row['name']: 'ok' if row['success'] else 'FAILED' for row in rows}
     passed = sum(word == 'ok' for word in tests.values())
     return reads.Told({**tests, **{name: 'ignored' for name in ignored}}, passed, len(tests) - passed, len(ignored))
+
+
+def ended(rows):
+    """The exit of the process whose tests these rows are: a group's own, which is not
+    its tests' where it ended badly after the last of them said `ok`."""
+    return rows[0].get('group_exit', rows[0]['exit'])
 
 
 def verdicts(log):
