@@ -149,16 +149,29 @@ class ACompressorThatHangs(unittest.TestCase):
         (self.tmp / 'bin').mkdir()
         # Stands for the hang seen: the last print, then a wait nothing ends. The tree `quick` is done at once.
         tool = self.tmp / 'bin/afsctool'
-        tool.write_text(f'#!/bin/sh\nfor tree; do :; done\necho "$tree" >> {self.tmp}/calls\nprintf " 100%%"\n'
-                        'case "$tree" in *quick) exit 0;; esac\nexec sleep 30\n')
+        tool.write_text(f'#!/bin/sh\nfor tree; do :; done\n[ -e {self.tmp}/late ] && sleep 1.5\n'
+                        f'echo "$tree" >> {self.tmp}/calls\nprintf " 100%%"\n'
+                        'case "$tree" in *quick) exit 0;; esac\n: > "$tree.hangs"\nexec sleep 600\n')
         tool.chmod(0o755)
         for name in ('hung', 'quick'):
             (self.tmp / name).mkdir()
 
+    # The bound is counted from where the stand-in hangs or has ended, and never from its start.
+    RUN = """
+import os, subprocess, sys, time
+sys.path.insert(0, sys.argv[1])
+import archive_compress as ac
+class Seen(subprocess.Popen):
+    def wait(self, timeout=None):
+        while self.poll() is None and not os.path.exists(self.args[-1] + '.hangs'):
+            time.sleep(0.02)
+        return super().wait(timeout)
+subprocess.Popen, ac.FLOOR_S = Seen, 1
+sys.exit(ac.main(sys.argv[2:]))
+"""
+
     def run_tool(self, *trees):
-        code = ('import sys; sys.path.insert(0, sys.argv[1]); import archive_compress as ac; ac.FLOOR_S = 1; '
-                'sys.exit(ac.main(sys.argv[2:]))')
-        done = subprocess.run([sys.executable, '-c', code, str(ROOT / 'tools'), *map(str, trees)], timeout=20,
+        done = subprocess.run([sys.executable, '-c', self.RUN, str(ROOT / 'tools'), *map(str, trees)], timeout=300,
                               capture_output=True, text=True,
                               env=dict(os.environ, PATH=f'{self.tmp}/bin:{os.environ["PATH"]}'))
         return done.returncode, done.stdout + done.stderr
@@ -172,6 +185,11 @@ class ACompressorThatHangs(unittest.TestCase):
         self.assertIn(f'{self.tmp}/hung', line[0])
         self.assertIn('scan: 0 damaged, 0 standing', said)
         self.assertEqual(self.run_tool(self.tmp / 'quick')[0], 0)
+
+    def test_the_same_where_it_is_later_to_its_first_word_than_its_bound(self):
+        # A host at a load of 44 held it so (item 5792's lane gate), and it was stopped with no tree of its own named.
+        (self.tmp / 'late').touch()
+        self.test_it_is_stopped_and_the_next_tree_is_compressed()
 
     @unittest.skipUnless(HAVE, 'no afsctool')
     def test_what_it_left_damaged_is_mended(self):

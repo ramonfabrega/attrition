@@ -45,7 +45,8 @@ class GateStopped(BaseException):
 
 
 LIBPROC = ctypes.CDLL('/usr/lib/libproc.dylib', use_errno=True)
-UNIQUE_IDS, UNIQUE_IDS_SIZE = 17, 56  # `PROC_PIDUNIQIDENTIFIERINFO`: a uuid, the process's id, its parent's, …
+# `PROC_PIDUNIQIDENTIFIERINFO`, in no SDK header: a uuid, the process's own id, its parent's, …
+UNIQUE_IDS, UNIQUE_IDS_SIZE = 17, 56
 
 
 def _table():
