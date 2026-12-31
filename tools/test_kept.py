@@ -1,4 +1,5 @@
 """Tests of tools/kept.py: real processes under the recorder, through the library's own pool."""
+import collections
 import contextlib
 import io
 import json
@@ -8,6 +9,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import threading
 import unittest
 from unittest.mock import patch
 
@@ -24,7 +26,10 @@ import release_gate  # noqa: E402
 # row of a record holds (item 5781a; a file's own is in its stamp since 5785). Each leaves a row in the run's own directory. A file
 # that begins with `e` and a number has the process end on it, once every verdict is said:
 # an exit, or a signal where it is negative. Under `READS`, `guard` and `reader` each read the
-# row `one` left in the run's own directory, as `coverage`'s reader does its widenings'.
+# row `one` left in the run's own directory, as `coverage`'s reader does its widenings'. Under
+# `LITTER`, `asks` leaves a file of one name in the temporary directory and is red where it
+# stands; `drawn`, the name is another in each process, as Python's `tempfile` draws one. Under `SAME`, `lists` and `turned` each put the one row of a window they share in
+# place whole (`coverage_rows::flush`), and `guard` is red where it is not one row.
 BINARY = r"""
 #include <crt_externs.h>
 #include <dirent.h>
@@ -68,7 +73,7 @@ int main(int argc, char **argv) {
         for (int n = 0; n < out; n++) skipped |= !named && !strcmp(name, left[n]);
         if (skipped) continue;
         snprintf(path, sizeof path, "%s/%s", install, name);
-        int red = first(path) == 'n';
+        int said_of = first(path), red = said_of == 'n';
         struct stat of;
         if (!strcmp(name, "turned") && !stat(install, &of)) {
             if (of.st_mode & S_IWOTH) red = 1;
@@ -81,6 +86,31 @@ int main(int argc, char **argv) {
         if (getenv("READS") && (!strcmp(name, "guard") || !strcmp(name, "reader"))) {
             snprintf(path, sizeof path, "%s/one.row", rows);
             first(path);
+        }
+        if (getenv("LITTER") && !strcmp(name, "asks")) {
+            int drawn = snprintf(path, sizeof path, "%s/attrition-fixed", getenv("TMPDIR"));
+            if (!strcmp(getenv("LITTER"), "drawn"))
+                for (int pid = getpid(); pid; pid /= 10) path[--drawn] = 'a' + pid % 10;
+            FILE *litter = fopen(path, "r");
+            if (litter) red = 1;
+            else litter = fopen(path, "w");
+            fclose(litter);
+        }
+        if (getenv("SAME") && rows) {
+            const char *whole = "window w\nwhole 1\n";
+            char said[64] = "";
+            snprintf(path, sizeof path, "%s/same.row", rows);
+            if (!strcmp(name, "lists") || !strcmp(name, "turned")) {
+                char half[4096];
+                snprintf(half, sizeof half, "%s/half.%d", rows, getpid());
+                FILE *file = fopen(half, "w");
+                fputs(whole, file);
+                if (said_of == 'm') fputs("and more\n", file);
+                fclose(file);
+                rename(half, path);
+            }
+            FILE *file = strcmp(name, "guard") ? NULL : fopen(path, "r");
+            if (file) { fread(said, 1, sizeof said - 1, file); fclose(file); red |= strcmp(said, whole) != 0; }
         }
         if (rows) snprintf(path, sizeof path, "%s/%s.row", rows, name);
         else snprintf(path, sizeof path, "%s/%d-%s.row", getenv("RON_FIXTURE_AUDIT_DIR"), getpid(), name);
@@ -460,6 +490,123 @@ class Library(unittest.TestCase):
         self.assertEqual({path.name for path in audit.iterdir()}, {f'{one}-77.said' for one in units})
         self.assertEqual({path.name for path in windows.iterdir()}, {f'{one}.row' for one in units})
         self.assertEqual(told, {str(path) for room in (audit, windows) for path in room.iterdir()})
+
+    def test_a_file_of_a_fixed_name_left_in_the_temporary_directory_is_a_miss(self):
+        """Reader a's A1 (pass 1256): no row held the name, and the test, red the second time, read `ok` unrun."""
+        temp = self.room / 'temp'
+        temp.mkdir()
+        with patch.object(kept, 'KEEPING', True):
+            self.assertEqual(self.gate(LITTER='1', TMPDIR=str(temp))[0], 0)
+            self.assertTrue((temp / 'attrition-fixed').exists())
+            code, said, ran = self.gate(LITTER='1', TMPDIR=str(temp))
+            self.assertEqual((code, ran), (reads.TESTS_FAILED, ['asks', 'guard']), said)
+            self.assertIn('absent temp attrition-fixed (1)', said)
+
+    def test_a_name_drawn_in_the_temporary_directory_is_a_row_and_no_other_record(self):
+        """The other half: such a name is another in each run, and a whole gate was to be 105 for it."""
+        temp = self.room / 'temp'
+        temp.mkdir()
+        with patch.object(kept, 'KEEPING', True):
+            self.gate(LITTER='drawn', TMPDIR=str(temp))
+            drawn, = temp.iterdir()
+            rows = {row for one in self.store.read().values() for row in one.rows}
+            self.assertIn(('absent', 'temp', drawn.name, 'absent'), rows)
+            drawn.unlink()
+            self.assertEqual(self.gate(LITTER='drawn', TMPDIR=str(temp))[2], ['guard'])
+            code, said, ran = self.gate(whole=True, LITTER='drawn', TMPDIR=str(temp))
+            self.assertEqual((code, ran), (0, sorted(NAMES)), said)
+            self.assertIn('Kept: 4 units held to their records', said)
+
+    def test_two_threads_that_ask_one_keeper_each_leave_their_variables(self):
+        """Reader a's A7 (pass 1256): the library's thread and the lane's, and the one that read first wrote over the other's."""
+        first, second = threading.Event(), threading.Event()
+
+        class Slow(collections.UserDict):
+            def keys(self):
+                first.set()
+                second.wait(0.5)
+                return super().keys()
+        keeper = kept.Keeper(store=self.store)
+        asks = threading.Thread(target=keeper.ask, args=({}, Slow(LIBRARY='1')))
+        asks.start()
+        first.wait()
+        keeper.ask({}, {'LANE': '1'})
+        second.set()
+        asks.join()
+        self.assertEqual(keeper.environ, {'LIBRARY': '1', 'LANE': '1'})
+
+    def test_two_units_that_left_one_window_s_row_put_it_back_once(self):
+        """Reader a's A2 (pass 1256): each laid the row on the end of the other's, and every gate was red with nothing wrong."""
+        with patch.object(kept, 'KEEPING', True), patch.object(runner, 'LAST', ('guard',)):
+            code, said, _ = self.gate(READS='1', SAME='1')
+            self.assertEqual((code, self.rows['same.row']), (0, 'window w\nwhole 1\n'), said)
+            binary, = {row for one in self.store.read().values() for row in one.rows if row[0] == 'binary'}
+            left = self.store.read_left(set(self.store.read()), binary)
+            self.assertEqual(sum('same.row' in of['RON_WINDOW_ROWS'] for of in left.values()), 2)
+            for _ in range(2):
+                code, said, ran = self.gate(READS='1', SAME='1')
+                self.assertEqual((code, ran, self.rows['same.row']), (0, ['guard'], 'window w\nwhole 1\n'), said)
+
+    def test_a_unit_that_left_another_row_of_a_window_is_not_kept(self):
+        """What each left is read as its gate files, so two gates say two rows. The later of the two units runs."""
+        with patch.object(kept, 'KEEPING', True):
+            self.gate(SAME='1')
+            (self.install / 'turned').write_text('more\n')
+            self.assertEqual(self.gate(SAME='1')[2], ['guard', 'turned'])
+            _, said, ran = self.gate(SAME='1')
+            self.assertEqual(ran, ['guard', 'turned'], said)
+            self.assertIn('1 another row of one window', said)
+
+    def test_a_red_another_gate_of_the_tree_named_outlives_the_one_that_files_last(self):
+        """Reader a's A3 (pass 1256): the second gate's `red` was unlinked by the first, and its test read `ok` unrun."""
+        filed = kept.Keeper.file
+        for whose, both in (('carried over', False), ('its own', True)):
+            self.setUp()
+            with self.subTest(whose), patch.object(kept, 'KEEPING', True):
+                self.gate()
+                (self.install / ('turned' if both else 'one')).write_text('yes, and moved\n')  # What the first gate has to file.
+                other = []
+
+                def file(keeper):
+                    """The first gate comes to file, and the other of the tree runs from end to end ahead of it."""
+                    if not other:
+                        other.append(None)
+                        self.install.chmod(0o757)  # What no row holds.
+                        other[0] = Library.gate(self, booking=False, **VERIFIERS)
+                        self.install.chmod(0o755)
+                    return filed(keeper)
+                with patch.object(kept.Keeper, 'file', file):
+                    code, said, _ = self.gate()
+                self.assertEqual((code, other[0][0]), (0, reads.TESTS_FAILED), said)
+                code, said, ran = self.gate()
+                self.assertEqual((code, ran), (0, ['guard', 'turned']), said)
+                self.assertFalse(self.store.named_red())  # It ran green, and is named no more.
+                self.assertEqual(self.gate()[2], ['guard'])
+
+    def test_a_red_that_cannot_be_written_leaves_no_record(self):
+        """Reader a's A4 (pass 1256), a full disk: the gate ended in a traceback and the green record stood."""
+        opened = Path.open
+
+        def full(path, *args, **kwargs):
+            if path.name == 'red':
+                raise OSError(28, 'No space left on device')
+            return opened(path, *args, **kwargs)
+        with patch.object(kept, 'KEEPING', True):
+            self.gate()
+            self.install.chmod(0o757)
+            (self.install / 'turned').write_text('yes, and moved\n')
+            with patch.object(Path, 'open', full), self.assertRaises(OSError):
+                self.gate()
+            self.install.chmod(0o755)
+            (self.install / 'turned').write_text('yes, turned\n')
+            code, said, ran = self.gate()
+            self.assertEqual((code, ran), (0, sorted(NAMES)), said)
+
+    def test_a_name_cut_short_joins_no_other(self):
+        self.gate()
+        self.store.reds.write_text('on')
+        kept.Keeper(store=self.store).drop({'turned'})
+        self.assertNotIn(('turned',), [one.tests for one in self.store.read().values()])
 
     def test_a_group_that_ended_badly_after_its_last_ok_leaves_no_green_record(self):
         """Each of its tests said `ok`, and what came after is the process's own word (item 5785)."""

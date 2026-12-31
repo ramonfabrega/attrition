@@ -772,6 +772,12 @@ class Judged(unittest.TestCase):
         self.assertIn('asks for env\tRON_NEW', reads.judge('b', took, self.rows(), {})[0])
         self.assertEqual(reads.judge('b', took, self.rows('env\tRON_NEW'), {}), [])
 
+    def test_a_temporary_name_the_run_then_made_is_no_read_of_the_host(self):
+        """Its row is for the next run (item 5790), and no list is to name what a run leaves."""
+        for value, red in (('made', 0), ('-', 1)):
+            took = [('absent', 'temp', 'attrition-1', value, 'one', '/tmp/attrition-1')]
+            self.assertEqual(len(reads.judge('lib-x', took, [], {})), red)
+
     def test_a_directory_above_a_listed_file_may_be_asked_about_and_not_listed(self):
         listed = self.listed('tree\tdocs/a.md')
         self.assertTrue(listed.holds('stat', 'tree', 'docs'))
