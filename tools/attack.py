@@ -232,6 +232,8 @@ def draw(entered, count, builds, seed=SEED, planted=None):
     planted = PLANTED if planted is None else planted
     for row in planted:
         text = (ROOT / row['file']).read_text()
+        if text.count(row['old']) != 1:
+            raise SystemExit(f"a planted mutant's words are not once in {row['file']}: {row['why']}")
         row['line'] = text.count('\n', 0, text.index(row['old'])) + 1
         if not builds(row):
             raise SystemExit(f"a planted mutant does not type-check: {row['file']} {row['why']}")
@@ -255,6 +257,12 @@ PLANTED = [dict(row, group='planted', nth=1, function=row.get('function', 'tick'
      'old': END, 'new': f'        if self.frame == 23_900 {{\n            self.leaders.game_over = true;\n        }}\n{END}'},
     {'file': SUMS + 'deaths.rs', 'operator': "a sum's line", 'function': 'deaths', 'why': "the deaths' line alone",
      'old': 'bytes[68..70].copy_from_slice(&(-1i16)', 'new': 'bytes[68..70].copy_from_slice(&(-2i16)'},
+    {'file': SUMS + 'groups.rs', 'operator': "a sum's line", 'function': 'walk_groups', 'why': "the groups' line alone",
+     'old': 'self.group_last_group(who));', 'new': 'self.group_last_group(who) + 1);'},
+    {'file': SUMS + 'ammo.rs', 'operator': "a sum's line", 'function': 'checksum_ammo', 'why': "the ammunition's line alone",
+     'old': 'sink.byte(record, "flags", flags);', 'new': 'sink.byte(record, "flags", flags ^ 1);'},
+    {'file': 'crates/sim/src/command.rs', 'operator': "one battery's", 'function': 'process_come_out',
+     'why': "an order the forty-sixth's games alone press and hold", 'old': 'self.sim.process_come_out(who, o, uid)', 'new': '(who, o, uid).1 < -1'},
 )]
 
 
