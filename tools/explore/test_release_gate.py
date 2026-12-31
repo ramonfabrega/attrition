@@ -4321,6 +4321,54 @@ class DiffOwesOnALane(unittest.TestCase):
         ran = {crate for crate, names in live.items() for f in owed if any(f in n for n in names)}
         self.assertLessEqual({'sim', 'client'}, ran)
 
+    # A list no row of a table can hold a lane to, and why.
+    NO_LANE = {'lib-rondata': 'its timed tests are the whole suite: 3,669 of 3,896 are left by a lane\'s budget',
+               'bin-walk': 'judged where the gate walks ahead of the tests, and only by the games whose rows do not stand'}
+
+    def binary_of(self, name):
+        """`(crate, the names of the binary's tests or None where all are its crate's)` of a list's file name."""
+        import brief
+        kind, target = name.split('-', 1)
+        for source in gate.ROOT.glob(f"crates/*/{dict(test='tests', bin='src/bin').get(kind, 'none')}/{target}.rs"):
+            return source.relative_to(gate.ROOT).parts[1], set(brief.file_tests(source.read_text(), []))
+        return target, None
+
+    def test_a_branch_that_moves_a_binary_s_list_runs_that_binary_s_tests(self):
+        # `reads.settle` asks a list of what the tests that ran did read, so a line taken out of one is judged by
+        # those tests or by none. One short test is the wrong debt here, as it is not for `always.tsv`: `gone` asks
+        # that list of every test the binary has (the pass of 2026-12-30, fifty-sixth, D6).
+        timed = {line.split('\t')[1] for line in gate.TIMINGS.read_text().splitlines() if '\t' in line and line[0] != '#'}
+        live, lists = gate.crate_tests(), sorted((gate.ROOT / 'docs/audit/reads').glob('*.tsv'))
+        self.assertGreater(len(lists), 15)
+        unheld = set()
+        for path in lists:
+            name, touched = path.stem, [str(path.relative_to(gate.ROOT))]
+            if name == 'always':
+                continue
+            with self.subTest(name):
+                crate, own = self.binary_of(name)
+                self.assertIn(crate, live)
+                left = {'sim': gate.sim_crate_left, 'client': gate.client_crate_left}
+                for other, is_left in left.items():
+                    self.assertEqual(is_left(touched, lane=True, whole=False), other != crate, f'{other} left')
+                owed = gate.diff_owes(touched, WORD)
+                skipped = [n for n, ignored in live[crate].items() if not ignored and n in timed
+                           and (own is None or n in own) and not any(f in n for f in owed)]
+                if skipped or name == 'bin-walk':
+                    unheld.add(name)
+        self.assertEqual(unheld, set(self.NO_LANE))
+
+    def test_a_lane_on_a_list_alone_keeps_its_crate_and_leaves_the_other(self):
+        for name, left in (('lib-sim', ['client']), ('test-sweep_a_f', ['client']), ('bin-client', ['sim']),
+                           ('test-app', ['sim']), ('test-clock', ['sim']), ('lib-render', ['client', 'sim'])):
+            with self.subTest(name):
+                calls, policy, out = self.lane([f'docs/audit/reads/{name}.tsv'], log=GREEN_LOG)
+                self.assertEqual(sorted(left_packages(release_of(calls))), left)
+                self.assertNotIn('Diff owes:', out)
+                self.assertNotIn('ai::a', skips_of(release_of(calls)))
+                self.assertNotIn('driven::grid::the_strip', skips_of(release_of(calls)))
+                self.assertIn("the branch moves the gate's own", out)
+
     def test_every_row_names_a_path_and_a_test_that_stand(self):
         live = gate.crate_tests()
         for path, filters in gate.DIFF_OWES.items():

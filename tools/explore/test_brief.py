@@ -14,6 +14,7 @@ import contextlib
 import re
 import sys
 import unittest
+import unittest.mock
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -395,6 +396,45 @@ class ABriefIsComposed(unittest.TestCase):
         text = self.compose(1133, queue=queue, tests=[])
         self.assertIn('--tests held_twentieth:: held_twenty_first:: a_battery_ diplomacy_take:: first_parting', text)
 
+    def test_a_battery_with_no_module_is_named_where_its_readers_stand(self):
+        # From the forty-seventh on a battery is rows of data (DECISIONS 223 §3): no `held_forty_seventh.rs`, so
+        # `held_forty_seventh::` matched no test and every row lane's brief was refused while it was open.
+        head = "1133. **Great Sahara's word: frame 8, ours 6 draws against 7** (1066),"
+        row = head.replace("Great Sahara's word: frame 8, ours 6 draws against 7",
+                           "Parity held out, {}: row 2088 from 6583, units and groups")
+
+        def queue(ordinal):
+            board = f'Parity held out, {ordinal}: 3 of 8 whole\nParity held out, twentieth: 7 of 8 whole\n\n**Opener'
+            return QUEUE.replace(head, row.format(ordinal)).replace('**Opener', board)
+        # One battery past the last: the live source lists it nowhere, so no filter is made of it, and it is said.
+        err = io.StringIO()
+        with contextlib.redirect_stderr(err):
+            text = self.compose(1133, queue=queue('ninety-ninth'), tests=[])
+        self.assertIn('--tests held_twentieth:: a_battery_', text)
+        self.assertNotIn('held_ninety_ninth', text)
+        self.assertNotIn('held_all::ninety_ninth', text)
+        self.assertIn('ninety-ninth', err.getvalue())
+        # The day it is declared: its one line in `held_all`'s list, which `every_battery_s_rows_are_read` asks for.
+        source = (ROOT / 'crates/rondata/src/diff/held_all.rs').read_text()
+        listed = source.replace('    forty_sixth: 46,\n', '    forty_sixth: 46,\n    ninety_ninth: 99,\n')
+        self.assertNotEqual(listed, source)
+        fns = {**brief.test_fns(), **brief.file_tests(listed, ['diff', 'held_all'])}
+        with unittest.mock.patch.object(brief, 'test_fns', return_value=fns):
+            text = self.compose(1133, queue=queue('ninety-ninth'), tests=[])
+        self.assertIn('--tests held_all::ninety_ninth:: held_twentieth:: a_battery_', text)
+        # A battery with a module of its own is named by it, as ever.
+        self.assertIn('--tests held_forty_sixth:: held_twentieth::', self.compose(1133, queue=queue('forty-sixth'), tests=[]))
+
+    def test_the_batteries_readers_are_named_as_the_binary_names_them(self):
+        # `$(mod $name { #[test] fn … })*`: each entry of the macro is a module, and none of the tests is the file's.
+        import release_gate
+        readers = {n for n in release_gate.row_readers() if n.startswith('diff::held_all::') and n.count('::') == 3}
+        fns = {n for n in brief.test_fns() if n.startswith('diff::held_all::')}
+        self.assertEqual({n for n in fns if n.count('::') == 3}, readers)
+        self.assertIn('diff::held_all::forty_sixth::the_rows_score_as_pinned', fns)
+        self.assertIn('diff::held_all::every_battery_s_rows_are_read', fns)
+        self.assertNotIn('diff::held_all::the_rows_score_as_pinned', fns)
+
     def test_a_row_s_item_names_the_spent_battery_s_test(self):
         # Items 5532 and 5539 headed `Row <N>: ...`, not `Parity held out,
         # ...: row`, so their briefs named no `a_battery_` filter and the
@@ -404,7 +444,7 @@ class ABriefIsComposed(unittest.TestCase):
         head = "**Great Sahara's word: frame 8, ours 6 draws against 7**"
         queue = QUEUE.replace(head, "**Row 2015: a defeated leader's queue is cleared from its end**")
         text = self.compose(1133, queue=queue, tests=['the_thirty_seventh_held_out', 'cities::'])
-        self.assertRegex(text, rf'--tests the_thirty_seventh_held_out cities:: [^`]*{spent}`')
+        self.assertRegex(text, rf'--tests the_thirty_seventh_held_out cities:: [^`]*{spent}[ `]')
         # Named already, by a prefix of it or whole, it is not said twice.
         text = self.compose(1133, queue=queue, tests=['cities::', 'a_battery_'])
         self.assertNotIn(spent, text)
@@ -413,15 +453,27 @@ class ABriefIsComposed(unittest.TestCase):
             self.compose(1133, queue=queue, tests=[])
         self.assertNotIn(spent, self.compose(1133))
 
-    def test_a_title_s_rows_bring_the_leaf_s_two_tests(self):
+    def test_a_title_s_rows_bring_the_leaf_s_three_tests(self):
         # Item 5745 (2026-12-29), `... until the next city: rows 2086 and 2087`: its gate named neither
         # test, since its title opens with the rule and not with its row, and was red on the second.
         head = "**Great Sahara's word: frame 8, ours 6 draws against 7**"
         queue = QUEUE.replace(head, '**A level lost takes the Spanish map bit until the next city: rows 2086 and 2087**')
         gate = re.search(r'--tests ([^`]*)`', self.compose(1133, queue=queue, tests=['ai::'])).group(1).split()
-        for test in (brief.SPENT_TEST, brief.BEFORE_TEST):
+        for test in (brief.SPENT_TEST, brief.BEFORE_TEST, brief.PLACES_TEST):
             self.assertIn(test, {n.rsplit('::', 1)[-1] for n in brief.test_fns()})
             self.assertTrue(any(t in test for t in gate), f'{test} is in no filter of {gate}')
+        # Untimed, the registry ran in every lane's gate. A re-timing of the suite must take none of the
+        # three out of a row's (the pass of 2026-12-30, fifty-sixth, D5): a zero budget leaves a timed test.
+        import release_gate
+        names = [n for n in brief.test_fns() if n.endswith((brief.SPENT_TEST, brief.BEFORE_TEST, brief.PLACES_TEST))]
+        self.assertEqual(len(names), 3)
+        timed = ''.join(f'2.00\t{n}\n' for n in [*names, 'diff::x::tests::another'])
+        for title in ('Row 2088: a stance by a `0x49` past frame 0', 'A stance past frame 0: rows 2088 and 2089',
+                      'Parity held out, twentieth: row 110 from 6583'):
+            text = self.compose(1133, queue=QUEUE.replace(head, f'**{title}**'), tests=['ai::'])
+            gate = re.search(r'--tests ([^`]*)`', text).group(1).replace(' --no-widen', '').split()
+            self.assertEqual(release_gate.lane_skips(timed, gate, release_gate.LANE_OWN_BUDGET_SECONDS, release_gate.LANE_KEPT),
+                             ['diff::x::tests::another'], title)
         # A kind whose own filters hold no `first_parting` names the second itself, and once.
         text = self.compose(1133, kind='input', queue=queue, tests=['input::'])
         self.assertRegex(text, rf'--tests input:: [^`]*{brief.SPENT_TEST} {brief.BEFORE_TEST}[ `]')
@@ -1249,6 +1301,22 @@ class ALeafStandsUnderItsRowsLine(unittest.TestCase):
         self.assertNotIn('held_forty_seventh', said)
         self.assertEqual(said.count('// row '), 8)
         self.assertEqual(brief.declare_lines(1133, brief.open_items_text(CLOSE_QUEUE)), [])
+        # Item 5766, as the pass seated 5746's: `declared`, and its rows open a sentence.
+        text = ('5766. **Parity held out, forty-seventh, declared: a stance by a `0x49` past frame 0, a follow copied\nat an '
+                "insert** (a rules item, whole). **Declared as rows of data** (reader a's A3). Rows 2088 to 2095, two a term.")
+        self.assertEqual('\n'.join(brief.declare_lines(5766, {5766: text})), said)
+
+    def test_the_battery_the_queue_declares_is_told_its_lines(self):
+        # The live queue's, by its title's own words and not `DECLARES`: 5766's brief was laid no line while the
+        # retired title above stayed green (the pass of 2026-12-30, fifty-sixth, D1).
+        items = brief.open_items_text((ROOT / 'docs/QUEUE.md').read_text())
+        for item, text in items.items():
+            title = brief.TITLE.match(' '.join(text.split()))
+            if not (title and re.match(r'Parity held out\b.*\bdeclared\b', title[1]) and re.search(r'\brows? \d{4}\b', text, re.I)):
+                continue
+            with self.subTest(item=item):
+                said = '\n'.join(brief.declare_lines(item, items))
+                self.assertEqual(len(re.findall(r"^    // row \d{4}'s leaves$", said, re.M)), 8, 'a battery is eight rows')
 
     def test_the_names_the_brief_says_are_the_tree_s(self):
         source = (ROOT / brief.LEAVES_RS).read_text()
