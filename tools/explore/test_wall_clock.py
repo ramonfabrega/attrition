@@ -14,7 +14,7 @@ for a quiet host and running again was not enough: the re-run at load
 The lister reads every suite the offline step runs (`offline_tests.SUITES`,
 found as the runner finds them: `tools/viewer`, `tools/explore`, `tools`) with `ast`, one outermost
 function at a time (a method is `Class.method`; a function nested in it is
-read as part of it), and finds two shapes:
+read as part of it), and finds four shapes:
 
 * **an upper bound on the wall clock**: `assertLess(t, …)`,
   `assertLessEqual(t, …)`, `assertGreater(…, t)`, `assertGreaterEqual(…, t)`,
@@ -48,13 +48,15 @@ read as part of it), and finds two shapes:
   interpreters' start at load 134) — unless the function runs it on a
   clock it drives: it holds `patch.object(…, 'clock', …)`, or calls
   `self.m(…)` for a method `m` of its class that does (`Mutate.drive`).
+* **a wait of so many polls**: a `for … in range(…)` that sleeps and has a
+  `break` (`for _ in range(50): … time.sleep(0.1)`), which is seconds spelled
+  as a count (item 5795). A `while` on what the other side does is none.
 
 What it cannot see, said plainly: a timeout handed positionally; whether a
 listed timeout decides the verdict, or is only a bound on a hang (a long
 child killed at it is the same spelling as a verdict read off it); a
 patched clock the code under test does not read; a `run` imported bare
-(`from subprocess import run`); a bound counted
-in polls (`for _ in range(50): … sleep(0.05)`); `select` or `readline` with
+(`from subprocess import run`); `select` or `readline` with
 a seconds argument; a clock read through a helper whose name is none of the
 above; and any assertion made inside a child process's source text. It does
 not know whether a listed wait decides the verdict; a site that does not is
@@ -253,6 +255,11 @@ def function_sites(function, module_numbers, driven=False):
     for node in ast.walk(function):
         if isinstance(node, ast.Assert) and compare_upper(node.test):
             found.append((node.lineno, 'assert'))
+        if isinstance(node, ast.For) and getattr(getattr(node.iter, 'func', None), 'id', '') == 'range':
+            within = [sub for stmt in node.body for sub in ast.walk(stmt)]
+            if any(isinstance(sub, ast.Break) for sub in within) and any(
+                    isinstance(sub, ast.Call) and getattr(sub.func, 'attr', getattr(sub.func, 'id', '')) == 'sleep' for sub in within):
+                found.append((node.lineno, 'a wait of so many polls'))
         if not isinstance(node, ast.Call):
             continue
         f = node.func
@@ -386,6 +393,11 @@ class TheListerSees(unittest.TestCase):
             '        mutate.run(cmd, timeout=3)\n'
             '        p.wait(timeout=TIMEOUT)\n'
             '        p.communicate(timeout=SHORT)\n'
+            '    def test_polls(self):\n'
+            '        for _ in range(50):\n'
+            '            if not alive(pid):\n'
+            '                break\n'
+            '            time.sleep(0.1)\n'
             'SHORT = 1.5\n')
         self.assertEqual(self.keys(source), {
             'T.test_less': ['assertLess'],
@@ -399,6 +411,7 @@ class TheListerSees(unittest.TestCase):
             'T.test_deadline': ['assertLess'],
             'T.test_waits': ['run(timeout=…)', 'run(timeout=…) on the host clock', 'wait(timeout=…)',
                              'communicate(timeout=…)'],
+            'T.test_polls': ['a wait of so many polls'],
         })
 
     def test_what_it_passes(self):
@@ -432,6 +445,12 @@ class TheListerSees(unittest.TestCase):
             '    def test_fake_clock(self):\n'
             '        clock = Clock()\n'
             '        self.assertLess(clock.now, 5)\n'
+            'def test_polls_with_no_way_out(self):\n'
+            '    for _ in range(20):\n'
+            '        time.sleep(0.001)\n'
+            'def test_a_loop_with_a_break_and_no_sleep(self):\n'
+            '    for _ in range(20):\n'
+            '        if done(): break\n'
             'LONG = 30\n')
         self.assertEqual(self.keys(source), {})
 

@@ -685,6 +685,12 @@ class Past:
                 + ('; the others there: ' + ', '.join(f'{who} {t:.0f} s' for who, t in first[:4]) if first else ''))
 
 
+def pool_left(units, slots):
+    """The seconds a pool of `slots` seats still takes at the least, each of `units` `(seats, seconds)`: all it
+    has to run over its seats, or its longest unit, which no other seat shortens (item 5795)."""
+    return max([sum(seats * seconds for seats, seconds in units) / slots, *(seconds for _, seconds in units)])
+
+
 class Beside:
     """The seats of the lane beside the library, which runs one binary at a time: held for
     the pool's lending from before the first of `widths` starts until the last lease has
@@ -854,7 +860,7 @@ def isolated(binary, output, directory, slots=DEFAULT_LIBRARY_SLOTS, skips=(), s
         pending, last = ([unit for unit in of if unit[1][0][0] not in held_over] for of in (pending, last))
         if held_over:
             to_run = [name for unit in pending + last for _, name in unit[1]]
-            beside.left = (sum(unit_width(unit) * priority(unit)[1] for unit in pending + last) / slots,
+            beside.left = (pool_left([(unit_width(unit), priority(unit)[1]) for unit in pending + last], slots),
                            len(to_run), sum(name in timed for name in to_run))
     (output / 'manifest.json').write_text(json.dumps(dict(binary=str(binary), binary_stamp=stamp, tests=names, ignored=ignored, skipped=skipped, requested_skips=list(skips),
         install=os.environ.get('RON_INSTALL'),
@@ -1535,6 +1541,7 @@ def release(output, directory, slots, test_threads, skips=(), exclude_packages=(
             except queue.Empty:
                 continue
             if row is None:
+                worker.join()  # Its last word: alive below is a lane that nobody lets go, and so a stop (item 5795).
                 break
             if isinstance(row, BaseException):
                 raise row
@@ -1575,7 +1582,9 @@ def release(output, directory, slots, test_threads, skips=(), exclude_packages=(
           f"binaries{first}; both done at {last:.1f} s"
           + (f"; {sum(row['kept'] for row in rows)} tests of {sum(bool(row['kept']) for row in rows)} of them kept, not run"
              if any(row['kept'] for row in rows) else '')
-          + (f"; the client last, {waited[0]:.1f} s in wait of the library's pool and then {rows[-1]['seats']} wide" if waited and rows else '')
+          + (f"; the client last, {waited[0]:.1f} s in wait of the library's pool"
+             + (f" and then {rows[-1]['seats']} wide" if rows and reads.binary_name(dict(targets)[rows[-1]['executable']]) == CLIENT
+                else ', and not started') if waited else '')
           + ''.join(stays), flush=True)
     summaries = [json.loads((output / 'rondata/summary.json').read_text()) for _ in library
                  if (output / 'rondata/summary.json').is_file()]

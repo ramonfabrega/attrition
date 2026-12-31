@@ -2,8 +2,9 @@
 
 Lane 5574's pre-gate (2026-12-25) hung in its offline step for 1,800 s and
 printed nothing a reader could stand on; the same suite then passed in 19 s.
-Every step here is a fake that sleeps, under a two-second timeout and a
-budget directory of its own.
+Every step here is a fake that sleeps, under a budget directory of its own and
+a two-second timeout: one that ends before the fake has done what the case is
+of proves nothing, and the step is run again under twice as long (item 5795).
 """
 import contextlib
 import io
@@ -21,6 +22,7 @@ sys.path.insert(0, str(TOOLS))
 import hang_report  # noqa: E402
 import pregate  # noqa: E402
 import release_gate  # noqa: E402
+import resource_budget  # noqa: E402
 
 LIBTEST = """running 4 tests
 test a::done ... ok
@@ -58,14 +60,18 @@ class AStepStoppedAtItsTimeout(unittest.TestCase):
         self.dir = Path(self.enterContext(tempfile.TemporaryDirectory()))
         self.budget = self.dir / 'budget'
 
-    def stopped(self, script):
-        got = subprocess.run(budget(self.budget, 'bash', '-c', script), capture_output=True, text=True, timeout=90)
-        self.assertEqual(got.returncode, 124, got.stderr)
+    def stopped(self, script, ready):
+        """What a step said that was stopped at its timeout once `ready` of what it had said held."""
+        for timeout in 2, 4, 8, 16, 32, 64:
+            got = subprocess.run(budget(self.budget, 'bash', '-c', script, timeout=str(timeout)), capture_output=True, text=True)
+            self.assertEqual(got.returncode, 124, got.stderr)
+            if ready(got.stderr):
+                break
         return got.stderr
 
     def test_a_test_binary_is_sampled_before_it_is_killed_and_the_host_s_leases_are_listed(self):
-        said = self.stopped(f'(exec -a {self.dir}/deps/fake-0123456789abcdef sleep 47)')
-        self.assertIn('deps/fake-0123456789abcdef 47', said)
+        said = self.stopped(f'(exec -a {self.dir}/deps/fake-0123456789abcdef sleep 470)', lambda said: 'cdef 470' in said)
+        self.assertIn('deps/fake-0123456789abcdef 470', said)
         self.assertRegex(said, r'sample of \d+ \(the test binary\)')
         self.assertIn('Call graph:', said)
         self.assertIn('hang report: 1 of 20 slots held', said)
@@ -77,22 +83,20 @@ class AStepStoppedAtItsTimeout(unittest.TestCase):
         # The step's own child asks a budget another holds whole, and is never admitted.
         other = self.dir / 'other'
         hold = subprocess.Popen([sys.executable, str(TOOLS / 'resource_budget.py'), '--directory', str(other), '--cpu',
-                                 '20', '--memory-mib', '256', '--', 'sleep', '60'], stderr=subprocess.DEVNULL)
+                                 '20', '--memory-mib', '256', '--', 'sleep', '6000'], stderr=subprocess.DEVNULL)
         self.addCleanup(hold.wait)
         self.addCleanup(hold.terminate)
-        deadline = time.monotonic() + 20
-        while not (other / 'cpu-19.lock').exists() and time.monotonic() < deadline:
+        while len(resource_budget.status(other)) < 20 and hold.poll() is None:
             time.sleep(0.05)
-        time.sleep(0.5)
         # Two processes, so the shell does not exec its child in its own place.
-        said = self.stopped(' '.join(budget(other, 'true', timeout='60')) + '; true')
+        said = self.stopped(' '.join(budget(other, 'true', timeout='600')) + '; true',
+                            lambda said: 'waiting for shared admission' in said)
         self.assertRegex(said, r"this is a wait for the host's budget, and no test: process \d+")
         self.assertIn('20 of 20 slots held', said)
-        self.assertIn('sleep 60', said)
+        self.assertIn('sleep 6000', said)
 
     def test_a_lent_seat_and_who_holds_it_are_listed(self):
         # A crowded host is told from a hang by who holds it, and a lent seat is none of the twenty.
-        import resource_budget
         lent = resource_budget.Lease(self.budget, 0, 256, lend=2)
         lent.command = ['a lent test']
         self.assertTrue(lent.try_acquire())

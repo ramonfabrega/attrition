@@ -666,17 +666,16 @@ class Admission(unittest.TestCase):
     def test_cancellation_reaps_workload_and_releases_shared_tokens(self):
         with tempfile.TemporaryDirectory() as d:
             receipt = Path(d) / 'pid'
-            code = "import os,time; from pathlib import Path; Path(" + repr(str(receipt)) + ").write_text(str(os.getpid())); time.sleep(30)"
+            code = "import os,time; from pathlib import Path; Path(" + repr(str(receipt)) + ").write_text(str(os.getpid())); time.sleep(300)"
             with subprocess.Popen([sys.executable, str(Path(budget.__file__)), '--directory', d,
                                    '--cpu', '8', '--', sys.executable, '-c', code],
                                   stdout=subprocess.PIPE, stderr=subprocess.PIPE) as child:
-                deadline = time.monotonic() + 5
-                while not receipt.exists() and time.monotonic() < deadline:
+                while not (receipt.exists() and receipt.read_text()) and child.poll() is None:
                     time.sleep(.02)
                 self.assertTrue(receipt.exists())
                 workload = int(receipt.read_text())
                 child.terminate()
-                child.communicate(timeout=5)
+                child.communicate(timeout=60)
                 self.assertEqual(child.returncode, 130)
                 with self.assertRaises(ProcessLookupError):
                     os.kill(workload, 0)
@@ -1508,6 +1507,27 @@ class PoolReplay(unittest.TestCase):
         self.assertAlmostEqual(again['seconds'], 10.0, places=4)
         self.assertAlmostEqual(again['cpu'], 80.0, places=4)
         self.assertEqual(pool_replay.as_a_lane([(1.0, 3.0, 4, 9), (3.5, 4.0, 1, 2)], 1.0), [(0.0, 2.0, 4, 9), (0.5, 0.5, 1, 2)])
+
+    def test_a_client_that_waited_for_the_pool_held_no_seat_of_it(self):
+        """Pass 1258's E9: its eight were claimed against the pool's lending, where the runner's own lane claims none."""
+        with tempfile.TemporaryDirectory() as tmp:
+            report = Path(tmp)
+            (report / 'isolated/beside').mkdir(parents=True)
+            for at, (name, ran, seats) in enumerate((('00-sim', 5, 4), ('01-client', 40, 8), ('01-client-always', 2, 8))):
+                log = report / f'isolated/beside/{name}.log'
+                log.write_text('resource budget timing: ' + json.dumps(
+                    dict(admitted=True, run_seconds=ran, cpu_slots=seats, reservation_mib=0)) + '\n')
+                os.utime(log, (100 + 50 * at, 100 + 50 * at))
+            for side, leases in (([('sim', 4), ('client', 8)], [(95.0, 100.0, 4, 0)]),
+                                 ([('sim', 4), ('client', 4)], [(95.0, 100.0, 4, 0), (110.0, 150.0, 8, 0), (198.0, 200.0, 8, 0)]),
+                                 (None, [(95.0, 100.0, 4, 0), (110.0, 150.0, 8, 0), (198.0, 200.0, 8, 0)])):
+                with self.subTest(side=side):
+                    (report / 'isolated/lanes.json').write_text(json.dumps(dict(side=[
+                        dict(name=name, seats=seats) for name, seats in side]))) if side else (report / 'isolated/lanes.json').unlink()
+                    self.assertEqual(pool_replay.lane_of(report), leases)
+            (report / 'isolated/lanes.json').write_text(json.dumps(dict(side=[dict(name='sim', seats=4), dict(name='client', seats=8)])))
+            lane = pool_replay.as_a_lane(pool_replay.lane_of(report), 95.0)
+        self.assertEqual(max(pool_replay.replay(self.jobs(40), lane, lend=4)['at']), 12)
 
     def test_longest_first_by_another_gate_s_seconds_loses_the_tail(self):
         jobs = self.jobs(96, seconds=1.0) + [dict(self.jobs(1, seconds=9.0)[0], name='long')]

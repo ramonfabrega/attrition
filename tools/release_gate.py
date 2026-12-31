@@ -95,6 +95,7 @@ search for a re-pin. Suites a landing: three to two.
 """
 import argparse
 from collections import Counter
+import contextlib
 import fcntl
 import fnmatch
 import functools
@@ -160,9 +161,11 @@ def phase_budget(command, *, drain=False):
     if any(str(a).endswith('guard.sh') for a in command) and '--built' not in command:
         return 2, 4096  # the reflex's reservation (3 GiB measured); its rebuild ceiling is phase_limit's
     if on_four_seats(command):
-        # Four seats do what eight did (item 5792, two runs each on a quiet host): the pins 27.3 and 26.9 s for
-        # 26.9, 95 CPU-seconds; the sim's debug library 60.6 and 61.3 s for 59.7 and 58.3, 135 CPU-seconds. With
-        # the offline step's four they leave the release step's build its eight of the host's twenty.
+        # Four seats do at a landing's gate what eight did (item 5792, two runs each on a quiet host): the pins 27.3
+        # and 26.9 s for 26.9, 95 CPU-seconds; the sim's debug library 60.6 and 61.3 s for 59.7 and 58.3, 135
+        # CPU-seconds. With the offline step's four they leave the release step's build its eight of the host's twenty.
+        # At a whole gate, under the verifiers, that library is 172 s on four for 113 to 122 on eight, beside a
+        # release step of 40 minutes (the pass of 2026-12-31).
         return 4, 8192
     if len(command) >= 2 and command[0] == 'cargo' and command[1] == 'run':
         return 2, 2048  # install survey: 115–1,007 MiB measured (waited 21.1 s at 32 GiB on gate-book-5290)
@@ -1657,6 +1660,21 @@ def wait_for_quiet(cores, within, *, load, poll=QUIET_POLL):
     return waited, load
 
 
+OFFLINE_RED = re.compile(r'^(?:(?:FAIL|ERROR|UNEXPECTED SUCCESS): (\S+) \(([\w.]+)\)|Offline (worker for .* exited -?\d+)$)', re.M)
+
+
+def offline_reds(log):
+    """What was red in an offline step's `log`, by name: its tests, a class's or a module's own
+    fixture as `setUpClass of …`, and a worker that ended with no summary; else where to look."""
+    with contextlib.suppress(OSError):
+        names = [worker or (of if of.rpartition('.')[2] == test else f'{test} of {of}')
+                 for test, of, worker in OFFLINE_RED.findall(Path(log).read_text(errors='replace'))]
+        # A worker whose tests are named says no more than they do.
+        if named := [name for name in dict.fromkeys(names) if not name.startswith('worker for ')] or list(dict.fromkeys(names)):
+            return ', '.join(named)
+    return f'no test named, see {log}'
+
+
 def _run_offline(command, *, run, env, log, again_log, lane=False, left=False):
     """The offline step: once, and once more only after a red beside a
     host over its cores. One `Offline:` line says what the second came to.
@@ -1670,6 +1688,7 @@ def _run_offline(command, *, run, env, log, again_log, lane=False, left=False):
         if load is None or not cores or load <= cores:
             raise
         head = f'Offline: red beside load {load:.1f} on {cores} cores'
+        first_time = f'; red the first time: {offline_reds(log)}'
         print(f'{head} (exit {first.returncode}); running once more when the host falls under its cores',
               flush=True)
         waited, now = wait_for_quiet(cores, OFFLINE_QUIET_LANE if lane else OFFLINE_QUIET_BOOKING, load=load)
@@ -1679,13 +1698,13 @@ def _run_offline(command, *, run, env, log, again_log, lane=False, left=False):
         except subprocess.CalledProcessError:
             if left and now is not None and now > cores:
                 print(f'{head}, then red again ({said}) — left to the booking gate: the host stayed over '
-                      'its cores and this branch touches nothing under tools/ (the pass of 2026-12-20, second)',
+                      'its cores and this branch touches nothing under tools/ (the pass of 2026-12-20, second)' + first_time,
                       flush=True)
                 return False
-            print(f'{head}, then red again ({said})', flush=True)
+            print(f'{head}, then red again ({said}){first_time}', flush=True)
             raise
         _check_offline_result(again_log, jobs)
-        print(f'{head}, then green ({said})', flush=True)
+        print(f'{head}, then green ({said}){first_time}', flush=True)
         return True
     _check_offline_result(log, jobs)
     return True
@@ -1706,13 +1725,13 @@ def is_clock(command):
     return list(command) == clock_command()
 
 
-# **The pins a merge moves run first** (the pass of 2026-11-15). docs/LOOP.md
+# **The pins a merge moves have a step of their own** (the pass of 2026-11-15). docs/LOOP.md
 # told the driver to run them at a builder's merge, in prose, and booking
 # gates went red on them after a whole release step: substrings of rondata's
 # library tests (libtest's filters, no `--exact`), each with the red that
 # taught it. 108.6 test-seconds in all by `TIMINGS`, the ages pin 90.8 of
-# them; a booking gate runs them before its release step and stops there,
-# naming the test (`Merge pins:`). The release step's selection is what it
+# them; a booking gate builds them behind the guard and runs them beside its release
+# step, which a red of theirs stops (item 5792), naming the test (`Merge pins:`). The release step's selection is what it
 # was, so every audit of the suite counts them as before: the whole gate and
 # a widened scope run them again there, and an unwidened scope still skips
 # the ones over its second (`lane_skips`), where this step is now the run
@@ -3389,13 +3408,14 @@ def steps_line(commands, reached):
 
 def merge_pins_line(log, returncode):
     """`Merge pins: red on …` — the tests the merge-pins step failed, read
-    off its log, or its exit when it names none (a build error, a kill)."""
+    off its log, or its exit when it names none (a build error, a kill), and what
+    its red is to the release step it runs beside (item 5792)."""
+    beside = ': the release step beside them is stopped for it, or never began'
     try:
         failed = summarize_tests(log, release_completed=False)['failed_tests'] if Path(log).is_file() else []
     except (OSError, ValueError) as error:
-        return f'Merge pins: exit {returncode}, cannot read {log}: {error} — the release step did not run'
-    return ('Merge pins: ' + (f"red on {', '.join(failed)}" if failed else f'exit {returncode}, no test named')
-            + ' — the release step did not run (the pass of 2026-11-15)')
+        return f'Merge pins: exit {returncode}, cannot read {log}: {error}{beside}'
+    return ('Merge pins: ' + (f"red on {', '.join(failed)}" if failed else f'exit {returncode}, no test named') + beside)
 
 
 def _check_offline_result(log, jobs):
@@ -3721,7 +3741,7 @@ def _run_steps(commands, *, run, env, audit_dir, report_dir, require_fixtures, r
     the clock is last and alone, since it measures the host."""
     passed = set()
 
-    def step(command, exited=lambda: None):
+    def step(command, exited=lambda red: None):
         is_release = step_name(command) == 'release'
         # Item 5344: the wait for a slot is before the step's clock starts,
         # so `Gate minutes:` stays the steps' own.
@@ -3749,7 +3769,7 @@ def _run_steps(commands, *, run, env, audit_dir, report_dir, require_fixtures, r
             if step_name(command) == BEHIND_THE_GUARD:
                 begin([command], lambda log=step_log(report_dir, command): pins_built(log))
             elif not is_clock(command):
-                at(step_name(command))
+                at(command)
                 step(command, exited)
     for command in ahead:
         step(command)
@@ -3766,10 +3786,10 @@ def step_log(report_dir, command):
 
 def _run_step(command, *, run, env, audit_dir, report_dir, require_fixtures, reached,
               lane, word, seconds, verdicts, is_release, whole=True, offline_left=False, passed=None,
-              exited=lambda: None):
+              exited=lambda red: None):
     """`passed` gathers the names of the steps that passed: `reached` holds
     every step begun, an offline red left to the booking gate among them.
-    `exited()` is called where the step has exited red by itself."""
+    `exited(red)` is called where the step has exited by itself, before what it left is read."""
     passed = set() if passed is None else passed
     began = time.monotonic()
     child_env = env.copy()
@@ -3805,11 +3825,12 @@ def _run_step(command, *, run, env, audit_dir, report_dir, require_fixtures, rea
             if is_merge_pins(command):
                 _check_merge_pins(extra['log'])
         completed = True
+        exited(False)  # Green, and no step beside that is red from here on stopped it (parked 5793a).
         if ok:
             passed.add(step_name(command))
     except subprocess.CalledProcessError as failure:
         CHILDREN.check()
-        exited()  # Before what it left is read: a step beside that is red meanwhile is the second (item 5793).
+        exited(True)  # Before what it left is read: a step beside that is red meanwhile is the second (item 5793).
         failure.walk_red = walk_red(extra['log']) if is_release else None
         if is_merge_pins(command):
             print(merge_pins_line(extra['log'], failure.returncode), flush=True)

@@ -33,6 +33,7 @@ between is on the line between them.
 times the peak this same gate saw, as a group's process is booked.
 """
 import argparse
+import contextlib
 import json
 import os
 from pathlib import Path
@@ -41,7 +42,7 @@ import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from resource_budget import LEND_FREE_MIB, LEND_TO, MEMORY_MIB
-from isolated_tests import LAST, PROFILE, UNKNOWN_MIB, group_memory, resource_timing
+from isolated_tests import CLIENT_ALONE, LAST, PROFILE, UNKNOWN_MIB, group_memory, resource_timing
 from test_runtime import DEFAULT_LIBRARY_SLOTS as BASE, LENT_LIBRARY_SLOTS
 
 # Item 4640, the field-coverage test at twelve over eight: seconds and CPU.
@@ -60,9 +61,17 @@ def cost(held, warm=WARM, crowd=CROWD):
 
 
 def lane_of(report):
-    """The leases of the lane beside, `(start, end, seats, MiB)`, off its binaries' logs."""
-    out = []
+    """The leases of the lane beside, `(start, end, seats, MiB)`, off its binaries' logs. A client
+    that waited for the pool to close (`isolated_tests.Beside.last`) is not among them: it held no
+    seat while the pool stood, and `replay` ends with the pool."""
+    out, waited = [], None
+    with contextlib.suppress(OSError):
+        side = json.loads((report / 'isolated/lanes.json').read_text())['side']
+        if side and (side[-1]['name'], side[-1].get('seats')) == ('client', CLIENT_ALONE):
+            waited = f'{len(side) - 1:02d}-client'  # A log's number is its place in the order they ran.
     for log in sorted((report / 'isolated/beside').glob('*.log')):
+        if log.stem in (waited, f'{waited}-always'):
+            continue
         timing = resource_timing(log)
         if timing and timing['admitted']:
             end = os.path.getmtime(log)
