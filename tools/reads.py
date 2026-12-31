@@ -698,7 +698,7 @@ class Told(NamedTuple):
     ignored: int
 
 
-TOLD = re.compile(r'test (\S+) \.\.\. (ok|FAILED|ignored)(?:, .*)?$')
+TOLD = re.compile(r'test (\S+)(?: - should panic)? \.\.\. (ok|FAILED|ignored)(?:, .*)?$')
 RESULT = re.compile(r'test result: (?:ok|FAILED)\. (\d+) passed; (\d+) failed; (\d+) ignored;')
 
 

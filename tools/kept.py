@@ -305,9 +305,10 @@ def verdicts(rows):
     return {name: value for kind, role, name, value in rows if (kind, role) == ('verdict', 'test')}
 
 
-def of_the_emulator(key):
-    """Whether a row more is the emulator's own run's (`EMULATOR_RUN`)."""
-    return any(reads.matcher(pattern).match(key[2]) for pattern in EMULATOR_RUN.get(key[1], ()))
+def of_the_emulator(key, answers):
+    """Whether a row more is the emulator's own run's (`EMULATOR_RUN`). Its cache is what a sweep is
+    judged on: there one is no more than a second asking after one of the `answers` its record names."""
+    return (key[1] != 'cache' or key[0] in reads.ASKS and key[2] in answers) and any(reads.matcher(pattern).match(key[2]) for pattern in EMULATOR_RUN.get(key[1], ()))
 
 
 class Store:
@@ -406,7 +407,7 @@ class Store:
             records = {name: one for name, one in records.items() if not (red if name in carried else since).keys() & one.tests}
             red = sorted(red.keys() - {test for one in records.values() for test in one.tests})
             numbers = {row: n for n, row in enumerate(sorted({row for one in records.values() for row in one.rows}))}
-            half = {path: path.with_name(f'{path.name}.{os.getpid()}') for path in (self.left, self.records, self.reds)}
+            half = {path: path.with_name(f'{path.name}.{os.getpid()}') for path in (self.left, self.records, *([self.reds] if red else []))}
             with gzip.open(half[self.records], 'wt', compresslevel=1) as stream:
                 stream.write(json.dumps(dict(rules=rules(self.name), rows=list(numbers))) + '\n')
                 for name, one in records.items():
@@ -420,10 +421,13 @@ class Store:
                 stream.writelines(text for _, text in (self.lines_left(carried & records.keys(), binary) if carried else ()))
                 for name in left.keys() & records.keys():
                     stream.write('{"unit":"' + name + '","left":' + json.dumps(left[name]) + '}\n')
-            half[self.reds].write_text(''.join(f'{name}\n' for name in red))
+            if red:
+                half[self.reds].write_text(''.join(f'{name}\n' for name in red))
             # The records after what each left: a unit stands once that does. The reds last, which no record holds.
             for path, whole in half.items():
                 os.replace(whole, path)
+            if not red:
+                self.reds.unlink(missing_ok=True)
         return records.keys()
 
     def set_aside(self, found):
@@ -634,7 +638,8 @@ class Keeper:
             old, new = compared(one.rows, aside), compared(fresh, aside)
             gone, more = old.keys() - new.keys(), new.keys() - old.keys()
             if aside and self.environ.get('RON_VERIFY_EMU') and 'RON_VERIFY_EMU' in recorded(one.rows):
-                emulated = {key for key in more if of_the_emulator(key)}
+                answers = {name for _, role, name, _ in one.rows if role == 'cache'}
+                emulated = {key for key in more if of_the_emulator(key, answers)}
                 more, verifying = more - emulated, verifying + len(emulated)
             before, now = verdicts(one.rows), verdicts(fresh)
             name = asked.name()

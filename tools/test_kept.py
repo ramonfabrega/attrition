@@ -29,7 +29,9 @@ import release_gate  # noqa: E402
 # row `one` left in the run's own directory, as `coverage`'s reader does its widenings'. Under
 # `LITTER`, `asks` leaves a file of one name in the temporary directory and is red where it
 # stands; `drawn`, the name is another in each process, as Python's `tempfile` draws one. Under `SAME`, `lists` and `turned` each put the one row of a window they share in
-# place whole (`coverage_rows::flush`), and `guard` is red where it is not one row.
+# place whole (`coverage_rows::flush`), and `guard` is red where it is not one row. Under
+# `SWEEPS` it reads an answer of the emulator's cache, as a sweep does, and asks after it once
+# more under the verifier, or `asked` at every gate; `once`, it asks after a file of `uv`'s that its verifier does not.
 BINARY = r"""
 #include <crt_externs.h>
 #include <dirent.h>
@@ -54,6 +56,13 @@ int main(int argc, char **argv) {
     getenv("RON_WALK_STRIDE");
     // The emulator run again on a hit, as a sweep's verifier does: its `uv` looks here.
     if (getenv("RON_VERIFY_EMU")) { snprintf(path, sizeof path, "%s/.cache/uv/emulated", getenv("HOME")); access(path, F_OK); }
+    if (getenv("SWEEPS")) {
+        snprintf(path, sizeof path, "%s/Library/Caches/attrition/emu-cache/one.rows.gz", getenv("HOME"));
+        first(path);
+        if (getenv("RON_VERIFY_EMU") || !strcmp(getenv("SWEEPS"), "asked")) access(path, F_OK);
+        snprintf(path, sizeof path, "%s/.cache/uv/once", getenv("HOME"));
+        if (!strcmp(getenv("SWEEPS"), "once") && !getenv("RON_VERIFY_EMU")) access(path, F_OK);
+    }
     if (!getenv("RON_VERIFY_ORACLE")) getenv("RON_VERIFY_PREFIX_REUSE");
     else { getenv("RON_DISABLE_FAST_COMPARE_NOTES"); getenv("RON_VERIFY_COMPARE_NOTES"); }
     // A binary beside the library is asked for its tests, and told what it leaves out.
@@ -583,14 +592,25 @@ class Library(unittest.TestCase):
                 self.assertFalse(self.store.named_red())  # It ran green, and is named no more.
                 self.assertEqual(self.gate()[2], ['guard'])
 
+    def test_a_red_whose_unit_nobody_filed_since_stands_for_the_gates_that_asked_before_it(self):
+        """Three gates of one tree: the second to file read the green record too, and is to know of the red."""
+        self.gate()
+        gates = [kept.Store(self.store.home) for _ in range(2)]
+        stood = [gate.read() for gate in gates]
+        self.assertIn(kept.unit(('turned',)), stood[0])
+        kept.Keeper(store=self.store).drop({'turned'})
+        for gate, records in zip(gates, stood):
+            gate.write(records, {}, set(records))
+            self.assertEqual(sorted(one.tests for one in self.store.read().values()), [('asks',), ('lists',), ('one', 'two')])
+
     def test_a_red_that_cannot_be_written_leaves_no_record(self):
         """Reader a's A4 (pass 1256), a full disk: the gate ended in a traceback and the green record stood."""
         opened = Path.open
 
-        def full(path, *args, **kwargs):
-            if path.name == 'red':
+        def full(path, mode='r', *args, **kwargs):
+            if path.name == 'red' and mode == 'a':
                 raise OSError(28, 'No space left on device')
-            return opened(path, *args, **kwargs)
+            return opened(path, mode, *args, **kwargs)
         with patch.object(kept, 'KEEPING', True):
             self.gate()
             self.install.chmod(0o757)
@@ -621,6 +641,19 @@ class Library(unittest.TestCase):
                 self.assertNotEqual(came_to, '0')
                 self.assertIn('Kept: 3 units left a green record', said)
                 self.assertNotIn(kept.unit(('one', 'two')), self.store.read())
+
+    def test_a_group_that_ended_badly_takes_the_green_record_before_it_away(self):
+        """Reader a's A5, reader b's B10 (pass 1256): every other test of it moved the unit's own input, which no record outlives."""
+        for ends in (101, 137, -11):
+            self.setUp()
+            with self.subTest(ends), patch.object(kept, 'KEEPING', True):
+                self.assertIn('Kept: 4 units left', self.gate()[1])
+                (self.install / 'two').write_text(f'e{ends}\n')
+                self.assertEqual(self.gate()[2], ['guard', 'one', 'two'])
+                (self.install / 'two').write_text('yes, two\n')
+                os.utime(self.install / 'two', ns=(0, 0))
+                code, said, ran = self.gate()
+                self.assertEqual((code, ran), (0, ['guard', 'one', 'two']), said)
 
     def test_a_row_that_cannot_be_asked_is_a_unit_not_kept(self):
         host = kept.Host({'HOME': str(self.room), 'RON_INSTALL': str(self.install), 'TMPDIR': str(self.room / 'temp')})
@@ -891,6 +924,101 @@ class Beside(unittest.TestCase):
             code, said, _ = self.gate(whole=True)
         self.assertEqual(code, kept.DRIFT, said)
         self.assertIn('read absent home .cache/uv/emulated absent, which its record does not hold', said)
+
+    def sweeps(self, sweeps='1', whole=False, **says):
+        """`gate` over a home of its own, with one answer in the emulator's cache."""
+        answer = self.room / 'home/Library/Caches/attrition/emu-cache/one.rows.gz'
+        answer.parent.mkdir(parents=True, exist_ok=True)
+        answer.exists() or answer.write_text('yes')
+        for name in ('lib-sim', self.SWEEP):
+            if 'cache' not in (listed := (self.lists / f'{name}.tsv').read_text()):
+                (self.lists / f'{name}.tsv').write_text(f'{listed}cache\t**\n')
+        (self.room / 'temp').mkdir(exist_ok=True)  # Or the home stands under it, and is `temp`.
+        return self.gate(whole=whole, SWEEPS=sweeps, HOME=str(self.room / 'home'), TMPDIR=str(self.room / 'temp'), **says)
+
+    def test_the_emulator_s_cache_is_forgiven_where_the_record_names_the_answer_and_nowhere_else(self):
+        """Reader c's C1 (pass 1256): a sweep's record that named none of its cached answers was `none is another`."""
+        self.assertEqual(self.sweeps()[0], 0)
+        code, said, _ = self.sweeps(whole=True)
+        self.assertEqual(code, 0, said)
+        self.assertRegex(said, r"none is another; 4 rows more are the emulator's own run")  # Two of each: `uv`'s and the second asking.
+        apart = reads.told_apart
+        with patch.object(reads, 'told_apart', lambda took: {key: told for key, told in apart(took).items() if key[1] != 'cache'}):
+            (self.install / 'one').write_text('yes, and moved\n')
+            self.assertEqual(self.sweeps()[2], {'sim': sorted(NAMES), 'sweep': sorted(NAMES)})
+        code, said, _ = self.sweeps(whole=True)
+        self.assertEqual(code, kept.DRIFT, said)
+        self.assertIn('its 6 tests,: read file cache emu-cache/one.rows.gz sha256:', said)
+        self.assertIn('its 6 tests,: read stat cache emu-cache/one.rows.gz there', said)
+
+    def test_a_cached_answer_the_record_only_asked_after_is_not_forgiven_its_reading(self):
+        apart = reads.told_apart
+        with patch.object(reads, 'told_apart', lambda took: {key: told for key, told in apart(took).items() if key[:2] != ('file', 'cache')}):
+            self.assertEqual(self.sweeps('asked')[0], 0)
+        code, said, _ = self.sweeps('asked', whole=True)
+        self.assertEqual(code, kept.DRIFT, said)
+        self.assertIn('its 6 tests,: read file cache emu-cache/one.rows.gz sha256:', said)
+
+    def test_the_emulator_s_rows_are_forgiven_one_way(self):
+        """Reader c's C6, mutant 11 (pass 1256): no test asked it of a row the record holds and the run did not read."""
+        self.assertEqual(self.sweeps('once')[0], 0)
+        code, said, _ = self.sweeps('once', whole=True)
+        self.assertEqual(code, kept.DRIFT, said)
+        self.assertIn('did not read absent home .cache/uv/once absent, which its record holds', said)
+
+    def test_the_marked_half_s_exit_is_the_binary_s_where_both_halves_ran(self):
+        """Reader c's C6, mutant 19 (pass 1256): the first half's alone was exit 0 beside `1 failed`."""
+        (self.install / 'guard').write_text('no\n')
+        self.targets.pop()
+        code, said, ran = self.gate()
+        self.assertEqual((code, self.results, ran), (reads.TESTS_FAILED, [('sim', 5, 1)], {'sim': sorted(NAMES)}), said)
+
+    def test_a_kept_binary_whose_record_says_nothing_of_a_test_is_red_and_runs_again(self):
+        """Reader e's E5 (pass 1256): 5 passed for 6, exit 0, and the sixth neither run nor named."""
+        self.gate()
+        store = kept.Store(self.room / 'kept', self.SWEEP)
+        (name, one), = store.read().items()
+        store.write({name: one._replace(rows=[row for row in one.rows if row[:3] != ('verdict', 'test', 'two')])}, {}, {name})
+        code, said, ran = self.gate()
+        self.assertEqual((code, ran), (125, {'sim': ['guard']}), said)
+        self.assertIn('crates/sweep_a_f.rs is kept for 6 tests and its record says 5 of them', said)
+        code, said, ran = self.gate()
+        self.assertEqual((code, ran), (0, {'sim': ['guard'], 'sweep': sorted(NAMES)}), said)
+
+    def test_two_binaries_of_one_kind_and_name_stop_the_gate(self):
+        """Reader c's C2 (pass 1256): they share a unit, and the second's green record kept the first, red."""
+        twin = self.room / 'twin-0123'
+        twin.write_bytes((self.built / 'fake').read_bytes() + b'twin')
+        twin.chmod(0o755)
+        self.targets.insert(1, (str(twin), dict(name='sweep_a_f', kind=['test'], src_path='crates/twin.rs')))
+        with self.assertRaisesRegex(ValueError, 'two test binaries are named test-sweep_a_f'):
+            self.gate()
+
+    def test_a_test_that_should_panic_is_told_by_its_name(self):
+        """Reader c's C4 (pass 1256): the verdict was unsaid, and the binary ran at every gate for good."""
+        source = self.room / 'panics.c'
+        source.write_text(BINARY.replace('printf("test %s ... %s\\n", name, red', 'printf("test %s%s ... %s\\n", name, strcmp(name, "two") ? "" : " - should panic", red'))
+        self.assertNotEqual(source.read_text(), BINARY)
+        subprocess.run(['/usr/bin/cc', '-O1', '-w', '-o', self.targets[1][0], source], check=True)
+        self.gate()
+        code, said, ran = self.gate()
+        self.assertEqual((code, ran), (0, {'sim': ['guard']}), said)
+
+    def test_a_library_that_ended_on_another_exit_than_its_tests_files_nothing(self):
+        """`Keeper.void` (reader a's A5): the walk's readers one short, once every unit of it had come out
+        green, beside a binary whose records are filed."""
+        library = self.room / 'rondata-0123'
+        library.write_bytes((self.built / 'fake').read_bytes())
+        library.chmod(0o755)
+        self.targets[0] = (str(library), dict(name='rondata', kind=['lib'], src_path='crates/rondata.rs'))
+        (self.lists / 'lib-rondata.tsv').write_text((self.lists / 'lib-sim.tsv').read_text())
+        store = kept.Store(self.room / 'kept')
+        for came_to, many in ((runner.walks.INFRASTRUCTURE, 0), (0, 6)):
+            with patch.object(runner, 'walk_ahead', return_value=(0, 'every')), \
+                    patch.object(runner.walks, 'readers_said', return_value=(came_to, 'Walk: as said')), \
+                    patch.object(runner, 'discover', side_effect=lambda _, *ignored: [] if ignored else list(NAMES)):
+                code, said, _ = self.gate()
+            self.assertEqual((code, len(store.read()), len(kept.Store(store.home, self.SWEEP).read())), (came_to, many, 1), said)
 
     def test_a_record_whose_row_moved_is_no_miss_and_one_that_can_never_be_held_is(self):
         """Of one unit: the library's rule, that some of hundreds is held, would be red at each moved document."""
