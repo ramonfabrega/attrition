@@ -2274,6 +2274,10 @@ tools: on a commit no booking gate ran it holds none, and is red on nobody. So a
 `rondata`'s crate (so that every unit of a whole gate is asked), and then the whole gate on that commit. Where the drained commit is the one the last landing's booking gate
 ran on, that gate is the first half. `target/reads/kept-drift` in the gate tree stops every whole gate until a hand that has read what was found in it removes it.
 
+**A whole gate's own red is told from the keeper's by a run** (item 5794, DECISIONS 230 §2): the unit once more, as its record's gate said
+the verifiers and the stride, under `again/` of the report. The record's rows and verdict again: 101, no store aside. Else 105. What follows from a
+row that moved under the run is not compared, and the record goes.
+
 **A binary beside the library is a unit too** (item 5787), under the same word and the same rules; one keeper, and a store of its own for each under
 `target/reads/kept/<binary>`, with its own list in the head. It runs as two processes, its tests in `always.tsv` and the rest (`isolated_tests.halves`), at every kind of
 gate: the first always, the second where its record does not replay. The first is asked for by name and the second by what it leaves

@@ -13,9 +13,9 @@ last write (its steps' sum on a log older than that line), the
 `Gate steps:`, `Admission wait:` and `Host load:` receipts, the host's
 process creations a second over the gate (`Host creations:`, the column
 `cr/s`; the host outage of 2026-12-21), what
-its keeper held and kept (`held/kept`, item 5791: a whole gate's, the units held to
-their records beside the most that any gate since the whole one before it kept, not
-run, among these logs; another's, those it kept), the release
+its keeper held and kept (`held/kept`: a whole gate's, of the units any gate since the whole one
+before it kept, not run, how many it held to their records, by its own line; of a log older than
+item 5794, all it held beside the most one gate kept; another's, those it kept), the release
 and clock steps' minutes where the gate printed `Gate minutes:`, and the verdict —
 green, red with the failed tests named (or bare, where the gate says its own
 red and no test's), `stopped (exit N)` for a gate the
@@ -40,6 +40,7 @@ import host_creations  # noqa: E402
 
 NUM = r'([\d.]+|n/a)'
 KEPT = re.compile(r'Kept: (\d+) of \d+ units were not run')
+HELD_OF = re.compile(r'Kept: of (\d+) units kept since the last whole gate (\d+) were held to their records')
 HELD = re.compile(r'Kept: (\d+) units held to their records, what a whole gate says otherwise set aside')
 FIXTURE_AUDIT = re.compile(r'Fixture audit: (\d+) requests, (\d+) missing fixtures; (.+)')
 
@@ -212,7 +213,7 @@ def row(path):
                scope=scope, steps=None, minutes_line=minutes_line, release_min=step_minutes.get('release'),
                clock_min=step_minutes.get('clock'), admission_s=None, leases=None, longest_s=None,
                load_start=None, load_end=None, cores=None, creations_rate=None, creations_counter=None,
-               creations_storm=False, kept=None, held=None, kept_since=None, verdict='no receipt', failed=[])
+               creations_storm=False, kept=None, held=None, held_of=None, kept_since=None, verdict='no receipt', failed=[])
     # The gate runs the tools' own tests, whose fixtures print receipt
     # lines of their own; the gate's receipt is the LAST of each, and its
     # failed tests are the lines under the last `Test summary:`.
@@ -222,6 +223,8 @@ def row(path):
             for name, said in (('kept', KEPT), ('held', HELD)):
                 if (name == 'held') == (scope == 'whole') and (m := said.match(line)):
                     out[name] = int(m[1])
+            if m := HELD_OF.match(line):
+                out['held_of'] = int(m[2]), int(m[1])
     if m := last.get('admission'):
         out['admission_s'], out['leases'], out['longest_s'] = float(m[0]), int(m[1]), float(m[2])
     if m := last.get('load'):
@@ -287,6 +290,8 @@ def rows(paths):
     for r in sorted(table, key=lambda r: r['begun']):
         if r['scope'] == 'whole':
             r['kept_since'], since = since, 0
+            if r['held_of']:  # Of the same units, which the two counts of older logs are not.
+                r['held'], r['kept_since'] = r['held_of']
         elif r['kept'] is not None:
             since = max(since or 0, r['kept'])
     return table

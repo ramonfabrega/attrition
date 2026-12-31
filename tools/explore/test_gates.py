@@ -406,6 +406,15 @@ class TheTable(unittest.TestCase):
         self.assertEqual([line[column:column + 9].strip() for line in reversed(text[1:8])], ['-/700', '690/700', '-/893', '-/12', '-', '1/893', '-/0'])
         self.assertEqual(alone[0]['kept_since'], None)
 
+    def test_the_column_is_of_the_units_kept_where_the_gate_says_so(self):
+        """Pass 1258's reader b, B12: `1065/1034`, two counts of other sets, beside a client kept and held to nothing."""
+        held = ('Kept: 1065 units held to their records, what a whole gate says otherwise set aside, and none is another\n'
+                'Kept: of 1035 units kept since the last whole gate 1034 were held to their records; not bin-client, its 896 tests,\n')
+        with tempfile.TemporaryDirectory() as d:
+            (Path(d) / 'gate-a.log').write_text(WHOLE_RED.replace('Gate steps', held + 'Gate steps'))
+            row, = gates.rows([Path(d) / 'gate-a.log'])
+        self.assertEqual(gates.held_of_kept(row), '1034/1035')
+
     def test_a_gate_s_minutes_are_from_its_own_start_line_not_the_file_s_birth(self):
         # `gate_run.sh` opens its log with `>`, which keeps the birth time
         # of a file already there: gate-4159r12b and -r12c (the tranche of
@@ -695,6 +704,10 @@ class TheLastGreenGate(unittest.TestCase):
             self.git(d, 'worktree', 'add', '-q', '--detach', str(d / '.claude/worktrees/gate'))
             env = {k: v for k, v in os.environ.items() if not k.startswith('GATE_RUN')}
             (d / 'kept.tsv').write_text('lib-sim\tone\n')
+            # A gate refused writes the log anew and leaves no older gate's list beside it (reader b's B13, pass 1258).
+            (d / 'gate-no.log.kept').write_text('of an older gate of that name\n')
+            self.assertEqual(subprocess.run(['zsh', str(tools / 'gate_run.sh'), 'nonesuch', 'gate-no.log'], cwd=d, env=env, stdout=subprocess.PIPE).returncode, 96)
+            self.assertFalse((d / 'gate-no.log.kept').exists())
             for code in (0, 7):
                 with self.subTest(code=code):
                     log = d / f'gate-{code}.log'

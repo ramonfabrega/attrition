@@ -1029,8 +1029,9 @@ def judged(binary, executable, raw, filed, tests, environ, code, processes=None,
 
 
 def seen_by(record, environ, marks):
-    return {(kind, role, name, reader in marks)
-            for kind, role, name, _, reader, _ in inputs(rows(record), roots(environ), environ) if kind != 'refused'}
+    """What a list may come to say of a record: no refusal, and no temporary name the run made, which `judge` passes over too."""
+    return {(kind, role, name, reader in marks) for kind, role, name, value, reader, _ in inputs(rows(record), roots(environ), environ)
+            if kind != 'refused' and (kind, role, value) != ('absent', 'temp', 'made')}
 
 
 def learn(binary, records, environ, lists=None):
