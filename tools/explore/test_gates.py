@@ -236,6 +236,24 @@ class TheTable(unittest.TestCase):
                     self.assertEqual(gates.totals([row])['red'], 1)
                     self.assertEqual(gates.last_green([row]), [])
 
+    def test_a_process_a_stop_may_have_left_is_said_in_the_gate_s_row(self):
+        """Pass 1258: `Stopping process …` stood in the log and no tool read it."""
+        left = ('Stopping process 41: 2 of 9 listings of what it began failed, the last with nobody listed: one it began may outlive the gate\n'
+                'Stopping process 57 failed, OSError: no such stop: it or one it began may outlive the gate\n'
+                'Stopping process 57: not ended: 61, 62\n')
+        with tempfile.TemporaryDirectory() as d:
+            path = Path(d) / 'gate-left.log'
+            for end in 'gate exit 1\n', 'gate exit 143\n', '':
+                for said in left, 'Stopping process by process\n  Stopping process 9: quoted\n':
+                    with self.subTest(end=end, said=said):
+                        path.write_text(GREEN.format(sha='a' * 40, begun=100, second=WHOLE + said, end=end))
+                        row = gates.row(path)
+                        table = gates.render([row], gates.totals([row]))
+                        if said is left:
+                            self.assertIn(' (a stop may have left a process: 41, 57, 61, 62)\n', table)
+                        else:
+                            self.assertNotIn('a stop may have left', table)
+
     def test_only_the_trailing_exit_can_stop_a_gate(self):
         with tempfile.TemporaryDirectory() as d:
             path = Path(d) / 'gate-busy.log'

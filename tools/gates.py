@@ -147,6 +147,17 @@ def _own_error(lines, receipts):
     return False
 
 
+# `steps_beside.stop` and `Children.halt` on a step whose processes they could not list or could not end (item 5795).
+STOPPING = re.compile(r'^Stopping process (\d+)(?:: .*| failed, .*)$', re.M)
+
+
+def may_stand(text):
+    """The pids to look for once a gate's stop has said it may have left somebody: the step's, and those it names."""
+    pids = [int(pid) for m in STOPPING.finditer(text)
+            for pid in (m[1], *re.findall(r'\d+', m[0].partition('not ended: ')[2]))]
+    return sorted(set(pids))
+
+
 def row(path):
     path = Path(path)
     text = path.read_text(errors='replace')
@@ -212,7 +223,7 @@ def row(path):
                scope=scope, steps=None, minutes_line=minutes_line, release_min=step_minutes.get('release'),
                clock_min=step_minutes.get('clock'), admission_s=None, leases=None, longest_s=None,
                load_start=None, load_end=None, cores=None, creations_rate=None, creations_counter=None,
-               creations_storm=False, kept=None, held=None, kept_since=None, verdict='no receipt', failed=[])
+               creations_storm=False, kept=None, held=None, kept_since=None, verdict='no receipt', failed=[], may_stand=may_stand(text))
     # The gate runs the tools' own tests, whose fixtures print receipt
     # lines of their own; the gate's receipt is the LAST of each, and its
     # failed tests are the lines under the last `Test summary:`.
@@ -326,6 +337,8 @@ def render(rows, totals):
     for r in rows:
         missing = r['missing_fixtures']
         gap = f" ({missing} missing fixture{'s' if missing != 1 else ''})" if missing else ''
+        if stands := r.get('may_stand'):
+            gap += f" (a stop may have left a process: {', '.join(map(str, stands))})"
         load = (f"{r['load_start']:.1f}→{r['load_end']:.1f}" if r['load_start'] is not None and r['load_end'] is not None
                 else '-')
         creations = f"{r['creations_rate']:,}" if r.get('creations_rate') is not None else '-'
