@@ -42,6 +42,13 @@ def alive(pid):
     return True
 
 
+def gone(pid):
+    """Until a killed process is reaped; the minute is a ceiling on a hang."""
+    until = time.monotonic() + 60
+    while alive(pid) and time.monotonic() < until:
+        time.sleep(0.02)
+
+
 class LockFixture(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
@@ -116,10 +123,7 @@ class LaneLock(LockFixture):
     def test_a_stale_lock_is_taken_over(self):
         pid = self.hold(20)
         os.kill(pid, 9)
-        for _ in range(50):
-            if not alive(pid):
-                break
-            time.sleep(0.1)
+        gone(pid)
         self.assertFalse(alive(pid))
         rc, _, _ = self.launch()
         self.assertEqual(rc, 0)
@@ -211,10 +215,7 @@ class TakeFirst(LockFixture):
         # The game is dead and its script is not: the log is being moved.
         game = self.hold(20)
         os.kill(game, 9)
-        for _ in range(50):
-            if not alive(game):
-                break
-            time.sleep(0.1)
+        gone(game)
         script = self.hold(20)
         self.lock.write_text(f'{game}\nthe first lane since now\n{script}\n')
         rc, err, _ = self.launch()
@@ -327,10 +328,7 @@ class Liveness(LockFixture):
     def test_the_state_of_a_dead_holder(self):
         pid = self.hold(20)
         os.kill(pid, 9)
-        for _ in range(50):
-            if not alive(pid):
-                break
-            time.sleep(0.1)
+        gone(pid)
         run = self.shell('ron_lane_state')
         self.assertTrue(run.stdout.startswith('stale'), run.stdout + run.stderr)
         self.assertIn(str(pid), run.stdout)

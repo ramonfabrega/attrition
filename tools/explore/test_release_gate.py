@@ -3566,7 +3566,7 @@ class OfflineBesideLoad(unittest.TestCase):
     def setUp(self):
         self.enterContext(patch.object(offline_tests, 'SUITES', ('alpha', 'beta', 'gamma')))
         self.enterContext(patch.object(offline_tests, 'HEAVY_SUITES', {'alpha'}))
-        self.log = offline_log()
+        self.log, self.logs_say = offline_log(), iter(())
 
     def steps(self, exits, loads, *, lane=False, offline_left=False, commands=None):
         logs, slept, reached = [], [], []
@@ -3579,7 +3579,7 @@ class OfflineBesideLoad(unittest.TestCase):
             self.guard_suites += command == gate.guard_suites_command()
             if gate.step_name(command) == 'offline':
                 logs.append(kwargs['log'])
-                Path(kwargs['log']).write_text(self.log)
+                Path(kwargs['log']).write_text(next(self.logs_say, self.log))
                 if code := next(codes):
                     raise subprocess.CalledProcessError(code, command)
 
@@ -3618,7 +3618,8 @@ class OfflineBesideLoad(unittest.TestCase):
         self.assertNotEqual(logs[0], logs[1], 'each attempt keeps its own log')
         self.assertEqual(slept, [gate.QUIET_POLL] * 2)
         self.assertIn('Offline: red beside load 262.7 on 16 cores (exit 1); running once more', out)
-        self.assertIn('Offline: red beside load 262.7 on 16 cores, then green (load 15.5 after 10 s)\n', out)
+        self.assertIn('Offline: red beside load 262.7 on 16 cores, then green (load 15.5 after 10 s); red the first time: no test named, '
+                      f'see {logs[0]}\n', out)
         self.assertEqual(reached, ['offline', 'clippy'])
 
     def test_a_second_red_is_the_step_s(self):
@@ -3630,9 +3631,26 @@ class OfflineBesideLoad(unittest.TestCase):
                 logs, out, error, slept, reached = self.steps([1, 1], loads)
                 self.assertIsInstance(error, subprocess.CalledProcessError)
                 self.assertEqual(len(logs), 2)
-                self.assertIn(f'Offline: red beside load 185.3 on 16 cores, then red again ({said})\n', out)
+                self.assertIn(f'Offline: red beside load 185.3 on 16 cores, then red again ({said}); red the first time: no test named, '
+                              f'see {logs[0]}\n', out)
                 self.assertNotIn('left to the booking gate', out)
                 self.assertEqual(reached, ['offline'])
+
+    def test_a_red_that_is_run_again_is_named(self):
+        """DECISIONS 230 §3: the line that forgives a red said no test, and the name stood in `offline.log` alone."""
+        green = self.log
+        red = ('test_b (alpha.Sample.test_b) ... FAIL\n' + '=' * 70 + '\nFAIL: test_b (alpha.Sample.test_b) (of=1)\nA line of its own.\n'
+               + 'FAIL: test_b (alpha.Sample.test_b) (of=2)\n' + '=' * 70 + '\nERROR: setUpClass (beta.Other)\n'
+               'UNEXPECTED SUCCESS: test_c (beta.Other.test_c)\nFAIL: no test of these\n')
+        named = 'red the first time: alpha.Sample.test_b, setUpClass of beta.Other, beta.Other.test_c\n'
+        for logs_say, exits, loads, said in (
+                ((red, green), [1, 0], [50.0, 10.0], 'then green (load 10.0 after 5 s); ' + named),
+                ((red, red), [1, 1], [50.0, 10.0], 'then red again (load 10.0 after 5 s); ' + named),
+                (('Offline worker for alpha, beta exited -9\n', green), [1, 0], [50.0, 10.0],
+                 'then green (load 10.0 after 5 s); red the first time: worker for alpha, beta exited -9\n')):
+            with self.subTest(said=said):
+                self.logs_say = iter(logs_say)
+                self.assertIn(f'Offline: red beside load 50.0 on 16 cores, {said}', self.steps(exits, loads)[1])
 
     def test_a_second_run_s_log_is_checked_like_the_first(self):
         self.log = self.log.replace('3 ran', '4 ran')
@@ -4266,7 +4284,14 @@ class MergePins(unittest.TestCase):
         calls, out, error = booking_calls(release_log=red, fail='merge pins')
         self.assertIsInstance(error, subprocess.CalledProcessError)
         self.assertEqual([gate.step_name(c) for c in calls][-1], 'merge pins')
-        self.assertIn('Merge pins: red on rondata::census::tests::the_census_s_simulation_share_is_pinned', out)
+        self.assertIn('\nMerge pins: red on rondata::census::tests::the_census_s_simulation_share_is_pinned: the release step '
+                      'beside them is stopped for it, or never began\n', '\n' + out)
+        for log, said in ('/no/such/log', 'exit 137, no test named'), (Path(__file__).parent, 'exit 137, no test named'):
+            self.assertEqual(gate.merge_pins_line(log, 137),
+                             f'Merge pins: {said}: the release step beside them is stopped for it, or never began')
+        with patch.object(gate, 'summarize_tests', side_effect=OSError('unreadable')):
+            self.assertEqual(gate.merge_pins_line(__file__, 137), f'Merge pins: exit 137, cannot read {__file__}: unreadable: '
+                             'the release step beside them is stopped for it, or never began')
         self.assertIn('not reached: release, clock', out)
 
     def test_a_lane_gate_runs_no_merge_pins(self):
