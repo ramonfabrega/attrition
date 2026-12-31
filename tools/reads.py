@@ -456,9 +456,7 @@ def inputs(raw, where, environ=None, run=None):
             else:
                 key = (kind, *placed(absolute, where))
             if kind == 'absent' and absolute in made:
-                if key[1] == 'temp':
-                    continue  # A name nobody had, asked for before it was made.
-                value = 'made'
+                value = 'made'  # A name of the temporary directory too: one the run leaves there is another answer the next time.
         who = reader(pid, thread)
         # One line a test, and one more for each other answer it was given.
         if (key, who, value, absolute) in had:
@@ -592,7 +590,8 @@ def judge(binary, took, listed, marked):
         if (kind, role, path) == ('list', 'temp', '.') and not always_runs:
             # Every process's names on the host: no list may hold that.
             out.append(f"{binary}: `{who}` lists the host's temporary directory: give it a directory of its own")
-        if not sealed(role, path) and not (kind == 'env' and path in ENVIRONMENT) and not (
+        its_own = (kind, role, value) == ('absent', 'temp', 'made')  # A row, for its next run, and of the host no read.
+        if not its_own and not sealed(role, path) and not (kind == 'env' and path in ENVIRONMENT) and not (
                 everyone.holds(kind, role, path) or kind in ASKS and asks.holds(kind, role, path)
                 or always_runs and theirs.holds(kind, role, path)):
             how = f'is refused (errno {value})' if kind == 'refused' else asked.get(kind, 'reads')
@@ -699,7 +698,7 @@ class Told(NamedTuple):
     ignored: int
 
 
-TOLD = re.compile(r'test (\S+) \.\.\. (ok|FAILED|ignored)(?:, .*)?$')
+TOLD = re.compile(r'test (\S+)(?: - should panic)? \.\.\. (ok|FAILED|ignored)(?:, .*)?$')
 RESULT = re.compile(r'test result: (?:ok|FAILED)\. (\d+) passed; (\d+) failed; (\d+) ignored;')
 
 

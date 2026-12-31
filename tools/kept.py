@@ -24,7 +24,9 @@ list or a rule of the judge that moved is asked of every unit again, for a store
 head is an empty one.
 
 **A red unit has no record** (`Keeper.came_to`): what stood for a test that came out red goes
-as it comes out, whatever the gate then ends on, and at every kind of gate.
+as it comes out, whatever the gate then ends on, and at every kind of gate. A red another gate
+of the tree named since this one asked outlives what this one files (`Store.write`), and one
+that no disk has room for takes the binary's records with it (`Store.drop`).
 
 **The keeping is on** (`KEEPING`, since the pass of 2026-12-31): a booking gate does not run a unit
 whose record replays, and every other gate runs every unit and prints what it would have kept. The
@@ -46,6 +48,8 @@ where the check held it. What it says otherwise is `WHOLE_SAYS`, a reason each, 
 for the check alone and never for keeping. Its reads are else to be the same, one for one:
 no verifier was seen to read a file its test does not (59 units, both ways).
 """
+import contextlib
+import fcntl
 import functools
 import gzip
 import hashlib
@@ -54,6 +58,7 @@ import os
 from pathlib import Path
 import re
 import sys
+import threading
 import zlib
 from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
@@ -74,6 +79,7 @@ BY_NAME = 'RON_WINDOW_ROWS'
 NOT_WHOLE = 'a unit of no whole gate'
 OTHER_RULES, SET_ASIDE = 'the tools or the lists are others', 'a store stands set aside'
 NO_LEAVINGS = 'nothing says what it left'
+OTHER_ROW = 'another row of one window'
 MOVED = 'a row the host answers otherwise'
 # A unit's record replayed and its run did not do as it did: an exit no test gives.
 DRIFT = 105
@@ -98,6 +104,7 @@ WHOLE_READS = {
 # `RON_VERIFY_EMU` each sweep starts `uv`, and Python under it, where its record has the cache's key and rows alone.
 # For the check, of a unit that asks for that variable, and one way: a row its record holds and the run did not
 # read is still another, and so is one more anywhere else, a script of `tools/emu` or a file of the install.
+# Of the cache, a second asking after an answer the record names, and no more (`of_the_emulator`).
 EMULATOR_RUN = {
     'env': ('*',), 'child': ('uv', 'python3', 'Python'), 'path': ('uv',), 'above': ('.', 'pyproject.toml'),
     'cache': ('emu-cache/*',),
@@ -283,11 +290,12 @@ def recorded(was):
 
 def compared(rows, whole):
     """The rows two records of a unit are to share, in names no run changes: how it
-    was wide, how it came out and what a `whole` gate says otherwise left out."""
+    was wide, how it came out and what a `whole` gate says otherwise left out, and so is a
+    temporary name that was not there, which Python draws by letters."""
     out = {}
     for row in rows:
         kind, role, name, value = row
-        if kind in ('width', 'verdict', 'unkept') or whole and (
+        if kind in ('width', 'verdict', 'unkept') or (kind, role) == ('absent', 'temp') or whole and (
                 kind == 'environ' or kind == 'env' and name in WHOLE_SAYS
                 or any((kind, role) == of[:2] and reads.matcher(of[2]).match(name) for of in WHOLE_READS)):
             continue
@@ -300,9 +308,10 @@ def verdicts(rows):
     return {name: value for kind, role, name, value in rows if (kind, role) == ('verdict', 'test')}
 
 
-def of_the_emulator(key):
-    """Whether a row more is the emulator's own run's (`EMULATOR_RUN`)."""
-    return any(reads.matcher(pattern).match(key[2]) for pattern in EMULATOR_RUN.get(key[1], ()))
+def of_the_emulator(key, answers):
+    """Whether a row more is the emulator's own run's (`EMULATOR_RUN`). Its cache is what a sweep is
+    judged on: there one is no more than a second asking after one of the `answers` its record names."""
+    return (key[1] != 'cache' or key[0] in reads.ASKS and key[2] in answers) and any(reads.matcher(pattern).match(key[2]) for pattern in EMULATOR_RUN.get(key[1], ()))
 
 
 class Store:
@@ -317,14 +326,29 @@ class Store:
         self.records, self.left = self.directory / 'records.jsonl.gz', self.directory / 'left.jsonl.gz'
         self.reds = self.directory / 'red'
         self.aside = self.home.with_name(f'{self.home.name}-drift')
-        self.other_rules = False
+        self.other_rules, self.stood_red = False, Counter()
+
+    @contextlib.contextmanager
+    def alone(self):
+        """No other gate of this tree names a red or files here while this one does."""
+        self.directory.mkdir(parents=True, exist_ok=True)
+        held = os.open(self.directory, os.O_RDONLY)
+        try:
+            fcntl.flock(held, fcntl.LOCK_EX)
+            yield
+        finally:
+            os.close(held)
+
+    def named_red(self):
+        """The tests named red, as often as each was."""
+        return Counter(filter(None, self.reds.read_text().split('\n'))) if self.reds.exists() else Counter()
 
     def read(self):
         """`{unit: Kept}`; empty where none stands. One that cannot be read keeps nothing,
         and one under another head is none (`other_rules`)."""
         out, self.other_rules = {}, False
         try:
-            red = set(self.reds.read_text().splitlines()) if self.reds.exists() else set()
+            red = self.stood_red = self.named_red()
             with gzip.open(self.records, 'rt') as stream:
                 head = json.loads(stream.readline())
                 if not isinstance(head, dict) or head['rules'] != rules(self.name):
@@ -333,7 +357,7 @@ class Store:
                 rows = [tuple(row) for row in head['rows']]
                 for text in stream:
                     one = json.loads(text)
-                    if red.intersection(one['tests']):
+                    if red.keys() & one['tests']:
                         continue
                     at, numbers = 0, []
                     for step in one['rows']:
@@ -366,35 +390,48 @@ class Store:
 
     def drop(self, tests):
         """No record that holds one of `tests` stands from here on: said in a line each, at
-        once, since the gate that saw a red may end in any way after it."""
-        self.directory.mkdir(parents=True, exist_ok=True)
-        with self.reds.open('a') as sink:
-            sink.write(''.join(f'{name}\n' for name in tests))
+        once, since the gate that saw a red may end in any way after it. A name is a line of its
+        own whatever stands before it, and where none can be written no record is left at all."""
+        try:
+            with self.alone(), self.reds.open('a') as sink:
+                sink.write(''.join(f'\n{name}\n' for name in tests))
+        except OSError:
+            self.records.unlink(missing_ok=True)
+            raise
 
     def write(self, records, left, carried):
         """`records` in place of what stood, and beside `left` the lines of the units
-        `carried` over. Both files are whole before either is in place."""
-        self.directory.mkdir(parents=True, exist_ok=True)
-        numbers = {row: n for n, row in enumerate(sorted({row for one in records.values() for row in one.rows}))}
-        binary, = {row for row in numbers if row[0] == 'binary'}
-        half = {path: path.with_name(f'{path.name}.{os.getpid()}') for path in (self.records, self.left)}
-        with gzip.open(half[self.records], 'wt', compresslevel=1) as stream:
-            stream.write(json.dumps(dict(rules=rules(self.name), rows=list(numbers))) + '\n')
-            for name, one in records.items():
-                at, steps = 0, []
-                for number in sorted(numbers[row] for row in one.rows):
-                    steps.append(number - at)
-                    at = number
-                stream.write(json.dumps(dict(unit=name, tests=one.tests, ran=one.ran, rows=steps)) + '\n')
-        with gzip.open(half[self.left], 'wt', compresslevel=1) as stream:
-            stream.write(json.dumps(dict(binary=binary)) + '\n')
-            stream.writelines(text for _, text in (self.lines_left(carried, binary) if carried else ()))
-            for name, of in left.items():
-                stream.write('{"unit":"' + name + '","left":' + json.dumps(of) + '}\n')
-        # The records last: a unit stands once what it left does. Then the reds, which none of them holds.
-        for path in (self.left, self.records):
-            os.replace(half[path], path)
-        self.reds.unlink(missing_ok=True)
+        `carried` over. Both files are whole before either is in place. Another gate of this
+        tree may have named a red since `read`: no unit that holds it is filed, and it stands."""
+        with self.alone():
+            red = self.named_red()
+            since = red - self.stood_red
+            binary, = {row for one in records.values() for row in one.rows if row[0] == 'binary'}
+            records = {name: one for name, one in records.items() if not (red if name in carried else since).keys() & one.tests}
+            red = sorted(red.keys() - {test for one in records.values() for test in one.tests})
+            numbers = {row: n for n, row in enumerate(sorted({row for one in records.values() for row in one.rows}))}
+            half = {path: path.with_name(f'{path.name}.{os.getpid()}') for path in (self.left, self.records, *([self.reds] if red else []))}
+            with gzip.open(half[self.records], 'wt', compresslevel=1) as stream:
+                stream.write(json.dumps(dict(rules=rules(self.name), rows=list(numbers))) + '\n')
+                for name, one in records.items():
+                    at, steps = 0, []
+                    for number in sorted(numbers[row] for row in one.rows):
+                        steps.append(number - at)
+                        at = number
+                    stream.write(json.dumps(dict(unit=name, tests=one.tests, ran=one.ran, rows=steps)) + '\n')
+            with gzip.open(half[self.left], 'wt', compresslevel=1) as stream:
+                stream.write(json.dumps(dict(binary=binary)) + '\n')
+                stream.writelines(text for _, text in (self.lines_left(carried & records.keys(), binary) if carried else ()))
+                for name in left.keys() & records.keys():
+                    stream.write('{"unit":"' + name + '","left":' + json.dumps(left[name]) + '}\n')
+            if red:
+                half[self.reds].write_text(''.join(f'{name}\n' for name in red))
+            # The records after what each left: a unit stands once that does. The reds last, which no record holds.
+            for path, whole in half.items():
+                os.replace(whole, path)
+            if not red:
+                self.reds.unlink(missing_ok=True)
+        return records.keys()
 
     def set_aside(self, found):
         """Out of every gate's reach, with what was `found`, until a hand removes it."""
@@ -427,6 +464,7 @@ class Keeper:
         self.asked, self.why, self.stood, self.kept = {}, {}, {}, {}
         self.fresh, self.cost, self.first, self.replayed = {}, {}, {}, []
         self.left, self.red, self.drift = {}, set(), None
+        self.laid, self.asking = {}, threading.Lock()  # The library's thread asks beside the lane's.
 
     def checks(self):
         """Whether this gate's verifiers are on: it then keeps nothing."""
@@ -440,7 +478,8 @@ class Keeper:
         The answer is those that are not to run (`kept`, with the other binaries'), and is
         empty at a gate that is no booking gate, under the verifiers, and with the keeping off."""
         self.asked.update(asked)
-        self.environ = {**self.environ, **environ}
+        with self.asking:
+            self.environ = {**self.environ, **environ}
         if self.drift is None:
             self.drift = self.store.stands_aside()
         for of in {one.of for one in asked.values()}:
@@ -474,7 +513,8 @@ class Keeper:
                 names = {number: asked[number].unit() for number in replayed if asked[number].of == of}
                 left = self.store_of(of).read_left(set(names.values()), asked[next(iter(names))].binary)
                 self.left.update(left)
-                why.update({number: NO_LEAVINGS for number, name in names.items() if name not in left})
+                why.update({number: NO_LEAVINGS if name not in left else OTHER_ROW for number, name in names.items()
+                            if name not in left or not self.lays(left[name].get(BY_NAME, {}))})
             replayed = [number for number in replayed if why[number] is None]
         self.why.update(why)
         self.replayed += replayed
@@ -483,13 +523,22 @@ class Keeper:
         self.kept.update(now)
         return now
 
+    def lays(self, rows):
+        """Whether a unit's rows by name are what the units kept before it left there, where they left one."""
+        with self.asking:
+            if any(self.laid.get(path, text) != text for path, text in rows.items()):
+                return False
+            self.laid.update(rows)
+            return True
+
     @staticmethod
     def set_aside_read(row):
         return any(row[:2] == of[:2] and reads.matcher(of[2]).match(row[2]) for of in WHOLE_READS)
 
     def restore(self, numbers=None):
         """What the kept units `numbers` left in their run's own directories, in this run's: the
-        paths, which are the run's own as if the units had made them."""
+        paths, which are the run's own as if the units had made them. Two that left the row of one
+        window left the same (`lays`), and it is laid once."""
         told = set()
         for name in [self.asked[number].unit() for number in (self.kept if numbers is None else numbers)]:
             for variable, files in self.left[name].items():
@@ -497,8 +546,12 @@ class Keeper:
                     path = Path(self.environ[variable]) / under
                     path = path if variable == BY_NAME else path.with_name(f'{name}-{path.name}')
                     path.parent.mkdir(parents=True, exist_ok=True)
-                    with path.open('ab') as sink:
-                        sink.write(text.encode('latin-1'))
+                    try:
+                        with path.open('xb') as sink:
+                            sink.write(text.encode('latin-1'))
+                    except FileExistsError:
+                        if path.read_bytes() != text.encode('latin-1'):
+                            raise ValueError(f'{path}: what a kept unit left is not what stands there') from None
                     told.add(reads.spelled(str(path)))
         return told
 
@@ -552,9 +605,9 @@ class Keeper:
                      for number, rows in units.items()}
             carried = {name: one for name, one in self.stood[of].items() if name not in fresh and binary & set(one.rows)
                        and not self.is_red(one.tests, of)}
-            self.store_of(of).write({**carried, **fresh}, {self.asked[number].unit(): self.left_by(self.fresh[number][1])
-                                                           for number in units}, set(carried))
-            new, more = new + len(fresh), more + len(carried)
+            filed = self.store_of(of).write({**carried, **fresh}, {self.asked[number].unit(): self.left_by(self.fresh[number][1])
+                                                                   for number in units}, set(carried))
+            new, more = new + len(filed & fresh.keys()), more + len(filed & carried.keys())
         return (f'Kept: {new} units left a green record ({more} more of {"this binary" if len(green) == 1 else "their binaries"} stand); '
                 f'{sum(store.bytes() for store in self.stores.values()) / 2**20:.0f} MiB in {self.store.home}')
 
@@ -588,7 +641,8 @@ class Keeper:
             old, new = compared(one.rows, aside), compared(fresh, aside)
             gone, more = old.keys() - new.keys(), new.keys() - old.keys()
             if aside and self.environ.get('RON_VERIFY_EMU') and 'RON_VERIFY_EMU' in recorded(one.rows):
-                emulated = {key for key in more if of_the_emulator(key)}
+                answers = {name for _, role, name, _ in one.rows if role == 'cache'}
+                emulated = {key for key in more if of_the_emulator(key, answers)}
                 more, verifying = more - emulated, verifying + len(emulated)
             before, now = verdicts(one.rows), verdicts(fresh)
             name = asked.name()

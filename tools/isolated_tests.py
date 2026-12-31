@@ -43,6 +43,7 @@ failures. Resource admission is shared with other cooperating worktrees.
 """
 import argparse
 import hashlib
+from collections import Counter
 from concurrent.futures import ThreadPoolExecutor, wait, FIRST_COMPLETED
 import json
 import math
@@ -1157,6 +1158,15 @@ def run_beside(executable, target, number, output, directory, test_threads, skip
     over = [half for half in mine if keeper is not None and half.key in keeper.kept]
     restored = keeper.restore([half.key for half in over]) if over else ()
     stem, ran, exits, notes, seen = output / 'beside' / f'{number:02d}-{target["name"]}', [], [], [], 0
+    words = {}
+    for half in over:
+        says = kept.verdicts(keeper.kept[half.key].rows)
+        words.update(says)
+        if says.keys() != set(half.tests):
+            exits.append(125)
+            keeper.drop(half.tests, name)  # It runs at the next gate.
+            notes.append(f'{target["src_path"]} is kept for {len(half.tests)} tests and its record says {len(says.keys() & set(half.tests))} of them'
+                         f', and {len(says.keys() - set(half.tests))} others')
     for half in mine:
         if half in over:
             continue
@@ -1188,7 +1198,6 @@ def run_beside(executable, target, number, output, directory, test_threads, skip
         exits.append(rc)
     lane.past(number)
     code = next((rc for rc in exits if rc not in (0, reads.TESTS_FAILED)), max(exits, default=0))
-    words = {test: word for half in over for test, word in kept.verdicts(keeper.kept[half.key].rows).items()}
     logs = [log for _, log, *_ in ran]
     told = [said for *_, said in ran]
     log = logs[0] if len(logs) == 1 and not over else in_one(Path(f'{stem}.said'), logs, words, len(holds) - sum(len(half.tests) for half in mine))
@@ -1302,6 +1311,10 @@ def release(output, directory, slots, test_threads, skips=(), exclude_packages=(
               flush=True)
     if not targets or len({p for p, _ in targets}) != len(targets):
         raise ValueError('empty or duplicate Cargo executable manifest')
+    twice = [name for name, many in Counter(reads.binary_name(target) for _, target in targets).items() if many > 1]
+    if twice:
+        # A list, a record and a store go by it, so the one would be kept on the other's.
+        raise ValueError(f'two test binaries are named {", ".join(twice)}: name one of them anew')
     (output / 'targets.json').write_text(json.dumps(targets, indent=2)+'\n')
     digests = {}
     for executable, _ in targets:
