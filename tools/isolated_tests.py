@@ -42,6 +42,7 @@ A booking gate does not run a unit whose record replays (`tools/kept.py`, whose 
 failures. Resource admission is shared with other cooperating worktrees.
 """
 import argparse
+import functools
 import hashlib
 from collections import Counter
 from concurrent.futures import ThreadPoolExecutor, wait, FIRST_COMPLETED
@@ -510,13 +511,33 @@ def group_environment(key, tests):
     return env
 
 
-def run_one(binary, name, number, output, directory, memory, cancelled, known=True, cpu=1, lend=0, seats=0):
-    """One test in its own process. `lend` offers it lent seats beside its `cpu`, `seats`
+def turned_back(env, says, directory):
+    """`env` for a process run once more (`kept.Keeper.told_by_a_run`): the variables of `says` as its record's gate
+    said them, None for one it did not, and directories of its own for what it leaves the run's readers."""
+    out = {name: value for name, value in {**env, **says}.items() if value is not None}
+    for name in reads.PER_RUN:
+        if out.get(name, '').startswith('/'):
+            out[name] = str(directory / name)
+            (directory / name).mkdir(parents=True, exist_ok=True)
+    return out
+
+
+def held_again(name, executable, raw, tests, env, code, said, stopped):
+    """What a process run once more came to (`kept.Again`), its reads judged as a run's are and filed by nobody."""
+    if stopped or code not in (0, reads.TESTS_FAILED):
+        return kept.Again(why=f'it ended on {code}', stopped=stopped)
+    apart = {raw.name: (code, said)}
+    code, lines = reads.judged(name, executable, raw, raw.with_suffix('.tsv.gz'), tests, env, code, processes=1, said_by=said, apart=apart)
+    return kept.Again(rows=list(apart[raw.name][0])) if code in (0, reads.TESTS_FAILED) else kept.Again(why='; '.join(lines[:2]))
+
+
+def run_one(binary, name, number, output, directory, memory, cancelled, known=True, cpu=1, lend=0, seats=0, turned=None):
+    """One test in its own process, whose variables `turned` turns where it is run once more. `lend` offers it lent seats beside its `cpu`, `seats`
     being what the pool holds, and what it was given is the row's; None where it had no seat by right and got none."""
     log = output / 'tests' / f'{number:04d}.log'
     start = time.monotonic()
     stamp = binary_stamp(binary)
-    env = lone_environment(name, cpu)
+    env = (turned or dict)(lone_environment(name, cpu))
     limit = lone_limit(memory, known)
     if cpu + lend > DEFAULT_LIBRARY_SLOTS:
         # Extra simultaneous walkers share the original RSS ceiling. Reserve
@@ -526,7 +547,7 @@ def run_one(binary, name, number, output, directory, memory, cancelled, known=Tr
                       pool=pool_tag(output), seats=seats) + [
         '/usr/bin/time', '-l', *reads.recorded([binary, '--exact', name, '--test-threads=1'],
                                                reads_of(output, number), 'lib-rondata', env)]
-    prior = env.get('RON_GATE_SHADOW_FROM') if name == scoped_shadow.AGES else None
+    prior = env.get('RON_GATE_SHADOW_FROM') if name == scoped_shadow.AGES and turned is None else None
     if prior:
         # Forecasting has its own lease and timeout. Its exit cannot pass,
         # fail, or consume the execution allowance of the real test.
@@ -558,7 +579,8 @@ def run_one(binary, name, number, output, directory, memory, cancelled, known=Tr
                 log=str(log), allocator=allocator_policy(env), resource_timing=timing, cpu_slots=cpu + given, lent=given)
 
 
-def run_group(binary, key, tests, number, output, directory, memory, cancelled, limit=UNKNOWN_LIMIT_MIB, timeout=None, cpu=1, seats=0):
+def run_group(binary, key, tests, number, output, directory, memory, cancelled, limit=UNKNOWN_LIMIT_MIB, timeout=None, cpu=1, seats=0,
+              turned=None):
     """A group's selected tests in one process, `--test-threads=1`: libtest
     runs each on a thread named after it, one after another. Returns one
     row a test (`group_rows`). `memory` and `limit` are `group_memory`'s. With no
@@ -566,7 +588,7 @@ def run_group(binary, key, tests, number, output, directory, memory, cancelled, 
     log = output / 'tests' / f'{number:04d}.log'
     start = time.monotonic()
     stamp = binary_stamp(binary)
-    env = group_environment(key, tests)
+    env = (turned or dict)(group_environment(key, tests))
     verdicts = Verdicts(log)
     with log.open('x') as sink:
         command = wrapper(directory, memory, cpu=cpu, limit=limit, timeout=timeout, pool=pool_tag(output),
@@ -802,6 +824,24 @@ def isolated(binary, output, directory, slots=DEFAULT_LIBRARY_SLOTS, skips=(), s
             asked[members[0][0]] = kept.Asked(which, tests, ' '.join(('--exact', *tests)), kept.given(env, limit),
                                                 tests in of_whole)
         held_over = keeper.ask(asked, child_environment())
+
+        def once_more(unit, says):
+            """The unit's process again, on the seats, the budget and the ceiling it had by right (`kept.Keeper.told_by_a_run`)."""
+            (key, members), given = unit, {}
+            number, tests = members[0][0], [name for _, name in members]
+            to = output / 'again' / f'{number:04d}'
+            (to / 'tests').mkdir(parents=True)
+
+            def turned(env):
+                given.update(turned_back(env, says, to))
+                return given
+            result = (run_one(binary, tests[0], number, to, directory, booked(unit), halted, tests[0] in profile, unit_width(unit), turned=turned)
+                      if key is None else run_group(binary, key, tests, number, to, directory, booked(unit), halted,
+                                                    group_memory(key, peaks)[1], group_timeout(tests, weight), turned=turned))
+            result = result if isinstance(result, list) else [result]
+            return held_again('lib-rondata', binary, reads_of(to, number), all_tests, given, 0 if halted() else ended(result), None if halted() else told_by(result, ()), halted())
+        keeper.abreast = slots
+        keeper.again.update({unit[1][0][0]: functools.partial(once_more, unit) for unit in units})
         restored = keeper.restore(held_over)
         pending, last = ([unit for unit in of if unit[1][0][0] not in held_over] for of in (pending, last))
         if held_over:
@@ -1222,6 +1262,20 @@ def run_beside(executable, target, number, output, directory, test_threads, skip
             keeper.drop(half.tests, name)  # It runs at the next gate.
             notes.append(f'{target["src_path"]} is kept for {len(half.tests)} tests and its record says {len(says.keys() & set(half.tests))} of them'
                          f', and {len(says.keys() - set(half.tests))} others')
+
+    def run_half(half, log, raw, env):
+        with log.open('x') as sink:
+            command = wrapper(directory, memory, cpu, limit=limit, pool=lane.tag) + ['/usr/bin/time', '-l'] + reads.recorded(
+                [executable, f'--test-threads={cpu if alone else min(test_threads, cpu)}', *half.words], raw, name, env)
+            return monitored_command(command, sink, env, stop.is_set, cwd=ROOT)
+
+    def once_more(half, says):
+        """The half's process again, on the seats and the ceiling it had (`kept.Keeper.told_by_a_run`)."""
+        to = output / 'again' / half.key.replace(' ', '-')
+        to.mkdir(parents=True)
+        log, raw, given = to / 'said.log', to / 'its.rows', turned_back(env, says, to)
+        rc = run_half(half, log, raw, given)
+        return held_again(name, executable, raw, holds, given, rc, reads.told_of(log), stop.is_set())
     for half in mine:
         if half in over:
             continue
@@ -1230,10 +1284,7 @@ def run_beside(executable, target, number, output, directory, test_threads, skip
             break
         apart = '-always' if half.key.endswith(MARKED) else ''
         log, raw = Path(f'{stem}{apart}.log'), output / 'beside' / f'{name}{apart}.rows'
-        with log.open('x') as sink:
-            command = wrapper(directory, memory, cpu, limit=limit, pool=lane.tag) + ['/usr/bin/time', '-l'] + reads.recorded(
-                [executable, f'--test-threads={cpu if alone else min(test_threads, cpu)}', *half.words], raw, name, env)
-            rc = monitored_command(command, sink, env, stop.is_set, cwd=ROOT)
+        rc = run_half(half, log, raw, env)
         if binary_stamp(executable) != stamp:
             rc = 125
         said, many = reads.told_of(log), verdicts(log)
@@ -1249,6 +1300,7 @@ def run_beside(executable, target, number, output, directory, test_threads, skip
             green = {test for test, word in (said.tests if said else {}).items() if word != 'FAILED'}
             # A verdict whose line is broken is named by nobody, and the exit says that none was red.
             keeper.came_to([dict(name=test, success=test in green or rc == 0) for test in half.tests], rc, name)
+            keeper.again[half.key] = functools.partial(once_more, half)
         ran.append((half, log, raw, rc, said))
         exits.append(rc)
     lane.past(number)
@@ -1325,17 +1377,23 @@ def reading_processes(manifest, skips, readers=None):
     return len({(name in group, group.get(name, name)) for name in readers if name not in set(skips)})
 
 
-def keeping(keeper, code):
+def keeping(keeper, code, stop):
     """The run's exit with its units held to their records, and what a gate says of
-    them; then their records in the stores. A whole gate's check that is red files none."""
+    them; then their records in the stores. A whole gate's check that is red files none.
+    A signal under it sets `stop`, which the runs it makes once more end on."""
     if not keeper.asked:
         return code
     began = time.monotonic()
     print(keeper.would(), flush=True)
-    drift, said = keeper.hold()
+    previous = {s: signal.signal(s, lambda *_: stop.set()) for s in (signal.SIGINT, signal.SIGTERM)}
+    try:
+        drift, said = keeper.hold()
+    finally:
+        for sig, handler in previous.items():
+            signal.signal(sig, handler)
     print('\n'.join(said), flush=True)
-    if drift:
-        return drift
+    if drift or stop.is_set():
+        return drift or 130
     print(f'{keeper.file()}, {time.monotonic() - began:.1f} s', flush=True)
     return code
 
@@ -1502,7 +1560,7 @@ def release(output, directory, slots, test_threads, skips=(), exclude_packages=(
         # Each says `ok` in a line as one that ran does; `gate_run.sh` leaves this beside its log.
         print(f'Kept list: {keeper.listed(output / "kept.tsv")}', flush=True)
     judged = [executable for executable, _ in library + beside if exits_by.get(executable) in (0, reads.TESTS_FAILED)]
-    if judged and not stop.is_set() and (code := keeping(keeper, 0)) and len(judged) == len(exits_by):
+    if judged and not stop.is_set() and (code := keeping(keeper, 0, stop)) and len(judged) == len(exits_by):
         exits_by[judged[0]] = code  # Never over an infrastructure failure's.
     spans['side'] = [{k: row[k] for k in ('kept', 'name', 'executable', 'start', 'end', 'exit', 'verdicts', 'seats')} for row in rows]
     (output / 'lanes.json').write_text(json.dumps(spans, indent=2) + '\n')
