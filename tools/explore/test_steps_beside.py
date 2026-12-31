@@ -403,5 +403,160 @@ class StepsBeside(unittest.TestCase):
         self.assertIn('Gate red: guard, exit 9', '\n'.join(lines))
 
 
+LATE = r"""
+import os, signal, subprocess, sys, time
+kind, here = sys.argv[1:]
+def begin(name, *command):
+    pid = subprocess.Popen(command or ['sleep', '600'], start_new_session=True).pid
+    with open(f'{here}/{name}.part', 'w') as f:
+        f.write(str(pid))
+    os.rename(f'{here}/{name}.part', f'{here}/{name}')
+def wait(name):
+    while not os.path.exists(f'{here}/{name}'):
+        time.sleep(0.01)
+def at_term(*_):
+    if kind == 'at its end':
+        begin('late')
+    if kind == 'listing failed':
+        begin('late')
+        wait('listed')
+    if kind == 'by one between':
+        begin('between', sys.executable, __file__, 'between', here)
+        wait('listed')
+        wait('late')
+    sys.exit()
+if kind == 'between':
+    wait('listed')
+    begin('late')
+    sys.exit()
+signal.signal(signal.SIGTERM, at_term)
+if kind == 'early':
+    begin('late')
+open(f'{here}/ready', 'w').close()
+if kind == 'listed':
+    wait('listed')
+    begin('late')
+while True:
+    time.sleep(600)
+"""
+
+
+class AStepIsStopped(unittest.TestCase):
+    """`stop` on a step that begins a child, in a session of its own, once it was listed (pass 1256's D5:
+    12 of 12 outlived the gate). Each waits on what the other wrote, so none rides on the host's load."""
+
+    def setUp(self):
+        directory = tempfile.TemporaryDirectory()
+        self.addCleanup(directory.cleanup)
+        self.here = Path(directory.name)
+        self.addCleanup(self.sweep)
+        (self.here / 'late.py').write_text(LATE)
+
+    def standing(self, name='late'):
+        """`name`'s pid while it is there."""
+        if not (self.here / name).exists():
+            return None
+        pid = (self.here / name).read_text()
+        said = subprocess.run(['/bin/ps', '-o', 'stat=,command=', '-p', pid], capture_output=True, text=True).stdout
+        return int(pid) if said and not said.startswith('Z') and ('sleep 600' in said or str(self.here) in said) else None
+
+    def sweep(self):
+        for name in ('late', 'between'):
+            if pid := self.standing(name):
+                os.kill(pid, signal.SIGKILL)
+
+    def until(self, name):
+        end = time.monotonic() + WITHIN
+        while not (self.here / name).exists():
+            self.assertLess(time.monotonic(), end, f'{name} not seen')
+            time.sleep(0.01)
+
+    def stopped(self, kind, *ahead):
+        """What `stop` said of a stand-in of `kind`, which has ended."""
+        import io
+        child = subprocess.Popen([*ahead, sys.executable, str(self.here / 'late.py'), kind, str(self.here)],
+                                 stderr=subprocess.DEVNULL)
+        self.addCleanup(lambda: child.poll() is None and child.kill())
+        self.until('ready')
+        said = io.StringIO()
+        with contextlib.redirect_stderr(said):
+            steps_beside.stop(child)
+        self.assertIsNotNone(child.wait(WITHIN))
+        self.assertTrue((self.here / 'late').exists(), 'no child was begun')
+        return said.getvalue()
+
+    def listing(self, then):
+        """Every listing `stop` takes is `then`'s to follow."""
+        from unittest.mock import patch
+        real = steps_beside._table
+
+        def table():
+            seen = real()
+            then(seen)
+            return seen
+        return patch.object(steps_beside, '_table', table)
+
+    def test_a_child_begun_after_the_listing_ends_with_its_step_under_the_supervisor(self):
+        def then(_):
+            (self.here / 'listed').touch()
+            self.until('late')
+        with self.listing(then):
+            said = self.stopped('listed', sys.executable, str(Path(steps_beside.__file__).with_name('resource_budget.py')),
+                                '--directory', str(self.here / 'seats'), '--cpu', '2', '--memory-mib', '1024', '--')
+        self.assertIsNone(self.standing(), 'outlived its step')
+        self.assertEqual(said, '')
+        self.assertEqual(resource_budget.status(self.here / 'seats'), [])
+
+    def test_a_child_begun_as_its_step_ends(self):
+        # No listing ever has both: the step begins it at the TERM and is gone.
+        self.assertEqual(self.stopped('at its end'), '')
+        self.assertIsNone(self.standing(), 'outlived its step')
+
+    def test_a_child_of_one_that_came_and_went_while_the_step_was_waited_for(self):
+        def then(_):
+            if (self.here / 'between').exists():
+                (self.here / 'listed').touch()
+        with self.listing(then):
+            self.assertEqual(self.stopped('by one between'), '')
+        self.assertIsNone(self.standing(), 'outlived its step')
+
+    def test_a_ps_that_fails_leaves_nobody(self):
+        from unittest.mock import patch
+        (self.here / 'ps').write_text('#!/bin/sh\nexit 1\n')
+        (self.here / 'ps').chmod(0o755)
+        with patch.dict(os.environ, PATH=f'{self.here}:{os.environ["PATH"]}'):
+            self.stopped('early')
+        self.assertIsNone(self.standing(), 'outlived its step')
+
+    def test_a_listing_that_fails_is_said_and_those_after_it_still_count(self):
+        failed = []
+
+        def then(_):
+            if not failed:
+                failed.append(1)
+                raise OSError('nobody listed')
+            if (self.here / 'late').exists():
+                (self.here / 'listed').touch()
+        with self.listing(then):
+            said = self.stopped('listing failed')
+        self.assertRegex(said, r'^Stopping process \d+: 1 of \d+ listings of what it began failed, the last with '
+                               r'nobody listed: one it began may outlive the gate\n$')
+        self.assertIsNone(self.standing(), 'outlived its step')
+
+    def test_every_listing_fails_and_the_step_is_ended_and_said(self):
+        def then(_):
+            raise OSError('nobody listed')
+        with self.listing(then):
+            said = self.stopped('early')
+        self.assertRegex(said, r'^Stopping process \d+: (\d+) of \1 listings of what it began failed')
+
+    def test_a_kernel_that_lists_nobody_is_a_listing_that_failed(self):
+        from unittest.mock import patch
+        with patch.object(steps_beside, 'LIBPROC') as kernel:
+            kernel.proc_listallpids.return_value = 0
+            with self.assertRaisesRegex(OSError, 'the kernel listed 0 processes'):
+                steps_beside._table()
+
+
 if __name__ == '__main__':
     drive(sys.argv[1])
