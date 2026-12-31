@@ -2199,7 +2199,7 @@ A third word, `always`, keeps a row for the tests of `always.tsv`: the guards re
 | what a run can depend on | held |
 |---|---|
 | a file opened | yes, with its hash; over 64 MiB by its stamp: size, time, inode and the inode's change time (item 5785) |
-| a library loaded | yes, with its hash: the binary's or a child's, linked or by `dlopen`; one asked for by a bare name and found nowhere is not seen |
+| a library loaded | yes, with its hash: the binary's or a child's, linked or by `dlopen`; one named by a path and not there is a file found absent (item 5798); one asked for by a bare name and found nowhere is not seen |
 | a file found absent | yes, whichever call asked |
 | a file that was refused | red, whoever made the file, until a row `refused` `<role>/<path>` says it is meant; declared, it still keys nothing |
 | a file asked about | its stamp at the call, which a mode or a link count moves too; `there` where the call says only that it stands; `directory` for one, whose time is no value; an `@` after any of them where the name is now itself a link. **The walker's file, which Cargo lays anew at every call, is said by its hash, size, time and mode, and not by its inode or change time** (`reads.LAID_ANEW`, item 5792) |
@@ -2239,7 +2239,8 @@ run made, or it is a complaint; a hard link the run made is a read of its file; 
 **A name in the temporary directory that a run found absent and then made is a row** (item 5790), held by no list: a file of a fixed name
 left there is another answer the next time, and the unit runs. So a test that leaves litter is never kept; the check between two records leaves such rows out, for Python draws its names by letters.
 **A program or a library is a row by the name it was asked for by too**, a `stat` beside the `program` or `library` row of what stood behind it: a spawn and dyld
-follow a link and tell nobody, and Homebrew leads one to another keg while the first stands. A name by `@rpath` is not asked.
+follow a link and tell nobody, and Homebrew leads one to another keg while the first stands. Where nothing is there the row is `absent` (item 5798: a weak library, a `dlopen` that failed);
+a link that leads nowhere keys nothing. A name by `@rpath`, or along `DYLD_LIBRARY_PATH`, is not asked.
 
 **A test is given the variables named for it and no other**: `reads.ENVIRONMENT`, and the `env` rows of its binary's list, which
 hold what its children ask for too. Every one given is filed with its value's hash, and `environ` with the hash of the names. A
