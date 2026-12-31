@@ -352,14 +352,16 @@ def run_beside(chains, step, front, *, name, where=lambda command: '', children=
         """The front's step is behind it, and its exit was no red or is forgiven. One said of a chain while
         what the step left was read is then the first: it stops what still runs, and the front where it `goes_on`."""
         with lock:
-            forgiven, late = own == [RED], bool(own and reds)
+            forgiven, late, behind = own == [RED], bool(own and reds), on[0][0]
             own.clear()
             ends = dict(running) if late and forgiven else {}
+            if late and goes_on:
+                on[0] = None  # Stopped between two steps: the one behind it has ended, and the next is not begun.
         if not late:
             return
         if forgiven:
             with contextlib.suppress(Exception), split.lock:
-                split._out(f'{on[0][0].capitalize()} forgiven, and the first red is {reds[0][0]}'.encode()
+                split._out(f'{behind.capitalize()} forgiven, and the first red is {reds[0][0]}'.encode()
                            + (f"; stopped for it: {', '.join(ends.values())}" if ends else '').encode() + b'\n')
         children.halt([*ends, *([me] if goes_on else [])])
         if goes_on:
@@ -481,7 +483,7 @@ def run_beside(chains, step, front, *, name, where=lambda command: '', children=
             thread.join()
         raise
     finally:
-        stopped = me in children.halted
+        stopped = me in children.halted and on[0] is not None
         try:
             split.give(me, stopped=(lambda data: stopped_line(*on[0], data)) if stopped else None)
         finally:

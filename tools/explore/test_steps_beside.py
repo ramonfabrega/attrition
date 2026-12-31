@@ -422,7 +422,12 @@ class StepsBeside(unittest.TestCase):
                 code, lines = self.ended(gate)
                 self.assertNotEqual(code, 0)
                 self.assertFalse((self.here / 'began-release').exists() or (self.here / 'began-merge-pins').exists())
-                self.order(lines, 'Step red: offline, exit 7', 'Gate red: offline, exit 7')
+                # The guard ended green: it is printed, nothing of it is stopped, and what follows it is not reached.
+                self.order(lines, 'Step red: offline, exit 7', 'guard begins', 'Gate red: offline, exit 7', 'Gate steps: ')
+                self.assertFalse([l for l in lines if l.startswith(('Step stopped: guard', 'Step stopped: release'))])
+                # `debug` is another chain's, and may have been stopped before it began.
+                self.assertRegex(next(l for l in lines if l.startswith('Gate steps: ')),
+                                 'not reached: (debug, )?' + ('merge pins, ' if booking else '') + 'release, clock')
 
     def test_a_release_test_red_before_the_step_was_stopped_is_named(self):
         """Pass 1258's C8: the name stood in `release-tests.log` alone, and the gate's own said nothing of it."""
@@ -552,7 +557,7 @@ def wait(name):
         time.sleep(0.01)
 if kind == 'parent gone':
     # The shell has come and gone before anybody listed it.
-    pid = subprocess.run(['/bin/sh', '-c', 'sleep 600 >/dev/null 2>&1 & echo $!'], stdout=subprocess.PIPE, text=True).stdout
+    pid = subprocess.run(['/bin/sh', '-c', 'sleep 600 >/dev/null 2>&1 & echo $!'], stdout=subprocess.PIPE, text=True).stdout.strip()
     with open(f'{here}/late.part', 'w') as f:
         f.write(pid)
     os.rename(f'{here}/late.part', f'{here}/late')
@@ -613,13 +618,16 @@ class AStepIsStopped(unittest.TestCase):
             self.assertLess(time.monotonic(), end, f'{name} not seen')
             time.sleep(0.01)
 
-    def stopped(self, kind, *ahead):
-        """What `stop` said of a stand-in of `kind`, which has ended."""
+    def stopped(self, kind, *ahead, dead=False):
+        """What `stop` said of a stand-in of `kind`, which has ended; `dead`, what stood ahead of it had been killed."""
         import io
         child = subprocess.Popen([*ahead, sys.executable, str(self.here / 'late.py'), kind, str(self.here)],
                                  stderr=subprocess.DEVNULL)
         self.addCleanup(lambda: child.poll() is None and child.kill())
         self.until('ready')
+        if dead:
+            child.send_signal(signal.SIGKILL)
+            os.waitid(os.P_PID, child.pid, os.WEXITED | os.WNOWAIT)  # Dead, and not reaped.
         said = io.StringIO()
         with contextlib.redirect_stderr(said):
             steps_beside.stop(child)
@@ -662,12 +670,17 @@ class AStepIsStopped(unittest.TestCase):
             self.assertEqual(self.stopped('by one between'), '')
         self.assertIsNone(self.standing(), 'outlived its step')
 
-    def test_a_child_whose_parent_was_gone_before_any_listing_ends_with_its_step_under_the_supervisor(self):
-        """Pass 1258's D3: it names a parent nobody listed. It is of the session the supervisor's child leads."""
-        said = self.stopped('parent gone', sys.executable, str(Path(steps_beside.__file__).with_name('resource_budget.py')),
-                            '--directory', str(self.here / 'seats'), '--cpu', '2', '--memory-mib', '1024', '--')
-        self.assertIsNone(self.standing(), 'outlived its step')
-        self.assertEqual(said, '')
+    def test_a_child_whose_parent_was_gone_before_any_listing_ends_with_its_step(self):
+        """Pass 1258's D3: it names a parent nobody listed. It is of the session the supervisor's child leads; a
+        supervisor that lives ends that session itself, and one that is dead ends nobody."""
+        for dead in False, True:
+            with self.subTest(dead=dead):
+                for name in ('ready', 'late'):
+                    (self.here / name).unlink(missing_ok=True)
+                said = self.stopped('parent gone', sys.executable, str(Path(steps_beside.__file__).with_name('resource_budget.py')),
+                                    '--directory', str(self.here / 'seats'), '--cpu', '2', '--memory-mib', '1024', '--', dead=dead)
+                self.assertIsNone(self.standing(), 'outlived its step')
+                self.assertEqual(said, '')
 
     def test_a_session_led_by_a_pid_that_is_another_s_by_now_is_not_the_step_s(self):
         """No process is here: the tables are the case's, and every signal is kept and sent to nobody."""
