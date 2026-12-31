@@ -2,6 +2,7 @@
 import gzip
 import hashlib
 import os
+import re
 from pathlib import Path
 import subprocess
 import sys
@@ -838,6 +839,19 @@ class Judged(unittest.TestCase):
                 rows = reads.always(path) if path.name == 'always.tsv' else reads.load(path)
                 self.assertIsNotNone(rows)
                 self.assertNotIn('/Users/', path.read_text())
+
+
+class WhoLaunchedIt(unittest.TestCase):
+    """What a test is given of its caller's shell (item 5786): this project's own variables, the machine's, and no other's."""
+
+    def test_every_variable_a_list_names_is_given_or_withheld_by_name(self):
+        ours = re.compile(r'(RON|ATTRITION|CORPUS_FLOOR)_|(RONDATA_VERBOSE|PROBE_DIR|STORES_TRACE|WORLD_FIRST)\Z')
+        undecided = {(path.stem, pattern) for path in reads.LISTS.glob('*.tsv') if path.stem != 'always'
+                     for role, pattern, *_ in reads.load(path) if role == 'env' and not ours.match(pattern)
+                     and pattern not in reads.ENVIRONMENT and not reads.withheld(pattern.replace('*', 'X'))}
+        self.assertEqual(undecided, set())
+        self.assertNotIn('LANG', reads.ENVIRONMENT)
+        self.assertFalse(any(map(reads.withheld, ('RON_INSTALL', 'ATTRITION_READS_TO', 'HOME', 'WORLD_FIRST'))))
 
 
 if __name__ == '__main__':

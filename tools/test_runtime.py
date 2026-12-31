@@ -163,6 +163,9 @@ def child_environment(environ=None, *, platform=None, test_name=None, dispatcher
         # this does not change type isolation, zeroing or corruption checks.
         env.setdefault('MallocLargeCache', '0')
     env['PATH'] = tests_path(env.get('HOME'))
+    # Apple's frameworks: this user's id, its text encoding and region, as a login says them. A
+    # caller without it (`env -i`) had them read a file of the user's in its place.
+    env['__CF_USER_TEXT_ENCODING'] = f'0x{os.getuid():X}:0x0:0x0'
     return env
 
 

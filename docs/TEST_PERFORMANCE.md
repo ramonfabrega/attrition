@@ -2243,7 +2243,8 @@ found in it: **whoever mends the recorder removes the directory by hand**. *A ve
 that a gate with no test left out has too, for a whole gate holds no other to its record. What a kept unit left in the run's directories is put back and is the run's own.
 
 **The tests' `PATH` is the gate's** (`test_runtime.TESTS_PATH`, set in `child_environment`), not its caller's: each session's shell had another, and it is a
-row of every record. A program a test comes to need elsewhere is an entry there.
+row of every record. A program a test comes to need elsewhere is an entry there. **What says who launched the gate is given to no test** (`reads.WITHHELD`: `LANG`, `LC_*`,
+`TERM`, colours, `CI`, proxies, `RUST_*`, `PYTHON*`, `UV_*`, `XDG_*`): a terminal's gate keeps what a session's left. A name a list comes to hold is ours, the machine's (`reads.ENVIRONMENT`) or withheld, and a test holds each list to that.
 
 **What is held, and what grew.** The release step ends with two lines. `Reads: 13 of 15 binaries held to their lists by all
 their tests` names the two others at a whole gate: `bin-rondata` has no test, and the clock's one game is played in the

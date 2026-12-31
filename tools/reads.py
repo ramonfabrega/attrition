@@ -92,13 +92,20 @@ PER_RUN = ('RON_FIXTURE_AUDIT_DIR', 'RON_WALK_SAID', 'RON_WINDOW_ROWS', 'ATTRITI
 # §3), beside the variables its binary's list names: the host's own, the install, which a
 # script asks for where no `getenv` is seen, the allocator's (`test_runtime`), and
 # what Apple's shims for `cc` and `git` find their tools by. Without the last its
-# frameworks read a file of the user's in its place.
-ENVIRONMENT = ('PATH', 'HOME', 'TMPDIR', 'USER', 'LANG', 'RON_INSTALL', 'MallocLargeCache', 'SDKROOT', 'DEVELOPER_DIR',
-               '__CF_USER_TEXT_ENCODING')
-# libtest asks for these to colour a terminal, and they differ by who launched the gate.
-WITHHELD = ('TERM', 'TERMINFO', 'TERMINFO_DIRS')
+# frameworks read a file of the user's in its place. `PATH` and that one are the gate's own
+# words (`test_runtime.child_environment`), and `RUST_TEST_THREADS` is.
+ENVIRONMENT = ('PATH', 'HOME', 'TMPDIR', 'USER', 'RON_INSTALL', 'MallocLargeCache', 'SDKROOT', 'DEVELOPER_DIR',
+               '__CF_USER_TEXT_ENCODING', 'RUST_TEST_THREADS')
+# **What says who launched the gate and not which machine this is, given to no test** (item
+# 5786), though a list names it, for a test or a child of it asks: a terminal's language and
+# colours, a runner's marks, a proxy, and what turns Rust, Python, `uv`, LLVM or OpenSSL. A
+# session's shell and a terminal differ in them, and neither's gate kept the other's records.
+WITHHELD = ('TERM*', 'LANG', 'LC_*', 'CLICOLOR*', 'FORCE_COLOR', 'NO_COLOR', 'CI', 'PIP_*', 'BUILD_*', 'JPY_*', 'REQUEST_METHOD',
+            '*_PROXY', '*_proxy', 'HTTP_TIMEOUT', 'SSL_*', 'RUST_*', '_RJEM_*', 'PYTHON*', '__PYVENV_*', 'VIRTUAL_ENV',
+            'CONDA_*', 'UV_*', 'PYX_*', 'XDG_*', 'LLVM_*', 'OPENSSL_*', 'EXPAT_*', 'bar')
 # What stands between the gate and the binary and sets variables of its own (`resource_budget.run`).
-BETWEEN = ('RON_TEST_MEMCAP_GIB', 'RON_BUDGET_CPU', 'RON_TEST_CPU')
+# `LC_CTYPE` is Python's own act on starting where nobody says a language, and is withheld.
+BETWEEN = ('RON_TEST_MEMCAP_GIB', 'RON_BUDGET_CPU', 'RON_TEST_CPU', 'LC_CTYPE')
 # How wide a run was, filed beside its key and not in it: that a width changes no verdict
 # is a claim, so each has its reason. The memory cap and `RUST_TEST_THREADS`
 # are none: `the_gate_has_a_bounded_test_width` is judged by them.
@@ -821,12 +828,16 @@ def recorder(directory=None):
     return built
 
 
+def withheld(name):
+    return any(fnmatch.fnmatchcase(name, pattern) for pattern in WITHHELD)
+
+
 def environment(binary, environ, lists=None):
     """What of `environ` a test binary is given: `ENVIRONMENT`, and what its list names."""
     declared = (LISTS if lists is None else Path(lists)) / f'{binary}.tsv'
     asks = Listed([('env', pattern) for role, pattern, _ in (load(declared) if declared.is_file() else ()) if role == 'env'])
     return {name: value for name, value in environ.items()
-            if name in ENVIRONMENT or name not in WITHHELD and asks.holds('env', 'env', name)}
+            if name in ENVIRONMENT or not withheld(name) and asks.holds('env', 'env', name)}
 
 
 def recorded(command, raw, binary=None, environ=None, lists=None):

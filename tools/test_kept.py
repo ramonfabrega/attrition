@@ -25,6 +25,7 @@ import reads  # noqa: E402
 # an exit, or a signal where it is negative. Under `READS`, `guard` and `reader` each read the
 # row `one` left in the run's own directory, as `coverage`'s reader does its widenings'.
 BINARY = r"""
+#include <crt_externs.h>
 #include <dirent.h>
 #include <signal.h>
 #include <stdio.h>
@@ -58,6 +59,7 @@ int main(int argc, char **argv) {
             snprintf(path, sizeof path, "%s/other", install);
             if (of.st_mode & S_IWGRP) first(path);
         }
+        if (!strcmp(name, "asks") && !*_NSGetEnviron()) return 9;  // As a test that starts a child does.
         if (!strcmp(name, "lists")) { DIR *all = opendir(install); while (readdir(all)); closedir(all); }
         if (!strcmp(name, "asks")) { snprintf(path, sizeof path, "%s/none", install); red |= !access(path, F_OK); }
         if (getenv("READS") && (!strcmp(name, "guard") || !strcmp(name, "reader"))) {
@@ -108,7 +110,7 @@ class Library(unittest.TestCase):
             (self.install / name).write_text(f'yes, {name}\n')
         lists = self.room / 'lists'
         lists.mkdir()
-        (lists / 'lib-rondata.tsv').write_text('install\t**\nenv\t*\nhost\t**\ntemp\t**\nabove\t*\n')
+        (lists / 'lib-rondata.tsv').write_text('install\t**\nenv\t*\nenviron\t.\nhost\t**\ntemp\t**\nabove\t*\n')
         (lists / 'always.tsv').write_text(MARKS)
         profile = self.room / 'profile.json'
         profile.write_text(json.dumps({'tree': 'fixture', 'tests': {}}))
@@ -159,10 +161,11 @@ class Library(unittest.TestCase):
         code, said, _ = self.gate((*NAMES, 'three'))
         self.assertIn('would keep 3 of 5 units', said)  # A test added to a group is another unit.
         self.assertIn('Kept: 4 units left a green record (1 more of this binary stand)', said)
-        for says, why in (({'RON_WALK_STRIDE': '8 on x'}, 'RON_WALK_STRIDE'), ({'RON_NEW': '1'}, 'RON_NEW')):
+        for says, why in (({'RON_WALK_STRIDE': '8 on x'}, '4 RON_WALK_STRIDE'),
+                          ({'RON_NEW': '1'}, '3 RON_NEW, 1 the names of the variables')):
             _, said, _ = self.gate(**says)
             self.assertIn(f'would keep 0 of 5 units', said)
-            self.assertIn(f'4 {why}', said)
+            self.assertIn(why, said)
             self.gate()  # The store as it was.
         with self.binary.open('ab') as sink:
             sink.write(b'another')
@@ -179,6 +182,24 @@ class Library(unittest.TestCase):
         self.assertIn('would keep 4 of 5 units', said)
         paths = {row[3] for one in self.store.read().values() for row in one.rows if row[:3] == ('env', 'env', 'PATH')}
         self.assertEqual(paths, {reads.hashed(runner.child_environment()['PATH'])})
+
+    def test_two_shells_give_one_set_of_rows(self):
+        """The trial's T3: a session's shell has no `LANG` and a terminal has one, and neither kept the other's."""
+        mine = ('LANG', 'TERM', 'LC_CTYPE', 'LC_ALL', '__CF_USER_TEXT_ENCODING', 'RUST_BACKTRACE', 'RUST_MIN_STACK', 'CI',
+                'NO_COLOR', 'https_proxy', 'PYTHONPATH', 'UV_CACHE_DIR', 'VIRTUAL_ENV', 'XDG_CACHE_HOME', 'LLVM_OBJDUMP')
+        with patch.dict(os.environ):
+            for name in mine:
+                os.environ.pop(name, None)
+            self.gate()
+            before = self.store.read()
+            code, said, _ = self.gate(**{**dict.fromkeys(mine, 'x'), 'LANG': 'en_US.UTF-8', 'TERM': 'xterm-256color', 'LC_CTYPE': 'C.UTF-8'})
+        self.assertEqual(code, 0, said)
+        self.assertIn('would keep 4 of 5 units', said)
+        for name, one in self.store.read().items():
+            env = [{row for row in of.rows if row[0] in ('env', 'environ')} for of in (before[name], one)]
+            self.assertEqual(*env)
+            if one.tests == ('asks',):
+                self.assertIn('environ', {row[0] for row in env[0]})
 
     def test_a_verdict_is_kept_at_a_booking_gate_alone(self):
         """Reader a's A11: a lane's second gate printed its own word's tests `ok`, not run."""
@@ -230,7 +251,7 @@ class Library(unittest.TestCase):
         """Reader a's D3b: green, red from another shell, and the first shell again with nothing mended."""
         self.gate()
         self.install.chmod(0o757)
-        code, said, _ = self.gate(LANG='another')
+        code, said, _ = self.gate(RON_NEW='1')
         self.assertEqual(code, reads.TESTS_FAILED, said)
         with patch.object(kept, 'KEEPING', True):
             code, said, ran = self.gate()
@@ -496,7 +517,7 @@ class Library(unittest.TestCase):
 
     def test_a_whole_gate_that_holds_none_where_records_stand_is_red(self):
         self.gate()
-        code, said, _ = self.gate(whole=True, LANG='another')
+        code, said, _ = self.gate(whole=True, RON_NEW='1')
         self.assertEqual(code, kept.DRIFT, said)
         self.assertIn('records of this binary stand for 4 units and none was held to one', said)
         shutil.rmtree(self.room / 'kept-drift')
