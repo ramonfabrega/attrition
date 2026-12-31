@@ -1538,6 +1538,7 @@ def release(output, directory, slots, test_threads, skips=(), exclude_packages=(
             except queue.Empty:
                 continue
             if row is None:
+                worker.join()  # Its last word: alive below is a lane that nobody lets go, and so a stop (item 5795).
                 break
             if isinstance(row, BaseException):
                 raise row

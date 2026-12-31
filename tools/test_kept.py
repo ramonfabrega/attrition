@@ -1643,6 +1643,18 @@ class Beside(unittest.TestCase):
             code, said, order = self.client_landing()
         self.assertEqual((code, self.leases['client']), (130, []), said)
 
+    def test_a_lane_whose_thread_is_slow_to_end_is_not_a_stop(self):
+        """Item 5795, once in 107 cases on a busy host: every test green, and exit 130. The lane had said its last
+        word and its thread still stood, which the step took for a lane that nobody would let go."""
+        class Slow(runner.queue.Queue):
+            def put(self, item, *how, **named):
+                super().put(item, *how, **named)
+                if item is None:
+                    time.sleep(1)  # The thread stands for as long, its word said.
+        with patch.object(runner.queue, 'Queue', Slow):
+            code, said, _ = self.gate()
+        self.assertEqual(code, 0, said)
+
     def test_a_stop_and_an_error_while_the_client_waits_start_no_client_and_the_line_says_so(self):
         """Pass 1258's E10: it was `and then 4 wide`, the width of `sim`. The case above ends its pool before the lane
         has begun, since a process that prints no banner lets no lane start; here the client is seen to wait."""
