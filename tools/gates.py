@@ -12,7 +12,10 @@ anything), the minutes between the log's own `Gate start:` line and its
 last write (its steps' sum on a log older than that line), the
 `Gate steps:`, `Admission wait:` and `Host load:` receipts, the host's
 process creations a second over the gate (`Host creations:`, the column
-`cr/s`; the host outage of 2026-12-21), the release
+`cr/s`; the host outage of 2026-12-21), what
+its keeper held and kept (`held/kept`, item 5791: a whole gate's, the units held to
+their records beside the most that any gate since the whole one before it kept, not
+run, among these logs; another's, those it kept), the release
 and clock steps' minutes where the gate printed `Gate minutes:`, and the verdict —
 green, red with the failed tests named (or bare, where the gate says its own
 red and no test's), `stopped (exit N)` for a gate the
@@ -36,6 +39,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import host_creations  # noqa: E402
 
 NUM = r'([\d.]+|n/a)'
+KEPT = re.compile(r'Kept: (\d+) of \d+ units were not run')
+HELD = re.compile(r'Kept: (\d+) units held to their records, what a whole gate says otherwise set aside')
 FIXTURE_AUDIT = re.compile(r'Fixture audit: (\d+) requests, (\d+) missing fixtures; (.+)')
 
 
@@ -207,12 +212,16 @@ def row(path):
                scope=scope, steps=None, minutes_line=minutes_line, release_min=step_minutes.get('release'),
                clock_min=step_minutes.get('clock'), admission_s=None, leases=None, longest_s=None,
                load_start=None, load_end=None, cores=None, creations_rate=None, creations_counter=None,
-               creations_storm=False, verdict='no receipt', failed=[])
+               creations_storm=False, kept=None, held=None, kept_since=None, verdict='no receipt', failed=[])
     # The gate runs the tools' own tests, whose fixtures print receipt
     # lines of their own; the gate's receipt is the LAST of each, and its
     # failed tests are the lines under the last `Test summary:`.
     if receipts:
         out['steps'], detail = receipts[-1][1]
+        for line in lines[block_start:receipts[-1][0]]:
+            for name, said in (('kept', KEPT), ('held', HELD)):
+                if (name == 'held') == (scope == 'whole') and (m := said.match(line)):
+                    out[name] = int(m[1])
     if m := last.get('admission'):
         out['admission_s'], out['leases'], out['longest_s'] = float(m[0]), int(m[1]), float(m[2])
     if m := last.get('load'):
@@ -273,7 +282,23 @@ def row(path):
 
 
 def rows(paths):
-    return [row(p) for p in paths]
+    table = [row(p) for p in paths]
+    since = None  # The most units one gate kept, not run, since the last whole gate.
+    for r in sorted(table, key=lambda r: r['begun']):
+        if r['scope'] == 'whole':
+            r['kept_since'], since = since, 0
+        elif r['kept'] is not None:
+            since = max(since or 0, r['kept'])
+    return table
+
+
+def held_of_kept(r):
+    """The cell `held/kept` of a row; `?` where these logs hold no gate before a whole one."""
+    if r['scope'] != 'whole':
+        return '-' if r['kept'] is None else f"-/{r['kept']}"
+    if r['held'] is None and r['kept_since'] is None:
+        return '-'
+    return f"{'-' if r['held'] is None else r['held']}/{'?' if r['kept_since'] is None else r['kept_since']}"
 
 
 def totals(rows):
@@ -296,7 +321,7 @@ def totals(rows):
 
 def render(rows, totals):
     head = (f"{'gate':<16} {'start':>5} {'min':>5} {'scope':<17} {'steps':<7} {'rel':>5} {'clk':>5} {'adm s':>7} "
-            f"{'long':>6} {'load':>11} {'cr/s':>7} verdict")
+            f"{'long':>6} {'load':>11} {'cr/s':>7} {'held/kept':>9} verdict")
     out = [head]
     for r in rows:
         missing = r['missing_fixtures']
@@ -309,7 +334,7 @@ def render(rows, totals):
                    f"{str(r['clock_min'] if r['clock_min'] is not None else '-'):>5} "
                    f"{str(r['admission_s'] if r['admission_s'] is not None else '-'):>7} "
                    f"{str(r['longest_s'] if r['longest_s'] is not None else '-'):>6} {load:>11} "
-                   f"{creations:>7} {r['verdict']}{gap}")
+                   f"{creations:>7} {held_of_kept(r):>9} {r['verdict']}{gap}")
     t = totals
     out.append(f"{t['gates']} gates: {t['whole']} whole, {t['scoped']} scoped ({t['widened']} widened), {t['red']} red"
                + (f", {t['stopped']} stopped" if t['stopped'] else '')

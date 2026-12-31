@@ -71,11 +71,13 @@ print "== tip $(git rev-parse --short=9 HEAD) disk $(date +%H:%M:%S) $(free) GB"
 # After the log is begun, so a waiter that reads the pid reads no earlier
 # run's `== done`; a later run's pid in the file is not this one's to remove.
 pid_file="$dir/acts.pid"
-print $$ > "$pid_file"
-trap '[[ "$(cat "$pid_file" 2>/dev/null)" == $$ ]] && rm -f "$pid_file"' EXIT
+# The traps first, and the file moved in whole (item 5791): a run killed between the two left its pid
+# standing. The first forks nothing to read it: zsh stood for ever in a `$(cat …)` begun by a signal.
+trap '{ read -r held < "$pid_file" } 2>/dev/null; [[ "${held:-}" == $$ ]] && rm -f "$pid_file"; rm -f "$pid_file.$$"' EXIT
 trap 'exit 129' HUP
 trap 'exit 130' INT
 trap 'exit 143' TERM
+print $$ > "$pid_file.$$" && mv -f "$pid_file.$$" "$pid_file"
 
 python3 tools/archive_compress.py > "$dir/compress.log" 2>&1
 print "compress exit $?" >> "$acts"

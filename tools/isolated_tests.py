@@ -798,7 +798,7 @@ def isolated(binary, output, directory, slots=DEFAULT_LIBRARY_SLOTS, skips=(), s
     start = time.monotonic()
     head = None
     held, host = Held(), Held()
-    refused = 0
+    refused, lost = 0, False
     past = Past((pool_tag(output), beside.tag))
     try:
         with ThreadPoolExecutor(max_workers=slots + lend) as pool:
@@ -865,6 +865,11 @@ def isolated(binary, output, directory, slots=DEFAULT_LIBRARY_SLOTS, skips=(), s
                     result = result if isinstance(result, list) else [result]
                     if keeper is not None:
                         keeper.came_to(result, ended(result))
+                    if ended(result) and all(row['success'] for row in result):
+                        # Its tests' verdicts stand; 125 is the recorder's own `lost()`, whose list nobody can judge.
+                        lost = lost or ended(result) == 125
+                        print(f"ended badly: {result[0]['group']} (exit {ended(result)}) after its last verdict"
+                              + (': a read of it was lost, and that is red' if ended(result) == 125 else ''), flush=True)
                     for row in result:
                         rows.append(row)
                         with (output / 'measurements.jsonl').open('a') as sink:
@@ -883,7 +888,7 @@ def isolated(binary, output, directory, slots=DEFAULT_LIBRARY_SLOTS, skips=(), s
     complete = (len(rows) == len(names) and {r['name'] for r in rows} == set(names)
                 and binary_stamp(binary) == stamp)
     passed = sum(r['success'] for r in rows)
-    success = complete and passed == len(names) and not cancelled
+    success = complete and passed == len(names) and not cancelled and not lost
     if success and not skipped:
         keep_seconds(directory, rows, output)
     ran_units = [unit for unit in units if unit[1][0][0] not in held_over]
@@ -927,7 +932,7 @@ def isolated(binary, output, directory, slots=DEFAULT_LIBRARY_SLOTS, skips=(), s
                   f"or re-profile; alone it may pass", flush=True)
     if cancelled:
         return 130
-    if not complete:
+    if not complete or lost:
         return 125
     for row in rows:
         if not row['success'] and row['exit'] != 101:
@@ -1460,6 +1465,9 @@ def release(output, directory, slots, test_threads, skips=(), exclude_packages=(
         for sig, handler in previous.items():
             signal.signal(sig, handler)
     # Of every binary, once the last has ended: a whole gate's check may set the store aside, which is one.
+    if keeper.kept:
+        # Each says `ok` in a line as one that ran does; `gate_run.sh` leaves this beside its log.
+        print(f'Kept list: {keeper.listed(output / "kept.tsv")}', flush=True)
     judged = [executable for executable, _ in library + beside if exits_by.get(executable) in (0, reads.TESTS_FAILED)]
     if judged and not stop.is_set() and (code := keeping(keeper, 0)) and len(judged) == len(exits_by):
         exits_by[judged[0]] = code  # Never over an infrastructure failure's.

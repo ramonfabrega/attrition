@@ -21,6 +21,10 @@
 # exited 0 on a red gate, the compound's exit being `tail`'s, and GREEN was
 # written from it. `tools/killguard.py` refuses such a line.
 #
+# **The tests a gate kept, not run, are listed by name in `<log>.kept`** (item
+# 5791; `tools/kept.py`): in the log each is a line `ok` as one that ran, and
+# the report directory that says which goes in a day.
+#
 # **Wait on it with `tools/gate_wait.sh <log>`**, which ends when this does
 # and takes the gate's exit: `<log>.pid` holds the pid to watch, from before
 # the queue for the lock to the exit, and a killed gate leaves it behind.
@@ -123,6 +127,7 @@ esac
 cd "$root/.claude/worktrees/gate" || { echo "gate exit 97 (no gate tree)" > "$log"; exit 97; }
 git checkout -q --detach "$sha" || { echo "gate exit 96 (checkout $sha refused)" > "$log"; exit 96; }
 echo "Gate tree: $(pwd) at $(git rev-parse HEAD)" > "$log"
+rm -f "$log.kept"  # An older gate's of that name.
 # When it began, for `tools/gates.py`: `>` keeps the birth time of a log
 # name written before, and two such read 443 and 481 minutes (2026-11-16).
 echo "Gate start: $(date +%s) $(date '+%F %T %z')" >> "$log"
@@ -132,6 +137,8 @@ python3 tools/disk.py --lanes "$sha" >> "$log" 2>&1 || echo "Disk: step failed: 
 export ATTRITION_GATE_RUN=1
 python3 tools/release_gate.py "$install" --test-threads 8 "$@" >> "$log" 2>&1
 code=$?
+kept="$(sed -n 's/^Kept list: //p' "$log" | tail -n 1)"
+[ -n "$kept" ] && { cp "$kept" "$log.kept" || echo "Kept list: step failed: not copied beside this log" >> "$log"; }
 echo "$rows" >> "$log"
 if [ $code -eq 0 ]; then
   python3 tools/disk.py --sha "$sha" >> "$log" 2>&1 || echo "Disk: step failed: the builders step exited $?" >> "$log"

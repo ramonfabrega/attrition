@@ -382,6 +382,30 @@ class TheTable(unittest.TestCase):
             self.assertIn('3 gates: 1 whole, 2 scoped (1 widened), 1 red', text)
             self.assertIn('admission 248.6 s summed, longest 57.2 s; 2 ended past the cores', text)
 
+    def test_what_a_whole_gate_held_stands_beside_what_was_kept_since_the_last(self):
+        """Reader a's A6 (pass 1256): one record held of a thousand is as green as all of them, and nothing read the number."""
+        kept = 'Kept: {} of 1075 units were not run; not: 6 no green record\nKept: 0 units held to their records\n'
+        held = ('Kept: would hold to their records 9 of 1352 units, 1 of 2 CPU-seconds; the keeping is on, and all ran\n'
+                'Kept: {} units held to their records, what a whole gate says otherwise set aside, and none is another\n')
+        whole = WHOLE_RED.replace('Gate steps', '{}Gate steps')
+        logs = [('gate-a.log', NARROW.replace('Gate steps', kept.format(700) + 'Gate steps')), ('gate-b.log', whole.format(held.format(690))),
+                ('gate-c.log', NARROW.replace('Gate steps', kept.format(893) + 'Gate steps')),
+                ('gate-d.log', NARROW.replace('Gate steps', kept.format(12) + 'Gate steps')), ('gate-e.log', NARROW),
+                ('gate-f.log', whole.format(held.format(1))), ('gate-g.log', whole.format(''))]
+        with tempfile.TemporaryDirectory() as d:
+            for at, (name, text) in enumerate(logs):
+                (Path(d) / name).write_text(text)
+                os.utime(Path(d) / name, (1_000_000 + at * 1000,) * 2)
+            rows = gates.rows([Path(d) / name for name, _ in reversed(logs)])
+            alone = gates.rows([Path(d) / 'gate-f.log'])
+        self.assertEqual([(r['kept'], r['held'], r['kept_since']) for r in reversed(rows)],
+                         [(700, None, None), (None, 690, 700), (893, None, None), (12, None, None), (None, None, None), (None, 1, 893), (None, None, 0)])
+        text = gates.render(rows, gates.totals(rows)).splitlines()
+        self.assertIn('held/kept', text[0])
+        column = text[0].index('held/kept')
+        self.assertEqual([line[column:column + 9].strip() for line in reversed(text[1:8])], ['-/700', '690/700', '-/893', '-/12', '-', '1/893', '-/0'])
+        self.assertEqual(alone[0]['kept_since'], None)
+
     def test_a_gate_s_minutes_are_from_its_own_start_line_not_the_file_s_birth(self):
         # `gate_run.sh` opens its log with `>`, which keeps the birth time
         # of a file already there: gate-4159r12b and -r12c (the tranche of
@@ -663,15 +687,18 @@ class TheLastGreenGate(unittest.TestCase):
             (tools / 'handover.py').write_text('')
             (tools / 'disk.py').write_text('import sys, time\ntime.sleep(1 if "--gc" in sys.argv else 0)\n')
             (tools / 'release_gate.py').write_text('import os, sys\nprint("Gate steps: 9 of 9 ran")\n'
+                                                   'os.environ["FAKE_EXIT"] == "0" and print("Kept list: ' + str(d / 'kept.tsv') + '")\n'
                                                    'sys.exit(int(os.environ["FAKE_EXIT"]))\n')
             self.git(d, 'init', '-q')
             self.git(d, 'add', '-A')
             self.git(d, 'commit', '-q', '-m', 'c')
             self.git(d, 'worktree', 'add', '-q', '--detach', str(d / '.claude/worktrees/gate'))
             env = {k: v for k, v in os.environ.items() if not k.startswith('GATE_RUN')}
+            (d / 'kept.tsv').write_text('lib-sim\tone\n')
             for code in (0, 7):
                 with self.subTest(code=code):
                     log = d / f'gate-{code}.log'
+                    Path(f'{log}.kept').write_text('of an older gate of that name\n')
                     record = Path(f'{log}.pid')
                     # The gate before this one holds the gate tree's lock.
                     # It holds it till told, so a slow host's second is no red (gate-5781.log, 2026-12-30).
@@ -693,6 +720,9 @@ class TheLastGreenGate(unittest.TestCase):
                         waited, said = self.wait(log, tools)
                         self.assertEqual(waited, code, said + (log.read_text() if log.exists() else ''))
                         self.assertEqual(log.read_text().splitlines()[-1], f'gate exit {code}')
+                        # The tests it kept stand beside its log (item 5791): the report directory goes in a day.
+                        beside = Path(f'{log}.kept')
+                        self.assertEqual(beside.read_text() if beside.exists() else None, None if code else 'lib-sim\tone\n')
                         # And the gate says it itself: no caller needs a `tail` whose exit hides this one's.
                         self.assertEqual(gate.communicate()[0], f'gate exit {code}\n')
                         self.assertEqual(gate.returncode, code)

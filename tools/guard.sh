@@ -129,7 +129,7 @@ if [ -z "$RON_LANE" ]; then cargo test -q "${PROFILE[@]}" -p client --bins -- pl
 # `--write` to re-pin its row carries no churn it did not cause. ~3 s; it
 # skips, exit 0, without the decompile export or the install's rules.
 python3 -I tools/nations_census.py --check
-# The sim's library in debug, the gate's guard step only (item 5096, DECISIONS
+# The sim's library in debug, a gate's step of its own since item 5788 (item 5096, DECISIONS
 # 177 §6): a `debug_assert` is a guard the release suite compiles out, and
 # four fixtures stood red against two of them (`coll_add`'s second disc,
 # `PathData::assign`'s short source) while every gate was green. ~2 min on

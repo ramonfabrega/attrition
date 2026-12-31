@@ -2251,6 +2251,13 @@ last green record of each unit of one binary stands in `target/reads/kept`; it i
 and the gate says `Kept: N of M units were not run` (a gate that keeps none: `would keep N of M units, S of T CPU-seconds`), with why the others were not. **The standing check**
 holds each such unit's run to its record, verdict by test and read by read: at a whole gate a difference exits 105 and sets
 every record aside; those of another binary or another recorder are a miss and no red. What such a gate says otherwise is `kept.WHOLE_SAYS` and `WHOLE_READS`, a reason each, for the check alone.
+**What the check says of the odd ones** (item 5791). A row the host changed under the run is no miss, nor what the run then read of that place, or of a file laid since in a
+directory whose listing moved; the unit's verdicts and every other row of it are held all the same (`N in part`). A red that only a whole gate's verifier can make sets no store aside: where the
+unit's record asks for a verifier this gate turned on, its test is `FAILED` and nothing else differs, its record goes and a line says so. A binary beside the library held to
+nothing is named, with why (`Kept: held to nothing:`). `tools/gates.py`'s column `held/kept` has a whole gate's count beside the most that one gate kept since the whole gate before it.
+**Which tests were not run** is `<log>.kept` beside a booking gate's log, a line a test: in the log each is a line `ok` as one that ran.
+A group that ends badly after its last `ok` is said (`ended badly:`), and is exit 125 where it ended on that, the recorder's own word for a read it lost. `Shell:` names each `RON_` and `ATTRITION_` variable the
+caller had and the gate did not write, for one of them may narrow a test.
 
 **When a record does not stand** (item 5786). *A red unit has none*: as a test comes out red its name goes into the store's `red`,
 whatever the gate then ends on and whichever gate it is, and no record that holds it is read again; so for a unit that a gate which is not whole finds unlike its record.

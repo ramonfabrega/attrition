@@ -248,6 +248,32 @@ class IsolatedGate(MockGateCase):
                 gate.gate(install, report_dir=Path(tmp)/'report', require_fixtures=True,
                           scope='HEAD', shadow_from=prior, run=run, git=UNMOVED)
 
+    def test_a_variable_of_ours_the_caller_had_is_named(self):
+        """Reader e's E9 (pass 1256): an exported `RON_LOBBY_ONLY` narrows a test to one lobby, and it is `ok` with no line of the log."""
+        with tempfile.TemporaryDirectory() as tmp:
+            install = Path(tmp) / 'install'
+            (install / 'Data').mkdir(parents=True)
+            (install / 'Data/rules.xml').touch()
+
+            def run(command, **kwargs):
+                write_check_log(gate, command, kwargs)
+                if 'tools/isolated_tests.py' in command:
+                    release_ran(kwargs)
+            bare = {name: value for name, value in os.environ.items() if not name.startswith(('RON_', 'ATTRITION_'))}
+            for n, (had, scope, named) in enumerate((
+                    ({}, 'HEAD', None),
+                    # What the gate writes itself, or takes out.
+                    ({'RON_INSTALL': 'x', 'RON_WALK_STRIDE': '3', 'RON_BUDGET_CPU': '4', 'ATTRITION_GATE_RUN': '1', 'HOME': bare['HOME']}, 'HEAD', None),
+                    ({'RON_LOBBY_ONLY': 'one', 'ATTRITION_X': '', 'RON_VERIFY_EMU': '1'}, 'HEAD',
+                     'ATTRITION_X=, RON_LOBBY_ONLY=one, RON_VERIFY_EMU=1, and the tests are given them'),
+                    ({'RON_LOBBY_ONLY': 'one', 'RON_VERIFY_EMU': '1'}, None, 'RON_LOBBY_ONLY=one, and the tests are given it'))):
+                said = io.StringIO()
+                with self.subTest(had=had, scope=scope), patch.dict(os.environ, {**bare, **had}, clear=True), \
+                        patch.object(gate, 'branch_paths', return_value=[]), contextlib.redirect_stdout(said):
+                    gate.gate(install, report_dir=Path(tmp) / f'report-{n}', require_fixtures=True, scope=scope, run=run, git=UNMOVED)
+                    lines = [line for line in said.getvalue().splitlines() if line.startswith('Shell: ')]
+                    self.assertEqual([line.partition(': no gate')[0] for line in lines], [f'Shell: the caller had {named}'] if named else [])
+
     def test_all_six_phases_and_fixture_reporting_survive_isolation(self):
         with tempfile.TemporaryDirectory() as d:
             install = Path(d)/'install'
