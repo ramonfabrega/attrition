@@ -97,7 +97,11 @@ int main(int argc, char **argv) {
             if (of.st_mode & S_IWGRP) first(path);
         }
         // What the verifier's own run finds: red by the install's mode again, and at a whole gate alone.
-        if (!strcmp(name, "asks") && !stat(install, &of) && !(of.st_mode & S_IXOTH) && getenv("RON_VERIFY_ORACLE")) red = 1;
+        // By another bit of it, red at every gate: an input no row holds, in a process that asks for a verifier.
+        if (!strcmp(name, "asks") && !stat(install, &of)) {
+            if (!(of.st_mode & S_IXOTH) && getenv("RON_VERIFY_ORACLE")) red = 1;
+            if (!(of.st_mode & S_IROTH)) red = 1;
+        }
         if (!strcmp(name, "asks") && !*_NSGetEnviron()) return 9;  // As a test that starts a child does.
         if (!strcmp(name, "lists")) {  // And reads the file `late`, where it is there.
             DIR *all = opendir(install);
@@ -883,19 +887,41 @@ class Library(unittest.TestCase):
         self.assertEqual(code, kept.DRIFT, said)
         self.assertIn('Kept red: lists: read file install lists sha256:', said)
 
+    UNDER_A_VERIFIER = ('Kept: asks: FAILED where its record says ok, in a process that asks for RON_VERIFY_EMU, RON_VERIFY_ORACLE, which this gate '
+                        "turned on: a verifier's red, or an input its record misses, and the same tests run with those unset tell which; "
+                        'its record goes, and no store is set aside\n')
+
     def test_a_red_of_the_gate_s_own_verifier_is_no_miss_and_sets_nothing_aside(self):
         """Reader e's E6 (pass 1256, `rig_verifier.py`): exit 105, every store set aside, and each whole gate after it 105 until a hand."""
         self.gate()
         self.install.chmod(0o754)
         code, said, _ = self.gate(whole=True)
         self.assertEqual(code, reads.TESTS_FAILED, said)
-        self.assertIn('Kept: asks: FAILED where its record says ok, under RON_VERIFY_EMU, RON_VERIFY_ORACLE, which it asks for and this gate turned on: '
-                      'its record goes, and no store is set aside', said)
+        self.assertIn(self.UNDER_A_VERIFIER, said)
         self.assertNotIn('Kept red', said)
         self.assertNotIn('none is another', said)
         self.assertFalse(self.store.aside.exists())
         self.assertEqual(sorted(one.tests for one in self.store.read().values()), [('lists',), ('one', 'two'), ('turned',)])
         self.assertIn('Kept: 4 units left a green record', self.gate()[1])  # As no landing's gate asks it.
+
+    def test_the_hole_a_red_no_verifier_made_is_taken_for_one_in_a_process_that_asks_for_it(self):
+        """**The hole item 5794 shuts, as it stands**: whoever shuts it turns this test. `asks` is red by an input no row
+        holds and no verifier has a part in, a booking gate kept it `ok`, and the whole gate that finds it says the line of a verifier's
+        red and sets no store aside: exit 101, where before item 5791 it was 105 (pass 1258's reader b, B1 and B9)."""
+        self.gate()
+        self.install.chmod(0o751)
+        with patch.object(kept, 'KEEPING', True):
+            code, said, ran = self.gate()
+        self.assertEqual((code, ran), (0, ['guard']), said)
+        self.assertIn('test asks ... ok', said)
+        code, said, _ = self.gate(whole=True)
+        self.assertEqual(code, reads.TESTS_FAILED, said)
+        self.assertIn(self.UNDER_A_VERIFIER, said)
+        self.assertIn('; 1 red under a verifier', said)
+        self.assertNotIn('Kept red', said)
+        self.assertFalse(self.store.aside.exists())
+        shutil.rmtree(self.store.home)
+        self.assertEqual(self.gate()[0], reads.TESTS_FAILED)  # With every verifier unset: it was none of theirs.
 
     def test_a_verifier_s_red_is_forgiven_where_the_verdict_is_all_that_differs(self):
         """E6 is no door: a read beside the verdict is a miss. (A red of a unit that asks for no verifier is one in the test above these.)"""
