@@ -733,6 +733,52 @@ class Library(unittest.TestCase):
                 self.assertFalse(self.store.named_red())  # It ran green, and is named no more.
                 self.assertEqual(self.gate()[2], ['guard'])
 
+    def test_a_red_that_nobody_can_read_is_put_aside_and_said(self):
+        """Reader a's A5 (pass 1258): a traceback at every gate from then on, once every unit had run."""
+        for what, spoil in (('no UTF-8', lambda red: red.write_bytes(b'\xff\xfe\n')), ('mode 000', lambda red: (red.write_text('x\n'), red.chmod(0))),
+                            ('a directory', lambda red: red.mkdir())):
+            self.setUp()
+            with self.subTest(what), patch.object(kept, 'KEEPING', True):
+                self.gate()
+                spoil(self.store.reds)
+                errors = io.StringIO()
+                with contextlib.redirect_stderr(errors):
+                    code, said, ran = self.gate()
+                self.assertEqual((code, ran), (0, sorted(NAMES)), said)  # Any of them may have been named in it.
+                self.assertIn('Kept: nobody can read which tests came out red', errors.getvalue())
+                self.assertEqual(len(list(self.store.directory.glob('red.unread-*'))), 1)
+                self.assertEqual(self.gate()[2], ['guard'])
+
+    def test_a_red_that_nobody_can_read_once_a_gate_has_asked_files_nothing(self):
+        """A5's other side: what was named in it since is not known, of what this gate carries or of what it ran."""
+        filed = kept.Keeper.file
+        for aside in (False, True):  # And where another gate has put it aside by then.
+            self.setUp()
+            with self.subTest(aside), patch.object(kept, 'KEEPING', True):
+                self.gate()
+                (self.install / 'one').write_text('yes, and moved\n')
+
+                def file(keeper):
+                    with self.store.reds.open('ab') as sink:
+                        sink.write(b'\xff\n')
+                    if aside:
+                        kept.Store(self.store.home).read()
+                    return filed(keeper)
+                with patch.object(kept.Keeper, 'file', file), contextlib.redirect_stderr(io.StringIO()):
+                    code, said, _ = self.gate()
+                self.assertEqual((code, self.store.read()), (0, {}), said)
+                self.assertEqual(self.gate()[2], sorted(NAMES))
+
+    def test_a_red_beside_one_that_nobody_can_read_is_named(self):
+        for spoil in (lambda red: red.mkdir(), lambda red: red.write_bytes(b'\xff\n')):
+            self.setUp()
+            with self.subTest(), patch.object(kept, 'KEEPING', True), contextlib.redirect_stderr(io.StringIO()):
+                self.gate()
+                spoil(self.store.reds)
+                kept.Keeper(store=self.store).drop({'turned'})
+                self.assertEqual(named_in(self.store), ['turned'])
+                self.assertEqual(self.gate()[2], sorted(NAMES))
+
     def test_a_red_is_named_at_its_line_and_not_once_its_process_has_been_read(self):
         """Reader a's A7 (pass 1258): a gate killed between the two left the green record, and the next read `ok`, not run."""
         class Killed(BaseException):
@@ -870,7 +916,7 @@ class Library(unittest.TestCase):
         self.assertIn('ended badly: game:one (exit 125) after its last verdict: a read of it was lost, and that is red\n', said)
         self.assertIn('test result: FAILED. 6 passed; 0 failed;', said)
         self.assertEqual(self.store.read(), {})
-        self.assertIn('`ended badly:`', release_gate.EXIT_MEANINGS[125])  # The line a lane is sent to is one that is there (A8).
+        self.assertIn('`ended badly:` line', release_gate.EXIT_MEANINGS[125])  # The line a lane is sent to is one that is there (A8).
 
     def test_a_read_lost_beside_a_red_test_is_said(self):
         """Reader b's B11 (pass 1258): exit 101, the one a lane forgives, and no line of the lost read."""

@@ -2302,7 +2302,7 @@ EXIT_MEANINGS = {
     104: "a window its widening left no row for, or a widening for one that had none (the `Windows red:` line)",
     105: "a test process that did not do as its record says, or no record held, or a store that stands set aside (the `Kept red:` lines, `tools/kept.py`)",
     125: "a process nobody can judge: a supervisor's own failure (the `resource budget:` lines above `Test summary:`), a read its recorder "
-         "lost (the `ended badly:` line), or verdicts that are not its tests' (the line that begins with its source file)",
+         "lost (the `reads recorder:` or `ended badly:` line), or verdicts that are not its tests' (the line that begins with its source file)",
     130: 'a cancel',
     137: 'a kill: memcap or a supervisor\'s RSS ceiling (`resource budget: RSS`)',
 }

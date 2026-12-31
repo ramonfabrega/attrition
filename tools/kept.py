@@ -366,7 +366,7 @@ class Store:
         self.reds = self.directory / 'red'
         self.aside = self.home.with_name(f'{self.home.name}-drift')
         self.since = self.home / 'since'
-        self.other_rules, self.stood_red = False, Counter()
+        self.other_rules, self.stood_red, self.stood_unread = False, Counter(), []
 
     @contextlib.contextmanager
     def alone(self):
@@ -383,12 +383,33 @@ class Store:
         """The tests named red, as often as each was."""
         return Counter(filter(None, self.reds.read_text().split('\n'))) if self.reds.exists() else Counter()
 
+    def unread(self):
+        """The files of reds nobody could read, which stand until a hand removes them."""
+        return sorted(path.name for path in self.directory.glob('red.unread-*'))
+
+    def readable(self):
+        """`named_red` under the lock. Where nobody can read who is named there, any test may be: the file is put
+        aside, no record stands, and a new one is begun."""
+        try:
+            return self.named_red()
+        except (OSError, ValueError) as error:
+            aside = self.reds.with_name(f'red.unread-{time.time_ns()}')
+            os.replace(self.reds, aside)
+            self.records.unlink(missing_ok=True)
+            print(f'Kept: nobody can read which tests came out red, so no record stands; put aside as {aside}: {error}', file=sys.stderr, flush=True)
+            return self.named_red()
+
     def read(self):
         """`{unit: Kept}`; empty where none stands. One that cannot be read keeps nothing,
         and one under another head is none (`other_rules`)."""
         out, self.other_rules = {}, False
         try:
-            red = self.stood_red = self.named_red()
+            try:
+                red = self.named_red()
+            except (OSError, ValueError):
+                with self.alone():
+                    red = self.readable()
+            self.stood_red, self.stood_unread = red, self.unread()
             with gzip.open(self.records, 'rt') as stream:
                 head = json.loads(stream.readline())
                 if not isinstance(head, dict) or head['rules'] != rules(self.name):
@@ -433,8 +454,10 @@ class Store:
         once, since the gate that saw a red may end in any way after it. A name is a line of its
         own whatever stands before it, and where none can be written no record is left at all."""
         try:
-            with self.alone(), self.reds.open('a') as sink:
-                sink.write(''.join(f'\n{name}\n' for name in tests))
+            with self.alone():
+                self.readable()
+                with self.reds.open('a') as sink:
+                    sink.write(''.join(f'\n{name}\n' for name in tests))
         except OSError:
             self.records.unlink(missing_ok=True)
             raise
@@ -442,9 +465,12 @@ class Store:
     def write(self, records, left, carried):
         """`records` in place of what stood, and beside `left` the lines of the units
         `carried` over. Both files are whole before either is in place. Another gate of this
-        tree may have named a red since `read`: no unit that holds it is filed, and it stands."""
+        tree may have named a red since `read`: no unit that holds it is filed, and it stands. Where
+        nobody can read what was named since, no unit is."""
         with self.alone():
-            red = self.named_red()
+            red = self.readable()
+            if self.unread() != self.stood_unread:
+                return set()
             since = red - self.stood_red
             binary, = {row for one in records.values() for row in one.rows if row[0] == 'binary'}
             records = {name: one for name, one in records.items() if not (red if name in carried else since).keys() & one.tests}
