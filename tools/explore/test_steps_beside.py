@@ -5,6 +5,7 @@ Every case is a whole lane gate in a process of its own, `python3 <this file>
 file or on nobody, and exits as the plan says. What a step waits on is a file
 another writes, never a length of time, so no case rides on the host's load.
 """
+import contextlib
 import json
 import os
 from pathlib import Path
@@ -49,7 +50,6 @@ sys.exit(plan.get('exit', 0))
 
 def drive(here):
     """The gate of a lane that touches the sim and the client, its steps the plan's."""
-    import contextlib
     import io
     from unittest.mock import patch
     with contextlib.redirect_stdout(io.StringIO()):
@@ -99,6 +99,26 @@ class StepsBeside(unittest.TestCase):
         self.directory = tempfile.TemporaryDirectory()
         self.addCleanup(self.directory.cleanup)
         self.here = Path(self.directory.name)
+        self.addCleanup(self.sweep)
+
+    def sweep(self):
+        """A red case leaves no process of its own behind either."""
+        for _, pid, _ in self.alive():
+            with contextlib.suppress(ProcessLookupError):
+                os.kill(pid, signal.SIGKILL)
+
+    def alive(self):
+        """`(mark, pid, command)` of each stand-in, and each child of one, still
+        there; by its command too, since a pid is used again."""
+        found = []
+        for mark in [*self.here.glob('began-*'), *self.here.glob('grandchild-*')]:
+            if mark.suffix == '.part':
+                continue
+            pid = int(mark.read_text())
+            said = subprocess.run(['ps', '-o', 'stat=,command=', '-p', str(pid)], capture_output=True, text=True).stdout
+            if said and not said.startswith('Z') and (str(self.here) in said or 'sleep 600' in said):
+                found.append((mark.name, pid, said.strip()))
+        return found
 
     def start(self, **plan):
         (self.here / 'plan.json').write_text(json.dumps({k.replace('_', ' '): v for k, v in plan.items()}))
@@ -121,10 +141,7 @@ class StepsBeside(unittest.TestCase):
     def ended(self, gate):
         code = gate.wait(WITHIN)
         # Whoever a step was, no process of it is left.
-        for mark in [*self.here.glob('began-*'), *self.here.glob('grandchild-*')]:
-            pid = mark.read_text()
-            state = subprocess.run(['ps', '-o', 'stat=,command=', '-p', pid], capture_output=True, text=True).stdout
-            self.assertFalse(state and not state.startswith('Z'), f'{mark.name}, {pid}, outlived the gate: {state}')
+        self.assertEqual(self.alive(), [], 'outlived the gate')
         return code, self.said().splitlines()
 
     def order(self, lines, *starts):
@@ -166,12 +183,14 @@ class StepsBeside(unittest.TestCase):
         self.assertTrue(self.read()['verdict'].startswith('red'), self.read())
 
     def test_both_red_and_the_first_in_time_is_the_gate_s(self):
-        gate = self.start(release=dict(wait=['began-offline'], exit=9), offline=dict(wait=['go'], exit=7))
-        self.until('ended-release', gate=gate)
-        while 'Step red: release' not in self.said() and gate.poll() is None:
-            time.sleep(0.02)
-        (self.here / 'go').touch()
+        gate = self.start(release=dict(wait=['began-offline', 'began-clippy'], exit=9),
+                          offline=dict(wait=['go'], exit=7), clippy=dict(wait=['go-on']))
+        for red, then in (('release', 'go'), ('offline', 'go-on')):
+            while f'Step red: {red}' not in self.said() and gate.poll() is None:
+                time.sleep(0.02)
+            (self.here / then).touch()
         code, lines = self.ended(gate)
+        self.assertTrue((self.here / 'ended-debug').exists())  # The second red stops nothing: it is not the gate's.
         self.order(lines, 'Step red: release, exit 9', 'Step red: offline, exit 7',
                    'Gate red: release, exit 9; also red: offline')
         self.assertIn('returned non-zero exit status 9', lines[-1])
