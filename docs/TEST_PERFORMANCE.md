@@ -2274,12 +2274,9 @@ tools: on a commit no booking gate ran it holds none, and is red on nobody. So a
 `rondata`'s crate (so that every unit of a whole gate is asked), and then the whole gate on that commit. Where the drained commit is the one the last landing's booking gate
 ran on, that gate is the first half. `target/reads/kept-drift` in the gate tree stops every whole gate until a hand that has read what was found in it removes it.
 
-**A red of a whole gate's own is told from the keeper's by a run** (item 5794, DECISIONS 230 §2). A unit `FAILED` where its record says `ok`, which asks for a variable that gate
-said otherwise than the record's (a verifier, the stride), runs once more as the record's gate said it, under `isolated/rondata/again/<number>` or `isolated/again/<binary>` of the
-report. That run is held to the record whole. The same: the gate is 101, the record goes, no store is set aside. Not the same, or no run to be made: 105. Its dearest is one process
-beside the library, 336 s at most on the drain's own log, and each red unit has one, as many at once as the pool has seats. No walk is made again: a reader takes a dense row at a
-landing's stride (`walk::reader::tests::a_dense_row_answers_a_landing_s_reader`). **Not compared**, and the record goes with exit 0 or the test's own: what follows from a recorded row that
-moved under the run. `Kept: of N units kept since the last whole gate M were held` is the column `held/kept` of `gates.py`.
+**A whole gate's own red is told from the keeper's by a run** (item 5794, DECISIONS 230 §2): the unit once more, as its record's gate said
+the verifiers and the stride, under `again/` of the report. The record's rows and verdict again: 101, no store aside. Else 105. What follows from a
+row that moved under the run is not compared, and the record goes. `held/kept` of `gates.py` is `Kept: of N units kept since …`.
 
 **A binary beside the library is a unit too** (item 5787), under the same word and the same rules; one keeper, and a store of its own for each under
 `target/reads/kept/<binary>`, with its own list in the head. It runs as two processes, its tests in `always.tsv` and the rest (`isolated_tests.halves`), at every kind of
