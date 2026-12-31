@@ -69,8 +69,9 @@ filter to the word's and says so on a `Diff owes:` line; of a crate left out,
 the owed tests run and no other.
 
 **The booking gate's two steps around its release step** (the pass of
-2026-11-15): `merge pins` first (`MERGE_PINS`, the pins a merge moves,
-about two test-minutes; a red stops the gate there and names the test),
+2026-11-15): `merge pins` behind the guard and beside the release step
+(`MERGE_PINS`, the pins a merge moves, half a minute; a red stops the
+release step and names the test; item 5792),
 and `clock` last — the client's wall-clock test, `--skip`ped in the release
 step and run after it under a small lease beside load, and — only if that
 is red — once more alone under a drained lease of the whole host budget,
@@ -139,6 +140,10 @@ RESULT = re.compile(r'^test result: (ok|FAILED)\. (\d+) passed; (\d+) failed;')
 FAILED_TEST = re.compile(r'^test (\S+) \.\.\. FAILED$')
 
 
+def on_four_seats(command):
+    return is_merge_pins(command) or list(command) == debug_command()
+
+
 def phase_budget(command, *, drain=False):
     """Small already-built checks can coexist; builds reserve measured peaks
     while keeping their higher RSS ceilings in `phase_limit`."""
@@ -152,6 +157,11 @@ def phase_budget(command, *, drain=False):
         return 2, 1024
     if any(str(a).endswith('guard.sh') for a in command) and '--built' not in command:
         return 2, 4096  # the reflex's reservation (3 GiB measured); its rebuild ceiling is phase_limit's
+    if on_four_seats(command):
+        # Four seats do what eight did (item 5792, two runs each on a quiet host): the pins 27.3 and 26.9 s for
+        # 26.9, 95 CPU-seconds; the sim's debug library 60.6 and 61.3 s for 59.7 and 58.3, 135 CPU-seconds. With
+        # the offline step's four they leave the release step's build its eight of the host's twenty.
+        return 4, 8192
     if len(command) >= 2 and command[0] == 'cargo' and command[1] == 'run':
         return 2, 2048  # install survey: 115–1,007 MiB measured (waited 21.1 s at 32 GiB on gate-book-5290)
     # `--combined` runs `zsh tools/memcap.sh <cap_gib> cargo test --release ...`:
@@ -199,6 +209,8 @@ def run_logged(command, *, cwd, env, check, log=None, drain=False):
             env['RON_GUARD_ADMITTED'] = '1'
             if '--built' in command:
                 env['RON_GUARD_SIM_THREADS'] = str(cpu)
+        if on_four_seats(command):
+            env['CARGO_BUILD_JOBS'] = str(cpu)  # Its build keeps to its seats too.
         limit = phase_limit(command, drain=drain)
         command = [sys.executable, str(ROOT / 'tools/resource_budget.py'),
                    '--cpu', str(cpu), '--memory-mib', str(memory)] + \
@@ -2414,8 +2426,8 @@ def before_release(install):
 # off the table of its journal: what each holds while it runs. The offline step
 # holds no lock of Cargo's; clippy, the survey and the sim's debug library hold
 # `target/debug`'s, one after another, so none waits on it with its seats held.
-# What takes `target/release`'s stays in line: the guard, the merge's pins and
-# the release step itself. The pins and the format stay ahead of them all: they
+# What takes `target/release`'s stays in line: the guard and the release step
+# itself. The tree's pins and the format stay ahead of them all: they
 # cost seconds, and no build is begun on a tree they are red on.
 BESIDE = (('offline',), ('clippy', 'survey', 'debug'))
 # **And the merge's pins, a booking gate's, behind the guard** (item 5792, DECISIONS 229 §7), whose
@@ -2443,7 +2455,7 @@ def debug_command():
             '--skip', 'docs_guard', '--skip', 'no_float']
 
 
-DEBUG_THREADS = 8  # `phase_budget`'s seats for it.
+DEBUG_THREADS = 4  # `phase_budget`'s seats for it.
 
 
 # The suites of the offline step that `guard.sh` runs when that step has not

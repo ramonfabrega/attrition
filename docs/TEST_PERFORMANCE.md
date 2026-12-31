@@ -1920,7 +1920,8 @@ the clock and offline steps, which run through their own wrappers.
 list every gate takes its steps other than the release step from, with two cuts: the offline step leaves out
 `offline_tests.HEAVY_SUITES` (15 suites, `test_book` new among them at 21 s) and the sim's debug library, a gate's own
 step since item 5788, is left out. It runs them one after another; a gate runs the offline step, and clippy, the
-survey and the debug library in line, beside the steps that take `target/release`'s lock (`release_gate.BESIDE`). So it runs the source pins, the other 88 offline suites, clippy, the format, the survey and `guard.sh
+survey and the debug library in line, beside the steps that take `target/release`'s lock (`release_gate.BESIDE`), and a
+booking gate its merge pins beside the release step, begun once the guard has built them (`BEHIND_THE_GUARD`, item 5792). So it runs the source pins, the other 88 offline suites, clippy, the format, the survey and `guard.sh
 --built` with a lane's own pins, on the release profile. It runs every step and names each red one, though `guard.sh`
 itself still stops at its first. `test_guard_reflex.BeforeTheGate` reads a mock lane gate's steps and holds the two
 lists equal. With no `RON_INSTALL` it refuses. With no release build of the two libraries it runs the rest, names the

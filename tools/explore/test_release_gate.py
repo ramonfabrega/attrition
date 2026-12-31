@@ -4716,6 +4716,22 @@ class TheGuardStepOnALane(unittest.TestCase):
         self.assertEqual(gate.phase_budget(gate.debug_command())[0], gate.DEBUG_THREADS)
         self.assertIn(f"python3 -m unittest -q {' '.join(gate.GUARD_SUITES)})", script)
 
+    def test_the_release_step_s_build_has_its_seats_beside_what_runs_then(self):
+        """Item 5792: with eight each for the pins and the debug library it asked 28 of the host's 20, and
+        would have stood in line behind the pins as before."""
+        beside = [gate.phase_budget(c) for c in (['python3', 'tools/offline_tests.py'], gate.debug_command(), gate.merge_pins_command())]
+        build = (8, 8192)  # `isolated_tests.release`'s own, and the walk's and the pool's seats after it.
+        source = (gate.ROOT / 'tools/isolated_tests.py').read_text()
+        self.assertIn('wrapper(directory, 8192, 8, limit=32768)', source)
+        cpu, memory = (sum(of) for of in zip(build, *beside))
+        self.assertLessEqual(cpu, gate.HOST_CPU_SLOTS)
+        self.assertLessEqual(memory, gate.HOST_MEMORY_MIB)
+        for command, seats in ((gate.debug_command(), '4'), (gate.merge_pins_command(), '4'), (['cargo', 'clippy'], '8')):
+            with patch.object(gate.subprocess, 'run') as ran:
+                gate.run_logged(command, cwd=gate.ROOT, env={'RON_GATE_RESOURCE_POLICY': '1', 'CARGO_BUILD_JOBS': '8'}, check=True)
+            asked = ran.call_args.args[0]
+            self.assertEqual((asked[asked.index('--cpu') + 1], ran.call_args.kwargs['env']['CARGO_BUILD_JOBS']), (seats, seats))
+
     def test_guard_receives_prior_steps_done_only_after_pins_and_fmt(self):
         seen = []
 
