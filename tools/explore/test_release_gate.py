@@ -275,6 +275,7 @@ class IsolatedGate(MockGateCase):
             self.assertEqual(release[release.index('--slots') + 1], '8')
             # Item 5779: unsaid, the width is asked of the host; `8` pins it.
             self.assertEqual(release[release.index('--lend') + 1], '4')
+            self.assertIn('--booking', release)  # Where a verdict may be kept (item 5786).
             self.assertEqual(json.loads((report/'gate-policy.json').read_text())['isolated']['lend'], 4)
             for slots in (8, 12):
                 calls.clear()
@@ -2072,6 +2073,7 @@ echo "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out
         command, policy = self.release_command(touched=['crates/sim/src/diplomacy.rs'],
                                                lane=True, tests=WORD, no_widen=True)
         self.assertIn('--skip', command)
+        self.assertNotIn('--booking', command)  # No verdict is kept at a lane's gate (item 5786).
         self.assertEqual(policy['lane']['widened'], ['crates/sim/src/diplomacy.rs'])
         self.assertTrue(policy['lane']['no_widen'])
         with self.assertRaises(ValueError):

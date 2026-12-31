@@ -2228,12 +2228,23 @@ test that needs a new variable is red (`asks for env NAME`) until its list has i
 name only a Python child reads is added by hand. A binary beside the library skips only names it holds. A width
 (`reads.WIDTHS`, a reason each) is a row `width`, beside the key and not in it.
 
-**A verdict may be kept by the process, and none is yet** (item 5782, `tools/kept.py`; its `KEEPING` is off and only a pass's
+**A verdict may be kept by the process, and none is yet** (items 5782 and 5786, `tools/kept.py`; its `KEEPING` is off and only a pass's
 edit turns it on). Each process of rondata's library has a record of its own, and a group's marked tests run in one beside it. The
 last green record of each unit of one binary stands in `target/reads/kept`; it is replayed against the host row by row,
 and the gate says `Kept: would keep N of M units, S of T CPU-seconds`, with why the others would not be. **The standing check**
 holds each such unit's run to its record, verdict by test and read by read: at a whole gate a difference exits 105 and sets
 every record aside; those of another binary or another recorder are a miss and no red. What such a gate says otherwise is `kept.WHOLE_SAYS` and `WHOLE_READS`, a reason each, for the check alone.
+
+**When a record does not stand** (item 5786). *A red unit has none*: as a test comes out red its name goes into the store's `red`,
+whatever the gate then ends on and whichever gate it is, and no record that holds it is read again; so for a unit that a gate which is not whole finds unlike its record.
+*The tools and the lists head the store*: one digest of `kept.py`, `reads.py`, `isolated_tests.py`, `test_runtime.py`, `lib-rondata.tsv` and
+`always.tsv`, and under another it is empty. *While `target/reads/kept-drift` stands* nothing is kept or filed and every whole gate exits 105, with what was
+found in it: **whoever mends the recorder removes the directory by hand**. *A verdict is kept at a booking gate alone* (`--booking`), and only of a unit
+that a gate with no test left out has too, for a whole gate holds no other to its record. What a kept unit left in the run's directories is put back and is the run's own.
+
+**The tests' `PATH` is the gate's** (`test_runtime.TESTS_PATH`, set in `child_environment`), not its caller's: each session's shell had another, and it is a
+row of every record. A program a test comes to need elsewhere is an entry there. **What says who launched the gate is given to no test** (`reads.WITHHELD`: `LANG`, `LC_*`,
+`TERM`, colours, `CI`, proxies, `RUST_*`, `PYTHON*`, `UV_*`, `XDG_*`): a terminal's gate keeps what a session's left. A name a list comes to hold is ours, the machine's (`reads.ENVIRONMENT`) or withheld, and a test holds each list to that.
 
 **What is held, and what grew.** The release step ends with two lines. `Reads: 13 of 15 binaries held to their lists by all
 their tests` names the two others at a whole gate: `bin-rondata` has no test, and the clock's one game is played in the

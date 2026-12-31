@@ -236,15 +236,20 @@ def whole_gate_seconds(directory):
     It stands in the budget's directory beside the ledger and in no tree, so a gate
     refreshes it and changes no file. A host with none orders by `weights` alone."""
     try:
-        return json.loads((Path(directory) / SECONDS).read_text())['seconds']
+        seconds = json.loads((Path(directory) / SECONDS).read_text())['seconds']
     except (OSError, ValueError, KeyError, TypeError):
         return {}
+    good = isinstance(seconds, dict) and all(type(took) in (int, float) for took in seconds.values())
+    return seconds if good else {}
 
 
 def keep_seconds(directory, rows, output):
+    """Each row's seconds in that file, less what its process waited for admission: a
+    group's wait stands in the row of its first test, as `resource_timing` does."""
     path = Path(directory) / SECONDS
     doc = dict(report=str(output), at=round(time.time(), 1),
-               seconds={row['name']: round(row['elapsed'], 2) for row in rows if row.get('elapsed') is not None})
+               seconds={row['name']: round(max(0.0, row['elapsed'] - ((row.get('resource_timing') or {}).get('wait_seconds') or 0)), 2)
+                        for row in rows if row.get('elapsed') is not None})
     # Whole or not at all: two gates may end at once, and a third be reading.
     scratch = path.with_name(f'{SECONDS}.{os.getpid()}')
     try:
@@ -653,6 +658,7 @@ def isolated(binary, output, directory, slots=DEFAULT_LIBRARY_SLOTS, skips=(), s
     (output / 'tests').mkdir()
     stamp = binary_stamp(binary)
     all_tests, ignored = discover(binary), discover(binary, True)
+    never_run = set(ignored)
     if not all_tests or not set(ignored) <= set(all_tests):
         raise ValueError('invalid or empty test manifest')
     excluded = set(skips)
@@ -700,17 +706,21 @@ def isolated(binary, output, directory, slots=DEFAULT_LIBRARY_SLOTS, skips=(), s
     windows.mkdir()
     os.environ['RON_WINDOW_ROWS'] = str(windows)  # The tests' processes take it from this one's.
     grouped = {key: [name for _, name in members] for key, members in units if key is not None}
-    held_over = []
+    held_over, restored = [], set()
     if keeper is not None:
         asked, which = {}, kept.binary_row(binary, child_environment())
+        # The units a gate has that leaves no test out: a whole gate holds no other to its record.
+        of_whole = {tuple(name for _, name in members) for _, members in
+                    group_units([n for n in all_tests if n not in never_run], groups, profile, slots, marked)}
         for unit in units:
             (key, members), tests = unit, tuple(name for _, name in unit[1])
             env = group_environment(key, tests) if key is not None else lone_environment(tests[0], unit_width(unit))
             limit = group_memory(key, peaks)[1] if key is not None else lone_limit(booked(unit), tests[0] in profile)
-            asked[members[0][0]] = kept.Asked(which, tests, ' '.join(('--exact', *tests)), kept.given(env, limit))
+            asked[members[0][0]] = kept.Asked(which, tests, ' '.join(('--exact', *tests)), kept.given(env, limit),
+                                                tests in of_whole)
         held_over = keeper.ask(asked, child_environment())
-        keeper.restore()
-        pending = [unit for unit in pending if unit[1][0][0] not in held_over]
+        restored = keeper.restore()
+        pending, last = ([unit for unit in of if unit[1][0][0] not in held_over] for of in (pending, last))
     (output / 'manifest.json').write_text(json.dumps(dict(binary=str(binary), binary_stamp=stamp, tests=names, ignored=ignored, skipped=skipped, requested_skips=list(skips),
         install=os.environ.get('RON_INSTALL'),
         replay_settings=gate_profile.replay_settings(os.environ), slots=slots, lend=lend,
@@ -796,7 +806,10 @@ def isolated(binary, output, directory, slots=DEFAULT_LIBRARY_SLOTS, skips=(), s
                         pending.append(unit)
                         pending.sort(key=priority, reverse=True)
                         continue
-                    for row in (result if isinstance(result, list) else [result]):
+                    result = result if isinstance(result, list) else [result]
+                    if keeper is not None:
+                        keeper.came_to(result, ended(result))
+                    for row in result:
                         rows.append(row)
                         with (output / 'measurements.jsonl').open('a') as sink:
                             sink.write(json.dumps(row)+'\n')
@@ -816,22 +829,25 @@ def isolated(binary, output, directory, slots=DEFAULT_LIBRARY_SLOTS, skips=(), s
     success = complete and passed == len(names) and not cancelled
     if success and not skipped:
         keep_seconds(directory, rows, output)
-    in_groups = sum(len(tests) for tests in grouped.values())
+    ran_units = [unit for unit in units if unit[1][0][0] not in held_over]
+    many, own = len(ran_units), [r for r in rows if not r.get('kept')]
+    ran_groups = [members for key, members in ran_units if key is not None]
+    in_groups = sum(map(len, ran_groups))
     summary = dict(complete=complete, success=success, passed=passed, failed=len(rows)-passed,
                    ignored=len(ignored), filtered=len(skipped), elapsed=time.monotonic()-start,
-                   cpu=sum(r['user']+r['system'] for r in rows
-                           if r['user'] is not None and r['system'] is not None and not r.get('kept')),
-                   groups=len(grouped), grouped_tests=in_groups, processes=len(units),
+                   cpu=sum(r['user']+r['system'] for r in own if r['user'] is not None and r['system'] is not None),
+                   groups=len(ran_groups), grouped_tests=in_groups, processes=many, kept=len(held_over),
                    not_run=sum(bool(r.get('not_run')) for r in rows),
                    pool=dict(slots=slots, lend=lend, refused=refused,
-                             lent_processes=len({r['log'] for r in rows if r.get('lent')}),
+                             lent_processes=len({r['log'] for r in own if r.get('lent')}),
                              seconds_at={str(n): round(t, 2) for n, t in sorted(held.seconds.items())},
                              host_seconds_at={str(n): round(t, 2) for n, t in sorted(host.seconds.items())},
                              wide=[dict(name=r['name'], seats=r['cpu_slots'], lent=r['lent'])
-                                   for r in rows if r.get('cpu_slots', 1) >= DEFAULT_LIBRARY_SLOTS]))
+                                   for r in own if r.get('cpu_slots', 1) >= DEFAULT_LIBRARY_SLOTS]))
     (output / 'summary.json').write_text(json.dumps(summary, indent=2)+'\n')
-    print(f"Suite: {len(units)} processes for {len(names)} tests: {len(grouped)} groups hold {in_groups}, "
-          f"{len(names) - in_groups} ran alone; {summary['cpu']:.0f} test CPU-seconds"
+    print(f"Suite: {many} processes for {len(own)} tests: {len(ran_groups)} groups hold {in_groups}, "
+          f"{len(own) - in_groups} ran alone; {summary['cpu']:.0f} test CPU-seconds"
+          + (f"; {len(held_over)} processes and their {len(rows) - len(own)} tests kept, not run" if held_over else '')
           + (f"; {summary['not_run']} not run" if summary['not_run'] else ''), flush=True)
     print(pool_line(summary), flush=True)
     print(f"test result: {'ok' if success else 'FAILED'}. {passed} passed; {len(rows)-passed} failed; "
@@ -858,14 +874,18 @@ def isolated(binary, output, directory, slots=DEFAULT_LIBRARY_SLOTS, skips=(), s
     for row in rows:
         if not row['success'] and row['exit'] != 101:
             return row['exit'] or 125
+    if held_over and not ran_units:
+        # No process read anything, and each of these was judged under this store's own head.
+        print(f'Reads: lib-rondata: no process ran, and {len(held_over)} are kept', flush=True)
+        return 0 if success else 101
     by_name = {row['name']: row for row in rows}
     ran = {f'{members[0][0]:04d}.rows': [by_name[name] for _, name in members]
-           for _, members in units if members[0][0] not in held_over}
+           for _, members in ran_units}
     apart = {} if keeper is None else {name: (ended(own), told_by(own, ())) for name, own in ran.items()}
     code, said = reads.judged('lib-rondata', binary, sorted((output / 'reads').glob('*.rows')),
                               output.parent / 'reads/lib-rondata.tsv.gz', all_tests, child_environment(),
                               0 if success else 101, processes=len(ran), said_by=told_by(rows, ignored),
-                              **({'apart': apart} if keeper is not None else {}))
+                              **({'apart': apart, 'restored': restored, 'kept': len(held_over)} if keeper is not None else {}))
     print('\n'.join(said), flush=True)
     if keeper is not None and code in (0, reads.TESTS_FAILED):
         for name, (lines, made) in apart.items():
@@ -1092,7 +1112,7 @@ def reading_processes(manifest, skips, readers=None):
 def keeping(keeper, code):
     """The library's exit with its units held to their records, and what a gate says of
     them; then their records in the store. A whole gate's check that is red files none."""
-    if not keeper.fresh:
+    if not keeper.asked:
         return code
     began = time.monotonic()
     print(keeper.would(), flush=True)
@@ -1105,7 +1125,7 @@ def keeping(keeper, code):
 
 
 def release(output, directory, slots, test_threads, skips=(), exclude_packages=(), walk='off', walk_dense=(), lend=0,
-            every_widening=False):
+            every_widening=False, booking=False):
     selection = (['--exact'] + [arg for name in skips for arg in ('--skip', name)]) if skips else []
     output.mkdir(parents=True, exist_ok=False)
     env = child_environment()
@@ -1156,7 +1176,7 @@ def release(output, directory, slots, test_threads, skips=(), exclude_packages=(
         started.set()
     seats = Beside([target_budget(t, test_threads)[0] for _, t in beside], f'{pool_tag(output)}:beside'[-300:])
     finished = queue.Queue()
-    keeper = kept.Keeper(whole=walk == 'cold')
+    keeper = kept.Keeper(whole=walk == 'cold', booking=booking)
     origin = time.monotonic()
 
     def lane():
@@ -1301,10 +1321,12 @@ def main():
                         help="the runs whose pins the branch moves, asked on every state; or `all`")
     parser.add_argument('--every-widening', action='store_true',
                         help="the gate leaves no widening's test out: red where the windows' reader walked one for want of a row")
+    parser.add_argument('--booking', action='store_true',
+                        help='a booking gate, where a verdict may be kept (tools/kept.py); a lane runs every process')
     args = parser.parse_args()
     return release(args.output.resolve(), args.resource_directory, args.slots, args.test_threads, args.skip,
                    exclude_packages=args.exclude_package, walk=args.walk, walk_dense=args.walk_dense, lend=args.lend,
-                   every_widening=args.every_widening)
+                   every_widening=args.every_widening, booking=args.booking)
 
 
 if __name__ == '__main__':

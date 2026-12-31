@@ -2080,3 +2080,26 @@ class ExcludedPackages(unittest.TestCase):
         self.assertEqual(len(kept), 3)
         self.assertEqual(left, [])
 
+
+class LastWholeGateSSeconds(unittest.TestCase):
+    """The order's seconds, which one file of the host tells every gate (item 5786; the pass's reader c, C3)."""
+
+    def setUp(self):
+        room = tempfile.TemporaryDirectory()
+        self.addCleanup(room.cleanup)
+        self.room = Path(room.name)
+
+    def test_a_file_that_holds_no_seconds_is_none_and_stops_no_gate(self):
+        for text in ('{"seconds": null}', '{"seconds": [1, 2]}', '{"seconds": {"a": "x"}}', '{"seconds": {"a": null}}',
+                     '{"seconds": {"a": true}}', '[]', 'null', ''):
+            (self.room / runner.SECONDS).write_text(text)
+            self.assertEqual(runner.whole_gate_seconds(self.room), {}, text)
+        (self.room / runner.SECONDS).write_text('{"seconds": {"a": 1, "b": 2.5}}')
+        self.assertEqual(runner.whole_gate_seconds(self.room), {'a': 1, 'b': 2.5})
+
+    def test_a_row_s_seconds_are_less_its_wait_for_admission(self):
+        rows = [dict(name='a', elapsed=100.0, resource_timing={'wait_seconds': 90.0}),
+                dict(name='b', elapsed=2.0, resource_timing={'wait_seconds': 3.0}),
+                dict(name='c', elapsed=5.0, resource_timing=None), dict(name='d', elapsed=None)]
+        runner.keep_seconds(self.room, rows, 'a report')
+        self.assertEqual(runner.whole_gate_seconds(self.room), {'a': 10.0, 'b': 0.0, 'c': 5.0})
