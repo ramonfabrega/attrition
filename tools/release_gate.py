@@ -118,6 +118,7 @@ from resource_budget import lent as lease_lent, status as lease_status
 import host_creations
 from steps_beside import CHILDREN, GateStopped, ends_with_its_children, run_beside, said_of
 import walks
+from reads import ENV_PREFIXES
 
 # One whole lane gate at a time, host-wide (the tranche of 2026-11-12).
 WHOLE_LANE_LOCK = Path.home() / 'Library/Caches/attrition/whole-lane.lock'
@@ -935,6 +936,17 @@ def whole_gates_faults(table=None, root=ROOT):
 # one gates with them on (225 §7; the drain of 2026-12-30 was red on four lists
 # no lane's gate could have seen).
 VERIFIERS = ('RON_VERIFY_ORACLE', 'RON_VERIFY_SETUP_OBSERVATIONS', 'RON_VERIFY_EMU')
+# What a gate itself writes of the names a record holds (`reads.ENV_PREFIXES`), beside the walk's and its verifiers'.
+GATE_WRITES = ('RON_INSTALL', 'RON_GATE_RESOURCE_POLICY', 'RON_GATE_SHADOW_FROM', 'ATTRITION_GATE_RUN', *walks.VARIABLES)
+
+
+def callers_own(environ, env, verify):
+    """`NAME=value` of each variable of ours that `environ`, the caller's, had and the gate's `env`
+    hands on as it was: `RON_LOBBY_ONLY` narrows a test that is then `ok` (item 5791)."""
+    return [f'{name}={env[name]}' for name in sorted(env) if name.startswith(ENV_PREFIXES) and name in environ
+            and name not in GATE_WRITES + (VERIFIERS if verify else ())]
+
+
 GATE_S_OWN = ('tools/release_gate.py', 'tools/isolated_tests.py', 'tools/walks.py', 'tools/reads.py', 'tools/reads/',
               'tools/kept.py', 'docs/audit/reads/')
 
@@ -2663,6 +2675,9 @@ def gate(install, *, report_dir=None, require_fixtures=False, test_threads=2, ru
     env, shell_s = walks.scrubbed(env, walk, dense_runs)
     for one in shell_s:
         print(f'Walk: the shell had {one}; the gate says its own', flush=True)
+    if theirs := callers_own(os.environ, env, verify):
+        print(f"Shell: the caller had {', '.join(theirs)}, and the tests are given {'it' if len(theirs) == 1 else 'them'}: "
+              'no gate says so, and one may narrow a test', flush=True)
     print({'cold': 'Walk: every held-out game, cold and dense, ahead of the release tests',
            'landing': f"Walk: the held-out games whose rows do not stand, ahead of the release tests, at "
                       f"`{env['RON_WALK_STRIDE']}`",

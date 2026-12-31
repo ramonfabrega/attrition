@@ -632,6 +632,11 @@ class Keeper:
                 + (f"; not: {', '.join(f'{many} {why}' for why, many in named.most_common())}" if named else '')
                 + (f"; the first such rows: {', '.join(first)}" if first else ''))
 
+    def listed(self, path):
+        """The tests that were not run, a line each: its binary and its name."""
+        path.write_text(''.join(f'{self.asked[number].of}\t{test}\n' for number in self.kept for test in self.asked[number].tests))
+        return path
+
     def is_of(self, row, moved, host):
         """Whether a row more is of what `moved` under the run: the same place, whatever the
         row says of it, or one in a directory whose listing did, laid there since the records were asked."""

@@ -670,8 +670,8 @@ class Library(unittest.TestCase):
         self.assertNotIn(('turned',), [one.tests for one in self.store.read().values()])
 
     def test_a_group_that_ended_badly_after_its_last_ok_leaves_no_green_record(self):
-        """Each of its tests said `ok`, and what came after is the process's own word (item 5785)."""
-        for ends in (101, 125, 137, -11):
+        """Each of its tests said `ok`, and what came after is the process's own word (item 5785). An exit of 125 is red (below)."""
+        for ends in (101, 137, -11):
             with self.subTest(ends):
                 (self.install / 'two').write_text(f'e{ends}\n')
                 code, said, ran = self.gate()
@@ -682,6 +682,28 @@ class Library(unittest.TestCase):
                 self.assertNotEqual(came_to, '0')
                 self.assertIn('Kept: 3 units left a green record', said)
                 self.assertNotIn(kept.unit(('one', 'two')), self.store.read())
+
+    def test_a_group_that_ended_badly_after_its_last_ok_is_said(self):
+        """Reader b's B2 (pass 1256): green, and no line of the gate said so."""
+        for ends in (101, 137, -11):
+            with self.subTest(ends):
+                (self.install / 'two').write_text(f'e{ends}\n')
+                code, said, _ = self.gate()
+                self.assertEqual(code, 0, said)
+                self.assertRegex(said, r'(?m)^ended badly: game:one \(exit -?\d+\) after its last verdict$')
+        (self.install / 'two').write_text('yes, two\n')
+        self.assertNotIn('ended badly', self.gate()[1])
+        (self.install / 'two').write_text('no\n')  # Its exit is its test's, whose line says it.
+        self.assertNotIn('ended badly', self.gate()[1])
+
+    def test_a_group_whose_recorder_lost_a_read_is_red(self):
+        """B2: 125 is `recorder.c`'s own `lost()`, and that process's list was judged as if it were whole."""
+        (self.install / 'two').write_text('e125\n')
+        code, said, _ = self.gate()
+        self.assertEqual(code, 125, said)
+        self.assertIn('ended badly: game:one (exit 125) after its last verdict: a read of it was lost, and that is red\n', said)
+        self.assertIn('test result: FAILED. 6 passed; 0 failed;', said)
+        self.assertEqual(self.store.read(), {})
 
     def test_a_group_that_ended_badly_takes_the_green_record_before_it_away(self):
         """Reader a's A5, reader b's B10 (pass 1256): every other test of it moved the unit's own input, which no record outlives."""
@@ -961,6 +983,16 @@ class Beside(unittest.TestCase):
         self.assertIn('Reads: test-sweep_a_f: no process ran, and its 6 tests are kept', said)
         self.assertIn('11 tests of 2 of them kept, not run', said)
         self.assertIn('Reads: 2 of 2 binaries held to their lists by all their tests', said)
+
+    def test_the_tests_not_run_are_listed_by_name(self):
+        """Reader e's E4 (pass 1256): each is a line `ok` as one that ran, and which they were stood in the report directory a day."""
+        self.assertNotIn('Kept list:', self.gate()[1])
+        _, said, ran = self.gate()
+        path, = [line.partition(': ')[2] for line in said.splitlines() if line.startswith('Kept list: ')]
+        listed = [line.split('\t') for line in Path(path).read_text().splitlines()]
+        self.assertEqual(sorted(listed), sorted([['lib-sim', name] for name in NAMES if name != 'guard'] + [[self.SWEEP, name] for name in NAMES]))
+        self.assertEqual(ran, {'sim': ['guard']})
+        self.assertNotIn('Kept list:', self.gate(whole=True)[1])
 
     def test_the_word_and_a_booking_gate_alone_keep_one(self):
         self.gate()
