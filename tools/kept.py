@@ -450,24 +450,28 @@ class Store:
             red = sorted(red.keys() - {test for one in records.values() for test in one.tests})
             numbers = {row: n for n, row in enumerate(sorted({row for one in records.values() for row in one.rows}))}
             half = {path: path.with_name(f'{path.name}.{os.getpid()}') for path in (self.left, self.records, *([self.reds] if red else []))}
-            with gzip.open(half[self.records], 'wt', compresslevel=1) as stream:
-                stream.write(json.dumps(dict(rules=rules(self.name), rows=list(numbers))) + '\n')
-                for name, one in records.items():
-                    at, steps = 0, []
-                    for number in sorted(numbers[row] for row in one.rows):
-                        steps.append(number - at)
-                        at = number
-                    stream.write(json.dumps(dict(unit=name, tests=one.tests, ran=one.ran, said=one.said, rows=steps)) + '\n')
-            with gzip.open(half[self.left], 'wt', compresslevel=1) as stream:
-                stream.write(json.dumps(dict(binary=binary)) + '\n')
-                stream.writelines(text for _, text in (self.lines_left(carried & records.keys(), binary) if carried else ()))
-                for name in left.keys() & records.keys():
-                    stream.write('{"unit":"' + name + '","left":' + json.dumps(left[name]) + '}\n')
-            if red:
-                half[self.reds].write_text(''.join(f'{name}\n' for name in red))
-            # The records after what each left: a unit stands once that does. The reds last, which no record holds.
-            for path, whole in half.items():
-                os.replace(whole, path)
+            try:
+                with gzip.open(half[self.records], 'wt', compresslevel=1) as stream:
+                    stream.write(json.dumps(dict(rules=rules(self.name), rows=list(numbers))) + '\n')
+                    for name, one in records.items():
+                        at, steps = 0, []
+                        for number in sorted(numbers[row] for row in one.rows):
+                            steps.append(number - at)
+                            at = number
+                        stream.write(json.dumps(dict(unit=name, tests=one.tests, ran=one.ran, said=one.said, rows=steps)) + '\n')
+                with gzip.open(half[self.left], 'wt', compresslevel=1) as stream:
+                    stream.write(json.dumps(dict(binary=binary)) + '\n')
+                    stream.writelines(text for _, text in (self.lines_left(carried & records.keys(), binary) if carried else ()))
+                    for name in left.keys() & records.keys():
+                        stream.write('{"unit":"' + name + '","left":' + json.dumps(left[name]) + '}\n')
+                if red:
+                    half[self.reds].write_text(''.join(f'{name}\n' for name in red))
+                # The records after what each left: a unit stands once that does. The reds last, which no record holds.
+                for path, whole in half.items():
+                    os.replace(whole, path)
+            finally:  # Where the disk filled, the halves that never came into place.
+                for whole in half.values():
+                    whole.unlink(missing_ok=True)
             if not red:
                 self.reds.unlink(missing_ok=True)
         return records.keys()

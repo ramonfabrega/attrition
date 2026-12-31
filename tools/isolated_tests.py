@@ -936,10 +936,10 @@ def isolated(binary, output, directory, slots=DEFAULT_LIBRARY_SLOTS, skips=(), s
                     result = result if isinstance(result, list) else [result]
                     if keeper is not None:
                         keeper.came_to(result, ended(result))
-                    if ended(result) and all(row['success'] for row in result):
-                        # Its tests' verdicts stand; 125 is the recorder's own `lost()`, whose list nobody can judge.
+                    if ended(result) == 125 or ended(result) and all(row['success'] for row in result):
+                        # Its tests' verdicts stand, a red one too (item 5794); 125 is the recorder's own `lost()`, whose list nobody can judge.
                         lost = lost or ended(result) == 125
-                        print(f"ended badly: {result[0]['group']} (exit {ended(result)}) after its last verdict"
+                        print(f"ended badly: {result[0].get('group') or result[0]['name']} (exit {ended(result)}) after its last verdict"
                               + (': a read of it was lost, and that is red' if ended(result) == 125 else ''), flush=True)
                     for row in result:
                         rows.append(row)

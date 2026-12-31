@@ -800,6 +800,23 @@ class Library(unittest.TestCase):
         self.assertIn('test result: FAILED. 6 passed; 0 failed;', said)
         self.assertEqual(self.store.read(), {})
 
+    def test_a_read_lost_beside_a_red_test_is_said(self):
+        """Reader b's B11 (pass 1258): exit 101, the one a lane forgives, and no line of the lost read."""
+        (self.install / 'one').write_text('no\n')
+        (self.install / 'two').write_text('e125\n')
+        code, said, _ = self.gate()
+        self.assertEqual(code, 125, said)
+        self.assertIn('ended badly: game:one (exit 125) after its last verdict: a read of it was lost, and that is red\n', said)
+
+    def test_a_disk_that_fills_as_a_gate_files_leaves_no_half_of_a_store(self):
+        """Reader a's A9 (pass 1258): two files of up to 24 MiB each, that nothing removed."""
+        self.gate()
+        before = self.store.read()
+        with patch.object(kept.Store, 'lines_left', side_effect=OSError(28, 'No space left on device')), self.assertRaises(OSError):
+            self.store.write(before, {}, set(before))
+        self.assertEqual(sorted(path.name for path in self.store.directory.iterdir()), ['left.jsonl.gz', 'records.jsonl.gz'])
+        self.assertEqual(self.store.read(), before)
+
     def test_a_group_that_ended_badly_takes_the_green_record_before_it_away(self):
         """Reader a's A5, reader b's B10 (pass 1256): every other test of it moved the unit's own input, which no record outlives."""
         for ends in (101, 137, -11):
