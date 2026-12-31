@@ -64,7 +64,7 @@ ROOT = Path(__file__).resolve().parents[1]
 STORE = ROOT / 'target/reads/kept'
 BINARY = 'lib-rondata'
 # **Whether a verdict is kept.** A pass's to turn on (DECISIONS 227 §3), and this line's alone.
-KEEPING = False
+KEEPING = True
 # What decides what is recorded, judged and kept, beside the library's list and the marks.
 TOOLS = tuple(ROOT / 'tools' / name for name in ('kept.py', 'reads.py', 'isolated_tests.py', 'test_runtime.py'))
 # The one variable whose files a reader asks for by name. Every other's are a process's own,
