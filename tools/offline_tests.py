@@ -178,9 +178,13 @@ HEAVY_SUITES = PROCESS_SUITES | {
 # across tranche 1232 (2026-12-22): test_release_gate took 65–167 s solo while
 # 5 other workers sat idle after 33–49 s, and test_isolated_tests took 33–39 s.
 # Sharded round-robin by canonical test id across wide (`--jobs > 2`) runs.
+# `test_book`, 137 tests in one run of 170 s, started once a shard had ended and was the
+# step's last 2.8 minutes on 2026-12-30 (item 5783).
 SHARDED_SUITES = {
+    'test_book': 4,
     'test_release_gate': 4,
-    'test_isolated_tests': 2,
+    'test_isolated_tests': 3,
+    'test_disk': 2,
 }
 
 

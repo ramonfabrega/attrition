@@ -1,8 +1,10 @@
 """Authored child output for the gate and runtime policy tests."""
+import functools
 import sys
 import unittest
 from contextlib import redirect_stdout
 from pathlib import Path
+from unittest.mock import patch
 
 from offline_tests import suite_name, worker_batches
 
@@ -24,6 +26,16 @@ class _FixtureOutput:
 
     def flush(self):
         self.stream.flush()
+
+
+def host_read_once(gate):
+    """For a suite's `setUpModule`: what a mock gate prints of the live host is read the
+    first time and given again. Four `ps` a gate, before and after its steps, were a third of
+    the time of the suites that stand up some 250 (item 5783); no test reads their numbers."""
+    for name in ('host_top', 'host_threads', 'host_lease'):
+        once = patch.object(gate, name, functools.cache(getattr(gate, name)))
+        once.start()
+        unittest.addModuleCleanup(once.stop)
 
 
 class MockGateCase(unittest.TestCase):

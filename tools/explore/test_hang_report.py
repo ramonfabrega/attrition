@@ -14,6 +14,7 @@ import sys
 import tempfile
 import time
 import unittest
+import unittest.mock
 
 TOOLS = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(TOOLS))
@@ -88,6 +89,23 @@ class AStepStoppedAtItsTimeout(unittest.TestCase):
         self.assertRegex(said, r"this is a wait for the host's budget, and no test: process \d+")
         self.assertIn('20 of 20 slots held', said)
         self.assertIn('sleep 60', said)
+
+    def test_a_lent_seat_and_who_holds_it_are_listed(self):
+        # A crowded host is told from a hang by who holds it, and a lent seat is none of the twenty.
+        import resource_budget
+        lent = resource_budget.Lease(self.budget, 0, 256, lend=2)
+        lent.command = ['a lent test']
+        self.assertTrue(lent.try_acquire())
+        self.addCleanup(lent.close)
+        by_right = resource_budget.Lease(self.budget, 3, 256)
+        self.assertTrue(by_right.try_acquire())
+        self.addCleanup(by_right.close)
+        table = {7: (1, '00:09', 'zsh a_step')}
+        with unittest.mock.patch.object(hang_report, 'sampled', return_value=[]):
+            said = hang_report.lines(7, self.budget, table)
+        self.assertIn('3 of 20 slots held and 2 lent:', said)
+        self.assertEqual([line.split(', ')[0].split('(')[1] for line in said[4:6]], ['3 CPU', '0 CPU and 2 lent'], said)
+        self.assertIn('): a lent test', said[5])
 
     def test_a_report_that_fails_changes_no_exit(self):
         with contextlib.redirect_stderr(io.StringIO()) as err:

@@ -164,12 +164,12 @@ class Peaks(unittest.TestCase):
             self.assertEqual(suite_groups.peaks_of(d), {'g': 790, 'failed': 5, 'gone': 3})
             out = d / 'groups.json'
             out.write_text(json.dumps({'schema': 1, 'groups': {'g': ['a', 'b'], 'failed': ['c', 'x'], 'old': ['y', 'z']},
-                                       'memory_mib': {'old': 11, 'g': 1}}))
+                                       'memory_mib': {'old': 11, 'g': 1, 'failed': 8}}))
             self.assertEqual(suite_groups.main(['--peaks', str(d), '--out', str(out)]), 0)
             doc = json.loads(out.read_text())
             # A group the file does not hold gets no row; one this run did
-            # not measure keeps what it had.
-            self.assertEqual(doc['memory_mib'], {'failed': 5, 'g': 790, 'old': 11})
+            # not measure keeps what it had, and so does one that took less.
+            self.assertEqual(doc['memory_mib'], {'failed': 8, 'g': 790, 'old': 11})
             self.assertEqual(doc['groups'], {'g': ['a', 'b'], 'failed': ['c', 'x'], 'old': ['y', 'z']})
 
     def test_batch_solo_chunks_fast_ungrouped_tests_and_leaves_slow_and_wide_alone(self):

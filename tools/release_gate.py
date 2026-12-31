@@ -95,6 +95,7 @@ search for a re-pin. Suites a landing: three to two.
 import argparse
 import fcntl
 import fnmatch
+import functools
 import hashlib
 import io
 import json
@@ -674,20 +675,25 @@ READS_ROWS = re.compile(r'reader::rows\(|\brows_end\(|\bHELD\s*\.(?!asks\b)|\bsu
 def row_readers(root=ROOT):
     """The exact names of the tests that read rows, off the source."""
     diff = Path(root) / 'crates/rondata/src/diff'
+    return sorted(set().union(*(_row_readers_in(path.stem, path.read_text()) for path in diff.glob('*.rs'))))
+
+
+@functools.lru_cache(maxsize=None)
+def _row_readers_in(stem, text):
+    """One file's, kept by its text: a gate asks three times, and its own tests stand
+    a gate up some 250 times over the same source (item 5783)."""
     names = set()
-    for path in sorted(diff.glob('*.rs')):
-        text = path.read_text()
-        found = [name for _, name, body in ROW_TEST.findall(text) if READS_ROWS.search(body)]
-        listed = re.search(r'^batteries! \{\n(.*?)^\}', text, re.S | re.M)
-        inside = re.search(r'macro_rules! batteries \{.*?^\}', text, re.S | re.M)
-        for name in found:
-            if inside and f'fn {name}(' in inside[0]:
-                names |= {f'diff::{path.stem}::{ordinal}::{name}'
-                          for ordinal in re.findall(r'^\s*(\w+): \d+,', listed[1], re.M)}
-            else:
-                module = 'tests::' if re.search(r'^\s*(?:pub\(\w+\) )?mod tests \{', text, re.M) else ''
-                names.add(f'diff::{path.stem}::{module}{name}')
-    return sorted(names)
+    found = [name for _, name, body in ROW_TEST.findall(text) if READS_ROWS.search(body)]
+    listed = re.search(r'^batteries! \{\n(.*?)^\}', text, re.S | re.M)
+    inside = re.search(r'macro_rules! batteries \{.*?^\}', text, re.S | re.M)
+    for name in found:
+        if inside and f'fn {name}(' in inside[0]:
+            names |= {f'diff::{stem}::{ordinal}::{name}'
+                      for ordinal in re.findall(r'^\s*(\w+): \d+,', listed[1], re.M)}
+        else:
+            module = 'tests::' if re.search(r'^\s*(?:pub\(\w+\) )?mod tests \{', text, re.M) else ''
+            names.add(f'diff::{stem}::{module}{name}')
+    return frozenset(names)
 
 
 def last_readers():
