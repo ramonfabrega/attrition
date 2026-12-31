@@ -926,7 +926,10 @@ def spent_lines(item, items, batteries, unspent):
 # The line is `// row <N>'s leaves`: a battery's tables hold a bare `// row <N>` over each entry already.
 PLACES_TEST = 'a_battery_s_leaf_tests_are_registered_by_their_rows'
 LEAVES_RS = 'crates/rondata/src/diff/held_leaves.rs'
-DECLARES = re.compile(r'\d+\. \*\*Parity held out, ([\w-]+), to be declared\b')
+# Both of the queue's spellings: item 5746 was `to be declared`, its rows inside a sentence; 5766 is `declared`, and
+# its `Rows` open one. The second was laid no line, and nothing said so (the pass of 2026-12-30, fifty-sixth).
+DECLARES = re.compile(r'\d+\. \*\*Parity held out, ([\w-]+), (?:to be )?declared\b')
+DECLARED_ROWS = re.compile(r'\brows (\d{4}) to (\d{4})\b', re.I)
 
 
 def row_marks(rows):
@@ -952,7 +955,7 @@ def declare_lines(item, items):
     """What the lane that declares a battery lays for its rows' lanes."""
     paragraph = ' '.join(items[item].split())
     m = DECLARES.match(paragraph)
-    span = m and re.search(r'\brows (\d{4}) to (\d{4})\b', paragraph)
+    span = m and DECLARED_ROWS.search(paragraph)
     if not span:
         return []
     return ['', "## The rows' lines, for the lanes behind you", '',

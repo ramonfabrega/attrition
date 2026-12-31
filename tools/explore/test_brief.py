@@ -1249,6 +1249,22 @@ class ALeafStandsUnderItsRowsLine(unittest.TestCase):
         self.assertNotIn('held_forty_seventh', said)
         self.assertEqual(said.count('// row '), 8)
         self.assertEqual(brief.declare_lines(1133, brief.open_items_text(CLOSE_QUEUE)), [])
+        # Item 5766, as the pass seated 5746's: `declared`, and its rows open a sentence.
+        text = ('5766. **Parity held out, forty-seventh, declared: a stance by a `0x49` past frame 0, a follow copied\nat an '
+                "insert** (a rules item, whole). **Declared as rows of data** (reader a's A3). Rows 2088 to 2095, two a term.")
+        self.assertEqual('\n'.join(brief.declare_lines(5766, {5766: text})), said)
+
+    def test_the_battery_the_queue_declares_is_told_its_lines(self):
+        # The live queue's, by its title's own words and not `DECLARES`: 5766's brief was laid no line while the
+        # retired title above stayed green (the pass of 2026-12-30, fifty-sixth, D1).
+        items = brief.open_items_text((ROOT / 'docs/QUEUE.md').read_text())
+        for item, text in items.items():
+            title = brief.TITLE.match(' '.join(text.split()))
+            if not (title and re.match(r'Parity held out\b.*\bdeclared\b', title[1]) and re.search(r'\brows? \d{4}\b', text, re.I)):
+                continue
+            with self.subTest(item=item):
+                said = '\n'.join(brief.declare_lines(item, items))
+                self.assertEqual(len(re.findall(r"^    // row \d{4}'s leaves$", said, re.M)), 8, 'a battery is eight rows')
 
     def test_the_names_the_brief_says_are_the_tree_s(self):
         source = (ROOT / brief.LEAVES_RS).read_text()
