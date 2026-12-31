@@ -65,7 +65,7 @@ import kept
 import reads
 import scoped_shadow
 import walks
-from resource_budget import DEFAULT, LEND_TO, LENT_NONE, MEMORY_MIB, QUANTUM_MIB, admission_off, room, seats_held
+from resource_budget import DEFAULT, LEND_TO, LENT_NONE, MEMORY_MIB, QUANTUM_MIB, admission_off, room, owners
 from test_runtime import (DEFAULT_LIBRARY_SLOTS, QUIET_LIBRARY_SLOTS, child_environment,
                           LENT_LIBRARY_SLOTS, WINDOW_TESTS, allocator_policy, execution_timeout)
 
@@ -599,6 +599,43 @@ class Held:
         self.at, self.own, self.lent = now, self.own + own, self.lent + lent
 
 
+class Past:
+    """Whose the seats were while the host held more than twelve (item 5787): the gate's own
+    leases are those of its `pools`, by tag, and every other is named by what it runs and
+    the tree it runs in."""
+
+    def __init__(self, pools, clock=time.monotonic):
+        self.pools, self.clock, self.at = pools, clock, clock()
+        self.total = self.own = 0.0
+        self.others, self.now = {}, []
+
+    def look(self, directory):
+        """The seats held now; the seconds since the last look go to what that one saw."""
+        now = self.clock()
+        if len(self.now) > LEND_TO:
+            self.total += now - self.at
+            self.own += (now - self.at) * (sum(who is None for who in self.now) > LEND_TO)
+            for who in {who for who in self.now if who is not None}:
+                self.others[who] = self.others.get(who, 0.0) + now - self.at
+        self.at, self.now = now, [None if (owner or {}).get('pool') in self.pools else self.named(owner or {})
+                                  for owner in owners(directory)]
+        return len(self.now)
+
+    @staticmethod
+    def named(owner):
+        words = owner.get('command', '').split()
+        script = next((word for word in words if word.endswith(('.py', '.sh'))), words[0] if words else 'a lease that says nothing')
+        return f"{Path(script).name} in {Path(owner.get('cwd') or '?').name}"
+
+    def said(self):
+        out = f'{self.total:.0f} s past twelve'
+        if not self.total:
+            return out
+        first = sorted(self.others.items(), key=lambda of: -of[1])
+        return (f'{out}, {self.own:.0f} of them on its own seats alone'
+                + ('; the others there: ' + ', '.join(f'{who} {t:.0f} s' for who, t in first[:4]) if first else ''))
+
+
 class Beside:
     """The seats of the lane beside the library, which runs one binary at a time: held for
     the pool's lending from before the first of `widths` starts until the last lease has
@@ -625,8 +662,7 @@ def pool_line(summary):
     total = sum(pool['seconds_at'].values())
     mean = sum(int(seats) * seconds for seats, seconds in pool['seconds_at'].items()) / total if total else 0.0
     at = {int(seats): seconds for seats, seconds in pool['host_seconds_at'].items()}
-    host = (f"; the host held {max(at)} at the most, {sum(t for n, t in at.items() if n > LEND_TO):.0f} s past twelve"
-            if at else '')
+    host = f"; the host held {max(at)} at the most, {pool['past_said']}" if at else ''
     wide = ''.join(f"; {row['name'].rsplit('::', 1)[-1]} ran {row['seats']} wide" for row in pool['wide'])
     return (f"Library pool: {summary['cpu'] / elapsed if elapsed else 0.0:.2f} cores busy on the mean over {elapsed:.0f} s, "
             f"{mean:.2f} seats held, {max(map(int, pool['seconds_at']), default=0)} at the most; {pool['slots']} by right, "
@@ -744,6 +780,7 @@ def isolated(binary, output, directory, slots=DEFAULT_LIBRARY_SLOTS, skips=(), s
     held, host = Held(), Held()
     refused = 0
     beside = beside or Beside()
+    past = Past((pool_tag(output), beside.tag))
     try:
         with ThreadPoolExecutor(max_workers=slots + lend) as pool:
             # Slots are counted by width (item 4072): the head of the queue
@@ -791,7 +828,7 @@ def isolated(binary, output, directory, slots=DEFAULT_LIBRARY_SLOTS, skips=(), s
                         break
                     dispatch(at, 0, 1)
                 if not admission_off():
-                    host.take(seats_held(directory) - host.own)
+                    host.take(past.look(directory) - host.own)
                 waiting = started is not None and not started.is_set()
                 done, _ = wait(active, return_when=FIRST_COMPLETED, timeout=0.1 if waiting else 0.5)
                 if waiting and head is not None and (head[0].done() or head_running(head[1])):
@@ -841,6 +878,7 @@ def isolated(binary, output, directory, slots=DEFAULT_LIBRARY_SLOTS, skips=(), s
                    pool=dict(slots=slots, lend=lend, refused=refused,
                              lent_processes=len({r['log'] for r in own if r.get('lent')}),
                              seconds_at={str(n): round(t, 2) for n, t in sorted(held.seconds.items())},
+                             past_said=past.said(), past_own=round(past.own, 2),
                              host_seconds_at={str(n): round(t, 2) for n, t in sorted(host.seconds.items())},
                              wide=[dict(name=r['name'], seats=r['cpu_slots'], lent=r['lent'])
                                    for r in own if r.get('cpu_slots', 1) >= DEFAULT_LIBRARY_SLOTS]))
@@ -938,7 +976,33 @@ def target_budget(target, test_threads):
         # Loop 3363: at 4 threads the sim lib peaks under 4,096 MiB and stays
         # well inside the library's wall clock.
         return min(test_threads, 4), 4096, None
-    return 8, 32768, None
+    # Eight seats beside the library's eight were sixteen on the host by right (item 5787).
+    raise ValueError(f"the {target['kind'][0]} {target['name']} has no row in `isolated_tests.target_budget`: "
+                     'give it the seats and the memory it was measured at')
+
+
+def unbudgeted(crates=ROOT / 'crates'):
+    """`[(kind, name), …]` of the workspace's test binaries `target_budget` has no row for,
+    found where Cargo finds them; rondata's library is the pool itself."""
+    import tomllib
+    found = set()
+    for manifest in crates.glob('*/Cargo.toml'):
+        said, crate = tomllib.loads(manifest.read_text()), manifest.parent
+        name = said['package']['name']
+        found |= {('lib', said.get('lib', {}).get('name', name.replace('-', '_')))} if (crate / 'src/lib.rs').is_file() else set()
+        found |= {('bin', name)} if (crate / 'src/main.rs').is_file() else set()
+        for kind, under in ('bin', 'src/bin'), ('test', 'tests'):
+            found |= {(kind, path.stem) for path in (crate / under).glob('*.rs')}
+            found |= {(kind, path.parent.name) for path in (crate / under).glob('*/main.rs')}
+            found |= {(kind, one['name']) for one in said.get(kind, ())}
+            found -= {(kind, one['name']) for one in said.get(kind, ()) if one.get('test') is False}
+    out = []
+    for kind, name in sorted(found - {('lib', 'rondata')}):
+        try:
+            target_budget({'kind': [kind], 'name': name}, 4)
+        except ValueError:
+            out.append((kind, name))
+    return out
 
 
 def doctest_budget(test_threads):

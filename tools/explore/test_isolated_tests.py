@@ -797,6 +797,22 @@ class DrainReplay(unittest.TestCase):
 
 
 class Manifest(MockGateCase):
+    def test_every_test_binary_of_the_workspace_has_a_row_and_a_new_one_is_red(self):
+        """Item 5787 (reader c's C2): one nobody named booked eight seats by right beside the
+        library's eight, and nothing failed when it was added."""
+        self.assertEqual(runner.unbudgeted(), [])
+        with tempfile.TemporaryDirectory() as d:
+            for made in ('new/src/bin', 'new/tests/deep'):
+                (Path(d) / made).mkdir(parents=True)
+            (Path(d) / 'new/Cargo.toml').write_text('[package]\nname = "a-new"\n[[test]]\nname = "said"\npath = "elsewhere.rs"\n'
+                                                       '[[bin]]\nname = "untested"\ntest = false\n')
+            for source in ('src/lib.rs', 'src/main.rs', 'src/bin/tool.rs', 'src/bin/untested.rs', 'tests/newest.rs', 'tests/deep/main.rs'):
+                (Path(d) / 'new' / source).write_text('')
+            self.assertEqual(runner.unbudgeted(Path(d)), [
+                ('bin', 'a-new'), ('bin', 'tool'), ('lib', 'a_new'), ('test', 'deep'), ('test', 'newest'), ('test', 'said')])
+        with self.assertRaisesRegex(ValueError, 'test newest has no row'):
+            runner.target_budget({'kind': ['test'], 'name': 'newest'}, 4)
+
     def test_target_budgets_preserve_requested_cpu_width(self):
         self.assertEqual(runner.target_budget({'kind': ['lib'], 'name': 'sim'}, 4), (4, 4096, None))
         # Side-lane targets cap at 4 CPU slots so an 8-slot booking library +
@@ -813,7 +829,6 @@ class Manifest(MockGateCase):
         self.assertEqual(runner.target_budget({'kind': ['bin'], 'name': 'rondata'}, 8), (1, 512, 4096))
         self.assertEqual(runner.target_budget({'kind': ['bin'], 'name': 'client'}, 8), (4, 6144, 16384))
         self.assertEqual(runner.target_budget({'kind': ['bin'], 'name': 'client'}, 2), (2, 6144, 16384))
-        self.assertEqual(runner.target_budget({'kind': ['test'], 'name': 'new'}, 4), (8, 32768, None))
         for camera in ('camera_packet', 'camera_sweep'):
             self.assertEqual(runner.target_budget({'kind': ['test'], 'name': camera}, 4), (1, 512, 32768))
         self.assertEqual(runner.target_budget({'kind': ['lib'], 'name': 'render'}, 4), (2, 512, 32768))
@@ -1001,6 +1016,7 @@ class Width(unittest.TestCase):
         with tempfile.TemporaryDirectory() as d:
             out = Path(d)
             (out / 'tests').mkdir()
+            runner.reads.recorder()  # Built ahead of the stub, which its compiler would meet in a fresh tree.
             with patch.object(runner.subprocess, 'Popen', Child), patch.object(runner, 'binary_stamp', return_value=(0,)):
                 for cpu, memory in ((4, 3072), (8, 3072), (12, 4608)):
                     row = runner.run_one('fake', 'wide', cpu, out, out, 3072, lambda: False, True, cpu)
@@ -1157,6 +1173,35 @@ class Lent(unittest.TestCase):
         self.assertLessEqual(max(most), 12)
         self.assertLessEqual(max(map(int, summary['pool']['host_seconds_at'])), 12)
         self.assertRegex(said, r'; the host held 1[012] at the most, 0 s past twelve')
+
+    def test_the_seconds_past_twelve_say_whose_they_were(self):
+        """Item 5787 (reader c's C6): `20 at the most, 136 s past twelve` read the same with
+        another job on the host as with the gate itself over its twelve."""
+        with tempfile.TemporaryDirectory() as d:
+            leases = [budget.Lease(d, 8, 1024), budget.Lease(d, 4, 1024), budget.Lease(d, 3, 1024)]
+            for lease, pool in zip(leases, ('pool', 'pool:beside', None)):
+                lease.pool, lease.command, lease.cwd = pool, ['/usr/bin/python3', '/t/tools/guard.sh', 'a::b'], '/x/att-1'
+                self.assertTrue(lease.try_acquire())
+            try:
+                now = [0.0]
+                over = runner.Past(('pool', 'pool:beside'), clock=lambda: now[0])
+                self.assertEqual(over.look(d), 15)
+                now[0] = 5.0
+                leases.pop().close()
+                self.assertEqual(over.look(d), 12)
+                now[0] = 9.0
+                mine = budget.Lease(d, 2, 1024)
+                leases.append(mine)
+                mine.pool = 'pool'
+                self.assertTrue(mine.try_acquire())
+                self.assertEqual(over.look(d), 14)
+                now[0] = 12.0
+                over.look(d)
+            finally:
+                for lease in leases:
+                    lease.close()
+        self.assertEqual((over.own, over.others), (3.0, {'guard.sh in att-1': 5.0}))
+        self.assertEqual(over.said(), '8 s past twelve, 3 of them on its own seats alone; the others there: guard.sh in att-1 5 s')
 
     def test_the_pool_starts_its_longest_first_by_the_last_whole_gate_s_own_seconds(self):
         # Eight score tests of 11 to 37 s stood at 0.01 s in the timings file, so they
