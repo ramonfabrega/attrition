@@ -34,11 +34,13 @@ lib-rondata	debug_view::tests::selected_failure_exports_actual_replay_context	st
 lib-rondata	diff::audit::every_whole_scoreboard_word_is_audited	a guard: reads the paperwork
 lib-rondata	diff::audit::the_closed_form_owes_the_same_audits	a guard: reads the paperwork
 lib-rondata	diff::coverage::a_unit_key_the_simulation_carries_is_read_or_owed	a guard: reads the sources
+lib-rondata	diff::coverage_rows::every_parsed_field_is_compared_by_a_widening_or_pinned	reads what the run's other processes left
 lib-rondata	diff::endpoint::tests::the_handoff_s_endpoint_is_the_pinned_counts	a guard: reads the paperwork
 lib-rondata	diff::floors::tests::a_closed_ai_word_names_its_endpoint_and_an_open_one_its_window	a guard: reads the sources
 lib-rondata	diff::floors::tests::a_golden_widening_s_window_reaches_its_trace_s_end	a guard: reads the sources
 lib-rondata	diff::floors::tests::a_widening_s_test_holds_its_pins_under_the_guard	a guard: reads the sources
 lib-rondata	diff::floors::tests::every_pinned_golden_word_is_on_the_line_s_list	a guard: reads the sources
+lib-rondata	diff::floors::tests::the_gate_has_a_bounded_test_width	its subject is the width and the cap of the gate it runs in
 lib-rondata	diff::floors::tests::the_handoff_reads_in_the_closed_form	a guard: reads the paperwork
 lib-rondata	diff::floors::tests::the_handoff_s_battery_word_is_the_pinned_word	a guard: reads the paperwork
 lib-rondata	diff::floors::tests::the_handoff_s_blind_list_is_the_pinned_count	a guard: reads the paperwork
@@ -142,6 +144,8 @@ lib-sim	docs_guard::the_queue_caps_items_not_lines	a guard: reads the paperwork
 lib-sim	docs_guard::the_queue_deletes_rather_than_strikes	a guard: reads the paperwork
 lib-sim	docs_guard::the_queue_names_the_bounds_the_guard_holds	a guard: reads the paperwork
 lib-sim	economy::rares::tests::a_unit_s_speed_is_never_set_from_the_raw_moves	a guard: reads the sources
+lib-sim	harness_tests::the_same_seed_gives_the_same_fight	determinism: each run is another sample of the maps' seeds
+lib-sim	harness_tests::the_whole_run_is_deterministic	determinism: each run is another sample of the maps' seeds
 lib-sim	ids::name::every_lookup_by_name_is_declared	a guard: reads the sources
 lib-sim	memcap_guard::memcap_kills_a_process_past_the_cap_with_137	starts zsh, which the recorder cannot enter
 lib-sim	memcap_guard::memcap_passes_the_command_s_own_exit_status_through	starts zsh, which the recorder cannot enter
@@ -152,6 +156,10 @@ lib-sim	no_float::tests::the_real_tree_classifies_its_test_files	a guard: reads 
 lib-sim	no_float::tests::the_scan_reaches_a_nested_module	a guard: reads the sources
 lib-sim	no_float::tests::the_scanner_knows_a_float_from_a_name_for_one	a guard: reads the repository
 lib-sim	no_float::tests::the_simulation_holds_no_floating_point	a guard: reads the sources
+lib-sim	observe::tests::observing_every_tick_leaves_the_digest_alone	a generator: plays games it makes from a seed, twice each
+lib-sim	soak::tests::a_randomised_game_replays_identically	a generator: plays games it makes from a seed, twice each
+lib-sim	soak::tests::alerts_leave_the_digest_alone	a generator: plays games it makes from a seed, twice each
+lib-sim	soak::tests::no_generated_game_panics	a generator: plays games it makes from a seed
 lib-sim	sweep_guard::a_made_sweep_is_red_where_it_should_be	a guard: reads the repository
 lib-sim	sweep_guard::a_sweeps_own_write_names_the_ports	a guard: reads the sources
 test-app	a_game_starts_from_the_built_bundle_with_no_argument	starts Attrition, which the recorder cannot enter

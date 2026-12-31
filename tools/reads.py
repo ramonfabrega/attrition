@@ -21,7 +21,9 @@ the tests that ran, passed and were ignored, and each test's own word. A row
 tests, tests of `always.tsv` that ran (`always`), children nobody saw into
 (`opaque`), files that `moved`, were `refused`, or that the run read and then
 `replaced`, reads outside the list
-(`red`), verdicts not told by name (`unsaid`), and a verifier's variable.
+(`red`), verdicts not told by name (`unsaid`), and a verifier's variable. A process of
+rondata's library has a record of its own besides (`apart`, `tools/kept.py`), and there `left`
+counts what another process of the run left for it to read.
 
 **How a read is seen.** `tools/reads/recorder.c` stands in front of the libc
 calls of the binary and of every child that lets it in, so no test is
@@ -582,6 +584,13 @@ def digest(path):
         return 'sha256:' + hashlib.file_digest(stream, 'sha256').hexdigest()
 
 
+@functools.lru_cache(maxsize=None)
+def digest_once(path, _stamp):
+    """A file's digest, one time for one size, time and inode: what the replay ahead of
+    a run hashed (`tools/kept.py`) is not hashed again to judge it."""
+    return digest(path)
+
+
 def stamp(stat):
     return f'{stat.st_size}:{stat.st_mtime_ns // 10**9}.{stat.st_mtime_ns % 10**9:09d}:{stat.st_ino}'
 
@@ -618,7 +627,7 @@ def valued(kind, value, absolute):
             return 'names:' + hashlib.sha256('\n'.join(sorted(os.listdir(absolute))).encode()).hexdigest()
         if kind == 'stat' or now.st_size > BIG or not os.path.isfile(absolute):
             return f'stamp:{value}'
-        return digest(absolute)
+        return digest_once(absolute, value)
     except OSError:
         return 'moved'
 
@@ -630,6 +639,7 @@ def stamp_now(path):
         return None
 
 
+@functools.lru_cache(maxsize=None)
 def system_build():
     return subprocess.run(['/usr/bin/sw_vers', '-buildVersion'], capture_output=True, text=True, check=True).stdout.strip()
 
@@ -682,27 +692,13 @@ def verdict(code, said, always_ran):
         ('failed', failed), ('always', always_ran), ('unsaid', unsaid)) if many}
 
 
-def write_record(path, took, was, where, outside=0):
-    """The run's own record: kind, role, path, value. `was` is what the run
-    was and came to (`itself`, `verdict`), `outside` how many of its reads no
-    list holds. A row `unkept` says why no verdict may be kept on it: a keeper
-    reads those first, whatever else it holds a record to."""
-    lines = {('system', 'host', 'build', system_build())}
-    for kind, role, name, value in was:
-        lines.add((kind, *placed(name, where), digest(name) if os.path.isfile(name) else 'moved') if kind == 'binary' else
-                  (kind, role, name, value))
+def told_apart(took):
+    """`{(kind, role, name, absolute): what the calls saw}` of what a record asks of
+    the host; the rows that ask nothing of it are `itself`'s and `unasked`'s."""
     asked = {}
     for kind, role, name, value, _, absolute in took:
-        if sealed(role, name):
-            continue
-        if role in ('child', 'opaque'):
-            lines.add((kind, role, name, '-'))
-        elif kind in ('env', 'environ'):
-            lines.add((kind, role, name, value))
-        else:
+        if not sealed(role, name) and role not in ('child', 'opaque') and kind not in ('env', 'environ'):
             asked.setdefault((kind, role, name, absolute), set()).add(value)
-    lines = {('width', 'run', name, value) if kind == 'env' and name in WIDTHS else (kind, role, name, value)
-             for kind, role, name, value in lines}
     told = {}
     for key, values in asked.items():
         # What says most: a call that says only that a file stands says no
@@ -713,20 +709,63 @@ def write_record(path, took, was, where, outside=0):
             told[key] = 'replaced'  # And what the run left there is all its others read.
         elif 'replaced' in values:
             told[key] = '-'
+    return told
+
+
+def answered(told):
+    """`{(kind, what the calls saw, absolute): value}`, each asked of the host once."""
+    asked = list({(kind, value, absolute) for one in told for (kind, _, _, absolute), value in one.items()})
     with ThreadPoolExecutor(max_workers=8) as pool:
-        values = list(pool.map(lambda key: valued(key[0], told[key], key[3]), told))
-    for (kind, role, name, absolute), value in zip(told, values):
-        # One name for many places: the place is the value.
-        lines.add((kind, role, name, f'{absolute} {value}' if role in ('path', 'above') else value))
-    moved = sorted(f'{role}\t{name}' for (_, role, name, _), value in zip(told, values) if value == 'moved')
-    refusals, replaced = values.count('refused'), values.count('replaced')
+        return dict(zip(asked, pool.map(lambda of: valued(*of), asked)))
+
+
+@functools.lru_cache(maxsize=None)
+def line(kind, role, name, absolute, value):
+    """A row of the record. One name for many places: the place is the value."""
+    return kind, role, name, f'{absolute} {value}' if role in ('path', 'above') else value
+
+
+class Lines(NamedTuple):
+    """A record: its rows, the names that moved under the run, how many it replaced."""
+    rows: set
+    moved: list
+    replaced: int
+
+
+def lines_of(took, told, values, was, where, outside=0, more=()):
+    """The record of a run, or of one process of it: kind, role, path, value. `told`
+    is `told_apart(took)` and `values` its answers, `was` what the run was and came to
+    (`itself`, `verdict`), `outside` how many of its reads no list holds and `more`
+    what else forbids keeping it, `(why, how many)`. A row `unkept` says
+    why no verdict may be kept on it: a keeper reads those first, whatever else it
+    holds a record to."""
+    lines = {('system', 'host', 'build', system_build())}
+    for kind, role, name, value in was:
+        lines.add((kind, *placed(name, where), digest_once(name, stamp_now(name)) if os.path.isfile(name) else 'moved')
+                  if kind == 'binary' else (kind, role, name, value))
+    for kind, role, name, value, *_ in took:
+        if role in ('child', 'opaque') or kind in ('env', 'environ'):
+            lines.add((kind, role, name, '-' if role in ('child', 'opaque') else value))
+    lines = {('width', 'run', name, value) if kind == 'env' and name in WIDTHS else (kind, role, name, value)
+             for kind, role, name, value in lines}
+    counts, moved = dict.fromkeys(('moved', 'replaced', 'refused'), 0), []
+    for (kind, role, name, absolute), saw in told.items():
+        value = values[kind, saw, absolute]
+        lines.add(line(kind, role, name, absolute, value))
+        if value in counts:
+            counts[value] += 1
+            if value == 'moved':
+                moved.append(f'{role}\t{name}')
     unseen_children = sum(kind == 'opaque' for kind, *_ in lines)
     lines |= {('unkept', 'run', why, str(many)) for why, many in (
-        ('moved', len(moved)), ('replaced', replaced), ('refused', refusals), ('opaque', unseen_children), ('red', outside)) if many}
+        *counts.items(), ('opaque', unseen_children), ('red', outside), *more) if many}
+    return Lines(lines, sorted(moved), counts['replaced'])
+
+
+def write_record(path, lines):
     path.parent.mkdir(parents=True, exist_ok=True)
     with gzip.open(path, 'wt', compresslevel=1) as stream:
-        stream.writelines('\t'.join(line) + '\n' for line in sorted(lines))
-    return len(lines), moved, replaced
+        stream.writelines('\t'.join(row) + '\n' for row in sorted(lines))
 
 
 # --- the run ----------------------------------------------------------------
@@ -827,11 +866,15 @@ def gathered(complaints):
     return [first[what] + (f' (and {len(of) - 1} more tests)' if len(of) > 1 else '') for what, of in tests.items()]
 
 
-def settle(binary, raw, filed, tests, environ, lists=None, processes=None, code=0, said_by=None):
+def settle(binary, raw, filed, tests, environ, lists=None, processes=None, code=0, said_by=None, apart=None):
     """`(exit, [line, …])`: judge a finished run's rows and file its record.
     `raw` is the run's one record, or the list of them, and `processes` how
     many the runner started: each leaves one. `code` is the exit the run came
-    to and `said_by` what its tests did (`Told`): the record holds both."""
+    to and `said_by` what its tests did (`Told`): the record holds both.
+
+    `apart`, `{record's name: Told}` of the run's processes, is given in place of each
+    `Told` that process's own record (item 5782): `(rows, the paths it made)`. What it
+    read that another of them left is `unkept left` there, an input of its own."""
     lists = LISTS if lists is None else Path(lists)
     marked = always(lists / 'always.tsv')
     complaints = [f'{binary}: `{name}` is marked to run always and is not in the binary'
@@ -859,13 +902,25 @@ def settle(binary, raw, filed, tests, environ, lists=None, processes=None, code=
     ran_unsaid = {reader for one in results for reader in one.readers if reader in marks} - {
         os.fsdecode(os.fsencode(name)[:63]) for name in ran} - ran
     was = set().union(*(one.was for one in results)) | verdict(code, said_by, len(ran) + len(ran_unsaid))
-    count, moved, replaced = write_record(Path(filed), took, was, roots(environ), outside)
+    where = roots(environ)
+    own = [told_apart(one.took) for one in results] if apart is not None else []
+    told_ = told_apart(took)
+    values = answered([told_, *own])
+    lines, moved, replaced = lines_of(took, told_, values, was, where, outside)
+    write_record(Path(filed), lines)
+    for record, one, asked in zip(raw, results, own):
+        did = apart[Path(record).name]
+        always_ran = sum(name in marks.whole for name, word in did.tests.items() if word != 'ignored') if did else 0
+        left = {path for path, _ in one.taken if not {path, *map(str, Path(path).parents)} & one.made}
+        apart[Path(record).name] = lines_of(
+            one.took, asked, values, one.was | verdict(TESTS_FAILED if did and did.failed else 0, did, always_ran), where,
+            len(one.complaints) + (listed is None), [('left', len(left))]).rows, one.made
     if listed is None:
         complaints.append(f'{binary}: no list of what it reads (docs/audit/reads/{binary}.tsv); '
                           f'`python3 tools/reads.py learn {binary} {Path(raw[0]).parent}/*.rows.gz` writes one from this run')
     else:
         complaints += gathered(said for one in results for said in one.complaints)
-    said = [f'Reads: {binary}: {count} inputs, {len(moved)} moved under the run, '
+    said = [f'Reads: {binary}: {len(lines)} inputs, {len(moved)} moved under the run, '
             f'{f"{replaced} replaced by it, " if replaced else ""}{len(complaints)} outside its list']
     said += [f'{binary}: moved under the run: {name}' for name in moved[:SHOWN]]
     said += complaints[:SHOWN]
@@ -875,7 +930,7 @@ def settle(binary, raw, filed, tests, environ, lists=None, processes=None, code=
     return (RED if complaints else 0), said
 
 
-def judged(binary, executable, raw, filed, tests, environ, code, processes=None, said_by=None):
+def judged(binary, executable, raw, filed, tests, environ, code, processes=None, said_by=None, apart=None):
     """A finished run's exit with its reads judged, and the lines to print. A
     run that was stopped or never ran its tests keeps its own exit; a record
     that cannot be read is an infrastructure failure. A caller that says no
@@ -883,7 +938,7 @@ def judged(binary, executable, raw, filed, tests, environ, code, processes=None,
     if code not in (0, TESTS_FAILED):
         return code, []
     try:
-        red, said = settle(binary, raw, filed, tests, environ, processes=processes, code=code, said_by=said_by)
+        red, said = settle(binary, raw, filed, tests, environ, processes=processes, code=code, said_by=said_by, apart=apart)
         if calls := unseen(executable):
             red = RED
             said.append(f'{binary}: calls {", ".join(calls)}, which tools/reads/recorder.c does not stand in front of')

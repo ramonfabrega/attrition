@@ -34,9 +34,11 @@ times the peak a grouped run measured for it (the groups file's
 `memory_mib`, written by `tools/suite_groups.py --peaks`), or the unknown
 test's 8 GiB when no run has; and its ceiling is always the unknown test's
 32 GiB, because a stale number then costs admission and never a verdict.
+**A group's marked tests are a process of their own** (`MARKED`, item 5782): those of
+`docs/audit/reads/always.tsv` run whatever is kept, and a verdict is kept by the process.
 A test that printed `ok` in a process that was then stopped stays red: a
 stopped process prints no clock, and a row with no clock is not green.
-No verdicts are cached. Test logs, discovery manifests and measurements survive
+No verdict is kept (`tools/kept.py`, whose keeping is off): every unit runs. Test logs, discovery manifests and measurements survive
 failures. Resource admission is shared with other cooperating worktrees.
 """
 import argparse
@@ -59,6 +61,7 @@ import time
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'tools'))
 import gate_profile
+import kept
 import reads
 import scoped_shadow
 import walks
@@ -96,6 +99,10 @@ LAST = WINDOW_TESTS[1:]
 # record and attack order at Toughest (item 1528).
 NO_WIDENING = ('east_indies_closing_window', 'great_sahara_toughest_15378_window')
 WINDOWS_SAID = re.compile(r"Windows: \d+ of \d+ read off their widenings' rows, (\d+) walked in \d+ s, \d+ at once(?:: (.*))?")
+# What ends the key of a group's marked tests (`always.tsv`), which run in a process
+# of their own (item 5782, DECISIONS 227 §3): a verdict is kept by the process, and
+# theirs never is.
+MARKED = ':always'
 # The exit of a run whose every widening ran and that walked another window, or
 # read a row of one of the two.
 NO_ROW = 104
@@ -177,20 +184,21 @@ def group_memory(key, peaks):
     measured peak in whole quanta, or the unknown test's reservation when
     no grouped run has measured it; the ceiling is the unknown test's
     either way. Never a member's own row: a group holds what every test of
-    it left in the process's caches."""
-    peak = peaks.get(key)
+    it left in the process's caches. Its marked tests' process has its peak."""
+    peak = peaks.get(key.removesuffix(MARKED))
     if peak is None:
         return UNKNOWN_MIB, UNKNOWN_LIMIT_MIB
     return (min(MEMORY_MIB, max(QUANTUM_MIB, math.ceil(peak * 1.5 / QUANTUM_MIB) * QUANTUM_MIB)),
             UNKNOWN_LIMIT_MIB)
 
 
-def group_units(names, groups, profile, slots):
+def group_units(names, groups, profile, slots, marked=()):
     """The pool's units over the selected `names`, in their order:
     `(key, [(index, name), ...])`. A group's selected members are one unit
     when two or more are selected; a test no group names, a lone member and
-    a test wider than one slot are each a unit of one, `key` None."""
-    owner = {name: key for key, tests in groups.items() for name in tests if name not in LAST}
+    a test wider than one slot are each a unit of one, `key` None. Its `marked`
+    members are another group beside it, keyed with `MARKED`."""
+    owner = {name: key + MARKED * (name in marked) for key, tests in groups.items() for name in tests if name not in LAST}
     members = {}
     for index, name in enumerate(names):
         key = owner.get(name)
@@ -455,15 +463,37 @@ def lent_back(code, log):
     return True
 
 
+def lone_environment(name, cpu):
+    """What the runner says to a test's own process."""
+    env = child_environment(test_name=name)
+    env['RON_TEST_CPU'] = str(max(1, cpu))
+    return env
+
+
+def lone_limit(memory, known):
+    return min(MEMORY_MIB, math.ceil(memory * 1.5 / QUANTUM_MIB) * QUANTUM_MIB) if known else UNKNOWN_LIMIT_MIB
+
+
+def group_environment(key, tests):
+    """What the runner says to a group's process."""
+    bounded = next((name for name in tests if child_environment(test_name=name).get('MallocLargeCache') == '0'
+                    and child_environment(test_name='').get('MallocLargeCache') != '0'), tests[0])
+    env = child_environment(test_name=bounded)
+    env['RON_TEST_CPU'] = '1'
+    env['RON_SUITE_GROUP'] = key
+    env['RON_SUITE_GROUP_TESTS'] = str(len(tests))
+    env['RON_SHARE_WALKS'] = share_walks()
+    return env
+
+
 def run_one(binary, name, number, output, directory, memory, cancelled, known=True, cpu=1, lend=0, seats=0):
     """One test in its own process. `lend` offers it lent seats beside its `cpu`, `seats`
     being what the pool holds, and what it was given is the row's; None where it had no seat by right and got none."""
     log = output / 'tests' / f'{number:04d}.log'
     start = time.monotonic()
     stamp = binary_stamp(binary)
-    env = child_environment(test_name=name)
-    env['RON_TEST_CPU'] = str(max(1, cpu))
-    limit = min(MEMORY_MIB, math.ceil(memory * 1.5 / QUANTUM_MIB) * QUANTUM_MIB) if known else UNKNOWN_LIMIT_MIB
+    env = lone_environment(name, cpu)
+    limit = lone_limit(memory, known)
     if cpu + lend > DEFAULT_LIBRARY_SLOTS:
         # Extra simultaneous walkers share the original RSS ceiling. Reserve
         # all of it so a neighboring job cannot book their extra headroom.
@@ -512,13 +542,7 @@ def run_group(binary, key, tests, number, output, directory, memory, cancelled, 
     log = output / 'tests' / f'{number:04d}.log'
     start = time.monotonic()
     stamp = binary_stamp(binary)
-    bounded = next((name for name in tests if child_environment(test_name=name).get('MallocLargeCache') == '0'
-                    and child_environment(test_name='').get('MallocLargeCache') != '0'), tests[0])
-    env = child_environment(test_name=bounded)
-    env['RON_TEST_CPU'] = '1'
-    env['RON_SUITE_GROUP'] = key
-    env['RON_SUITE_GROUP_TESTS'] = str(len(tests))
-    env['RON_SHARE_WALKS'] = share_walks()
+    env = group_environment(key, tests)
     verdicts = Verdicts(log)
     with log.open('x') as sink:
         command = wrapper(directory, memory, cpu=cpu, limit=limit, timeout=timeout, pool=pool_tag(output),
@@ -606,7 +630,7 @@ def pool_line(summary):
 
 
 def isolated(binary, output, directory, slots=DEFAULT_LIBRARY_SLOTS, skips=(), stop=None, started=None, groups=None, peaks=None,
-             lend=0, beside=None, every_widening=False):
+             lend=0, beside=None, every_widening=False, keeper=None):
     """`stop` and `started` are the release step's lanes (Loop 4042): a
     signal here stops the lane beside the library too, and `started` is set
     once the head of the queue — the widest, longest test — is running, so
@@ -621,7 +645,10 @@ def isolated(binary, output, directory, slots=DEFAULT_LIBRARY_SLOTS, skips=(), s
     lane that waits on `started` (`Beside`): its seats count as held until it has ended.
 
     `every_widening` says the gate leaves no widening out, so a window walked for want
-    of a row is red but for `NO_WIDENING` (`windows_red`)."""
+    of a row is red but for `NO_WIDENING` (`windows_red`).
+
+    `keeper` (`tools/kept.py`) replays each unit's last green record before the first
+    unit starts, and is given what each came to; those it keeps are not run."""
     output.mkdir(parents=True, exist_ok=False)
     (output / 'tests').mkdir()
     stamp = binary_stamp(binary)
@@ -641,7 +668,8 @@ def isolated(binary, output, directory, slots=DEFAULT_LIBRARY_SLOTS, skips=(), s
     alone = load_alone_memory()
     groups = load_groups() if groups is None else groups
     weight = weights(names, profile)
-    units = group_units(names, groups, profile, slots)
+    marked = reads.always().get('lib-rondata', {})
+    units = group_units(names, groups, profile, slots, marked)
     # A pool-wide job behind one narrow group strands every other slot
     # until the group finishes. Clear exclusive jobs before packing the pool.
     # Give unmeasured tests a typical slot in the queue: one new 52 s test
@@ -672,6 +700,17 @@ def isolated(binary, output, directory, slots=DEFAULT_LIBRARY_SLOTS, skips=(), s
     windows.mkdir()
     os.environ['RON_WINDOW_ROWS'] = str(windows)  # The tests' processes take it from this one's.
     grouped = {key: [name for _, name in members] for key, members in units if key is not None}
+    held_over = []
+    if keeper is not None:
+        asked, which = {}, kept.binary_row(binary, child_environment())
+        for unit in units:
+            (key, members), tests = unit, tuple(name for _, name in unit[1])
+            env = group_environment(key, tests) if key is not None else lone_environment(tests[0], unit_width(unit))
+            limit = group_memory(key, peaks)[1] if key is not None else lone_limit(booked(unit), tests[0] in profile)
+            asked[members[0][0]] = kept.Asked(which, tests, ' '.join(('--exact', *tests)), kept.given(env, limit))
+        held_over = keeper.ask(asked, child_environment())
+        keeper.restore()
+        pending = [unit for unit in pending if unit[1][0][0] not in held_over]
     (output / 'manifest.json').write_text(json.dumps(dict(binary=str(binary), binary_stamp=stamp, tests=names, ignored=ignored, skipped=skipped, requested_skips=list(skips),
         install=os.environ.get('RON_INSTALL'),
         replay_settings=gate_profile.replay_settings(os.environ), slots=slots, lend=lend,
@@ -685,7 +724,11 @@ def isolated(binary, output, directory, slots=DEFAULT_LIBRARY_SLOTS, skips=(), s
     def halted():
         return cancelled or (stop is not None and stop.is_set())
     previous = {s: signal.signal(s, cancel) for s in (signal.SIGINT, signal.SIGTERM)}
-    rows = []
+    rows = [{**row, 'kept': True, 'resource_timing': None} for one in held_over for row in keeper.kept[one].ran]
+    for row in rows:
+        with (output / 'measurements.jsonl').open('a') as sink:
+            sink.write(json.dumps(row)+'\n')
+        print(f"test {row['name']} ... ok", flush=True)
     start = time.monotonic()
     head = None
     held, host = Held(), Held()
@@ -776,7 +819,8 @@ def isolated(binary, output, directory, slots=DEFAULT_LIBRARY_SLOTS, skips=(), s
     in_groups = sum(len(tests) for tests in grouped.values())
     summary = dict(complete=complete, success=success, passed=passed, failed=len(rows)-passed,
                    ignored=len(ignored), filtered=len(skipped), elapsed=time.monotonic()-start,
-                   cpu=sum(r['user']+r['system'] for r in rows if r['user'] is not None and r['system'] is not None),
+                   cpu=sum(r['user']+r['system'] for r in rows
+                           if r['user'] is not None and r['system'] is not None and not r.get('kept')),
                    groups=len(grouped), grouped_tests=in_groups, processes=len(units),
                    not_run=sum(bool(r.get('not_run')) for r in rows),
                    pool=dict(slots=slots, lend=lend, refused=refused,
@@ -814,10 +858,18 @@ def isolated(binary, output, directory, slots=DEFAULT_LIBRARY_SLOTS, skips=(), s
     for row in rows:
         if not row['success'] and row['exit'] != 101:
             return row['exit'] or 125
+    by_name = {row['name']: row for row in rows}
+    ran = {f'{members[0][0]:04d}.rows': [by_name[name] for _, name in members]
+           for _, members in units if members[0][0] not in held_over}
+    apart = {} if keeper is None else {name: told_by(own, ()) for name, own in ran.items()}
     code, said = reads.judged('lib-rondata', binary, sorted((output / 'reads').glob('*.rows')),
                               output.parent / 'reads/lib-rondata.tsv.gz', all_tests, child_environment(),
-                              0 if success else 101, processes=len(units), said_by=told_by(rows, ignored))
+                              0 if success else 101, processes=len(ran), said_by=told_by(rows, ignored),
+                              **({'apart': apart} if keeper is not None else {}))
     print('\n'.join(said), flush=True)
+    if keeper is not None and code in (0, reads.TESTS_FAILED):
+        for name, (lines, made) in apart.items():
+            keeper.take(int(name.removesuffix('.rows')), lines, made, ran[name])
     # A red widening's window has no row either, and that red is its test's: this
     # exit is for the run whose tests, or a lane's forgiving, would pass.
     if bare and code in (0, reads.TESTS_FAILED) and not lane_s_own([r['name'] for r in rows if not r['success']]):
@@ -1031,6 +1083,21 @@ def reading_processes(manifest, skips, readers=None):
     return len({(name in group, group.get(name, name)) for name in readers if name not in set(skips)})
 
 
+def keeping(keeper, code):
+    """The library's exit with its units held to their records, and what a gate says of
+    them; then their records in the store. A whole gate's check that is red files none."""
+    if not keeper.fresh:
+        return code
+    began = time.monotonic()
+    print(keeper.would(), flush=True)
+    drift, said = keeper.hold()
+    print('\n'.join(said), flush=True)
+    if drift:
+        return drift
+    print(f'{keeper.file()}, {time.monotonic() - began:.1f} s', flush=True)
+    return code
+
+
 def release(output, directory, slots, test_threads, skips=(), exclude_packages=(), walk='off', walk_dense=(), lend=0,
             every_widening=False):
     selection = (['--exact'] + [arg for name in skips for arg in ('--skip', name)]) if skips else []
@@ -1083,6 +1150,7 @@ def release(output, directory, slots, test_threads, skips=(), exclude_packages=(
         started.set()
     seats = Beside([target_budget(t, test_threads)[0] for _, t in beside], f'{pool_tag(output)}:beside'[-300:])
     finished = queue.Queue()
+    keeper = kept.Keeper(whole=walk == 'cold')
     origin = time.monotonic()
 
     def lane():
@@ -1116,7 +1184,7 @@ def release(output, directory, slots, test_threads, skips=(), exclude_packages=(
             try:
                 rc = isolated(Path(executable), output / 'rondata', directory, slots, skips=skips,
                               stop=stop, started=started, lend=lend, every_widening=every_widening,
-                              beside=seats)
+                              beside=seats, keeper=keeper)
             finally:
                 started.set()
             if binary_stamp(executable) != stamps[executable]:
@@ -1126,6 +1194,8 @@ def release(output, directory, slots, test_threads, skips=(), exclude_packages=(
                 code, line = walks.readers_said(output / 'walk-said', word, due)
                 print(line, flush=True)
                 rc = code or rc
+            if rc in (0, reads.TESTS_FAILED):
+                rc = keeping(keeper, rc)
             exits_by[executable] = rc
             spans['library'] = dict(start=begun, end=time.monotonic() - origin, exit=rc)
             if rc in (130, -signal.SIGINT, -signal.SIGTERM):
