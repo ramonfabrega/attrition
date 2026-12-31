@@ -24,7 +24,9 @@ list or a rule of the judge that moved is asked of every unit again, for a store
 head is an empty one.
 
 **A red unit has no record** (`Keeper.came_to`): what stood for a test that came out red goes
-as it comes out, whatever the gate then ends on, and at every kind of gate.
+as it comes out, whatever the gate then ends on, and at every kind of gate. A red another gate
+of the tree named since this one asked outlives what this one files (`Store.write`), and one
+that no disk has room for takes the binary's records with it (`Store.drop`).
 
 **The keeping is on** (`KEEPING`, since the pass of 2026-12-31): a booking gate does not run a unit
 whose record replays, and every other gate runs every unit and prints what it would have kept. The
@@ -102,6 +104,7 @@ WHOLE_READS = {
 # `RON_VERIFY_EMU` each sweep starts `uv`, and Python under it, where its record has the cache's key and rows alone.
 # For the check, of a unit that asks for that variable, and one way: a row its record holds and the run did not
 # read is still another, and so is one more anywhere else, a script of `tools/emu` or a file of the install.
+# Of the cache, a second asking after an answer the record names, and no more (`of_the_emulator`).
 EMULATOR_RUN = {
     'env': ('*',), 'child': ('uv', 'python3', 'Python'), 'path': ('uv',), 'above': ('.', 'pyproject.toml'),
     'cache': ('emu-cache/*',),
