@@ -179,6 +179,11 @@ NAMES = ('one', 'two', 'lists', 'asks', 'turned', 'guard')
 MARKS = 'lib-rondata\tguard\ta guard\n'
 
 
+def named_in(store):
+    """The tests a store's `red` names, a line each."""
+    return [line.rpartition('\t')[2] for line in store.reds.read_text().splitlines() if line] if store.reds.exists() else []
+
+
 @unittest.skipUnless(sys.platform == 'darwin', 'the recorder is a dyld library')
 class Library(unittest.TestCase):
     """The pool over the binary: `one` and `two` a group, `guard` marked, the rest alone."""
@@ -728,6 +733,169 @@ class Library(unittest.TestCase):
                 self.assertFalse(self.store.named_red())  # It ran green, and is named no more.
                 self.assertEqual(self.gate()[2], ['guard'])
 
+    def test_a_red_named_after_a_green_took_the_one_before_it_out_outlives_the_gate_that_files_last(self):
+        """Reader a's A4 (pass 1258), three gates of one tree: how often a name stood said that the last of them knew of
+        it, and the next gate read `ok`, not run."""
+        filed = kept.Keeper.file
+        for stood in (1, 2):
+            self.setUp()
+            with self.subTest(stood), patch.object(kept, 'KEEPING', True):
+                self.gate()
+                for _ in range(stood):
+                    kept.Keeper(store=self.store).drop({'turned'})
+                others = []
+
+                def file(keeper):
+                    """The first gate comes to file. Another files `turned` green ahead of it, and a lane then finds it red."""
+                    if not others:
+                        others.append(None)
+                        self.store = kept.Store(self.store.home)
+                        others.append(Library.gate(self))
+                        self.assertFalse(self.store.named_red())
+                        self.install.chmod(0o757)  # What no row holds.
+                        self.store = kept.Store(self.store.home)
+                        others.append(Library.gate(self, booking=False, **VERIFIERS))
+                        self.install.chmod(0o755)
+                    return filed(keeper)
+                with patch.object(kept.Keeper, 'file', file):
+                    code, said, _ = self.gate()
+                self.assertEqual((code, others[1][0], others[2][0]), (0, 0, reads.TESTS_FAILED), said)
+                self.install.chmod(0o757)
+                code, said, ran = self.gate()
+                self.assertEqual((code, ran), (reads.TESTS_FAILED, ['guard', 'turned']), said)
+
+    def test_a_red_named_as_another_gate_files_waits_for_it_and_says_so(self):
+        """Reader a's A6 (pass 1258): no test held the store's lock, and a gate that waited on it said nothing."""
+        self.gate()
+        other, opened = kept.Store(self.store.home), kept.gzip.open
+        stood, began, waits, named = other.read(), threading.Event(), threading.Event(), threading.Event()
+
+        def compress(path, *args, **kwargs):
+            """The other gate has read who is red, and goes on once the one that names a red waits, or has named it."""
+            if args[:1] == ('wt',) and not began.is_set():
+                began.set()
+                waits.wait(30)  # A gate that says nothing would hold this case for ever; none that speaks is timed.
+            return opened(path, *args, **kwargs)
+
+        class Said(io.StringIO):
+            def write(self, text):
+                if 'waits for' in text:
+                    waits.set()
+                return super().write(text)
+
+        def name():
+            kept.Keeper(store=self.store).drop({'turned'})
+            named.set()
+            waits.set()
+        with patch.object(kept, 'WAIT_SAID', 0, create=True), patch.object(kept.gzip, 'open', compress), contextlib.redirect_stdout(Said()) as said:
+            files = threading.Thread(target=other.write, args=(stood, {}, set(stood)))
+            files.start()
+            began.wait()
+            names = threading.Thread(target=name)
+            names.start()
+            waits.wait(30)
+            early = named.is_set()
+            files.join()
+            names.join()
+        self.assertFalse(early, 'the red was named while the other gate filed')
+        self.assertNotIn(('turned',), [one.tests for one in self.store.read().values()])
+        self.assertEqual(said.getvalue().count(f'Kept: this gate waits for {self.store.directory}, where another'), 1, said.getvalue())
+
+    def test_a_red_that_nobody_can_read_is_put_aside_and_said(self):
+        """Reader a's A5 (pass 1258): a traceback at every gate from then on, once every unit had run."""
+        for what, spoil in (('no UTF-8', lambda red: red.write_bytes(b'\xff\xfe\n')), ('mode 000', lambda red: (red.write_text('x\n'), red.chmod(0))),
+                            ('a directory', lambda red: red.mkdir())):
+            self.setUp()
+            with self.subTest(what), patch.object(kept, 'KEEPING', True):
+                self.gate()
+                spoil(self.store.reds)
+                errors = io.StringIO()
+                with contextlib.redirect_stderr(errors):
+                    code, said, ran = self.gate()
+                self.assertEqual((code, ran), (0, sorted(NAMES)), said)  # Any of them may have been named in it.
+                self.assertIn('Kept: nobody can read which tests came out red', errors.getvalue())
+                self.assertEqual(len(list(self.store.directory.glob('red.unread-*'))), 1)
+                self.assertEqual(self.gate()[2], ['guard'])
+
+    def test_a_red_that_nobody_can_read_once_a_gate_has_asked_files_nothing(self):
+        """A5's other side: what was named in it since is not known, of what this gate carries or of what it ran."""
+        filed = kept.Keeper.file
+        for aside in (False, True):  # And where another gate has put it aside by then.
+            self.setUp()
+            with self.subTest(aside), patch.object(kept, 'KEEPING', True):
+                self.gate()
+                (self.install / 'one').write_text('yes, and moved\n')
+
+                def file(keeper):
+                    with self.store.reds.open('ab') as sink:
+                        sink.write(b'\xff\n')
+                    if aside:
+                        kept.Store(self.store.home).read()
+                    return filed(keeper)
+                with patch.object(kept.Keeper, 'file', file), contextlib.redirect_stderr(io.StringIO()):
+                    code, said, _ = self.gate()
+                self.assertEqual((code, self.store.read()), (0, {}), said)
+                self.assertEqual(self.gate()[2], sorted(NAMES))
+
+    def test_a_red_beside_one_that_nobody_can_read_is_named(self):
+        for spoil in (lambda red: red.mkdir(), lambda red: red.write_bytes(b'\xff\n')):
+            self.setUp()
+            with self.subTest(), patch.object(kept, 'KEEPING', True), contextlib.redirect_stderr(io.StringIO()):
+                self.gate()
+                spoil(self.store.reds)
+                kept.Keeper(store=self.store).drop({'turned'})
+                self.assertEqual(named_in(self.store), ['turned'])
+                self.assertEqual(self.gate()[2], sorted(NAMES))
+
+    def test_a_red_is_named_at_its_line_and_not_once_its_process_has_been_read(self):
+        """Reader a's A7 (pass 1258): a gate killed between the two left the green record, and the next read `ok`, not run."""
+        class Killed(BaseException):
+            """The gate's own end: nothing of it runs after."""
+        for red, mode in (('turned', 0o757), ('one', 0o755)):  # A process of its own, and one of a group.
+            self.setUp()
+            with self.subTest(red), patch.object(kept, 'KEEPING', True):
+                self.gate()
+                self.install.chmod(mode)
+                was = (self.install / 'one').stat()
+                if red == 'one':
+                    (self.install / 'one').write_text('no\n')
+                with patch.object(kept.Keeper, 'came_to', side_effect=Killed), self.assertRaises(Killed):
+                    self.gate(whole=True)
+                self.assertIn(red, named_in(self.store))
+                (self.install / 'one').write_text('yes, one\n')
+                os.utime(self.install / 'one', ns=(was.st_atime_ns, was.st_mtime_ns))
+                code, said, ran = self.gate()
+                self.assertEqual((code, red in ran), (reads.TESTS_FAILED if red == 'turned' else 0, True), said)
+
+    def test_a_red_is_named_once_by_the_gate_that_saw_it(self):
+        """At its line, as its process ends and at a whole gate's check: one line of the store, and one of the gate's log."""
+        self.gate()
+        self.install.chmod(0o757)
+        code, said, _ = self.gate(whole=True)
+        self.assertEqual(code, kept.DRIFT, said)
+        self.assertEqual(named_in(kept.Store(self.store.aside)), ['turned'])
+        self.assertEqual(said.count('test turned ... FAILED'), 1)
+
+    def test_a_process_stopped_before_a_verdict_names_what_it_named_before(self):
+        """No line, no name: a test killed with no verdict is named as its process ends (`came_to`), as it was."""
+        log, named = self.room / 'log', []
+        log.write_text('running 3 tests\ntest a ... ok\ntest b - should panic ... FAILED\ntest c ... ')
+        reader = runner.Verdicts(log, red=named.append)
+        reader.poll()
+        self.assertEqual(named, ['b'])
+        with log.open('a') as sink:
+            sink.write('FAILED\n')
+        reader.poll()
+        self.assertEqual(named, ['b', 'c'])
+
+    def test_a_process_s_log_is_read_as_it_runs(self):
+        """The process would sleep on for a minute, and it is stopped as its red is named."""
+        log, named = self.room / 'log', []
+        with log.open('x') as sink:
+            code = runner.monitored_command(['/bin/sh', '-c', 'echo "test a ... FAILED"; exec sleep 60'], sink, dict(os.environ), lambda: bool(named),
+                                            poll=runner.Verdicts(log, red=named.append).poll)
+        self.assertEqual((code, named), (-signal.SIGTERM, ['a']))
+
     def test_a_red_whose_unit_nobody_filed_since_stands_for_the_gates_that_asked_before_it(self):
         """Three gates of one tree: the second to file read the green record too, and is to know of the red."""
         self.gate()
@@ -738,6 +906,23 @@ class Library(unittest.TestCase):
         for gate, records in zip(gates, stood):
             gate.write(records, {}, set(records))
             self.assertEqual(sorted(one.tests for one in self.store.read().values()), [('asks',), ('lists',), ('one', 'two')])
+
+    def test_a_record_short_of_its_own_tests_is_none(self):
+        """Reader a's A8 (pass 1258): a measurement short was 125 at every gate with `5 passed; 0 failed` and no line why,
+        and a verdict short was kept, green, and 105 at the whole gate."""
+        for what, short in (('a measurement', lambda one: one._replace(ran=one.ran[:1])),
+                            ('a verdict', lambda one: one._replace(rows=[row for row in one.rows if row[:3] != ('verdict', 'test', 'two')]))):
+            for whole in (False, True):
+                self.setUp()
+                with self.subTest(what, whole=whole), patch.object(kept, 'KEEPING', True):
+                    self.gate()
+                    records = {name: short(one) if len(one.tests) > 1 else one for name, one in self.store.read().items()}
+                    self.store.write(records, {}, set(records))
+                    code, said, ran = self.gate(whole=whole)
+                    self.assertEqual((code, ran), (0, sorted(NAMES) if whole else ['guard', 'one', 'two']), said)
+                    self.assertIn('not: 2 no green record', said)  # With the marked one's.
+                    if not whole:
+                        self.assertEqual(self.gate()[2], ['guard'])
 
     def test_a_red_that_cannot_be_written_leaves_no_record(self):
         """Reader a's A4 (pass 1256), a full disk: the gate ended in a traceback and the green record stood."""
@@ -799,6 +984,7 @@ class Library(unittest.TestCase):
         self.assertIn('ended badly: game:one (exit 125) after its last verdict: a read of it was lost, and that is red\n', said)
         self.assertIn('test result: FAILED. 6 passed; 0 failed;', said)
         self.assertEqual(self.store.read(), {})
+        self.assertIn('`ended badly:` line', release_gate.EXIT_MEANINGS[125])  # The line a lane is sent to is one that is there (A8).
 
     def test_a_read_lost_beside_a_red_test_is_said(self):
         """Reader b's B11 (pass 1258): exit 101, the one a lane forgives, and no line of the lost read."""
@@ -1410,17 +1596,44 @@ class Beside(unittest.TestCase):
         code, said, ran = self.gate()
         self.assertEqual((code, self.results, ran), (reads.TESTS_FAILED, [('sim', 5, 1)], {'sim': sorted(NAMES)}), said)
 
-    def test_a_kept_binary_whose_record_says_nothing_of_a_test_is_red_and_runs_again(self):
-        """Reader e's E5 (pass 1256): 5 passed for 6, exit 0, and the sixth neither run nor named."""
+    def test_a_binary_whose_record_says_nothing_of_a_test_is_not_kept(self):
+        """Reader e's E5 (pass 1256): 5 passed for 6, exit 0, and the sixth neither run nor named. Since item 5797 no such record is kept by."""
         self.gate()
         store = kept.Store(self.room / 'kept', self.SWEEP)
         (name, one), = store.read().items()
         store.write({name: one._replace(rows=[row for row in one.rows if row[:3] != ('verdict', 'test', 'two')])}, {}, {name})
         code, said, ran = self.gate()
-        self.assertEqual((code, ran), (125, {'sim': ['guard']}), said)
-        self.assertIn('crates/sweep_a_f.rs is kept for 6 tests and its record says 5 of them', said)
-        code, said, ran = self.gate()
         self.assertEqual((code, ran), (0, {'sim': ['guard'], 'sweep': sorted(NAMES)}), said)
+        self.assertEqual(self.gate()[2], {'sim': ['guard']})
+
+    def test_a_binary_s_red_is_named_at_its_line(self):
+        """A7 beside the library, where one process is a binary of thousands of tests and minutes."""
+        class Killed(BaseException):
+            """The gate's own end."""
+        self.gate()
+        self.install.chmod(0o757)
+        with patch.object(kept.Keeper, 'came_to', side_effect=Killed), self.assertRaises(Killed):
+            self.gate(whole=True)
+        self.assertIn('turned', named_in(kept.Store(self.room / 'kept', 'lib-sim')))
+        code, said, ran = self.gate()
+        self.assertEqual((code, ran['sim']), (reads.TESTS_FAILED, sorted(NAMES)), said)
+
+    def test_the_line_of_a_wait_costs_the_gate_s_readers_nothing(self):
+        """A6: it is said from a thread of its own, in whatever the run is printing (`gate` drives `release_gate`'s readers)."""
+        self.gate()
+        (self.install / 'one').write_text('yes, and moved\n')
+        held = os.open(self.room / 'kept/test-sweep_a_f', os.O_RDONLY)
+        kept.fcntl.flock(held, kept.fcntl.LOCK_EX)
+
+        def says(*args, **how):
+            print(*args, **how)
+            if 'waits for' in args[0]:
+                os.close(held)
+        with patch.object(kept, 'WAIT_SAID', 0), patch.object(kept, 'print', says, create=True):
+            code, said, _ = self.gate()
+        self.assertEqual((code, self.results), (0, [('sim', 6, 0), ('sweep_a_f', 6, 0)]), said)
+        self.assertRegex(said, r"(?m)^Kept: this gate waits for \S+/test-sweep_a_f, where another names a red or files; ")
+        self.assertEqual(self.gate()[2], {'sim': ['guard']})
 
     def test_two_binaries_of_one_kind_and_name_stop_the_gate(self):
         """Reader c's C2 (pass 1256): they share a unit, and the second's green record kept the first, red."""
