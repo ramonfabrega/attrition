@@ -38,6 +38,7 @@ int main(int argc, char **argv) {
     int passed = 0, failed = 0;
     getenv("RON_WALK_STRIDE");
     if (!getenv("RON_VERIFY_ORACLE")) getenv("RON_VERIFY_PREFIX_REUSE");
+    else { getenv("RON_DISABLE_FAST_COMPARE_NOTES"); getenv("RON_VERIFY_COMPARE_NOTES"); }
     for (int i = 1; i < argc; i++) {
         const char *name = argv[i];
         if (!strncmp(name, "--", 2)) continue;

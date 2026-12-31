@@ -60,6 +60,9 @@ WHOLE_SAYS = {
     'RON_VERIFY_SETUP_OBSERVATIONS': 'the setup\'s cache is checked against a setup made again',
     'RON_VERIFY_EMU': 'the emulator\'s answers are checked against a run of it',
     'RON_VERIFY_PREFIX_REUSE': 'asked only where `RON_VERIFY_ORACLE` is not set, which stands for it',
+    # gate-drain-1253: one unit of 881, a widening with checkpoints (`harness.rs`, `verified`).
+    'RON_DISABLE_FAST_COMPARE_NOTES': 'asked where a walk notes the fields it compares, which a widening does only under `RON_VERIFY_ORACLE`',
+    'RON_VERIFY_COMPARE_NOTES': 'the same: how those notes are kept, and whether both ways are',
     'RON_WALK_STRIDE': 'a landing\'s walk asks one state in so many and a whole gate\'s each of them',
     'RON_WALK_DENSE': 'the runs a landing walks at every state: a whole gate walks them all so, and names none',
 }
