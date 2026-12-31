@@ -1072,7 +1072,8 @@ class Beside(unittest.TestCase):
             ran.setdefault('sweep' if 'sweep' in log.name else 'sim', []).append(sorted(reads.told_of(log).tests))
         (self.room / 'log').write_text(said.getvalue())
         summary = release_gate.summarize_tests(self.room / 'log', release_completed=True)
-        self.assertNotIn('inconsistencies', summary, said.getvalue())
+        if code != 130:  # A pool that was stopped has said less than its heading.
+            self.assertNotIn('inconsistencies', summary, said.getvalue())
         if code in (0, reads.TESTS_FAILED):
             # The gate's own reader takes what the step left, whatever order it ran the binaries in.
             self.assertIsNone(release_gate._isolated_exit_issue(report / 'out', summary), said.getvalue())
@@ -1301,7 +1302,7 @@ class Beside(unittest.TestCase):
             anew.replace(self.at[name])
         return self.landing(whole_seconds, **says)
 
-    def landing(self, whole_seconds=None, outlasts=False, **says):
+    def landing(self, whole_seconds=None, outlasts=False, then=None, **says):
         def late(_sig, _frame):
             raise TimeoutError('the release step hung on its lane')
         self.leases, begun, real = {name: [] for name in self.at}, set(), runner.monitored_command
@@ -1316,6 +1317,8 @@ class Beside(unittest.TestCase):
             code = real(command, *args, **kwargs)
             while of == 'rondata' and outlasts and 'client' not in begun and time.monotonic() < began + 5:
                 time.sleep(0.05)  # The pool stands open for as long as the client is not seen to start under it.
+            if of == 'rondata' and then:
+                then()
             self.leases[of].append((int(words[words.index('--cpu') + 1]), [word for word in words if word.startswith('--test-threads=')],
                                     began, time.monotonic()))
             return code
@@ -1352,8 +1355,59 @@ class Beside(unittest.TestCase):
         code, said, order = self.client_landing(whole_seconds={'guard': 600.0})
         self.assertEqual((code, order), (0, ['client', 'sim']), said)
         self.assertEqual({seats for seats, *_ in self.leases['client']}, {4})
-        self.assertRegex(said, r"Release lanes: .*; the client not put last: the library's pool had 75\.0 s left and it waits for 40 at the "
+        self.assertRegex(said, r"Release lanes: .*; the client not put last: the library's pool had 600\.0 s left and it waits for 40 at the "
                                r"most \(1 of the pool's 1 tests timed by a whole gate\)\n")
+
+    def test_the_pool_s_longest_unit_is_waited_for_and_not_its_share_of_the_seats(self):
+        """Pass 1258's E4: a test of 300 s alone read as 37.5 of the pool's, and the client stood five minutes behind it."""
+        code, said, order = self.client_landing(whole_seconds={'guard': 300.0})
+        self.assertEqual((code, order), (0, ['client', 'sim']), said)
+        self.assertIn("the library's pool had 300.0 s left and it waits for 40 at the most", said)
+
+    def test_what_a_pool_has_left_is_the_longer_of_its_longest_unit_and_its_seats_time(self):
+        """Pass 1258's E11: the width, the division and the limit stood on no test."""
+        for units, seconds in (([(1, 300.0)], 300.0), ([(8, 60.0)], 60.0), ([(8, 30.0), (8, 30.0)], 60.0), ([(1, 30.0)] * 8, 30.0),
+                               ([(1, 30.0)] * 16, 60.0), ([(8, 5.0), (1, 24.0), (1, 24.0)], 24.0), ([], 0.0)):
+            with self.subTest(units=units):
+                self.assertEqual(runner.pool_left(units, 8), seconds)
+        for seconds, short in (40.0, True), (40.1, False):
+            lane = runner.Beside()
+            lane.left = (seconds, 1, 1)
+            self.assertIs(lane.short, short)
+
+    def test_the_pool_s_last_reader_and_a_test_of_no_seconds_are_of_what_it_has_left(self):
+        """Pass 1258's E11, the sum's two others: 0 for either was a short pool."""
+        with patch.object(runner, 'LAST', ('two',)):
+            code, said, order = self.client_landing(marked=('two',), whole_seconds={'two': 60.0})
+        self.assertEqual((code, order), (0, ['client', 'sim']), said)
+        self.assertIn("the library's pool had 60.0 s left", said)
+        with patch.object(runner, 'weights', return_value={}):
+            code, said, order = self.client_landing(whole_seconds={'one': 50.0, 'lists': 50.0})  # Theirs is the median.
+        self.assertEqual((code, order), (0, ['client', 'sim']), said)
+        self.assertIn("the library's pool had 50.0 s left", said)
+
+    def test_the_others_fill_the_client_s_wait_which_holds_no_seat(self):
+        """Pass 1258's E11: `sim` waiting for the pool too, and the lane that told its seats to nobody, were green."""
+        real, lanes, claims, sim = runner.run_beside, [], {}, threading.Event()
+
+        def beside(executable, target, *args):
+            lanes[:] = [one for one in args if isinstance(one, runner.Beside)]
+            claims[target['name']] = lanes[0].claim()[1]
+            try:
+                return real(executable, target, *args)
+            finally:
+                if target['name'] == 'sim':
+                    sim.set()
+
+        def pool_stands():
+            """The pool's one process ends once `sim` has, which so ran beside it."""
+            claims['sim beside the pool'] = sim.wait(20)
+            claims['waiting'] = lanes[0].claim()[1]
+        self.client_landing()
+        with patch.object(runner, 'run_beside', beside):
+            code, said, order = self.client_landing(then=pool_stands)
+        self.assertEqual((code, order), (0, ['sim', 'client']), said)
+        self.assertEqual(claims, {'sim': 4, 'sim beside the pool': True, 'waiting': 0, 'client': 8})
 
     def test_a_pool_that_reads_as_long_for_want_of_a_whole_gate_s_seconds_says_so(self):
         """The drain of 2026-12-31: a rig had taken the seconds, one test stood at 272 s in the profile
@@ -1361,7 +1415,7 @@ class Beside(unittest.TestCase):
         with patch.object(runner, 'weights', side_effect=lambda names, *_: dict.fromkeys(names, 600.0)):
             code, said, order = self.client_landing(whole_seconds={'a test the pool does not run': 1.0})
         self.assertEqual((code, order), (0, ['client', 'sim']), said)
-        self.assertIn("; the client not put last: the library's pool had 75.0 s left and it waits for 40 at the most "
+        self.assertIn("; the client not put last: the library's pool had 600.0 s left and it waits for 40 at the most "
                       "(0 of the pool's 1 tests timed by a whole gate)\n", said)
 
     def test_a_kept_client_s_marked_tests_wait_for_nothing(self):
@@ -1407,6 +1461,32 @@ class Beside(unittest.TestCase):
                 dict(name=name, success=False, exit=130, user=0, system=0, log=''))[-1]):
             code, said, order = self.client_landing()
         self.assertEqual((code, self.leases['client']), (130, []), said)
+
+    def test_a_stop_and_an_error_while_the_client_waits_start_no_client_and_the_line_says_so(self):
+        """Pass 1258's E10: it was `and then 4 wide`, the width of `sim`. The case above ends its pool before the lane
+        has begun, since a process that prints no banner lets no lane start; here the client is seen to wait."""
+        real, waits = runner.Beside.last, threading.Event()
+
+        def last(lane, at):
+            real(lane, at)
+            wait = lane.closed.wait
+            lane.closed.wait = lambda *how: (waits.set(), wait(*how))[1]
+
+        def ends(how):
+            self.assertTrue(waits.wait(20))
+            how()
+
+        def broken():
+            raise OSError('no process can be started')
+        self.client_landing()
+        with patch.object(runner.Beside, 'last', last):
+            code, said, order = self.client_landing(then=lambda: ends(lambda: os.kill(os.getpid(), signal.SIGINT)))
+            self.assertEqual((code, order, self.leases['client']), (130, ['sim'], []), said)
+            self.assertRegex(said, r"; the client last, \d+\.\d s in wait of the library's pool, and not started\n")
+            waits.clear()
+            with self.assertRaisesRegex(OSError, 'no process can be started'):
+                self.client_landing(then=lambda: ends(broken))
+        self.assertEqual(self.leases['client'], [])
 
     def test_the_width_is_no_key_of_a_record(self):
         """Recorded on four seats and kept where it would have eight, and the other way about."""
