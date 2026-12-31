@@ -115,7 +115,8 @@ class Library(unittest.TestCase):
         self.binary = self.room / 'rondata'
         self.binary.write_bytes((self.built / 'fake').read_bytes())
         self.binary.chmod(0o755)
-        for what in (patch.object(reads, 'LISTS', lists), patch.object(runner, 'PROFILE', profile),
+        for what in (patch.object(kept, 'KEEPING', False),  # Each test says the word it is about, whatever the file's is.
+                     patch.object(reads, 'LISTS', lists), patch.object(runner, 'PROFILE', profile),
                      patch.object(runner, 'ONE', runner.re.compile(r'^test result: ok\. 1 passed; 0 failed;', runner.re.M))):
             what.start()
             self.addCleanup(what.stop)
@@ -544,8 +545,8 @@ class Library(unittest.TestCase):
             self.assertEqual(self.gate(whole=True)[2], sorted(NAMES))
 
     def test_the_keeping_is_off_and_nothing_outside_the_file_says_it(self):
-        self.assertIs(kept.KEEPING, False)
         source = Path(kept.__file__).read_text()
+        self.assertIn('\nKEEPING = False\n', source)
         self.assertEqual(source.count('\nKEEPING = '), 1)
         self.assertNotIn('environ.get(\'RON_KEEP', source)
 
