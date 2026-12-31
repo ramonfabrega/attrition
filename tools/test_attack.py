@@ -148,12 +148,14 @@ class Campaign(unittest.TestCase):
     def test_a_stop_restores_the_tree_and_ends_what_it_began(self):
         listed = self.out / 'list.tsv'
         attack.write_list(listed, self.rows(mutant('    let nobody = 1;', '    let nobody = 1; // slow')))
-        driver = ('import sys, signal; sys.path.insert(0, {here!r}); import attack; from pathlib import Path; attack.FLOOR_GIB = 0\n'
-                  'b = attack.Bench(Path({root!r}), Path({out!r}), [["true"]], Path({stub!r}), Path({stub!r}), "/none", lambda *_: [],'
+        # The budget's front, as it starts a command: in a session of its own.
+        front = [sys.executable, '-c', 'import subprocess, sys; sys.exit(subprocess.run(sys.argv[1:], start_new_session=True).returncode)']
+        driver = ('front = {front!r}\nimport sys, signal; sys.path.insert(0, {here!r}); import attack; from pathlib import Path; attack.FLOOR_GIB = 0\n'
+                  'b = attack.Bench(Path({root!r}), Path({out!r}), [["true"]], Path({stub!r}), Path({stub!r}), "/none", lambda *_: front,'
                   ' ["reader::one"], ["old::one"], {{"old::one": ["reader::one"]}}, {{}}, slots=1, limit=30)\n'
                   'attack.bench = lambda *_: b\n'
                   'sys.exit(attack.main(["run", {listed!r}, "--to", {out!r}]))').format(
-                      here=str(HERE), root=str(self.root), out=str(self.out), stub=str(self.out / 'stub'), listed=str(listed))
+                      front=front, here=str(HERE), root=str(self.root), out=str(self.out), stub=str(self.out / 'stub'), listed=str(listed))
         child = subprocess.Popen([sys.executable, '-c', driver], stdout=subprocess.PIPE, text=True)
         began, until = self.out / 'began', time.monotonic() + 40
         while not (began.is_file() and began.read_text()) and time.monotonic() < until:
