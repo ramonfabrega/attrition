@@ -107,6 +107,9 @@ WINDOWS_SAID = re.compile(r"Windows: \d+ of \d+ read off their widenings' rows, 
 # of their own (item 5782, DECISIONS 227 §3): a verdict is kept by the process, and
 # theirs never is.
 MARKED = ':always'
+# The client's binary, what it runs on once the library's pool has closed, and the seconds of that
+# pool it may wait for: what the eight save it of its 96.5 on four (item 5789). A longer pool hides those.
+CLIENT, CLIENT_ALONE, CLIENT_WAITS = 'bin-client', DEFAULT_LIBRARY_SLOTS, 40
 # The exit of a run whose every widening ran and that walked another window, or
 # read a row of one of the two.
 NO_ROW = 104
@@ -644,10 +647,21 @@ class Beside:
     """The seats of the lane beside the library, which runs one binary at a time: held for
     the pool's lending from before the first of `widths` starts until the last lease has
     closed, the widest of those left (item 5783). Between two binaries it holds no lease,
-    and a seat lent then runs on under the next one."""
+    and a seat lent then runs on under the next one.
+
+    `isolated` says of its pool whether it is `short`, before the lane starts: with the library
+    kept, one the client may wait for (item 5789). `closed` is set once its last lease has."""
 
     def __init__(self, widths=(), tag=None):
         self.widths, self.tag, self.done = list(widths), tag, 0
+        self.short, self.closed = False, threading.Event()
+
+    def last(self, at):
+        """The binary at `at` goes behind the others, and holds nothing until it is `given` its seats."""
+        self.widths = self.widths[:at] + self.widths[at + 1:] + [0]
+
+    def given(self, seats):
+        self.widths = self.widths[:-1] + [seats]
 
     def past(self, number):
         """The lease of the binary at `number` has closed."""
@@ -687,7 +701,8 @@ def isolated(binary, output, directory, slots=DEFAULT_LIBRARY_SLOTS, skips=(), s
     start as they would without it, and it is asked for again at each unit, so the
     pool falls back to `slots` when another job comes. The test that books the whole
     pool and could run wider is offered them once, at its start. `beside` is the
-    lane that waits on `started` (`Beside`): its seats count as held until it has ended.
+    lane that waits on `started` (`Beside`): its seats count as held until it has ended,
+    and it is told whether this pool is `short` and when it has `closed`.
 
     `every_widening` says the gate leaves no widening out, so a window walked for want
     of a row is red but for `NO_WIDENING` (`windows_red`).
@@ -746,7 +761,7 @@ def isolated(binary, output, directory, slots=DEFAULT_LIBRARY_SLOTS, skips=(), s
     windows.mkdir()
     os.environ['RON_WINDOW_ROWS'] = str(windows)  # The tests' processes take it from this one's.
     grouped = {key: [name for _, name in members] for key, members in units if key is not None}
-    held_over, restored = [], set()
+    held_over, restored, beside = [], set(), beside or Beside()
     if keeper is not None:
         asked, which = {}, kept.binary_row(binary, child_environment())
         # The units a gate has that leaves no test out: a whole gate holds no other to its record.
@@ -761,6 +776,7 @@ def isolated(binary, output, directory, slots=DEFAULT_LIBRARY_SLOTS, skips=(), s
         held_over = keeper.ask(asked, child_environment())
         restored = keeper.restore(held_over)
         pending, last = ([unit for unit in of if unit[1][0][0] not in held_over] for of in (pending, last))
+        beside.short = bool(held_over) and sum(unit_width(unit) * priority(unit)[1] for unit in pending + last) / slots <= CLIENT_WAITS
     (output / 'manifest.json').write_text(json.dumps(dict(binary=str(binary), binary_stamp=stamp, tests=names, ignored=ignored, skipped=skipped, requested_skips=list(skips),
         install=os.environ.get('RON_INSTALL'),
         replay_settings=gate_profile.replay_settings(os.environ), slots=slots, lend=lend,
@@ -783,7 +799,6 @@ def isolated(binary, output, directory, slots=DEFAULT_LIBRARY_SLOTS, skips=(), s
     head = None
     held, host = Held(), Held()
     refused = 0
-    beside = beside or Beside()
     past = Past((pool_tag(output), beside.tag))
     try:
         with ThreadPoolExecutor(max_workers=slots + lend) as pool:
@@ -858,6 +873,7 @@ def isolated(binary, output, directory, slots=DEFAULT_LIBRARY_SLOTS, skips=(), s
                             print(f"not run: {row['name']}: the process of its group {row['group']} ended "
                                   f"(exit {row['group_exit']}) before it reported", flush=True)
                         print(f"test {row['name']} ... {'ok' if row['success'] else 'FAILED'}", flush=True)
+        beside.closed.set()  # Not where this raised: the step stops the lane first.
     finally:
         if started is not None:
             started.set()
@@ -939,8 +955,9 @@ def isolated(binary, output, directory, slots=DEFAULT_LIBRARY_SLOTS, skips=(), s
     return code
 
 
-def target_budget(target, test_threads):
-    """CPU slots, reservation MiB and optional separate RSS ceiling.
+def target_budget(target, test_threads, alone=False):
+    """CPU slots, reservation MiB and optional separate RSS ceiling; `alone`, the
+    client's once the library's pool has closed (item 5789).
 
     On `gate-book-5290.log` (2026-12-16, 4 active lanes), uncategorised side
     binaries (`clock`, `rondata` bin, `client` bin) fell through to `8 CPU /
@@ -970,7 +987,8 @@ def target_budget(target, test_threads):
     if target['kind'] == ['lib'] and target['name'] == 'render':
         return min(test_threads, 2), 512, 32768
     if target['kind'] == ['bin'] and target['name'] == 'client':
-        return min(test_threads, 4), 6144, 16384
+        # Under the recorder 96.5 s on four; 4.1 GiB at the peak on eight without it.
+        return CLIENT_ALONE if alone else min(test_threads, 4), 6144, 16384
     if target['kind'] == ['test'] and target['name'] in ('sweep_a_f', 'sweep_g_o', 'sweep_p_t', 'sweep_u_z'):
         # Loop 3777: at 8 threads under verify `sweep_u_z` peaked at 3,859 MiB;
         # cap side-lane width at 4 so a booking gate (8 library + 4 side = 12)
@@ -1142,15 +1160,16 @@ def in_one(path, logs, words, left):
     return path
 
 
-def run_beside(executable, target, number, output, directory, test_threads, skips, env, stop, origin, lane, keeper=None, holds=None):
+def run_beside(executable, target, number, output, directory, test_threads, skips, env, stop, origin, lane, keeper=None, holds=None,
+               alone=False):
     """One binary of the lane beside the library, its output to its own log
     (printed whole once the library's block is done, so the gate's reader
     keys every line to its binary). A binary that exits zero without one
     verdict is an infrastructure failure, never a pass, and so is one whose
     processes did not say between them each of its tests once (`halves`). Those
-    whose record `keeper` replayed are not run, where a verdict is kept."""
+    whose record `keeper` replayed are not run, where a verdict is kept. `alone`, no pool stands beside it."""
     name = reads.binary_name(target)
-    cpu, memory, limit = target_budget(target, test_threads)
+    cpu, memory, limit = target_budget(target, test_threads, alone)
     stamp = binary_stamp(executable)
     holds = discover(executable) if holds is None else holds
     begun = time.monotonic()
@@ -1177,7 +1196,7 @@ def run_beside(executable, target, number, output, directory, test_threads, skip
         log, raw = Path(f'{stem}{apart}.log'), output / 'beside' / f'{name}{apart}.rows'
         with log.open('x') as sink:
             command = wrapper(directory, memory, cpu, limit=limit, pool=lane.tag) + ['/usr/bin/time', '-l'] + reads.recorded(
-                [executable, f'--test-threads={min(test_threads, cpu)}', *half.words], raw, name, env)
+                [executable, f'--test-threads={cpu if alone else min(test_threads, cpu)}', *half.words], raw, name, env)
             rc = monitored_command(command, sink, env, stop.is_set, cwd=ROOT)
         if binary_stamp(executable) != stamp:
             rc = 125
@@ -1216,7 +1235,7 @@ def run_beside(executable, target, number, output, directory, test_threads, skip
         notes.append(f'Reads: {name}: no process ran, and its {len(words)} tests are kept')
     many, left = counted(log)
     return dict(executable=executable, name=target['name'], src_path=target['src_path'], log=str(log), exit=code,
-                verdicts=1 if len(mine) > 1 and seen == len(ran) or not ran else seen, ran=many, left=left, kept=len(words),
+                verdicts=1 if len(mine) > 1 and seen == len(ran) or not ran else seen, ran=many, left=left, kept=len(words), seats=cpu,
                 start=begun - origin, end=time.monotonic() - origin, note='\n'.join(notes) or None)
 
 
@@ -1342,7 +1361,7 @@ def release(output, directory, slots, test_threads, skips=(), exclude_packages=(
     seats = Beside([target_budget(t, test_threads)[0] for _, t in beside], f'{pool_tag(output)}:beside'[-300:])
     finished = queue.Queue()
     keeper = kept.Keeper(whole=walk == 'cold', booking=booking)
-    origin = time.monotonic()
+    origin, waited = time.monotonic(), []
 
     def lane():
         try:
@@ -1351,13 +1370,27 @@ def release(output, directory, slots, test_threads, skips=(), exclude_packages=(
             keeper.ask({key: one for executable, target in beside for key, one in asked_of(
                 executable, target, holds[executable], skips, test_threads, env).items()}, env)
             started.wait()
-            for number, (executable, target) in enumerate(beside):
+            # With the library kept a client landing is that binary, 96.5 s on the four seats the pool leaves it: it
+            # goes behind the others, which fill its wait for the pool's eight (item 5789).
+            order = list(beside)
+            waits = next((at for at, (_, target) in enumerate(order) if seats.short and reads.binary_name(target) == CLIENT
+                          and CLIENT not in keeper.kept), None)
+            if waits is not None:
+                order.append(order.pop(waits))
+                seats.last(waits)
+            for number, (executable, target) in enumerate(order):
+                alone = waits is not None and number == len(order) - 1
+                if alone:
+                    asked = time.monotonic()
+                    seats.closed.wait()
+                    seats.given(CLIENT_ALONE)
+                    waited.append(time.monotonic() - asked)
                 if stop.is_set():
                     break
                 if binary_stamp(executable) != stamps[executable]:
                     raise ValueError('test executable changed after Cargo discovery')
                 finished.put(run_beside(executable, target, number, output, directory, test_threads,
-                                        skips, env, stop, origin, seats, keeper, holds[executable]))
+                                        skips, env, stop, origin, seats, keeper, holds[executable], alone))
         except BaseException as error:  # Re-raised on the main thread.
             finished.put(error)
         finally:
@@ -1422,6 +1455,7 @@ def release(output, directory, slots, test_threads, skips=(), exclude_packages=(
             # waiting on a head that will never run.
             stop.set()
             started.set()
+            seats.closed.set()
             worker.join()
         for sig, handler in previous.items():
             signal.signal(sig, handler)
@@ -1429,7 +1463,7 @@ def release(output, directory, slots, test_threads, skips=(), exclude_packages=(
     judged = [executable for executable, _ in library + beside if exits_by.get(executable) in (0, reads.TESTS_FAILED)]
     if judged and not stop.is_set() and (code := keeping(keeper, 0)) and len(judged) == len(exits_by):
         exits_by[judged[0]] = code  # Never over an infrastructure failure's.
-    spans['side'] = [{k: row[k] for k in ('kept', 'name', 'executable', 'start', 'end', 'exit', 'verdicts')} for row in rows]
+    spans['side'] = [{k: row[k] for k in ('kept', 'name', 'executable', 'start', 'end', 'exit', 'verdicts', 'seats')} for row in rows]
     (output / 'lanes.json').write_text(json.dumps(spans, indent=2) + '\n')
     side_seconds = sum(row['end'] - row['start'] for row in rows)
     library_seconds = spans['library']['end'] - spans['library']['start'] if 'library' in spans else 0.0
@@ -1438,7 +1472,8 @@ def release(output, directory, slots, test_threads, skips=(), exclude_packages=(
     print(f"Release lanes: library {library_seconds:.1f} s; beside it {side_seconds:.1f} s over {len(rows)} "
           f"binaries{first}; both done at {last:.1f} s"
           + (f"; {sum(row['kept'] for row in rows)} tests of {sum(bool(row['kept']) for row in rows)} of them kept, not run"
-             if any(row['kept'] for row in rows) else ''), flush=True)
+             if any(row['kept'] for row in rows) else '')
+          + (f"; the client last, {waited[0]:.1f} s in wait of the library's pool and then {rows[-1]['seats']} wide" if waited and rows else ''), flush=True)
     summaries = [json.loads((output / 'rondata/summary.json').read_text()) for _ in library
                  if (output / 'rondata/summary.json').is_file()]
     print(held([('lib-rondata', said['passed'] + said['failed'], said['filtered']) for said in summaries]
