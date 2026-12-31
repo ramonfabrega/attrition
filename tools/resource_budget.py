@@ -363,15 +363,16 @@ def _quiet(path):
     return True
 
 
-def seats_held(directory=DEFAULT):
-    """The seats held on the host now, by right and lent, off one look at the locks."""
+def owners(directory=DEFAULT):
+    """What each seat held on the host now, by right or lent, says of its lease (`Lease._describe`;
+    None where it says nothing yet), off one look at the locks."""
     try:
         mutex = (Path(directory) / 'admission.lock').open('r')
     except FileNotFoundError:
-        return 0
+        return []
     with mutex:
         fcntl.flock(mutex, fcntl.LOCK_SH)
-        return len(_status(directory)) + len(_status(directory, 'lent', LEND_TO))
+        return [row['owner'] for row in _status(directory) + _status(directory, 'lent', LEND_TO)]
 
 
 def _room(directory, memory_mib=0, pools=()):

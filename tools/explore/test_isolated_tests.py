@@ -29,8 +29,11 @@ def setUpModule():
     """The runner's own tests stand processes up by hand, so none leaves a
     record: what is judged of a record is `tools/test_reads.py`'s, and that
     the runner asks is `Reads`'s here."""
-    judge = patch.object(runner.reads, 'judged',
-                         side_effect=lambda binary, executable, raw, filed, tests, environ, code, **_: (code, []))
+    def said(binary, executable, raw, filed, tests, environ, code, apart=None, **_):
+        for name in apart or ():  # As the judge does: that process's own record, here one nothing is kept on.
+            apart[name] = {('unkept', 'run', 'no record', '1')}, set()
+        return code, []
+    judge = patch.object(runner.reads, 'judged', side_effect=said)
     judge.start()
     unittest.addModuleCleanup(judge.stop)
 
@@ -76,11 +79,13 @@ class Reads(unittest.TestCase):
             binary.chmod(0o755)
             for made in (lists, out / 'beside', out / 'tests'):
                 made.mkdir(parents=True)
+            (lists / 'always.tsv').write_text('')
             (lists / 'lib-x.tsv').write_text('env\tRON_SHARE_WALKS\n')
             (lists / 'lib-rondata.tsv').write_text('env\tRON_TEST_CPU\nenv\tRON_SHARE_WALKS\nenv\tRON_WALK_STRIDE\n')
             env = {**os.environ, 'RON_SHARE_WALKS': 'on', 'RON_WALK_STRIDE': '1', 'STRAY': '1', 'TERM': 'xterm'}
             seen = {}
             with patch.object(runner.reads, 'LISTS', lists), patch.object(runner, 'discover', return_value=['one', 'two']), \
+                    patch.object(runner, 'target_budget', return_value=(1, 512, 4096)), \
                     patch.dict(os.environ, env):
                 said = runner.run_beside(str(binary), target, 0, out, d / 'budget', 1, ['two', 'held_elsewhere'], env,
                                          __import__('threading').Event(), time.monotonic(), runner.Beside([1], 'lane'))
@@ -797,6 +802,22 @@ class DrainReplay(unittest.TestCase):
 
 
 class Manifest(MockGateCase):
+    def test_every_test_binary_of_the_workspace_has_a_row_and_a_new_one_is_red(self):
+        """Item 5787 (reader c's C2): one nobody named booked eight seats by right beside the
+        library's eight, and nothing failed when it was added."""
+        self.assertEqual(runner.unbudgeted(), [])
+        with tempfile.TemporaryDirectory() as d:
+            for made in ('new/src/bin', 'new/tests/deep'):
+                (Path(d) / made).mkdir(parents=True)
+            (Path(d) / 'new/Cargo.toml').write_text('[package]\nname = "a-new"\n[[test]]\nname = "said"\npath = "elsewhere.rs"\n'
+                                                       '[[bin]]\nname = "untested"\ntest = false\n')
+            for source in ('src/lib.rs', 'src/main.rs', 'src/bin/tool.rs', 'src/bin/untested.rs', 'tests/newest.rs', 'tests/deep/main.rs'):
+                (Path(d) / 'new' / source).write_text('')
+            self.assertEqual(runner.unbudgeted(Path(d)), [
+                ('bin', 'a-new'), ('bin', 'tool'), ('lib', 'a_new'), ('test', 'deep'), ('test', 'newest'), ('test', 'said')])
+        with self.assertRaisesRegex(ValueError, 'test newest has no row'):
+            runner.target_budget({'kind': ['test'], 'name': 'newest'}, 4)
+
     def test_target_budgets_preserve_requested_cpu_width(self):
         self.assertEqual(runner.target_budget({'kind': ['lib'], 'name': 'sim'}, 4), (4, 4096, None))
         # Side-lane targets cap at 4 CPU slots so an 8-slot booking library +
@@ -813,7 +834,6 @@ class Manifest(MockGateCase):
         self.assertEqual(runner.target_budget({'kind': ['bin'], 'name': 'rondata'}, 8), (1, 512, 4096))
         self.assertEqual(runner.target_budget({'kind': ['bin'], 'name': 'client'}, 8), (4, 6144, 16384))
         self.assertEqual(runner.target_budget({'kind': ['bin'], 'name': 'client'}, 2), (2, 6144, 16384))
-        self.assertEqual(runner.target_budget({'kind': ['test'], 'name': 'new'}, 4), (8, 32768, None))
         for camera in ('camera_packet', 'camera_sweep'):
             self.assertEqual(runner.target_budget({'kind': ['test'], 'name': camera}, 4), (1, 512, 32768))
         self.assertEqual(runner.target_budget({'kind': ['lib'], 'name': 'render'}, 4), (2, 512, 32768))
@@ -1001,6 +1021,7 @@ class Width(unittest.TestCase):
         with tempfile.TemporaryDirectory() as d:
             out = Path(d)
             (out / 'tests').mkdir()
+            runner.reads.recorder()  # Built ahead of the stub, which its compiler would meet in a fresh tree.
             with patch.object(runner.subprocess, 'Popen', Child), patch.object(runner, 'binary_stamp', return_value=(0,)):
                 for cpu, memory in ((4, 3072), (8, 3072), (12, 4608)):
                     row = runner.run_one('fake', 'wide', cpu, out, out, 3072, lambda: False, True, cpu)
@@ -1157,6 +1178,35 @@ class Lent(unittest.TestCase):
         self.assertLessEqual(max(most), 12)
         self.assertLessEqual(max(map(int, summary['pool']['host_seconds_at'])), 12)
         self.assertRegex(said, r'; the host held 1[012] at the most, 0 s past twelve')
+
+    def test_the_seconds_past_twelve_say_whose_they_were(self):
+        """Item 5787 (reader c's C6): `20 at the most, 136 s past twelve` read the same with
+        another job on the host as with the gate itself over its twelve."""
+        with tempfile.TemporaryDirectory() as d:
+            leases = [budget.Lease(d, 8, 1024), budget.Lease(d, 4, 1024), budget.Lease(d, 3, 1024)]
+            for lease, pool in zip(leases, ('pool', 'pool:beside', None)):
+                lease.pool, lease.command, lease.cwd = pool, ['/usr/bin/python3', '/t/tools/guard.sh', 'a::b'], '/x/att-1'
+                self.assertTrue(lease.try_acquire())
+            try:
+                now = [0.0]
+                over = runner.Past(('pool', 'pool:beside'), clock=lambda: now[0])
+                self.assertEqual(over.look(d), 15)
+                now[0] = 5.0
+                leases.pop().close()
+                self.assertEqual(over.look(d), 12)
+                now[0] = 9.0
+                mine = budget.Lease(d, 2, 1024)
+                leases.append(mine)
+                mine.pool = 'pool'
+                self.assertTrue(mine.try_acquire())
+                self.assertEqual(over.look(d), 14)
+                now[0] = 12.0
+                over.look(d)
+            finally:
+                for lease in leases:
+                    lease.close()
+        self.assertEqual((over.own, over.others), (3.0, {'guard.sh in att-1': 5.0}))
+        self.assertEqual(over.said(), '8 s past twelve, 3 of them on its own seats alone; the others there: guard.sh in att-1 5 s')
 
     def test_the_pool_starts_its_longest_first_by_the_last_whole_gate_s_own_seconds(self):
         # Eight score tests of 11 to 37 s stood at 0.01 s in the timings file, so they
@@ -1455,6 +1505,10 @@ class Lanes(Listing, unittest.TestCase):
     SIDE = 0.2
     LIBRARY = 1.2
 
+    def setUp(self):
+        super().setUp()
+        runner.discover.side_effect = lambda binary, *_: [] if 'rondata-bin' in str(binary) else ['a', 'b']
+
     def targets(self, d, exits=None, verdicts=None, sleeps=None):
         """Real executables in Cargo's order: a fake libtest binary prints
         one verdict and stamps its span; the library is a file only (the
@@ -1527,6 +1581,7 @@ class Lanes(Listing, unittest.TestCase):
         with patch.object(runner.subprocess, 'run', side_effect=run), \
                 patch.object(runner.subprocess, 'check_output', return_value='abc\n'), \
                 patch.object(runner, 'kept_targets', return_value=(targets, [])), \
+                patch.object(runner.kept, 'STORE', Path(d) / 'kept'), \
                 patch.object(runner, 'isolated', side_effect=isolated), contextlib.redirect_stdout(out):
             began = time.monotonic()
             rc = runner.release(Path(d) / 'out', Path(d) / 'budget', 8, 8)
@@ -1596,11 +1651,11 @@ class Lanes(Listing, unittest.TestCase):
 
     def test_a_library_s_units_are_held_to_their_records_and_the_check_s_exit_is_the_step_s(self):
         """Item 5782: after the library's own exit, and never over an infrastructure failure's."""
-        for library_exit, asked, want in ((101, 1, 105), (125, 0, 125)):
+        for library_exit, want in ((101, 105), (125, 125)):
             with tempfile.TemporaryDirectory() as d, patch.object(runner, 'keeping', return_value=105) as held:
                 rc, _, text, _, _ = self.release(d, self.targets(d), library_exit=library_exit)
-                self.assertEqual((rc, held.call_count), (want, asked), text)
-                if asked:
+                self.assertEqual((rc, held.call_count), (want, 1), text)  # One call for every binary, the others' at 125 too.
+                if library_exit == 101:
                     self.assertFalse(held.call_args.args[0].whole)  # A gate that walks nothing is no whole gate.
 
     def test_a_later_infrastructure_exit_takes_priority_over_a_test_failure(self):

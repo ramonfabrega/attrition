@@ -202,6 +202,7 @@ tree	crates/render/Cargo.toml
 tree	crates/rondata/Cargo.toml
 tree	crates/sim/Cargo.toml
 tree	docs/**	always
+tree	docs/RUNS.md
 tree	pyproject.toml
 tree	python
 tree	tools/emu/**

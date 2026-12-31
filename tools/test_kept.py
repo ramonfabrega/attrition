@@ -16,6 +16,7 @@ import isolated_tests as runner  # noqa: E402
 import kept  # noqa: E402
 import pool_replay  # noqa: E402
 import reads  # noqa: E402
+import release_gate  # noqa: E402
 
 # A test binary in little. A test reads its own file of the install and is red where that
 # begins with `n`; `lists` lists the directory, `asks` looks for a file that is not there
@@ -46,11 +47,26 @@ int main(int argc, char **argv) {
     const char *install = getenv("RON_INSTALL"), *rows = getenv("RON_WINDOW_ROWS");
     int passed = 0, failed = 0;
     getenv("RON_WALK_STRIDE");
+    // The emulator run again on a hit, as a sweep's verifier does: its `uv` looks here.
+    if (getenv("RON_VERIFY_EMU")) { snprintf(path, sizeof path, "%s/.cache/uv/emulated", getenv("HOME")); access(path, F_OK); }
     if (!getenv("RON_VERIFY_ORACLE")) getenv("RON_VERIFY_PREFIX_REUSE");
     else { getenv("RON_DISABLE_FAST_COMPARE_NOTES"); getenv("RON_VERIFY_COMPARE_NOTES"); }
+    // A binary beside the library is asked for its tests, and told what it leaves out.
+    char *all[] = {argv[0], "one", "two", "lists", "asks", "turned", "guard"}, *left[8];
+    int out = 0, named = 0, listed = argc > 1 && !strcmp(argv[1], "--list");
     for (int i = 1; i < argc; i++) {
+        if (!strcmp(argv[i], "--skip")) left[out++] = argv[++i];
+        else named += strncmp(argv[i], "--", 2) != 0;
+    }
+    if (listed) for (int i = 1; i < 7 && argc == 3; i++) printf("%s: test\n", all[i]);
+    if (listed) return 0;
+    if (!named) { argv = all; argc = 7; }
+    int asked = argc;
+    for (int i = 1; i < asked; i++) {
         const char *name = argv[i];
-        if (!strncmp(name, "--", 2)) continue;
+        int skipped = !strncmp(name, "--", 2);
+        for (int n = 0; n < out; n++) skipped |= !named && !strcmp(name, left[n]);
+        if (skipped) continue;
         snprintf(path, sizeof path, "%s/%s", install, name);
         int red = first(path) == 'n';
         struct stat of;
@@ -66,10 +82,11 @@ int main(int argc, char **argv) {
             snprintf(path, sizeof path, "%s/one.row", rows);
             first(path);
         }
-        snprintf(path, sizeof path, "%s/%s.row", rows, name);
-        FILE *left = fopen(path, "a");
-        fprintf(left, "%s\n", name);
-        fclose(left);
+        if (rows) snprintf(path, sizeof path, "%s/%s.row", rows, name);
+        else snprintf(path, sizeof path, "%s/%d-%s.row", getenv("RON_FIXTURE_AUDIT_DIR"), getpid(), name);
+        FILE *row = fopen(path, "a");
+        fprintf(row, "%s\n", name);
+        fclose(row);
         printf("test %s ... %s\n", name, red ? "FAILED" : "ok");
         fflush(stdout);
         red ? failed++ : passed++;
@@ -110,7 +127,7 @@ class Library(unittest.TestCase):
             (self.install / name).write_text(f'yes, {name}\n')
         lists = self.room / 'lists'
         lists.mkdir()
-        (lists / 'lib-rondata.tsv').write_text('install\t**\nenv\t*\nenviron\t.\nhost\t**\ntemp\t**\nabove\t*\n')
+        (lists / 'lib-rondata.tsv').write_text('install\t**\nenv\t*\nenviron\t.\nhost\t**\ntemp\t**\nabove\t*\nhome\t**\n')
         (lists / 'always.tsv').write_text(MARKS)
         profile = self.room / 'profile.json'
         profile.write_text(json.dumps({'tree': 'fixture', 'tests': {}}))
@@ -298,7 +315,7 @@ class Library(unittest.TestCase):
             self.assertEqual((code, ran), (0, sorted(NAMES)), said)
             self.assertIn('not: 5 the tools or the lists are others', said)
             self.assertEqual(self.gate()[2], ['guard', 'turned'])
-            (reads.LISTS / 'lib-rondata.tsv').write_text('install\tguard\nenv\t*\nhost\t**\ntemp\t**\nabove\t*\n')
+            (reads.LISTS / 'lib-rondata.tsv').write_text('install\tguard\nenv\t*\nhost\t**\ntemp\t**\nabove\t*\nhome\t**\n')
             code, said, _ = self.gate()
             self.assertEqual(code, reads.RED, said)
 
@@ -352,7 +369,7 @@ class Library(unittest.TestCase):
                     if path == windows:
                         (windows / 'one.row').write_text('of another run')
                 (self.install / 'one').write_text('yes, and moved')
-                with patch.object(Path, 'mkdir', stale), patch.object(kept.Keeper, 'restore', lambda self: set()):
+                with patch.object(Path, 'mkdir', stale), patch.object(kept.Keeper, 'restore', lambda *_: set()):
                     (self.install / 'two').write_text('yes, and moved')
                     code, said, _ = self.gate(('two', 'guard'), READS='1')
                 self.assertEqual(code, reads.RED, said)
@@ -579,6 +596,174 @@ class Library(unittest.TestCase):
             code, said, _ = self.gate()
         self.assertEqual(code, 0, said)
         self.assertIn('would keep 0 of 5 units', said)
+
+
+@unittest.skipUnless(sys.platform == 'darwin', 'the recorder is a dyld library')
+class Beside(unittest.TestCase):
+    """The release step over two binaries beside the library (item 5787), each the one in little:
+    `lib-sim`, which marks `guard`, and `test-sweep_a_f`, which marks none."""
+    setUpClass = Library.__dict__['setUpClass']
+    SWEEP = 'test-sweep_a_f'
+
+    def setUp(self):
+        room = tempfile.TemporaryDirectory()
+        self.addCleanup(room.cleanup)
+        self.room = Path(os.path.realpath(room.name))
+        self.install, self.lists, self.gates = self.room / 'install', self.room / 'lists', 0
+        self.install.mkdir()
+        self.lists.mkdir()
+        for name in (*NAMES, 'other'):
+            (self.install / name).write_text(f'yes, {name}\n')
+        for name in ('lib-sim', self.SWEEP):
+            (self.lists / f'{name}.tsv').write_text('install\t**\nenv\t*\nenviron\t.\nhost\t**\ntemp\t**\nabove\t*\nhome\t**\n')
+        (self.lists / 'always.tsv').write_text('lib-sim\tguard\ta guard\n')
+        self.targets = []
+        for name, kind in (('sim', 'lib'), ('sweep_a_f', 'test')):
+            binary = self.room / f'{name}-0123'
+            binary.write_bytes((self.built / 'fake').read_bytes())
+            binary.chmod(0o755)
+            self.targets.append((str(binary), dict(name=name, kind=[kind], src_path=f'crates/{name}.rs')))
+        for what in (patch.object(kept, 'KEEPING', True), patch.object(reads, 'LISTS', self.lists),
+                     patch.object(kept, 'STORE', self.room / 'kept')):
+            what.start()
+            self.addCleanup(what.stop)
+
+    def gate(self, whole=False, booking=True, skips=(), **says):
+        """`(exit, what it printed, {binary: the tests that ran})`; `rows`, what they left for the run's readers."""
+        self.gates += 1
+        report = self.room / f'gate-{self.gates}'
+        rows, real, said = report / 'rows', subprocess.run, io.StringIO()
+        rows.mkdir(parents=True)
+
+        def run(command, *args, **kwargs):
+            return subprocess.CompletedProcess(command, 0, '', '') if 'cargo' in command else real(command, *args, **kwargs)
+        bare = {name: value for name, value in os.environ.items() if not name.startswith(reads.ENV_PREFIXES)}
+        environ = {**bare, 'RON_INSTALL': str(self.install), 'RON_FIXTURE_AUDIT_DIR': str(rows), **(WHOLE if whole else {}), **says}
+        with patch.dict(os.environ, environ, clear=True), contextlib.redirect_stdout(said), \
+                patch.object(runner.subprocess, 'run', side_effect=run), \
+                patch.object(runner, 'kept_targets', return_value=(self.targets, [])):
+            code = runner.release(report / 'out', self.room / 'budget', 8, 4, skips=list(skips), booking=booking,
+                                  walk='cold' if whole else 'off')
+        self.rows = sorted(path.read_text().strip() for path in rows.glob('*.row'))
+        ran = {}
+        for log in (report / 'out/beside').glob('*.log'):
+            ran.setdefault('sweep' if 'sweep' in log.name else 'sim', []).append(sorted(reads.told_of(log).tests))
+        (self.room / 'log').write_text(said.getvalue())
+        summary = release_gate.summarize_tests(self.room / 'log', release_completed=True)
+        self.assertNotIn('inconsistencies', summary, said.getvalue())
+        self.results = [(row['name'], row['passed'], row['failed']) for row in summary['binaries']]
+        return code, said.getvalue(), {name: sorted(sum(halves, [])) for name, halves in ran.items()}
+
+    def test_a_binary_whose_record_replays_is_not_run_and_says_what_it_said(self):
+        code, said, ran = self.gate()
+        self.assertEqual((code, ran), (0, {'sim': sorted(NAMES), 'sweep': sorted(NAMES)}), said)
+        self.assertEqual(self.results, [('sim', 6, 0), ('sweep_a_f', 6, 0)])
+        rows, told = self.rows, sorted(line for line in said.splitlines() if line.startswith('test ') and '...' in line)
+        code, said, ran = self.gate()
+        self.assertEqual((code, ran), (0, {'sim': ['guard']}), said)
+        self.assertEqual(self.results, [('sim', 6, 0), ('sweep_a_f', 6, 0)])
+        self.assertEqual(sorted(line for line in said.splitlines() if line.startswith('test ') and '...' in line), told)
+        self.assertEqual(self.rows, rows)  # What each left for the fixture audit is there.
+        self.assertIn('Kept: 2 of 3 units were not run; not: 1 no green record', said)
+        self.assertIn('Reads: test-sweep_a_f: no process ran, and its 6 tests are kept', said)
+        self.assertIn('11 tests of 2 of them kept, not run', said)
+        self.assertIn('Reads: 2 of 2 binaries held to their lists by all their tests', said)
+
+    def test_the_word_and_a_booking_gate_alone_keep_one(self):
+        self.gate()
+        with patch.object(kept, 'KEEPING', False):
+            _, said, ran = self.gate()
+            self.assertEqual(ran, {'sim': sorted(NAMES), 'sweep': sorted(NAMES)})
+            self.assertRegex(said, r'would keep 2 of 3 units, \d+ of \d+ CPU-seconds; the keeping is off, and all ran')
+        self.assertEqual(self.gate(booking=False)[2], {'sim': sorted(NAMES), 'sweep': sorted(NAMES)})
+        self.assertEqual(self.gate()[2], {'sim': ['guard']})
+
+    def test_a_binary_built_anew_runs_and_the_others_are_kept(self):
+        """A client landing: its own binary alone."""
+        self.gate()
+        with open(self.targets[0][0], 'ab') as sink:
+            sink.write(b'another')
+        _, said, ran = self.gate()
+        self.assertEqual(ran, {'sim': sorted(NAMES)})
+        self.assertIn('1 another binary', said)
+        self.assertEqual(self.gate()[2], {'sim': ['guard']})
+
+    def test_a_red_binary_has_no_record_though_what_turned_it_goes_back(self):
+        self.gate()
+        self.install.chmod(0o757)  # No row holds a directory's mode.
+        (self.install / 'one').write_text('yes, another\n')
+        code, said, _ = self.gate()
+        self.assertEqual((code, self.results), (reads.TESTS_FAILED, [('sim', 5, 1), ('sweep_a_f', 5, 1)]), said)
+        self.install.chmod(0o755)
+        (self.install / 'one').write_text('yes, one\n')
+        code, said, ran = self.gate()
+        self.assertEqual((code, ran), (0, {'sim': sorted(NAMES), 'sweep': sorted(NAMES)}), said)
+
+    def test_a_mark_reaches_every_binary_and_a_list_its_own(self):
+        self.gate()
+        with (self.lists / 'lib-sim.tsv').open('a') as sink:
+            sink.write('install\tnone\n')
+        _, said, ran = self.gate()
+        self.assertEqual(ran, {'sim': sorted(NAMES)}, said)
+        with (self.lists / 'always.tsv').open('a') as sink:
+            sink.write(f'{self.SWEEP}\ttwo\ta guard\n')
+        self.assertEqual(self.gate()[2], {'sim': sorted(NAMES), 'sweep': sorted(NAMES)})
+        self.assertEqual(self.gate()[2], {'sim': ['guard'], 'sweep': ['two']})
+
+    def test_what_a_scoped_gate_leaves_of_a_binary_is_neither_kept_nor_filed(self):
+        for _ in range(2):
+            _, said, ran = self.gate(skips=('two', 'guard'))
+            self.assertEqual({name: len(tests) for name, tests in ran.items()}, {'sim': 4, 'sweep': 4}, said)
+            self.assertIn('2 a unit of no whole gate', said)
+        self.gate()
+        self.assertEqual(self.gate(skips=('guard',))[2], {'sweep': sorted(set(NAMES) - {'guard'})})  # The marked one is out, and the rest whole.
+
+    def test_a_whole_gate_holds_each_to_its_record_and_one_that_is_another_sets_every_store_aside(self):
+        self.gate()
+        code, said, ran = self.gate(whole=True)
+        self.assertEqual((code, ran), (0, {'sim': sorted(NAMES), 'sweep': sorted(NAMES)}), said)
+        self.assertIn('Kept: 2 units held to their records, what a whole gate says otherwise set aside, and none is another', said)
+        self.assertEqual(self.gate()[2], {'sim': ['guard']})
+        self.install.chmod(0o775)  # `turned` reads another file by it.
+        code, said, _ = self.gate(whole=True)
+        self.assertEqual(code, kept.DRIFT, said)
+        self.assertIn('Kept red: test-sweep_a_f, its 6 tests,: read file install other sha256:', said)
+        self.assertTrue((self.room / 'kept-drift' / self.SWEEP / 'records.jsonl.gz').is_file())
+        self.install.chmod(0o755)
+        self.assertEqual(self.gate()[2], {'sim': sorted(NAMES), 'sweep': sorted(NAMES)})
+        self.assertFalse((self.room / 'kept').exists())
+        self.assertEqual(self.gate(whole=True)[0], kept.DRIFT)
+
+    def test_a_verifier_s_own_run_is_no_miss_and_a_read_beside_it_is(self):
+        """The first run of the real sweeps under the verifiers: 2,403 rows more, all the emulator's `uv` and Python."""
+        self.gate()
+        code, said, _ = self.gate(whole=True)
+        self.assertEqual(code, 0, said)
+        self.assertRegex(said, r"2 units held to their records, .* and none is another; 2 rows more are the emulator's own run")
+        with patch.object(kept, 'EMULATOR_RUN', {}):
+            code, said, _ = self.gate(whole=True)
+        self.assertEqual(code, kept.DRIFT, said)
+        self.assertIn('read absent home .cache/uv/emulated absent, which its record does not hold', said)
+
+    def test_a_record_whose_row_moved_is_no_miss_and_one_that_can_never_be_held_is(self):
+        """Of one unit: the library's rule, that some of hundreds is held, would be red at each moved document."""
+        self.gate()
+        (self.install / 'one').write_text('yes, another\n')
+        code, said, _ = self.gate(whole=True)
+        self.assertEqual(code, 0, said)
+        code, said, _ = self.gate(whole=True, RON_NEW='1')
+        self.assertEqual(code, kept.DRIFT, said)
+        self.assertIn('Kept red: records of test-sweep_a_f stand for 1 units and none was held to one', said)
+
+    def test_a_binary_that_said_other_tests_than_it_was_asked_is_red(self):
+        """The two halves are the whole by the names the loader gives, or the binary is no pass."""
+        with patch.object(runner, 'discover', lambda binary: [*NAMES, 'nobody']):
+            code, said, _ = self.gate()
+        self.assertEqual(code, 125)
+        self.assertIn('was asked for 6 tests and said 5', said)
+        for skips in (), ('two',), ('guard',), NAMES:
+            mine = runner.halves('lib-sim', NAMES, skips)
+            self.assertEqual(sorted(test for half in mine for test in half.tests), sorted(set(NAMES) - set(skips)))
 
 
 if __name__ == '__main__':

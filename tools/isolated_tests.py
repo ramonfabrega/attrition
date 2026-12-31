@@ -57,6 +57,7 @@ import subprocess
 import sys
 import threading
 import time
+from typing import NamedTuple
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'tools'))
@@ -65,13 +66,15 @@ import kept
 import reads
 import scoped_shadow
 import walks
-from resource_budget import DEFAULT, LEND_TO, LENT_NONE, MEMORY_MIB, QUANTUM_MIB, admission_off, room, seats_held
+from resource_budget import DEFAULT, LEND_TO, LENT_NONE, MEMORY_MIB, QUANTUM_MIB, admission_off, room, owners
 from test_runtime import (DEFAULT_LIBRARY_SLOTS, QUIET_LIBRARY_SLOTS, child_environment,
                           LENT_LIBRARY_SLOTS, WINDOW_TESTS, allocator_policy, execution_timeout)
 
 PROFILE = ROOT / 'docs/audit/2026-10-16-isolated-profile.json'
 ONE = re.compile(r'^test result: ok\. 1 passed; 0 failed; 0 ignored; 0 measured; \d+ filtered out;', re.M)
 RAN = re.compile(r'^test result: (?:ok|FAILED)\. (\d+) passed; (\d+) failed; \d+ ignored; \d+ measured; (\d+) filtered out')
+# The same of a binary beside the library, its counts and its seconds.
+RESULT_OF = re.compile(r'^test result: (?:ok|FAILED)\. (\d+) passed; (\d+) failed; (\d+) ignored; \d+ measured; \d+ filtered out; finished in ([\d.]+)s')
 VERDICT = re.compile(r'^test result: (?:ok|FAILED)\. \d+ passed; \d+ failed;', re.M)
 GROUPS = ROOT / 'docs/audit/2026-11-13-suite-groups.json'
 TEST_LINE = re.compile(r'^test (\S+) \.\.\. (ok|FAILED)$')
@@ -599,6 +602,43 @@ class Held:
         self.at, self.own, self.lent = now, self.own + own, self.lent + lent
 
 
+class Past:
+    """Whose the seats were while the host held more than twelve (item 5787): the gate's own
+    leases are those of its `pools`, by tag, and every other is named by what it runs and
+    the tree it runs in."""
+
+    def __init__(self, pools, clock=time.monotonic):
+        self.pools, self.clock, self.at = pools, clock, clock()
+        self.total = self.own = 0.0
+        self.others, self.now = {}, []
+
+    def look(self, directory):
+        """The seats held now; the seconds since the last look go to what that one saw."""
+        now = self.clock()
+        if len(self.now) > LEND_TO:
+            self.total += now - self.at
+            self.own += (now - self.at) * (sum(who is None for who in self.now) > LEND_TO)
+            for who in {who for who in self.now if who is not None}:
+                self.others[who] = self.others.get(who, 0.0) + now - self.at
+        self.at, self.now = now, [None if (owner or {}).get('pool') in self.pools else self.named(owner or {})
+                                  for owner in owners(directory)]
+        return len(self.now)
+
+    @staticmethod
+    def named(owner):
+        words = owner.get('command', '').split()
+        script = next((word for word in words if word.endswith(('.py', '.sh'))), words[0] if words else 'a lease that says nothing')
+        return f"{Path(script).name} in {Path(owner.get('cwd') or '?').name}"
+
+    def said(self):
+        out = f'{self.total:.0f} s past twelve'
+        if not self.total:
+            return out
+        first = sorted(self.others.items(), key=lambda of: -of[1])
+        return (f'{out}, {self.own:.0f} of them on its own seats alone'
+                + ('; the others there: ' + ', '.join(f'{who} {t:.0f} s' for who, t in first[:4]) if first else ''))
+
+
 class Beside:
     """The seats of the lane beside the library, which runs one binary at a time: held for
     the pool's lending from before the first of `widths` starts until the last lease has
@@ -625,8 +665,7 @@ def pool_line(summary):
     total = sum(pool['seconds_at'].values())
     mean = sum(int(seats) * seconds for seats, seconds in pool['seconds_at'].items()) / total if total else 0.0
     at = {int(seats): seconds for seats, seconds in pool['host_seconds_at'].items()}
-    host = (f"; the host held {max(at)} at the most, {sum(t for n, t in at.items() if n > LEND_TO):.0f} s past twelve"
-            if at else '')
+    host = f"; the host held {max(at)} at the most, {pool['past_said']}" if at else ''
     wide = ''.join(f"; {row['name'].rsplit('::', 1)[-1]} ran {row['seats']} wide" for row in pool['wide'])
     return (f"Library pool: {summary['cpu'] / elapsed if elapsed else 0.0:.2f} cores busy on the mean over {elapsed:.0f} s, "
             f"{mean:.2f} seats held, {max(map(int, pool['seconds_at']), default=0)} at the most; {pool['slots']} by right, "
@@ -719,7 +758,7 @@ def isolated(binary, output, directory, slots=DEFAULT_LIBRARY_SLOTS, skips=(), s
             asked[members[0][0]] = kept.Asked(which, tests, ' '.join(('--exact', *tests)), kept.given(env, limit),
                                                 tests in of_whole)
         held_over = keeper.ask(asked, child_environment())
-        restored = keeper.restore()
+        restored = keeper.restore(held_over)
         pending, last = ([unit for unit in of if unit[1][0][0] not in held_over] for of in (pending, last))
     (output / 'manifest.json').write_text(json.dumps(dict(binary=str(binary), binary_stamp=stamp, tests=names, ignored=ignored, skipped=skipped, requested_skips=list(skips),
         install=os.environ.get('RON_INSTALL'),
@@ -744,6 +783,7 @@ def isolated(binary, output, directory, slots=DEFAULT_LIBRARY_SLOTS, skips=(), s
     held, host = Held(), Held()
     refused = 0
     beside = beside or Beside()
+    past = Past((pool_tag(output), beside.tag))
     try:
         with ThreadPoolExecutor(max_workers=slots + lend) as pool:
             # Slots are counted by width (item 4072): the head of the queue
@@ -791,7 +831,7 @@ def isolated(binary, output, directory, slots=DEFAULT_LIBRARY_SLOTS, skips=(), s
                         break
                     dispatch(at, 0, 1)
                 if not admission_off():
-                    host.take(seats_held(directory) - host.own)
+                    host.take(past.look(directory) - host.own)
                 waiting = started is not None and not started.is_set()
                 done, _ = wait(active, return_when=FIRST_COMPLETED, timeout=0.1 if waiting else 0.5)
                 if waiting and head is not None and (head[0].done() or head_running(head[1])):
@@ -841,6 +881,7 @@ def isolated(binary, output, directory, slots=DEFAULT_LIBRARY_SLOTS, skips=(), s
                    pool=dict(slots=slots, lend=lend, refused=refused,
                              lent_processes=len({r['log'] for r in own if r.get('lent')}),
                              seconds_at={str(n): round(t, 2) for n, t in sorted(held.seconds.items())},
+                             past_said=past.said(), past_own=round(past.own, 2),
                              host_seconds_at={str(n): round(t, 2) for n, t in sorted(host.seconds.items())},
                              wide=[dict(name=r['name'], seats=r['cpu_slots'], lent=r['lent'])
                                    for r in own if r.get('cpu_slots', 1) >= DEFAULT_LIBRARY_SLOTS]))
@@ -938,7 +979,33 @@ def target_budget(target, test_threads):
         # Loop 3363: at 4 threads the sim lib peaks under 4,096 MiB and stays
         # well inside the library's wall clock.
         return min(test_threads, 4), 4096, None
-    return 8, 32768, None
+    # Eight seats beside the library's eight were sixteen on the host by right (item 5787).
+    raise ValueError(f"the {target['kind'][0]} {target['name']} has no row in `isolated_tests.target_budget`: "
+                     'give it the seats and the memory it was measured at')
+
+
+def unbudgeted(crates=ROOT / 'crates'):
+    """`[(kind, name), …]` of the workspace's test binaries `target_budget` has no row for,
+    found where Cargo finds them; rondata's library is the pool itself."""
+    import tomllib
+    found = set()
+    for manifest in crates.glob('*/Cargo.toml'):
+        said, crate = tomllib.loads(manifest.read_text()), manifest.parent
+        name = said['package']['name']
+        found |= {('lib', said.get('lib', {}).get('name', name.replace('-', '_')))} if (crate / 'src/lib.rs').is_file() else set()
+        found |= {('bin', name)} if (crate / 'src/main.rs').is_file() else set()
+        for kind, under in ('bin', 'src/bin'), ('test', 'tests'):
+            found |= {(kind, path.stem) for path in (crate / under).glob('*.rs')}
+            found |= {(kind, path.parent.name) for path in (crate / under).glob('*/main.rs')}
+            found |= {(kind, one['name']) for one in said.get(kind, ())}
+            found -= {(kind, one['name']) for one in said.get(kind, ()) if one.get('test') is False}
+    out = []
+    for kind, name in sorted(found - {('lib', 'rondata')}):
+        try:
+            target_budget({'kind': [kind], 'name': name}, 4)
+        except ValueError:
+            out.append((kind, name))
+    return out
 
 
 def doctest_budget(test_threads):
@@ -1019,44 +1086,129 @@ def held(binaries):
         f"; tests left out: {', '.join(out)}" if out else '') + (f"; with no test: {', '.join(none)}" if none else '')
 
 
-def selected(skips, held):
-    """libtest's words that leave `skips` out of a binary that holds the tests `held`:
-    another's names are no part of what was asked of it (DECISIONS 227 §3)."""
-    of_it = [name for name in skips if name in set(held)]
-    return ['--exact', *(word for name in of_it for word in ('--skip', name))] if of_it else []
+class Half(NamedTuple):
+    """One process of a binary beside the library (item 5787): its key, its tests and libtest's words for them."""
+    key: str
+    tests: tuple
+    words: tuple
 
 
-def run_beside(executable, target, number, output, directory, test_threads, skips, env, stop, origin, lane):
+def halves(name, holds, skips=()):
+    """The processes of the binary `name` that holds the tests `holds`: those that may be kept, and
+    in one of their own those of `always.tsv`, which run whatever is. Another binary's names
+    among `skips` are no part of what was asked of it (DECISIONS 227 §3). The first is told what it
+    leaves out and the second what it runs, so a test nobody named is in the first."""
+    out, marked = set(skips), reads.Marks(reads.always().get(name, {})).whole
+    theirs = tuple(test for test in holds if test in marked and test not in out)
+    rest = tuple(test for test in holds if test not in out and test not in theirs)
+    left = [test for test in holds if test not in rest]
+    words = ('--exact', *(word for test in left for word in ('--skip', test))) if left else ()
+    return ([Half(name, rest, words)] if rest or not theirs else []) + (
+        [Half(name + MARKED, theirs, ('--exact', *theirs))] if theirs else [])
+
+
+def asked_of(executable, target, holds, skips, test_threads, env):
+    """`{key: kept.Asked}` of a binary's processes, as this gate would start them."""
+    name, (_, memory, limit) = reads.binary_name(target), target_budget(target, test_threads)
+    of_whole = {half.tests for half in halves(name, holds)}
+    which, said = kept.binary_row(executable, env), kept.given(env, limit or memory, name)
+    return {half.key: kept.Asked(which, half.tests, ' '.join(half.words) or '.', said, half.tests in of_whole, name)
+            for half in halves(name, holds, skips)}
+
+
+def in_one(path, logs, words, left):
+    """The block a binary's libtest would have said of all its tests, at `path`: a line each for
+    those kept (`{test: ok or ignored}`), what its processes printed, and one result for
+    them all. None where one of them came to no result."""
+    counts, seconds, whole = [sum(word == 'ok' for word in words.values()), 0, sum(word == 'ignored' for word in words.values())], 0.0, True
+    with path.open('x') as sink:
+        sink.writelines(f'test {name} ... {word}\n' for name, word in words.items())
+        for log in logs:
+            found = None
+            with log.open(errors='replace') as stream:
+                while part := stream.readline(65536):
+                    if ended_on := RESULT_OF.match(part):
+                        found = ended_on
+                    else:
+                        sink.write(part)
+            whole = whole and found is not None
+            if found:
+                counts = [a + int(b) for a, b in zip(counts, found.groups())]
+                seconds += float(found[4])
+        if whole:
+            sink.write(f"\ntest result: {'FAILED' if counts[1] else 'ok'}. {counts[0]} passed; {counts[1]} failed; {counts[2]} ignored; "
+                       f'0 measured; {left} filtered out; finished in {seconds:.2f}s\n')
+    return path
+
+
+def run_beside(executable, target, number, output, directory, test_threads, skips, env, stop, origin, lane, keeper=None, holds=None):
     """One binary of the lane beside the library, its output to its own log
     (printed whole once the library's block is done, so the gate's reader
     keys every line to its binary). A binary that exits zero without one
-    verdict is an infrastructure failure, never a pass."""
-    log = output / 'beside' / f'{number:02d}-{target["name"]}.log'
+    verdict is an infrastructure failure, never a pass, and so is one whose
+    processes did not say between them each of its tests once (`halves`). Those
+    whose record `keeper` replayed are not run, where a verdict is kept."""
+    name = reads.binary_name(target)
     cpu, memory, limit = target_budget(target, test_threads)
     stamp = binary_stamp(executable)
-    holds = discover(executable)
+    holds = discover(executable) if holds is None else holds
     begun = time.monotonic()
-    with log.open('x') as sink:
-        name = reads.binary_name(target)
-        raw = output / 'beside' / f'{name}.rows'
-        command = wrapper(directory, memory, cpu, limit=limit, pool=lane.tag) + reads.recorded(
-            [executable, f'--test-threads={min(test_threads, cpu)}', *selected(skips, holds)], raw, name, env)
-        rc = monitored_command(command, sink, env, stop.is_set, cwd=ROOT)
+    mine = halves(name, holds, skips)
+    over = [half for half in mine if keeper is not None and half.key in keeper.kept]
+    restored = keeper.restore([half.key for half in over]) if over else ()
+    stem, ran, exits, notes, seen = output / 'beside' / f'{number:02d}-{target["name"]}', [], [], [], 0
+    for half in mine:
+        if half in over:
+            continue
+        if ran and stop.is_set():
+            exits.append(130)
+            break
+        apart = '-always' if half.key.endswith(MARKED) else ''
+        log, raw = Path(f'{stem}{apart}.log'), output / 'beside' / f'{name}{apart}.rows'
+        with log.open('x') as sink:
+            command = wrapper(directory, memory, cpu, limit=limit, pool=lane.tag) + ['/usr/bin/time', '-l'] + reads.recorded(
+                [executable, f'--test-threads={min(test_threads, cpu)}', *half.words], raw, name, env)
+            rc = monitored_command(command, sink, env, stop.is_set, cwd=ROOT)
+        if binary_stamp(executable) != stamp:
+            rc = 125
+        said, many = reads.told_of(log), verdicts(log)
+        seen += many
+        if rc == 0 and many != 1:
+            rc = 125
+            notes.append(f'{target["src_path"]} exited 0 but printed {many} verdicts; one binary, one verdict (Loop 4042)')
+        elif rc in (0, reads.TESTS_FAILED) and said and (sum(said[1:]) != len(half.tests) or not set(said.tests) <= set(half.tests)):
+            rc = 125
+            notes.append(f'{target["src_path"]} was asked for {len(half.tests)} tests and said {sum(said[1:])}, '
+                         f'{len(set(said.tests) - set(half.tests))} of them others')
+        if keeper is not None:
+            green = {test for test, word in (said.tests if said else {}).items() if word != 'FAILED'}
+            # A verdict whose line is broken is named by nobody, and the exit says that none was red.
+            keeper.came_to([dict(name=test, success=test in green or rc == 0) for test in half.tests], rc, name)
+        ran.append((half, log, raw, rc, said))
+        exits.append(rc)
     lane.past(number)
-    if binary_stamp(executable) != stamp:
-        rc = 125
-    seen = verdicts(log)
-    note = None
-    if rc == 0 and seen != 1:
-        rc = 125
-        note = f'{target["src_path"]} exited 0 but printed {seen} verdicts; one binary, one verdict (Loop 4042)'
-    if rc in (0, reads.TESTS_FAILED):
-        rc, said = reads.judged(name, executable, raw, output / 'reads' / f'{name}.tsv.gz', holds, env, rc,
-                                said_by=reads.told_of(log))
-        note = '\n'.join(said)
-    ran, left = counted(log)
-    return dict(executable=executable, name=target['name'], src_path=target['src_path'], log=str(log),
-                exit=rc, verdicts=seen, ran=ran, left=left, start=begun - origin, end=time.monotonic() - origin, note=note)
+    code = next((rc for rc in exits if rc not in (0, reads.TESTS_FAILED)), max(exits, default=0))
+    words = {test: word for half in over for test, word in kept.verdicts(keeper.kept[half.key].rows).items()}
+    logs = [log for _, log, *_ in ran]
+    told = [said for *_, said in ran]
+    log = logs[0] if len(logs) == 1 and not over else in_one(Path(f'{stem}.said'), logs, words, len(holds) - sum(len(half.tests) for half in mine))
+    if ran and code in (0, reads.TESTS_FAILED):
+        apart = {raw.name: (rc, said) for _, _, raw, rc, said in ran}
+        code, said = reads.judged(name, executable, [raw for _, _, raw, *_ in ran], output / 'reads' / f'{name}.tsv.gz', holds, env, code,
+                                  processes=len(ran), said_by=told[0] if len(told) == 1 else reads.Told(
+                                      {test: word for one in told for test, word in one.tests.items()}, *(sum(of) for of in zip(*(one[1:] for one in told)))),
+                                  **({'apart': apart, 'restored': restored, 'kept': len(over)} if keeper is not None else {}))
+        notes += said
+        if keeper is not None and code in (0, reads.TESTS_FAILED):
+            for half, one, raw, *_ in ran:
+                clock = read_result(one)[1] or (None, None)
+                keeper.take(half.key, *apart[raw.name], [dict(name=half.key, user=clock[0], system=clock[1])])
+    elif not ran:
+        notes.append(f'Reads: {name}: no process ran, and its {len(words)} tests are kept')
+    many, left = counted(log)
+    return dict(executable=executable, name=target['name'], src_path=target['src_path'], log=str(log), exit=code,
+                verdicts=1 if len(mine) > 1 and seen == len(ran) or not ran else seen, ran=many, left=left, kept=len(words),
+                start=begun - origin, end=time.monotonic() - origin, note='\n'.join(notes) or None)
 
 
 def walk_ahead(mode, artifacts, library, output, directory, slots, revision, dense=()):
@@ -1110,8 +1262,8 @@ def reading_processes(manifest, skips, readers=None):
 
 
 def keeping(keeper, code):
-    """The library's exit with its units held to their records, and what a gate says of
-    them; then their records in the store. A whole gate's check that is red files none."""
+    """The run's exit with its units held to their records, and what a gate says of
+    them; then their records in the stores. A whole gate's check that is red files none."""
     if not keeper.asked:
         return code
     began = time.monotonic()
@@ -1181,6 +1333,10 @@ def release(output, directory, slots, test_threads, skips=(), exclude_packages=(
 
     def lane():
         try:
+            # Asked while the library's own are, each binary's tests once and all before one of them runs.
+            holds = {executable: discover(executable) for executable, _ in beside}
+            keeper.ask({key: one for executable, target in beside for key, one in asked_of(
+                executable, target, holds[executable], skips, test_threads, env).items()}, env)
             started.wait()
             for number, (executable, target) in enumerate(beside):
                 if stop.is_set():
@@ -1188,7 +1344,7 @@ def release(output, directory, slots, test_threads, skips=(), exclude_packages=(
                 if binary_stamp(executable) != stamps[executable]:
                     raise ValueError('test executable changed after Cargo discovery')
                 finished.put(run_beside(executable, target, number, output, directory, test_threads,
-                                        skips, env, stop, origin, seats))
+                                        skips, env, stop, origin, seats, keeper, holds[executable]))
         except BaseException as error:  # Re-raised on the main thread.
             finished.put(error)
         finally:
@@ -1220,8 +1376,8 @@ def release(output, directory, slots, test_threads, skips=(), exclude_packages=(
                 code, line = walks.readers_said(output / 'walk-said', word, due)
                 print(line, flush=True)
                 rc = code or rc
-            if rc in (0, reads.TESTS_FAILED):
-                rc = keeping(keeper, rc)
+            if rc not in (0, reads.TESTS_FAILED):
+                keeper.void(kept.BINARY)
             exits_by[executable] = rc
             spans['library'] = dict(start=begun, end=time.monotonic() - origin, exit=rc)
             if rc in (130, -signal.SIGINT, -signal.SIGTERM):
@@ -1256,14 +1412,20 @@ def release(output, directory, slots, test_threads, skips=(), exclude_packages=(
             worker.join()
         for sig, handler in previous.items():
             signal.signal(sig, handler)
-    spans['side'] = [{k: row[k] for k in ('name', 'executable', 'start', 'end', 'exit', 'verdicts')} for row in rows]
+    # Of every binary, once the last has ended: a whole gate's check may set the store aside, which is one.
+    judged = [executable for executable, _ in library + beside if exits_by.get(executable) in (0, reads.TESTS_FAILED)]
+    if judged and not stop.is_set() and (code := keeping(keeper, 0)) and len(judged) == len(exits_by):
+        exits_by[judged[0]] = code  # Never over an infrastructure failure's.
+    spans['side'] = [{k: row[k] for k in ('kept', 'name', 'executable', 'start', 'end', 'exit', 'verdicts')} for row in rows]
     (output / 'lanes.json').write_text(json.dumps(spans, indent=2) + '\n')
     side_seconds = sum(row['end'] - row['start'] for row in rows)
     library_seconds = spans['library']['end'] - spans['library']['start'] if 'library' in spans else 0.0
     last = max([row['end'] for row in rows] + [spans.get('library', {}).get('end', 0.0)])
     first = f", the first {rows[0]['start'] - spans['library']['start']:.1f} s after it" if rows and library else ''
     print(f"Release lanes: library {library_seconds:.1f} s; beside it {side_seconds:.1f} s over {len(rows)} "
-          f"binaries{first}; both done at {last:.1f} s", flush=True)
+          f"binaries{first}; both done at {last:.1f} s"
+          + (f"; {sum(row['kept'] for row in rows)} tests of {sum(bool(row['kept']) for row in rows)} of them kept, not run"
+             if any(row['kept'] for row in rows) else ''), flush=True)
     summaries = [json.loads((output / 'rondata/summary.json').read_text()) for _ in library
                  if (output / 'rondata/summary.json').is_file()]
     print(held([('lib-rondata', said['passed'] + said['failed'], said['filtered']) for said in summaries]
