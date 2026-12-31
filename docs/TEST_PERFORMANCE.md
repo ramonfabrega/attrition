@@ -589,6 +589,11 @@ landed on top: 13 to 16 seats held for 441 s of the drain by the ledger. So item
 362 s for 683, those stretches in it; the clean number is the next whole gate's. The lane now counts as the widest binary it has left or
 what it holds, the larger, and the seats a wide test waits for at the head are lent to nobody. The gate's line says
 both: `… 12 at the most; … ; the host held 12 at the most, 0 s past twelve`, the second read off the host's locks twice a second, other jobs among them.
+**Past twelve it says whose** (item 5787): `37 s past twelve, 0 of them on its own seats alone; the others there: guard.sh in att-5786 37 s`. The first
+number after it is the gate's own fault and is to be 0; the pool's and the lane's leases are known by their tags.
+
+**Every test binary has a row in `isolated_tests.target_budget`** (item 5787): one that nobody named booked eight seats, sixteen by right with the
+library's. A new `tests/*.rs` or crate is red in the offline step, and stops the release step, until it is given the seats and memory it was measured at.
 
 **The pool starts its longest first by the last whole gate's own seconds**: a green run that left no test out writes
 `library-seconds.json` beside the budget's ledger, in no tree. Before, the order was the profile's and the timings file's of 2026-10-15, where eight
@@ -2241,6 +2246,15 @@ whatever the gate then ends on and whichever gate it is, and no record that hold
 `always.tsv`, and under another it is empty. *While `target/reads/kept-drift` stands* nothing is kept or filed and every whole gate exits 105, with what was
 found in it: **whoever mends the recorder removes the directory by hand**. *A verdict is kept at a booking gate alone* (`--booking`), and only of a unit
 that a gate with no test left out has too, for a whole gate holds no other to its record. What a kept unit left in the run's directories is put back and is the run's own.
+
+**A binary beside the library is a unit too** (item 5787), under the same word, off, and the same rules; one keeper, and a store of its own for each under
+`target/reads/kept/<binary>`, with its own list in the head. It runs as two processes, its tests in `always.tsv` and the rest (`isolated_tests.halves`), at every kind of
+gate: the first always, the second where its record does not replay. The first is asked for by name and the second by what it leaves
+out, so a test nobody named is run; a process that said another number of tests than it was asked, or another's name, is exit 125. The gate's log has one block and one
+`test result:` a binary, kept or run, and `Release lanes:` says how many were kept. **A whole gate is red for a binary none of whose records could be held**, unless a row of it moved.
+Under `RON_VERIFY_EMU` a sweep runs the emulator again on a hit, so it reads some 600 rows more than its record holds, `uv`'s and Python's own: `kept.EMULATOR_RUN` names
+them, for the check alone and one way, and a script of `tools/emu` or a file of the install read beside them is red as before.
+What a gate says of its units, and what it files, comes once, after the last binary.
 
 **The tests' `PATH` is the gate's** (`test_runtime.TESTS_PATH`, set in `child_environment`), not its caller's: each session's shell had another, and it is a
 row of every record. A program a test comes to need elsewhere is an entry there. **What says who launched the gate is given to no test** (`reads.WITHHELD`: `LANG`, `LC_*`,

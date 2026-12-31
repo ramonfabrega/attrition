@@ -47,6 +47,8 @@ int main(int argc, char **argv) {
     const char *install = getenv("RON_INSTALL"), *rows = getenv("RON_WINDOW_ROWS");
     int passed = 0, failed = 0;
     getenv("RON_WALK_STRIDE");
+    // The emulator run again on a hit, as a sweep's verifier does: its `uv` looks here.
+    if (getenv("RON_VERIFY_EMU")) { snprintf(path, sizeof path, "%s/.cache/uv/emulated", getenv("HOME")); access(path, F_OK); }
     if (!getenv("RON_VERIFY_ORACLE")) getenv("RON_VERIFY_PREFIX_REUSE");
     else { getenv("RON_DISABLE_FAST_COMPARE_NOTES"); getenv("RON_VERIFY_COMPARE_NOTES"); }
     // A binary beside the library is asked for its tests, and told what it leaves out.
@@ -125,7 +127,7 @@ class Library(unittest.TestCase):
             (self.install / name).write_text(f'yes, {name}\n')
         lists = self.room / 'lists'
         lists.mkdir()
-        (lists / 'lib-rondata.tsv').write_text('install\t**\nenv\t*\nenviron\t.\nhost\t**\ntemp\t**\nabove\t*\n')
+        (lists / 'lib-rondata.tsv').write_text('install\t**\nenv\t*\nenviron\t.\nhost\t**\ntemp\t**\nabove\t*\nhome\t**\n')
         (lists / 'always.tsv').write_text(MARKS)
         profile = self.room / 'profile.json'
         profile.write_text(json.dumps({'tree': 'fixture', 'tests': {}}))
@@ -313,7 +315,7 @@ class Library(unittest.TestCase):
             self.assertEqual((code, ran), (0, sorted(NAMES)), said)
             self.assertIn('not: 5 the tools or the lists are others', said)
             self.assertEqual(self.gate()[2], ['guard', 'turned'])
-            (reads.LISTS / 'lib-rondata.tsv').write_text('install\tguard\nenv\t*\nhost\t**\ntemp\t**\nabove\t*\n')
+            (reads.LISTS / 'lib-rondata.tsv').write_text('install\tguard\nenv\t*\nhost\t**\ntemp\t**\nabove\t*\nhome\t**\n')
             code, said, _ = self.gate()
             self.assertEqual(code, reads.RED, said)
 
@@ -613,7 +615,7 @@ class Beside(unittest.TestCase):
         for name in (*NAMES, 'other'):
             (self.install / name).write_text(f'yes, {name}\n')
         for name in ('lib-sim', self.SWEEP):
-            (self.lists / f'{name}.tsv').write_text('install\t**\nenv\t*\nenviron\t.\nhost\t**\ntemp\t**\nabove\t*\n')
+            (self.lists / f'{name}.tsv').write_text('install\t**\nenv\t*\nenviron\t.\nhost\t**\ntemp\t**\nabove\t*\nhome\t**\n')
         (self.lists / 'always.tsv').write_text('lib-sim\tguard\ta guard\n')
         self.targets = []
         for name, kind in (('sim', 'lib'), ('sweep_a_f', 'test')):
@@ -731,6 +733,17 @@ class Beside(unittest.TestCase):
         self.assertEqual(self.gate()[2], {'sim': sorted(NAMES), 'sweep': sorted(NAMES)})
         self.assertFalse((self.room / 'kept').exists())
         self.assertEqual(self.gate(whole=True)[0], kept.DRIFT)
+
+    def test_a_verifier_s_own_run_is_no_miss_and_a_read_beside_it_is(self):
+        """The first run of the real sweeps under the verifiers: 2,403 rows more, all the emulator's `uv` and Python."""
+        self.gate()
+        code, said, _ = self.gate(whole=True)
+        self.assertEqual(code, 0, said)
+        self.assertRegex(said, r"2 units held to their records, .* and none is another; 2 rows more are the emulator's own run")
+        with patch.object(kept, 'EMULATOR_RUN', {}):
+            code, said, _ = self.gate(whole=True)
+        self.assertEqual(code, kept.DRIFT, said)
+        self.assertIn('read absent home .cache/uv/emulated absent, which its record does not hold', said)
 
     def test_a_record_whose_row_moved_is_no_miss_and_one_that_can_never_be_held_is(self):
         """Of one unit: the library's rule, that some of hundreds is held, would be red at each moved document."""

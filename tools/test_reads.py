@@ -319,6 +319,12 @@ class Recorded(unittest.TestCase):
         self.assertEqual(red, 0, said)
         self.assertNotIn('opaque', self.record)
 
+    def test_the_lock_uv_takes_in_the_temporary_directory_is_no_row_of_a_record(self):
+        """Item 5787: it stands in one of that directory's two roots, so no record that held it replayed."""
+        self.assertTrue(reads.sealed('temp', 'uv-6044f67b67b32eb3.lock'))
+        for role, name in (('temp', 'uv-6044f67b67b32eb3.lock/x'), ('temp', 'uv-build.lock'), ('home', 'uv-6044f67b67b32eb3.lock')):
+            self.assertFalse(reads.sealed(role, name), name)
+
     def test_a_path_by_the_data_volume_s_own_name_is_the_path(self):
         """D6: `/System/` is sealed and `/System/Volumes/Data` is the user's."""
         red, said = self.run_script(f'open("/System/Volumes/Data" + {str(self.data)!r}).read()')

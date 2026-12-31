@@ -93,6 +93,20 @@ WHOLE_SAYS = {
 WHOLE_READS = {
     ('file', 'target', 'release/walks/*'): 'a row walked dense is another text: the walk\'s own check holds it (`walks.DRIFT`)',
 }
+# **What the emulator run again reads more than a hit on its cache does** (item 5787), by role: under
+# `RON_VERIFY_EMU` each sweep starts `uv`, and Python under it, where its record has the cache's key and rows alone.
+# For the check, of a unit that asks for that variable, and one way: a row its record holds and the run did not
+# read is still another, and so is one more anywhere else, a script of `tools/emu` or a file of the install.
+EMULATOR_RUN = {
+    'env': ('*',), 'child': ('uv', 'python3', 'Python'), 'path': ('uv',), 'above': ('.', 'pyproject.toml'),
+    'cache': ('emu-cache/*',),
+    'home': ('.local', '.local/lib/**', '.local/share', '.local/share/lib/**', '.local/share/uv/**', '.config/uv/**', '.cache/uv/**', 'lib/**',
+             'pyproject.toml', 'Library/Application Support/uv', 'Library/Caches/uv'),
+    'host': ('opt/homebrew/bin', 'opt/homebrew/bin/uv', 'opt/homebrew/Cellar/**', 'private/etc/**', 'Users/lib/**', 'Library/Preferences/Logging/**'),
+    'tree': ('.', '.venv/**', 'crates', 'crates/sim', 'python', 'pyproject.toml', 'tools', 'tools/pyproject.toml', 'tools/emu', 'tools/emu/.venv/**',
+             'tools/emu/.python-version', 'tools/emu/.python-versions', 'tools/emu/__pycache__/**', 'tools/emu/pyproject.toml', 'tools/emu/uv.lock',
+             'tools/emu/uv.toml'),
+}
 # The variable that names the recorder: another source says other values.
 RECORDED_BY = 'DYLD_INSERT_LIBRARIES'
 # What a unit whose record could never have been held to is not kept for.
@@ -283,6 +297,11 @@ def compared(rows, whole):
 
 def verdicts(rows):
     return {name: value for kind, role, name, value in rows if (kind, role) == ('verdict', 'test')}
+
+
+def of_the_emulator(key):
+    """Whether a row more is the emulator's own run's (`EMULATOR_RUN`)."""
+    return any(reads.matcher(pattern).match(key[2]) for pattern in EMULATOR_RUN.get(key[1], ()))
 
 
 class Store:
@@ -561,12 +580,15 @@ class Keeper:
         ran = [number for number in self.replayed if number in self.fresh]
         aside = self.whole or self.checks()
         again = Host(self.environ)
-        held, moved, wrong = Counter(), [], []
+        held, moved, wrong, verifying = Counter(), [], [], 0
         for number in ran:
             asked, fresh = self.asked[number], self.fresh[number][0]
             one = self.stood[asked.of][asked.unit()]
             old, new = compared(one.rows, aside), compared(fresh, aside)
             gone, more = old.keys() - new.keys(), new.keys() - old.keys()
+            if aside and self.environ.get('RON_VERIFY_EMU') and 'RON_VERIFY_EMU' in recorded(one.rows):
+                emulated = {key for key in more if of_the_emulator(key)}
+                more, verifying = more - emulated, verifying + len(emulated)
             before, now = verdicts(one.rows), verdicts(fresh)
             name = asked.name()
             if any(old[key][0] not in ('env', 'environ', 'selection') and again.now(old[key]) != key[3] for key in gone):
@@ -587,7 +609,8 @@ class Keeper:
                         and self.asked[number].of in {self.asked[ran].of for ran in self.fresh})
         said = [f'Kept: {held.total()} units held to their records' + (', what a whole gate says otherwise set aside' if aside else '')
                 + (f'; {len(moved)} not compared, for the host moved under them: {", ".join(moved[:SHOWN])}' if moved else '')
-                + (f'; {len(wrong)} do not agree' if wrong else ', and none is another' if held else '')]
+                + (f'; {len(wrong)} do not agree' if wrong else ', and none is another' if held else '')
+                + (f"; {verifying} rows more are the emulator's own run" if verifying else '')]
         said += [f'Kept red: {line}' for line in wrong[:SHOWN * 2]]
         if len(wrong) > SHOWN * 2:
             said.append(f'Kept red: and {len(wrong) - SHOWN * 2} more')

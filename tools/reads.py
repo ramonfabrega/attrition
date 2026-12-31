@@ -565,8 +565,13 @@ class Marks:
 APPLE_CACHE = re.compile(r'private/var/folders/[^/]+/[^/]+/C(/com\.apple\..*)?\Z')
 
 
+# What `uv` locks while it looks a Python up: always empty, made anew where it is not, and
+# in one of the temporary directory's two roots, so a row of it would never replay (item 5787).
+UV_LOCK = re.compile(r'uv-[0-9a-f]{16}\.lock\Z')
+
+
 def sealed(role, path):
-    return role == 'host' and (('/' + path).startswith(SEALED) or bool(APPLE_CACHE.match(path)))
+    return role == 'temp' and bool(UV_LOCK.match(path)) or role == 'host' and (('/' + path).startswith(SEALED) or bool(APPLE_CACHE.match(path)))
 
 
 def judge(binary, took, listed, marked):
