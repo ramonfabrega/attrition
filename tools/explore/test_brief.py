@@ -444,7 +444,7 @@ class ABriefIsComposed(unittest.TestCase):
         head = "**Great Sahara's word: frame 8, ours 6 draws against 7**"
         queue = QUEUE.replace(head, "**Row 2015: a defeated leader's queue is cleared from its end**")
         text = self.compose(1133, queue=queue, tests=['the_thirty_seventh_held_out', 'cities::'])
-        self.assertRegex(text, rf'--tests the_thirty_seventh_held_out cities:: [^`]*{spent}`')
+        self.assertRegex(text, rf'--tests the_thirty_seventh_held_out cities:: [^`]*{spent}[ `]')
         # Named already, by a prefix of it or whole, it is not said twice.
         text = self.compose(1133, queue=queue, tests=['cities::', 'a_battery_'])
         self.assertNotIn(spent, text)
@@ -453,15 +453,27 @@ class ABriefIsComposed(unittest.TestCase):
             self.compose(1133, queue=queue, tests=[])
         self.assertNotIn(spent, self.compose(1133))
 
-    def test_a_title_s_rows_bring_the_leaf_s_two_tests(self):
+    def test_a_title_s_rows_bring_the_leaf_s_three_tests(self):
         # Item 5745 (2026-12-29), `... until the next city: rows 2086 and 2087`: its gate named neither
         # test, since its title opens with the rule and not with its row, and was red on the second.
         head = "**Great Sahara's word: frame 8, ours 6 draws against 7**"
         queue = QUEUE.replace(head, '**A level lost takes the Spanish map bit until the next city: rows 2086 and 2087**')
         gate = re.search(r'--tests ([^`]*)`', self.compose(1133, queue=queue, tests=['ai::'])).group(1).split()
-        for test in (brief.SPENT_TEST, brief.BEFORE_TEST):
+        for test in (brief.SPENT_TEST, brief.BEFORE_TEST, brief.PLACES_TEST):
             self.assertIn(test, {n.rsplit('::', 1)[-1] for n in brief.test_fns()})
             self.assertTrue(any(t in test for t in gate), f'{test} is in no filter of {gate}')
+        # Untimed, the registry ran in every lane's gate. A re-timing of the suite must take none of the
+        # three out of a row's (the pass of 2026-12-30, fifty-sixth, D5): a zero budget leaves a timed test.
+        import release_gate
+        names = [n for n in brief.test_fns() if n.endswith((brief.SPENT_TEST, brief.BEFORE_TEST, brief.PLACES_TEST))]
+        self.assertEqual(len(names), 3)
+        timed = ''.join(f'2.00\t{n}\n' for n in [*names, 'diff::x::tests::another'])
+        for title in ('Row 2088: a stance by a `0x49` past frame 0', 'A stance past frame 0: rows 2088 and 2089',
+                      'Parity held out, twentieth: row 110 from 6583'):
+            text = self.compose(1133, queue=QUEUE.replace(head, f'**{title}**'), tests=['ai::'])
+            gate = re.search(r'--tests ([^`]*)`', text).group(1).replace(' --no-widen', '').split()
+            self.assertEqual(release_gate.lane_skips(timed, gate, release_gate.LANE_OWN_BUDGET_SECONDS, release_gate.LANE_KEPT),
+                             ['diff::x::tests::another'], title)
         # A kind whose own filters hold no `first_parting` names the second itself, and once.
         text = self.compose(1133, kind='input', queue=queue, tests=['input::'])
         self.assertRegex(text, rf'--tests input:: [^`]*{brief.SPENT_TEST} {brief.BEFORE_TEST}[ `]')

@@ -457,6 +457,8 @@ ROW_HEAD = re.compile(r'^\d+\. \*\*Row \d+\b')
 # rows 2086 and 2087`, item 5745) is a row's as much as one that opens with them.
 SPENT_TEST = 'a_battery_with_a_row_s_leaf_test_is_spent'
 BEFORE_TEST = 'the_kinds_entered_before_a_first_parting_are_the_pinned_ones'
+# The third is `PLACES_TEST`, the leaves' registry: untimed it runs in every lane, and the re-timing that times it
+# would leave a leaf with no line in `LEAVES` green in a row's own gate (the pass of 2026-12-30, fifty-sixth).
 # An item that stands on a leaf: a row's, or one whose count is a parting
 # moved (`first parting, 7,901 → the next`). Its brief carries the seams
 # print: item 5559's went out `--no-seams`, and its leaf stood on a seam the
@@ -1038,7 +1040,7 @@ def compose(item, kind, *, queue, frame, base, model, runs, sections: list, read
     rows = row_filters(items[item], queue)
     tests = filters(kind, tests + [t for t in rows if t not in tests], row=bool(rows))
     if tests and (ROW_HEAD.match(items[item]) or titled_rows(items[item])):
-        tests += [own for own in (SPENT_TEST, BEFORE_TEST) if not any(t in own for t in tests)]
+        tests += [own for own in (SPENT_TEST, BEFORE_TEST, PLACES_TEST) if not any(t in own for t in tests)]
     body = globals()['sections'](frame)
     missing = [n for n in KINDS[kind] if n not in body]
     if missing:
