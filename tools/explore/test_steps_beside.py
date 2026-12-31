@@ -418,16 +418,15 @@ class StepsBeside(unittest.TestCase):
         for booking in False, True:
             with self.subTest(booking=booking):
                 self.empty()
-                gate = self.start(booking=booking, **{'red after guard': 'offline'}, offline=dict(wait=['ended-guard'], exit=7))
+                gate = self.start(booking=booking, **{'red after guard': 'offline'}, offline=dict(wait=['ended-guard', 'ended-debug'], exit=7))
                 code, lines = self.ended(gate)
                 self.assertNotEqual(code, 0)
                 self.assertFalse((self.here / 'began-release').exists() or (self.here / 'began-merge-pins').exists())
                 # The guard ended green: it is printed, nothing of it is stopped, and what follows it is not reached.
                 self.order(lines, 'Step red: offline, exit 7', 'guard begins', 'Gate red: offline, exit 7', 'Gate steps: ')
                 self.assertFalse([l for l in lines if l.startswith(('Step stopped: guard', 'Step stopped: release'))])
-                # `debug` is another chain's, and may have been stopped before it began.
-                self.assertRegex(next(l for l in lines if l.startswith('Gate steps: ')),
-                                 'not reached: (debug, )?' + ('merge pins, ' if booking else '') + 'release, clock')
+                self.assertIn('; not reached: ' + ('merge pins, ' if booking else '') + 'release, clock',
+                              next(l for l in lines if l.startswith('Gate steps: ')))
 
     def test_a_release_test_red_before_the_step_was_stopped_is_named(self):
         """Pass 1258's C8: the name stood in `release-tests.log` alone, and the gate's own said nothing of it."""
@@ -483,8 +482,10 @@ class StepsBeside(unittest.TestCase):
         code, lines = self.ended(gate)
         self.assertEqual(code, 0, '\n'.join(lines))
         # No line of one step's inside another's, and always the one order.
-        self.order(lines, 'pins begins', 'fmt begins', 'Beside: offline; clippy, then survey, then debug', 'offline begins',
-                   'Offline tests: ', 'debug begins', 'guard begins', 'release begins', 'clock begins', 'Gate minutes: ')
+        # Of two chains, whichever process has exited first is printed first: `ended-offline` is written before that.
+        for chain in ('offline begins', 'Offline tests: '), ('clippy begins', 'survey begins', 'debug begins'):
+            self.order(lines, 'pins begins', 'fmt begins', 'Beside: offline; clippy, then survey, then debug', *chain,
+                       'guard begins', 'release begins', 'clock begins', 'Gate minutes: ')
         began = [l.split()[0] for l in lines if l.endswith(' begins')]
         self.assertEqual(len(began), 9)
         self.assertGreater((self.here / 'began-clock').stat().st_mtime_ns, (self.here / 'ended-debug').stat().st_mtime_ns)
