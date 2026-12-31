@@ -294,10 +294,11 @@ class Verdicts:
     """A group's log, read as it grows: each `test <name> ... ok|FAILED`
     line with the moment it was first seen, the binary's `test result:`
     line, and `/usr/bin/time -l`'s clock and peak. Lines are read in
-    bounded pieces, so a failing test's megabytes cost no memory."""
+    bounded pieces, so a failing test's megabytes cost no memory. `red` is
+    told each test's name as its `FAILED` is seen (item 5797)."""
 
-    def __init__(self, log, clock=time.monotonic):
-        self.log, self.clock, self.offset, self.tail = log, clock, 0, ''
+    def __init__(self, log, clock=time.monotonic, red=None):
+        self.log, self.clock, self.offset, self.tail, self.red = log, clock, 0, '', red
         self.seen, self.result, self.cpu, self.rss, self.instructions = {}, None, None, None, None
 
     def poll(self):
@@ -317,6 +318,8 @@ class Verdicts:
             pass
 
     def line(self, line):
+        if self.red and ' ... FAILED' in line and (found := reads.TOLD.match(line)):
+            self.red(found[1])
         if found := TEST_LINE.match(line):
             self.seen.setdefault(found[1], (found[2], self.clock()))
         elif found := GROUP_RESULT.match(line):
@@ -460,7 +463,8 @@ def resource_timing(log):
     return None
 
 
-def monitored_command(command, sink, env, cancelled, *, cwd=None):
+def monitored_command(command, sink, env, cancelled, *, cwd=None, poll=None):
+    """The command's exit. `poll` is asked five times a second while it runs, and once it has ended."""
     with subprocess.Popen(command, stdout=sink, stderr=subprocess.STDOUT, env=env, cwd=cwd) as child:
         while child.poll() is None:
             if cancelled():
@@ -469,6 +473,10 @@ def monitored_command(command, sink, env, cancelled, *, cwd=None):
                 child.wait(timeout=0.2)
             except subprocess.TimeoutExpired:
                 pass
+            if poll:
+                poll()
+        if poll:
+            poll()
         return child.returncode
 
 
@@ -531,9 +539,9 @@ def held_again(name, executable, raw, tests, env, code, said, stopped):
     return kept.Again(rows=list(apart[raw.name][0])) if code in (0, reads.TESTS_FAILED) else kept.Again(why='; '.join(lines[:2]))
 
 
-def run_one(binary, name, number, output, directory, memory, cancelled, known=True, cpu=1, lend=0, seats=0, turned=None):
+def run_one(binary, name, number, output, directory, memory, cancelled, known=True, cpu=1, lend=0, seats=0, turned=None, red=None):
     """One test in its own process, whose variables `turned` turns where it is run once more. `lend` offers it lent seats beside its `cpu`, `seats`
-    being what the pool holds, and what it was given is the row's; None where it had no seat by right and got none."""
+    being what the pool holds, and what it was given is the row's; None where it had no seat by right and got none. `red` is `Verdicts`'."""
     log = output / 'tests' / f'{number:04d}.log'
     start = time.monotonic()
     stamp = binary_stamp(binary)
@@ -559,7 +567,7 @@ def run_one(binary, name, number, output, directory, memory, cancelled, known=Tr
         except OSError as error:
             print(f'ages forecast unavailable: {error}', file=sys.stderr)
     with log.open('x') as sink:
-        code = monitored_command(command, sink, env, cancelled)
+        code = monitored_command(command, sink, env, cancelled, **({'poll': Verdicts(log, red=red).poll} if red else {}))
     if not cpu and lent_back(code, log):
         return None
     if prior:
@@ -580,16 +588,16 @@ def run_one(binary, name, number, output, directory, memory, cancelled, known=Tr
 
 
 def run_group(binary, key, tests, number, output, directory, memory, cancelled, limit=UNKNOWN_LIMIT_MIB, timeout=None, cpu=1, seats=0,
-              turned=None):
+              turned=None, red=None):
     """A group's selected tests in one process, `--test-threads=1`: libtest
     runs each on a thread named after it, one after another. Returns one
     row a test (`group_rows`). `memory` and `limit` are `group_memory`'s. With no
-    `cpu` by right it asks for a lent seat, and None says it got none."""
+    `cpu` by right it asks for a lent seat, and None says it got none. `red` is `Verdicts`'."""
     log = output / 'tests' / f'{number:04d}.log'
     start = time.monotonic()
     stamp = binary_stamp(binary)
     env = (turned or dict)(group_environment(key, tests))
-    verdicts = Verdicts(log)
+    verdicts = Verdicts(log, red=red)
     with log.open('x') as sink:
         command = wrapper(directory, memory, cpu=cpu, limit=limit, timeout=timeout, pool=pool_tag(output),
                           **({} if cpu else {'lend': 1, 'seats': seats})) + [
@@ -890,14 +898,15 @@ def isolated(binary, output, directory, slots=DEFAULT_LIBRARY_SLOTS, skips=(), s
                 key, members = unit
                 i, name = members[0]
                 seats = held.own + cpu + held.lent
+                says = {'red': keeper.named} if keeper is not None else {}
                 if key is None:
                     future = pool.submit(run_one, binary, name, i, output, directory, booked(unit), halted,
-                                         name in profile, cpu, **({'lend': offer, 'seats': seats} if offer else {}))
+                                         name in profile, cpu, **({'lend': offer, 'seats': seats} if offer else {}), **says)
                 else:
                     tests = [member for _, member in members]
                     future = pool.submit(run_group, binary, key, tests, i, output, directory, booked(unit), halted,
                                          group_memory(key, peaks)[1], group_timeout(tests, weight),
-                                         **({'cpu': 0, 'seats': seats} if offer else {}))
+                                         **({'cpu': 0, 'seats': seats} if offer else {}), **says)
                 active[future] = (unit, cpu, offer)
                 held.take(cpu, offer)
                 return future, output / 'tests' / f'{i:04d}.log'
@@ -1263,11 +1272,11 @@ def run_beside(executable, target, number, output, directory, test_threads, skip
             notes.append(f'{target["src_path"]} is kept for {len(half.tests)} tests and its record says {len(says.keys() & set(half.tests))} of them'
                          f', and {len(says.keys() - set(half.tests))} others')
 
-    def run_half(half, log, raw, env):
+    def run_half(half, log, raw, env, red=None):
         with log.open('x') as sink:
             command = wrapper(directory, memory, cpu, limit=limit, pool=lane.tag) + ['/usr/bin/time', '-l'] + reads.recorded(
                 [executable, f'--test-threads={cpu if alone else min(test_threads, cpu)}', *half.words], raw, name, env)
-            return monitored_command(command, sink, env, stop.is_set, cwd=ROOT)
+            return monitored_command(command, sink, env, stop.is_set, cwd=ROOT, **({'poll': Verdicts(log, red=red).poll} if red else {}))
 
     def once_more(half, says):
         """The half's process again, on the seats and the ceiling it had (`kept.Keeper.told_by_a_run`)."""
@@ -1284,7 +1293,7 @@ def run_beside(executable, target, number, output, directory, test_threads, skip
             break
         apart = '-always' if half.key.endswith(MARKED) else ''
         log, raw = Path(f'{stem}{apart}.log'), output / 'beside' / f'{name}{apart}.rows'
-        rc = run_half(half, log, raw, env)
+        rc = run_half(half, log, raw, env, None if keeper is None else functools.partial(keeper.named, of=name))
         if binary_stamp(executable) != stamp:
             rc = 125
         said, many = reads.told_of(log), verdicts(log)

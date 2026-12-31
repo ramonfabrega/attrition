@@ -23,8 +23,9 @@ roots (`temp`) is asked at both, and both are to answer as the row does.
 list or a rule of the judge that moved is asked of every unit again, for a store under another
 head is an empty one.
 
-**A red unit has no record** (`Keeper.came_to`): what stood for a test that came out red goes
-as it comes out, whatever the gate then ends on, and at every kind of gate. A red another gate
+**A red unit has no record** (`Keeper.named`, `Keeper.came_to`): what stood for a test that came out red goes
+as its line is seen, a fifth of a second after it at the most, whatever the gate then ends on, and at every kind of gate;
+what stood for one that was cut with no verdict goes as its process ends. A red another gate
 of the tree named since this one asked outlives what this one files (`Store.write`), and one
 that no disk has room for takes the binary's records with it (`Store.drop`).
 
@@ -509,7 +510,8 @@ class Keeper:
         self.moved, self.since = {}, None  # The first row that kept each from replaying; when the first record was asked.
         self.left, self.red, self.drift = {}, set(), None
         self.again, self.abreast = {}, 4  # `{number: a unit's run once more}`, which the runner gives, and how many at once.
-        self.laid, self.asking = {}, threading.Lock()  # The library's thread asks beside the lane's.
+        self.laid, self.asking = {}, threading.Lock()  # The library's thread asks beside the lane's,
+        self.naming = threading.Lock()  # and each process's names its reds.
 
     def checks(self):
         """Whether this gate's verifiers are on: it then keeps nothing."""
@@ -607,10 +609,18 @@ class Keeper:
         are not green have no record from here on, and none of it has where it ended badly after them."""
         self.drop({row['name'] for row in rows if not row['success']} or ({row['name'] for row in rows} if code else set()), of)
 
+    def named(self, test, of=BINARY):
+        """A test whose `FAILED` stands in its process's log, as it is seen: what else the process has to
+        run, and whatever ends this gate before it is done, leaves no green record of it."""
+        self.drop({test}, of)
+
     def drop(self, tests, of=BINARY):
-        if tests:
-            self.red |= {(of, name) for name in tests}
-            self.store_of(of).drop(sorted(tests))
+        """Named in the store once by this gate, whoever of it says a test again."""
+        with self.naming:
+            new = {name for name in tests if (of, name) not in self.red}
+            self.red |= {(of, name) for name in new}
+        if new:
+            self.store_of(of).drop(sorted(new))
 
     def is_red(self, tests, of):
         return any((of, name) in self.red for name in tests)
