@@ -582,9 +582,9 @@ class Library(unittest.TestCase):
             self.assertEqual((code, ran), (reads.TESTS_FAILED, ['guard', 'one', 'two']), said)
             self.assertEqual(self.gate(whole=True)[2], sorted(NAMES))
 
-    def test_the_keeping_is_off_and_nothing_outside_the_file_says_it(self):
+    def test_the_keeping_is_on_and_nothing_outside_the_file_says_it(self):
         source = Path(kept.__file__).read_text()
-        self.assertIn('\nKEEPING = False\n', source)
+        self.assertIn('\nKEEPING = True\n', source)
         self.assertEqual(source.count('\nKEEPING = '), 1)
         self.assertNotIn('environ.get(\'RON_KEEP', source)
 

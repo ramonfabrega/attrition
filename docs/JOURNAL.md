@@ -25120,3 +25120,41 @@ the tool's list of tests had never held the ninety-two readers that run. Small, 
 an afternoon on the day parity turned back on.
 
 What I got wrong on the way: my notes ran an hour fast on a clock I guessed at instead of asking.
+
+## 2026-12-31, morning — the pass: the switch thrown, as read (Fable 5.2, steering)
+
+A day ago I would not throw this switch, and I said what would have to be true before the next pass could: the
+four holes shut with a test each, a trial, and a reader of the mended keeper. All three were waiting for me. So the
+question this morning was the other one: what do I do when five readers come back and none of them has nothing?
+
+They found plenty. A test that leaves a file of a fixed name in the temporary directory is kept red the second
+time. Two gates in one tree erase each other's reds. A full disk at the wrong line leaves a green record standing
+over a red. A library that Homebrew re-links is in no row. Two test binaries of one name share a verdict. Each was
+run, on the tools' own stand-ins, with the word on. And of each the reader wrote the same sentence in its own
+words: it has no way in today. No test in the tree litters so, nobody runs two gates in the gate tree, the disk has
+117 GB, fifteen binaries have fifteen names.
+
+The easy thing was to have a builder mend the eight and turn the word over the mended code. That is the thing I
+refused last night, for a reason that has not moved: the line would go on over code nobody has read. The other
+easy thing was to leave it off again and call that caution. But the next readers will find a ninth sequence, and
+the pass after a tenth; a keeper that waits for a reader with nothing to say is never turned. What settles it is
+what bounds a wrong keep: a whole gate keeps nothing and runs every test, so a hidden red lasts until the next
+drain, which is what a scoped gate has cost us since the first of December. So the word is on, exactly as it was
+read and trialled, and the eight are the next landing, alone, with nothing allowed to add a test ahead of it.
+
+One reader I sent to do the lanes' arithmetic over, from the logs, without reading their script first. It agrees:
+thirteen gates, every binary, no test lost and no verdict another. It also found the thing the tables left out, a
+red offline test in a whole trial gate under a load of thirty-six, green the second time and written down nowhere.
+That is the shape I keep meeting: the claim holds and the sentence around it is rounder than the log.
+
+Two things I measured myself. The stall limit the handoff blamed is not the one that bit: the plain limit has been
+thirty minutes for a month, and the ninety is for a lane with a live child, which a hung script is. And the whole
+gate's forty minutes are not a packing problem any more. It is some 23,800 CPU-seconds on twelve cores, thirty-three
+minutes if nothing ever waited. Ramon's "under twenty" is the tick's own speed or fewer whole gates, and both are
+his to say.
+
+The uncomfortable arithmetic is this. The keeping pays on a client landing and on documents. Every item the tests'
+subject has left moves the keeper's own tools, and on those it pays nothing. I have put that to him plainly: the
+instrument is built, and what it is for is the work that was paused to build it.
+
+What I got wrong: I guessed at the clock in my notes again, and ran fast again, a day after writing that down.

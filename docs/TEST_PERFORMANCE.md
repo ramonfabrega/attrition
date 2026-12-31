@@ -2233,10 +2233,10 @@ test that needs a new variable is red (`asks for env NAME`) until its list has i
 name only a Python child reads is added by hand. A binary beside the library skips only names it holds. A width
 (`reads.WIDTHS`, a reason each) is a row `width`, beside the key and not in it.
 
-**A verdict may be kept by the process, and none is yet** (items 5782 and 5786, `tools/kept.py`; its `KEEPING` is off and only a pass's
-edit turns it on). Each process of rondata's library has a record of its own, and a group's marked tests run in one beside it. The
+**A verdict is kept by the process, at a booking gate** (items 5782 and 5786, `tools/kept.py`; its `KEEPING` was turned on by the pass of
+2026-12-31, DECISIONS 229 §1, and only a pass's edit turns it). Each process of rondata's library has a record of its own, and a group's marked tests run in one beside it. The
 last green record of each unit of one binary stands in `target/reads/kept`; it is replayed against the host row by row,
-and the gate says `Kept: would keep N of M units, S of T CPU-seconds`, with why the others would not be. **The standing check**
+and the gate says `Kept: N of M units were not run` (a gate that keeps none: `would keep N of M units, S of T CPU-seconds`), with why the others were not. **The standing check**
 holds each such unit's run to its record, verdict by test and read by read: at a whole gate a difference exits 105 and sets
 every record aside; those of another binary or another recorder are a miss and no red. What such a gate says otherwise is `kept.WHOLE_SAYS` and `WHOLE_READS`, a reason each, for the check alone.
 
@@ -2247,7 +2247,12 @@ whatever the gate then ends on and whichever gate it is, and no record that hold
 found in it: **whoever mends the recorder removes the directory by hand**. *A verdict is kept at a booking gate alone* (`--booking`), and only of a unit
 that a gate with no test left out has too, for a whole gate holds no other to its record. What a kept unit left in the run's directories is put back and is the run's own.
 
-**A binary beside the library is a unit too** (item 5787), under the same word, off, and the same rules; one keeper, and a store of its own for each under
+**The drain's sequence** (DECISIONS 229 §4). A whole gate holds a kept unit to its record only where a landing's gate left that record on the same binary under the same
+tools: on a commit no booking gate ran it holds none, and is red on nobody. So at the drain: a booking gate at tier 1 on the drained commit, scoped to a base that moves
+`rondata`'s crate (so that every unit of a whole gate is asked), and then the whole gate on that commit. Where the drained commit is the one the last landing's booking gate
+ran on, that gate is the first half. `target/reads/kept-drift` in the gate tree stops every whole gate until a hand that has read what was found in it removes it.
+
+**A binary beside the library is a unit too** (item 5787), under the same word and the same rules; one keeper, and a store of its own for each under
 `target/reads/kept/<binary>`, with its own list in the head. It runs as two processes, its tests in `always.tsv` and the rest (`isolated_tests.halves`), at every kind of
 gate: the first always, the second where its record does not replay. The first is asked for by name and the second by what it leaves
 out, so a test nobody named is run; a process that said another number of tests than it was asked, or another's name, is exit 125. The gate's log has one block and one
@@ -2257,7 +2262,7 @@ them, for the check alone and one way, and a script of `tools/emu` or a file of 
 What a gate says of its units, and what it files, comes once, after the last binary.
 
 **The tests' `PATH` is the gate's** (`test_runtime.TESTS_PATH`, set in `child_environment`), not its caller's: each session's shell had another, and it is a
-row of every record. A program a test comes to need elsewhere is an entry there. **What says who launched the gate is given to no test** (`reads.WITHHELD`: `LANG`, `LC_*`,
+row of every record. A program a test comes to need elsewhere is an entry there. **What says who launched the gate is given to no recorded test** (the library, the binaries beside it and the walk; the offline, debug, guard, merge-pin, clock and doc-test steps still have the caller's, and none of them is kept; `reads.WITHHELD`: `LANG`, `LC_*`,
 `TERM`, colours, `CI`, proxies, `RUST_*`, `PYTHON*`, `UV_*`, `XDG_*`): a terminal's gate keeps what a session's left. A name a list comes to hold is ours, the machine's (`reads.ENVIRONMENT`) or withheld, and a test holds each list to that.
 
 **What is held, and what grew.** The release step ends with two lines. `Reads: 13 of 15 binaries held to their lists by all

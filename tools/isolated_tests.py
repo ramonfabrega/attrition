@@ -38,7 +38,7 @@ test's 8 GiB when no run has; and its ceiling is always the unknown test's
 `docs/audit/reads/always.tsv` run whatever is kept, and a verdict is kept by the process.
 A test that printed `ok` in a process that was then stopped stays red: a
 stopped process prints no clock, and a row with no clock is not green.
-No verdict is kept (`tools/kept.py`, whose keeping is off): every unit runs. Test logs, discovery manifests and measurements survive
+A booking gate does not run a unit whose record replays (`tools/kept.py`, whose keeping is on); every other gate runs every unit. Test logs, discovery manifests and measurements survive
 failures. Resource admission is shared with other cooperating worktrees.
 """
 import argparse

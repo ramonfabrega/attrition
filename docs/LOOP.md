@@ -392,7 +392,8 @@ authority.
 5. **The gate, to a file: `zsh tools/gate_run.sh <sha> <log> --scope last
    --test-threads 8`**, never the bare `release_gate.py`, which refuses a
    session (DECISIONS 135 §3). **Whole, no `--scope`, at the drain and at
-   a pass** (DECISIONS 132 §5). `last` is the commit the last green gate
+   a pass** (DECISIONS 132 §5), **the drain's behind a tier-1 booking gate
+   on the same commit** (229 §4; `docs/TEST_PERFORMANCE.md`). `last` is the commit the last green gate
    ran on, whole or scoped, never the pass's (168 §5); a scoped booking
    gate is tier 1 (189 §2) and leaves the closed batteries' score tests to
    the drain's whole gate, and a row's lane names its own row's test, one

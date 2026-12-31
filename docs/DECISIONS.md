@@ -254,7 +254,8 @@ is append-only and amended in place, as it always was.
 - 225 amended by 226 — The finished walk, read: a landing's walk is 258 s, the kept rows had no check, nothing forces a dense walk, and an old test leaves a landing's gate before it leaves the tree (2026-12-30)
 - 226 amended by 227 — The ordinary pass off the tests' tranche: twenty-one old tests leave a landing's gate, the scores stay until the walk beside them is dense, and a gate's tools are mended where a red could pass (2026-12-30)
 - 227 amended by 228 — The ordinary pass off the third tranche on the tests: eight more old tests leave a landing's gate, no verdict is kept until the record forbids what it must, and the tests want four items more (2026-12-30)
-- 228 standing — The ordinary pass off the fourth tranche on the tests: the keeping stays off on four holes a reader ran, no record crosses a row until the gate writes the tests' `PATH`, and the subject stays the tests on Ramon's word (2026-12-30, night)
+- 228 amended by 229 — The ordinary pass off the fourth tranche on the tests: the keeping stays off on four holes a reader ran, no record crosses a row until the gate writes the tests' `PATH`, and the subject stays the tests on Ramon's word (2026-12-30, night)
+- 229 standing — The ordinary pass off the fifth tranche on the tests: the keeping is turned on as it was read and trialled, eight sequences with no way in today are the next landing's, and the whole gate is bound by CPU (2026-12-31)
 
 ## 1. Fidelity before divergence
 
@@ -28570,3 +28571,189 @@ item. The drain's sequence that would let a whole gate hold every
 kept unit (a landing's gate on the drained commit first) is item
 5786's to say and the next pass's to write. The pass's guess at the
 clock in its own notes ran an hour fast until `date` was asked.
+
+*(Amended in place, 2026-12-31: §2's line is turned, entry 229 §1, on
+the three things it named; the drain's sequence of §7 is a clause of
+`docs/LOOP.md` by 229 §4.)*
+
+## 229. The ordinary pass off the fifth tranche on the tests: the keeping is turned on as it was read and trialled, eight sequences with no way in today are the next landing's, and the whole gate is bound by CPU (2026-12-31)
+
+*The pass of 2026-12-31, fifty-seventh, from 05:38 −05:00, the `steer`
+row on Fable 5.2, called by supply. `commander` (82a42234, Opus 5.6)
+had drained the fifth tranche on the tests at `f17c500bd`
+(`gate-drain-1255.log`, whole, green), four landings, 5785 to 5788.
+Five Opus 5.6 readers read them, a landing each and one the trial;
+the pass opened the lines its rulings rest on; one Opus 5.6 builder
+built. The record is `docs/audit/2026-12-31-fable-pass-fifty-seventh.md`.
+No score moved, and nothing under `crates/`.*
+
+**§1. The keeping is on.** `KEEPING` in `tools/kept.py` is `True`
+from the pass's commit: a booking gate does not run a unit whose
+green record replays against the host row by row; a lane's gate, a
+whole gate and any gate under a verifier run every unit, as before.
+The three things 228 §2 named are done. Items 5785 and 5786 landed
+with each of A1 to A4 as a test, and reader a took each mend out of a
+copy: 33 of 35 mutants turn a test red. The trial was run, ten gates
+in two rounds, and **reader e derived it again from the logs by a
+script of its own before it read the lanes'**: over thirteen gates and
+every binary, tests the first gate ran that a kept gate neither ran
+nor named 0, the other way 0, verdicts that differ 0, and each kept
+test (3,329 and 3,128; 9,019 and 8,123) ran `ok` at its whole gate.
+And the mended keeper was read: five readers, **no `BLOCKS` that
+today's tree can reach**. The three who weighed the word (a, b, c)
+would each turn it.
+
+- **What is turned is what was read**: one word, the test that pins
+  it, and four sentences the word makes false (`kept.py`'s head,
+  `isolated_tests.py`'s, two of `docs/TEST_PERFORMANCE.md`). The
+  readers' mends are not in the commit. Mended first by the pass, the
+  line would go on over code no reader has read, which is what 228 §2
+  refused; left off for them, it waits a tranche for mends none of
+  which today's tree can meet, and the next readers will find more.
+- **What bounds every hole that is left**: a whole gate keeps nothing
+  (`kept.py:481`, `not aside`), runs every test and holds each kept
+  unit to its record. A hidden red lasts to the next whole gate or
+  the binary's next move, whichever is first: a scoped gate's
+  exposure, which the loop has carried since 168 §5.
+- **Where it pays, and where it does not**: on a landing that moves
+  documents or the client, and on a second gate. A landing that moves
+  the simulation or `rondata` moves the binaries and keeps little
+  (near ten minutes, by the rule and not run). **A landing that moves
+  the keeper's own tools or lists moves the store's head and keeps
+  nothing**: every item the tests' subject has left is such a one.
+
+**§2. What the readers found.** 2 `BLOCKS` by the letter, neither with
+a way in on today's tree (C2) or outside a write that fails (D1); 25
+`FIX-AFTER`; 1 `UNSETTLED` and one unsettled line; 17 notes. The
+floor holds under all four landings: of the mends each journal says
+it saw red, every one turns its test red taken out (24 mutations of
+5785, 35 of 5786 less two, nine tests of 5787, six faults of 5788).
+**Sentences of the tranche that are not so as written**: 5788's "no
+process outlives the gate" (a child begun after the stop's one
+listing does, twelve of twelve); 5786's "given to no test", which is
+so of the recorded processes alone, the offline, debug, guard,
+merge-pin, clock and doc-test steps having the caller's shell still;
+the handoff's "in no gate did a verdict differ", beside a red offline
+test in item 5787's whole trial gate under a load of 36.6, green when
+run once more and said nowhere; "a stall limit of 90 by default",
+which is the limit for a lane with a live child, the plain one being
+30 since the thirtieth pass, so the driver's `--stalled-after 30`
+changed nothing; and item 5787's "in every binary", which its own
+script asked of the library alone and reader e's found true.
+
+**§3. Eight sequences the word leaves open, and the rule until they
+are shut.** Each was run by a reader on the tools' own stand-ins with
+the word on, and opened by the pass at its line:
+
+| | what it does | where | its way in |
+|---|---|---|---|
+| A1 | a test leaves a file of a fixed name in the temporary directory; its `absent` row is dropped as "a name nobody had"; the next gate's red is `ok`, not run | `reads.py:458-460` | a new test that litters; the tree's two such units never replay |
+| A3 | two gates in one tree: the one that files last unlinks the other's `red` | `kept.py:396` | a gate run by hand in the gate tree past `gate_run.sh`'s lock |
+| A4 | a red that cannot be written down leaves the green record | `kept.py:366-371` | a full disk as `red` is appended |
+| B1 | a link that dyld or a spawn follows is in no row; led to a second keg while the first stands, a red is `ok`; **and with the word off a whole gate is 105 with nothing wrong** | `recorder.c:681`, `:718`, `:739` | a Homebrew upgrade of `zstd` or `z3`: one stood unit of 1,037 |
+| C2 | two test binaries of one Cargo kind and name share a unit, and the later's record keeps the first | `isolated_tests.py:1110-1115`, `:1336` | a second `tests/<name>.rs`; fifteen names are distinct |
+| E5 | a kept binary beside the library is held to no list of its own: 5 passed for 6, exit 0 | `isolated_tests.py`, `run_beside` | a damaged store; no record the runner files is so |
+| A2 | two kept units that left one window's row put it back twice, and every gate is red with nothing wrong | `kept.py:496-500` | a second test of a window in another unit; none of 548 rows today |
+| C1 | the check forgives the emulator's cache whole: a sweep's record with all 560 cache rows cut out is "none is another" | `kept.py:100-102`, `:302` | none live: the 268 forgiven at the drain are each a `stat` of a path the record names |
+
+- **Item 5790 shuts them and is the next landing, alone.** Its mends
+  are the readers' own, sketched and run in their copies (reader a's
+  `mended/`): the `absent temp` row kept and left out of `compared`; a
+  window's row laid once and held to its text; `write` reading `red`
+  again as it files; a failed append unlinking the records; the
+  recorder asking the link of a spawned path and of each absolute
+  library name; distinct names or the gate stops; a kept half held to
+  its tests; a `cache` row forgiven only where the record names its
+  path. The recorder's change makes every stood record a miss, once.
+- **Until it lands**: no landing adds a test under `crates/` (none is
+  out: 5790 goes alone); a gate in the gate tree is `gate_run.sh`'s
+  and nobody's hand; and a whole gate that is 105 on a library's name
+  is B1, read before the store is touched.
+
+**§4. The standing check, and the drain's sequence.** With the word
+off too, the check that polices the keeper is weaker than its line
+says: a unit one of whose record's rows moved under the run is passed
+over before its verdicts are compared (`kept.py:594-596`), so a kept
+verdict that turned reads "not compared" (E1, C3); a red that only a
+whole gate's verifier makes is laid on the record, exit 105 and every
+store set aside for a hand (E6; 225 of the 894 held units ask a
+verifier); a binary beside the library whose input moved is held to
+nothing and named nowhere (C3); and a whole gate that holds one
+record of a thousand is as green as one that holds them all, its
+count read by no tool (A6). Each is item 5791's. **The drain's
+sequence is a clause of `docs/LOOP.md` now**: a booking gate at tier 1
+on the drained commit, scoped to a base that moves `rondata`'s crate,
+and then the whole gate on that commit, since a whole gate holds only
+what a landing's gate left on the same binary under the same head.
+The last drain kept to it by a journal's paragraph, and held 894.
+
+**§5. The steps beside.** D1 is live with the word off and is mended
+in the pass (builder M): a step beside that passes and whose output's
+write then fails once kills its chain's thread outside the `try`
+(`steps_beside.py:258`), the chain's later steps never run, and the
+gate exits 0 with `Lane verdict: green`. `handover.py push` refuses
+such a log, for `gates.py` reads `8 of 9`; a lane reads the exit.
+With it: the forgiven verdict line held until the joins (D2), the
+case no test drove (D7) and the stall's limits (§8). D3 to D6 are
+item 5791's: a release step red by itself printed as stopped in a
+window of half a second, a stopped release step counted a full gate
+by `lane_gates.py`, the child that outlives the stop, and, unsettled,
+whether the gate's own load now earns its offline red a second run.
+
+**§6. Item 5789 is seated, amended** (reader c's C10). Its numbers
+stand and two of its means do not: asked at its start the client's
+half has four seats, for the library's pool holds its eight until its
+last lease closes (37.9 s into item 5787's T3); and the memory is
+booked already (6,144 MiB). The build is the order: with the library
+kept, the client's binary runs last in the lane, starts at the pool's
+last closed lease, and on eight seats. T3's release step, 136.7 s,
+becomes about 96 by the ledger, not run. It is behind 5790.
+
+**§7. The subject stays the tests, on Ramon's word of 2026-12-30,
+and the pass says what that word now buys.** Against 223 §4.5's
+targets: a landing that moved nothing the library reads, under two
+minutes, is 2.5; a client landing 4.2, about 3.5 with item 5789; a
+landing that moves the simulation, under eight, is near ten behind
+its lane's whole gate; the pass's gate, under twenty, is 40.5.
+
+- **The whole gate is bound by CPU and no longer by packing**
+  (`gate-drain-1255.log`): 15,611 CPU-seconds of the library's tests,
+  4,646 of the dense walk and the binaries beside them, some 23,800
+  in all, on a host of twelve performance cores and four others: 33
+  minutes on the twelve, 25 on all sixteen, were nothing ever to
+  wait. Under twenty is fewer CPU-seconds, which is the tick's and
+  the sums' own speed (223 §6.3, Ramon's), or fewer whole gates.
+- **What the loop can still build on this line without him**: items
+  5790 and 5791 (the readers'), 5789, and 5792 (the merge's pins
+  beside the build and the walk's readers held by the walker's hash:
+  a gate that moved nothing at about two minutes). **None of the four
+  is paid by the keeping**, each moving its head.
+- **Put to Ramon**, beside his two of 228 §5: that the client's lanes
+  go out again beside these, since a client landing is where a kept
+  library is 4.2 minutes for ten and the tests' own items are where
+  it is nothing; and that a pass which moved no binary be gated by a
+  booking gate over the drain's records and not whole (this pass's
+  would have been some five minutes for forty), which changes what a
+  pass's gate proves and is his by 188 §2.
+
+**§8. The stall.** `lanewait.py`'s `--stalled-after` stays 30. The
+limit under a live child, 90 for any child, named item 5785's hung
+script at 90.8 minutes. Reader d measured single quiet stretches over
+176 items' transcripts: at a gate 90.6 (51.2 since item 5777), at a
+mutation batch 73.2, under any other child of a lane's own 42.3. **75
+where no child is a gate or a capture's waiter, 120 where one is**
+(builder M).
+
+**§9. Not done, said here.** No still was drawn: no file of the
+client, the renderer or the simulation moved. Act 8's scan was not
+run, the blind list's open count standing at 53. No outside branch
+moved, so act 13 settled nothing. The pass ran no mutant of its own:
+every "ran" above is a reader's, on stand-ins and on the stood
+records, and the pass opened each at its line. Reader e's E4 (a kept
+test prints the line of one that ran, and which were kept is in a
+report directory swept after a day) and E9 (a caller's exported
+`RON_*_ONLY` narrows a test with no line of the log) are item 5791's;
+reader a's lock in `Keeper.ask`, reader c's `#[should_panic]` and the
+tests owed to four unheld words (`came_to`'s second half, `void`, the
+marked half's exit, the emulator's one way) ride items 5790 and 5791.
+The pass's notes ran fast on a guessed clock again, until `date`.

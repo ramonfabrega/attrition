@@ -26,8 +26,9 @@ head is an empty one.
 **A red unit has no record** (`Keeper.came_to`): what stood for a test that came out red goes
 as it comes out, whatever the gate then ends on, and at every kind of gate.
 
-**The keeping is off** (`KEEPING`): every unit runs in every gate, and a gate prints what
-it would have kept. The word is this file's alone: no flag and no variable sets it.
+**The keeping is on** (`KEEPING`, since the pass of 2026-12-31): a booking gate does not run a unit
+whose record replays, and every other gate runs every unit and prints what it would have kept. The
+word is this file's alone: no flag and no variable sets it.
 
 **The standing check** (`Keeper.hold`): each unit whose record replayed and that was run is
 held to it, its verdict test by test and its rows by the row. A row in one and not in the
@@ -36,7 +37,7 @@ gate that is red (`DRIFT`) and every record is set aside, and so is a check that
 records of this binary stand. **While that directory stands nothing is kept or filed and a
 whole gate is red**, by what was found in it: whoever mends the recorder removes it by hand.
 A gate that is not whole says a disagreement, is not red, and drops that unit's record: there it runs
-only while the keeping is off. A row the host itself has changed since is no such input, and its
+only where the unit ran, at a lane's gate or with the keeping off. A row the host itself has changed since is no such input, and its
 unit is counted as not compared.
 
 **A whole gate says other variables than the gate that left the record**, which is a
@@ -63,8 +64,8 @@ import reads
 ROOT = Path(__file__).resolve().parents[1]
 STORE = ROOT / 'target/reads/kept'
 BINARY = 'lib-rondata'
-# **Whether a verdict is kept.** A pass's to turn on (DECISIONS 227 §3), and this line's alone.
-KEEPING = False
+# **Whether a verdict is kept.** Turned on by the pass of 2026-12-31 (DECISIONS 229 §1), and this line's alone.
+KEEPING = True
 # What decides what is recorded, judged and kept, beside the library's list and the marks.
 TOOLS = tuple(ROOT / 'tools' / name for name in ('kept.py', 'reads.py', 'isolated_tests.py', 'test_runtime.py'))
 # The one variable whose files a reader asks for by name. Every other's are a process's own,
@@ -437,7 +438,7 @@ class Keeper:
     def ask(self, asked, environ):
         """`{number: Asked}` of units about to start under `environ`; replays each one's record.
         The answer is those that are not to run (`kept`, with the other binaries'), and is
-        empty while the keeping is off."""
+        empty at a gate that is no booking gate, under the verifiers, and with the keeping off."""
         self.asked.update(asked)
         self.environ = {**self.environ, **environ}
         if self.drift is None:
