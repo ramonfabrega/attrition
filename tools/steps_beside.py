@@ -124,13 +124,15 @@ def stop(child, patience=PATIENCE):
     look()
     wait(lambda: not left, ask)
     wait(lambda: not left, kill)
-    if left or failed:
+    said = []
+    if failed:
+        said.append(f'{len(failed)} of {looks} listings of what it began failed, the last with {failed[-1]}: '
+                    'one it began may outlive the gate')
+    if left:
+        said.append(f"not ended: {', '.join(map(str, sorted(left.values())))}")
+    if said:
         with contextlib.suppress(OSError, ValueError):  # What is stopped after this one is still to stop.
-            print(f'Stopping process {child.pid}: '
-                  + '; '.join([f'{len(failed)} of {looks} listings of what it began failed, the last with '
-                               f'{failed[-1]}: one it began may outlive the gate'] * bool(failed)
-                              + [f"not ended: {', '.join(map(str, sorted(left.values())))}"] * bool(left)),
-                  file=sys.stderr, flush=True)
+            print(f"Stopping process {child.pid}: {'; '.join(said)}", file=sys.stderr, flush=True)
 
 
 class Children:
@@ -175,11 +177,25 @@ class Children:
                 self.live.pop(me, None)
 
     def halt(self, threads):
+        """Stop each of the `threads`' children, whatever the stop of one before it raised. That is said
+        once all are stopped and not raised: the red or the signal they are stopped for is the gate's
+        exit. What is no `Exception`, a Ctrl-C, goes on then."""
         with self.lock:
             self.halted.update(threads)
             children = [self.live[t] for t in threads if t in self.live]
+        failed = []
         for child in children:
-            stop(child)
+            try:
+                stop(child)
+            except BaseException as error:  # noqa: B036 - said, or raised again, below.
+                failed.append((child.pid, error))
+        for pid, error in failed:
+            with contextlib.suppress(OSError, ValueError):
+                print(f'Stopping process {pid} failed, {type(error).__name__}: {error}: it or one it began may outlive the gate',
+                      file=sys.stderr, flush=True)
+        for _, error in failed:
+            if not isinstance(error, Exception):
+                raise error
 
     def forget(self, thread):
         with self.lock:
