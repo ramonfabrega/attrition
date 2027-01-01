@@ -3408,14 +3408,13 @@ def steps_line(commands, reached):
 
 def merge_pins_line(log, returncode):
     """`Merge pins: red on …` — the tests the merge-pins step failed, read
-    off its log, or its exit when it names none (a build error, a kill), and what
-    its red is to the release step it runs beside (item 5792)."""
-    beside = ': the release step beside them is stopped for it, or never began'
+    off its log, or its exit when it names none (a build error, a kill). What its red is to the
+    release step beside it is not known here: `Step red: merge pins …; stopped for it: …` says it (item 5801)."""
     try:
         failed = summarize_tests(log, release_completed=False)['failed_tests'] if Path(log).is_file() else []
     except (OSError, ValueError) as error:
-        return f'Merge pins: exit {returncode}, cannot read {log}: {error}{beside}'
-    return ('Merge pins: ' + (f"red on {', '.join(failed)}" if failed else f'exit {returncode}, no test named') + beside)
+        return f'Merge pins: exit {returncode}, cannot read {log}: {error}'
+    return 'Merge pins: ' + (f"red on {', '.join(failed)}" if failed else f'exit {returncode}, no test named')
 
 
 def _check_offline_result(log, jobs):

@@ -12,8 +12,10 @@ What it holds to, each a case of `tools/explore/test_steps_beside.py`:
   red while the front still reads what that step left stops nobody (item 5793),
   or what still runs once that exit is forgiven (item 5795);
 * a step of the front that has ended is never said stopped: green, it says so before
-  what it left is read, and a chain red meanwhile stops the others and what comes next;
-* a stopped step's line names the file that has what it said, and each test red in it;
+  what it left is read, and a chain red meanwhile stops the others and what comes next,
+  as one does while the front waits for a chain it began behind that step (item 5801);
+* a stopped step's line names the file that has what it said, where there is one, and each
+  test red in it; one whose command was not started is said `not begun` (item 5801);
 * a chain that ended with a step unrun, or whose output could not be written, is
   a red: no thread dies in silence under a green gate;
 * a chain the front begins behind one of its own steps is held to all of this from there on;
@@ -184,10 +186,15 @@ class Children:
 
     def __init__(self):
         self.lock = threading.Lock()
-        self.live, self.halted = {}, set()
+        self.live, self.halted, self.begun = {}, set(), set()
 
     def stopped(self):
         return threading.get_ident() in self.halted
+
+    def next_step(self):
+        """This thread is at a step none of whose commands has been started."""
+        with self.lock:
+            self.begun.discard(threading.get_ident())
 
     def check(self):
         if self.stopped():
@@ -208,6 +215,7 @@ class Children:
         child.kernel_id = _id_of(child.pid)
         with self.lock:
             self.live[me] = child
+            self.begun.add(me)
             late = me in self.halted
         try:
             if late:  # Halted between the check and the start.
@@ -244,6 +252,7 @@ class Children:
     def forget(self, thread):
         with self.lock:
             self.halted.discard(thread)
+            self.begun.discard(thread)
 
 
 CHILDREN = Children()
@@ -317,10 +326,13 @@ class Split:
 RED_TEST = re.compile(rb'^test (\S+)(?: - should panic)? \.\.\. FAILED\s*$', re.M)
 
 
-def stopped_line(who, path, data):
-    """`Step stopped: …`: where what the step had said is, and the tests red in it already, `data` being that."""
+def stopped_line(who, path, data, begun):
+    """`Step stopped: …`: where what the step had said is, and the tests red in it already, `data` being that;
+    or `Step not begun: …`. `lane_gates.STOPPED` reads both."""
+    if not begun:
+        return f'Step not begun: {who}'
     red = [name.decode('utf-8', 'replace') for name in dict.fromkeys(RED_TEST.findall(data))]
-    return (f'Step stopped: {who}' + (f'; what it had said is {path}' if path else '')
+    return (f'Step stopped: {who}' + (f'; what it had said is {path}' if path and os.path.exists(path) else '')
             + (f"; red in it already: {', '.join(red)}" if red else ''))
 
 
@@ -342,35 +354,44 @@ def run_beside(chains, step, front, *, name, where=lambda command: '', children=
     # `own`: whether the front's step has exited by itself, `RED` or `GREEN`, and is not left yet.
     RED, GREEN = 'red', 'green'
     split, on, own = Split(sys.stdout), [('the front', '')], []
+    between = [True]  # The front is at no step: the one it is named by has ended, and the next is not come to.
 
     def red(who, error):
         with lock:
             reds.append((who, error))
             return len(reds) == 1 and own != [RED]
 
+    def stopped_for_it(ends):
+        named = [who if thread in children.begun else f'{who} (not begun)' for thread, who in ends.items() if who]
+        return f"; stopped for it: {', '.join(named)}" if named else ''
+
     def leave(goes_on):
         """The front's step is behind it, and its exit was no red or is forgiven. One said of a chain while
         what the step left was read is then the first: it stops what still runs, and the front where it `goes_on`."""
         with lock:
-            forgiven, late, behind = own == [RED], bool(own and reds), on[0][0]
+            # Any red said by now stops a front that goes on, be it one that halted nobody: a write that failed (item 5801).
+            forgiven, late, behind = own == [RED], bool(reds and (own or goes_on)), on[0][0]
             own.clear()
             ends = dict(running) if late and forgiven else {}
-            if late and goes_on:
-                on[0] = None  # Stopped between two steps: the one behind it has ended, and the next is not begun.
+            between[0] = goes_on
         if not late:
             return
         if forgiven:
             with contextlib.suppress(Exception), split.lock:
                 split._out(f'{behind.capitalize()} forgiven, and the first red is {reds[0][0]}'.encode()
-                           + (f"; stopped for it: {', '.join(ends.values())}" if ends else '').encode() + b'\n')
+                           + stopped_for_it(ends).encode() + b'\n')
         children.halt([*ends, *([me] if goes_on else [])])
         if goes_on:
             children.check()
 
     def at(command):
         leave(True)
+        children.next_step()
         with lock:
-            on[0] = name(command), where(command)
+            if not reds:  # One said since stops the front still between the two.
+                on[0], between[0] = (name(command), where(command)), False
+        if between[0]:
+            leave(True)
 
     def exited(red):
         with lock:
@@ -384,6 +405,7 @@ def run_beside(chains, step, front, *, name, where=lambda command: '', children=
                 who = name(command)
                 with lock:
                     running[mine] = who
+                children.next_step()
                 split.hold(mine)
                 ran = False
                 try:
@@ -395,17 +417,17 @@ def run_beside(chains, step, front, *, name, where=lambda command: '', children=
                 except BaseException as error:  # noqa: B036 - raised again on the gate's thread.
                     if mine in children.halted:
                         with contextlib.suppress(Exception):  # The gate is red already.
-                            split.give(mine, stopped=lambda data: stopped_line(who, where(command), data))
+                            split.give(mine, stopped=lambda data: stopped_line(who, where(command), data, mine in children.begun))
                         return
                     first = red(who, error)
                     with lock:
                         ends = {t: w for t, w in running.items() if t != mine} if first else {}
                         if first and not front_done.is_set() and not own:
-                            ends[me] = on[0][0]
+                            ends[me] = None if between[0] else on[0][0]
                     with contextlib.suppress(Exception):  # The red is told; what it stops is still to stop.
                         split.give(mine, last=f'Step red: {who}, {said_of(error)}'
                                    + (f'; it had ended green, and what it said is {where(command)}' if ran else '')
-                                   + (f"; stopped for it: {', '.join(ends.values())}" if ends else ''))
+                                   + stopped_for_it(ends))
                     children.halt(list(ends))
                     return
         finally:
@@ -438,8 +460,9 @@ def run_beside(chains, step, front, *, name, where=lambda command: '', children=
                 threads.append(thread)
                 thread.start()
                 running[thread.ident] = name(chain[0])
-        # A red already said is about to stop this thread, and nothing more begins.
-        while not begun or thread.is_alive() and not ready():
+        if not begun:
+            leave(True)  # A red said since: nothing more begins.
+        while thread.is_alive() and not ready():
             children.sleep(0.05)
     threads = [thread_of(chain) for chain in chains if chain]
     print('Beside: ' + '; '.join(', then '.join(map(name, chain)) for chain in chains if chain)
@@ -483,9 +506,9 @@ def run_beside(chains, step, front, *, name, where=lambda command: '', children=
             thread.join()
         raise
     finally:
-        stopped = me in children.halted and on[0] is not None
+        stopped = me in children.halted and not between[0]
         try:
-            split.give(me, stopped=(lambda data: stopped_line(*on[0], data)) if stopped else None)
+            split.give(me, stopped=(lambda data: stopped_line(*on[0], data, me in children.begun)) if stopped else None)
         finally:
             sys.stdout = real
             for ident in [me] + [t.ident for t in threads]:

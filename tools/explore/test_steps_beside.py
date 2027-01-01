@@ -145,7 +145,18 @@ def drive(here):
         if plan.get('thread ends') and threading.current_thread().name.startswith('beside-clippy') \
                 and (here / f"ended-{plan['thread ends']}").exists():
             sys.exit()
+        # One that is halted between two of its steps.
+        if plan.get('thread waits') and threading.current_thread().name.startswith('beside-clippy') \
+                and (here / f"ended-{plan['thread waits']}").exists():
+            (here / 'between-steps').touch()
+            while not steps_beside.CHILDREN.stopped():
+                time.sleep(0.02)
         return hold(split, thread)
+    slot = gate.lane_release_slot
+
+    def slot_of(**how):
+        (here / 'at-slot').touch()
+        return slot(**how)
     reports = gate._release_reports
 
     def reading(*rest):
@@ -176,6 +187,7 @@ def drive(here):
             patch.object(gate, 'run_logged', stand), patch.object(gate, '_REAL_RUN', stand), \
             patch.object(threading.Thread, 'join', joined), patch.object(steps_beside.Split, 'hold', held), \
             patch.object(gate, '_release_reports', reading), patch.object(gate, '_run_step', step_of), \
+            patch.object(gate, 'lane_release_slot', slot_of), \
             patch.object(gate, 'host_load', return_value=1.0), patch.object(gate, 'refuse_stale_agent_worktrees'), \
             patch.object(gate, 'branch_paths', return_value=['crates/sim/src/ai/army.rs', 'crates/client/src/main.rs']), \
             patch.object(gate, 'refuse_a_bare_booking_gate'), patch.object(gate, 'bare_gate_lock', return_value=None), \
@@ -547,6 +559,116 @@ class StepsBeside(unittest.TestCase):
         self.assertNotEqual(code, 0)
         self.assertFalse((self.here / 'began-release').exists())
         self.assertIn('Gate red: merge pins, exit 101', '\n'.join(lines))
+
+    def test_a_green_guard_is_printed_whole_whatever_is_red_while_the_pins_build(self):
+        """Pass 1260's B1: at every booking gate the front stands there for as long as the pins build, its guard behind it."""
+        for red, plan in (('offline', dict(offline=dict(wait=['began-merge-pins', 'began-debug'], exit=7), merge_pins=dict(wait=['never'], grandchild=True))),
+                          ('merge pins', dict(merge_pins=dict(wait=['ended-offline', 'began-debug'], exit=101)))):
+            with self.subTest(red=red):
+                self.empty()
+                gate = self.start(booking=True, debug=dict(wait=['never']), **plan)
+                code, lines = self.ended(gate)
+                self.assertNotEqual(code, 0)
+                self.order(lines, f'Step red: {red}, exit ', 'guard begins', f'Gate red: {red}, exit ', 'Gate steps: ')
+                self.assertIn('guard says its own', lines)
+                self.assertFalse([l for l in lines if l.startswith(('Step stopped: guard', 'Step not begun: guard'))])
+                stopped = next(l for l in lines if l.startswith(f'Step red: {red}')).partition('; stopped for it: ')[2]
+                self.assertEqual(stopped.split(', '), ['debug'] + (['merge pins'] if red == 'offline' else []))
+                self.assertIn('; not reached: release, clock', next(l for l in lines if l.startswith('Gate steps: ')))
+
+    def test_a_red_as_the_front_comes_to_its_next_step_stops_neither(self):
+        """Between two steps there is nobody to stop: the pins are built, and the release step is not come to."""
+        import io
+        children, red, out = steps_beside.Children(), threading.Event(), io.StringIO()
+        came_to = []
+
+        def step(command):
+            if command == 'offline':
+                red.wait(WITHIN)
+                raise OSError('red')
+            while command == 'pins':
+                children.sleep(0.02)
+
+        def front(at, begin, exited):
+            at('guard')
+            print('guard says its own')
+            exited(False)
+            begin(['pins'], lambda: True)
+            red.set()
+            while not children.stopped():
+                time.sleep(0.01)
+            at('release')
+            came_to.append('release')
+        with contextlib.redirect_stdout(out), self.assertRaisesRegex(OSError, 'red'):
+            steps_beside.run_beside([['offline']], step, front, name=str, children=children)
+        self.assertEqual(came_to, [])
+        lines = out.getvalue().splitlines()
+        self.assertIn('Step red: offline, OSError: red; stopped for it: pins (not begun)', lines)  # No command of it was started.
+        self.assertEqual([l for l in lines if l.startswith(('Step stopped', 'Step not begun'))], ['Step not begun: pins'])
+        self.assertIn('guard says its own', lines)
+
+    def read_by_lane_gates(self):
+        """What `lane_gates.py` makes of the log."""
+        import lane_gates
+        run, said = {'slot_s': None, 'start': None, 'end': None}, self.said()
+        lane_gates.read_summary(run, said, lane_gates.GATE_MINUTES.findall(said)[-1])
+        lane_gates.finish(run)
+        return run
+
+    def test_a_step_that_never_began_is_not_said_stopped(self):
+        """Pass 1260's B3: a release step at its lane's slot was `Step stopped: release`, of a file that is not there."""
+        import fcntl
+        with open(self.here / 'slot.lock', 'w') as slot:
+            fcntl.flock(slot, fcntl.LOCK_EX)
+            code, lines = self.ended(self.start(offline=dict(wait=['at-slot', 'ended-debug'], exit=7)))
+        self.assertNotEqual(code, 0)
+        self.assertFalse((self.here / 'began-release').exists() or (self.here / 'report/release-tests.log').exists())
+        self.assertIn('Step red: offline, exit 7; stopped for it: release (not begun)', lines)
+        self.assertEqual([l for l in lines if l.startswith(('Step stopped', 'Step not begun'))], ['Step not begun: release'])
+        # The gate's last lines say the same of it.
+        for starts in 'Gate steps: ', 'Gate minutes: ':
+            self.assertIn('; not reached: release, clock', next(l for l in lines if l.startswith(starts)))
+        self.assertTrue(self.read()['verdict'].startswith('red'), self.read())
+        self.assertEqual(self.read()['steps'], '7 of 9')
+        run = self.read_by_lane_gates()
+        self.assertEqual((run['cut'], run['full']), (True, False))
+
+    def test_a_chain_s_next_step_halted_before_it_began_is_not_said_stopped(self):
+        code, lines = self.ended(self.start(thread_waits='clippy', offline=dict(wait=['between-steps', 'began-release'], exit=7),
+                                            release=dict(wait=['never'])))
+        self.assertNotEqual(code, 0)
+        self.assertFalse((self.here / 'began-survey').exists())
+        self.assertIn('Step red: offline, exit 7; stopped for it: survey (not begun), release', lines)
+        said = [l for l in lines if l.startswith(('Step stopped', 'Step not begun'))]
+        self.assertEqual(said[0], 'Step not begun: survey')
+        self.assertRegex(said[1], r'^Step stopped: release; what it had said is \S+/release-tests\.log$')
+        self.assertTrue((self.here / 'report/release-tests.log').exists())
+        self.assertIn('; not reached: survey, debug, clock', next(l for l in lines if l.startswith('Gate steps: ')))
+
+    def test_a_pin_red_is_named_and_nothing_is_said_of_the_release_step_by_it(self):
+        """Pass 1260's B2: `is stopped for it, or never began`, over a release step printed whole."""
+        for end, plan in (('green', dict(release=dict(wait=['began-merge-pins']))), ('red', dict(release=dict(failed=True, exit=101)))):
+            with self.subTest(end=end):
+                self.empty()
+                code, lines = self.ended(self.start(booking=True, merge_pins=dict(builds=[], wait=['front-ended'], exit=101), **plan))
+                self.assertNotEqual(code, 0)
+                import release_gate
+                line, = [l for l in lines if l.startswith('Merge pins: ')]
+                self.assertRegex(line, rf'^Merge pins: red on \S*{release_gate.MERGE_PINS[0]}$')
+                self.order(lines, 'Merge pins: ', 'Step red: merge pins, exit 101', 'release begins', 'Test summary: ')
+                self.assertNotIn('stopped for it', next(l for l in lines if l.startswith('Step red: merge pins')))
+
+    def test_what_stood_in_line_is_not_written_as_the_guard_runs_and_the_gate_ends(self):
+        """The red of that write halted nobody, and a booking gate's front stood for good where it begins the pins."""
+        gate = self.start(booking=True, write_fails='guard begins', guard=dict(wait=['ended-offline', 'ended-debug', 'go']))
+        self.until('ended-offline', 'ended-debug', 'began-guard', gate=gate)
+        while sum(f'{chain} begins' in self.said() for chain in ('offline', 'debug')) < 2:
+            time.sleep(0.02)
+        (self.here / 'go').touch()
+        code, lines = self.ended(gate)
+        self.assertNotEqual(code, 0)
+        self.assertTrue([l for l in lines if l.startswith('Gate red: ') and 'OSError' in l], '\n'.join(lines))
+        self.assertFalse((self.here / 'began-release').exists())
 
     def test_a_guard_red_begins_no_pins(self):
         gate = self.start(booking=True, guard=dict(exit=9))

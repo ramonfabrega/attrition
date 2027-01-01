@@ -4284,14 +4284,11 @@ class MergePins(unittest.TestCase):
         calls, out, error = booking_calls(release_log=red, fail='merge pins')
         self.assertIsInstance(error, subprocess.CalledProcessError)
         self.assertEqual([gate.step_name(c) for c in calls][-1], 'merge pins')
-        self.assertIn('\nMerge pins: red on rondata::census::tests::the_census_s_simulation_share_is_pinned: the release step '
-                      'beside them is stopped for it, or never began\n', '\n' + out)
+        self.assertIn('\nMerge pins: red on rondata::census::tests::the_census_s_simulation_share_is_pinned\n', '\n' + out)
         for log, said in ('/no/such/log', 'exit 137, no test named'), (Path(__file__).parent, 'exit 137, no test named'):
-            self.assertEqual(gate.merge_pins_line(log, 137),
-                             f'Merge pins: {said}: the release step beside them is stopped for it, or never began')
+            self.assertEqual(gate.merge_pins_line(log, 137), f'Merge pins: {said}')
         with patch.object(gate, 'summarize_tests', side_effect=OSError('unreadable')):
-            self.assertEqual(gate.merge_pins_line(__file__, 137), f'Merge pins: exit 137, cannot read {__file__}: unreadable: '
-                             'the release step beside them is stopped for it, or never began')
+            self.assertEqual(gate.merge_pins_line(__file__, 137), f'Merge pins: exit 137, cannot read {__file__}: unreadable')
         self.assertIn('not reached: release, clock', out)
 
     def test_a_lane_gate_runs_no_merge_pins(self):
