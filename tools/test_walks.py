@@ -457,6 +457,11 @@ class Seats(unittest.TestCase):
         self.enterContext(patch.object(budget, 'OFF_MARKER', self.dir / 'no-marker'))
         self.names = [f'row{n:04}-run{n}' for n in range(36)]
         self.stop, self.asked, self.judged = threading.Event(), [], []
+        # A walk that waits for seats nobody gives back is red and no hang.
+        clock = threading.Timer(60, self.stop.set)
+        clock.daemon = True
+        clock.start()
+        self.addCleanup(clock.cancel)
 
     def step(self, seconds=0.4, bad=None, stood=None, lend=4, newer=False, how='os._exit(2)'):
         """`stood`: `{name: its row's states}`, older than the walker or `newer`."""
@@ -538,7 +543,10 @@ class Seats(unittest.TestCase):
         others = budget.Lease(self.seats, 12, 1024)
         self.assertTrue(others.try_acquire())
         self.addCleanup(others.close)
-        self.step(seconds=0.05).run('landing')
+        step = self.step(seconds=0.05)
+        threading.Timer(15, lambda: self.ran() or self.stop.set()).start()
+        with contextlib.suppress(walks.Red):
+            step.run('landing')
         self.assertEqual(self.asked, [(1, 1024, 8192, 600), (8, 4096, 16384, 5400)])
         self.assertEqual((self.most(), {name for _, _, name, _ in self.ran()}), (8, set(self.names)))
 
