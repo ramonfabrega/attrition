@@ -275,7 +275,7 @@ class Split:
     bytes, is kept in it until it is given out whole."""
 
     def __init__(self, real):
-        self.real, self.lock, self.parts = real, threading.RLock(), {}
+        self.real, self.lock, self.parts, self.behind = real, threading.RLock(), {}, {}
         self.encoding, self.errors = getattr(real, 'encoding', None) or 'utf-8', 'backslashreplace'
         self.buffer = _Bytes(self)
 
@@ -310,13 +310,20 @@ class Split:
         with self.lock:
             self.parts.setdefault(thread, [])
 
-    def give(self, thread, *, stopped=None, last=''):
-        """The thread's part, whole, and `last` under it, or `stopped` of the part in its place;
-        the thread writes through again."""
+    def step_ended(self, thread):
+        """What the thread's part has by now is of steps that have ended: a stop of the next leaves it."""
         with self.lock:
-            data = b''.join(self.parts.pop(thread, []))
+            self.behind[thread] = len(self.parts.get(thread, []))
+
+    def give(self, thread, *, stopped=None, last=''):
+        """The thread's part, whole, and `last` under it, or `stopped` of its step's own in that one's place,
+        `(what is kept of it, the line)`; the thread writes through again."""
+        with self.lock:
+            part, behind = self.parts.pop(thread, []), self.behind.pop(thread, 0)
+            data = b''.join(part)
             if stopped is not None:
-                data, last = b'', stopped(data)
+                kept, last = stopped(b''.join(part[behind:]))
+                data = b''.join(part[:behind]) + kept
             if data and not data.endswith(b'\n'):
                 data += b'\n'
             self._out(data + (f'{last}\n'.encode() if last else b''))
@@ -327,12 +334,13 @@ RED_TEST = re.compile(rb'^test (\S+)(?: - should panic)? \.\.\. FAILED\s*$', re.
 
 
 def stopped_line(who, path, data, begun):
-    """`Step stopped: …`: where what the step had said is, and the tests red in it already, `data` being that;
-    or `Step not begun: …`. `lane_gates.STOPPED` reads both."""
+    """Nothing of `data`, what the step had said, and `Step stopped: …`: where that is, and the tests red in it
+    already; or, its command not started, all of it, which no file has, and `Step not begun: …`.
+    `lane_gates.STOPPED` reads both."""
     if not begun:
-        return f'Step not begun: {who}'
+        return data, f'Step not begun: {who}'
     red = [name.decode('utf-8', 'replace') for name in dict.fromkeys(RED_TEST.findall(data))]
-    return (f'Step stopped: {who}' + (f'; what it had said is {path}' if path and os.path.exists(path) else '')
+    return b'', (f'Step stopped: {who}' + (f'; what it had said is {path}' if path and os.path.exists(path) else '')
             + (f"; red in it already: {', '.join(red)}" if red else ''))
 
 
@@ -387,6 +395,7 @@ def run_beside(chains, step, front, *, name, where=lambda command: '', children=
     def at(command):
         leave(True)
         children.next_step()
+        split.step_ended(me)
         with lock:
             if not reds:  # One said since stops the front still between the two.
                 on[0], between[0] = (name(command), where(command)), False

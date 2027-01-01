@@ -259,6 +259,7 @@ class StepsBeside(unittest.TestCase):
                    'Step red: offline, exit 7; stopped for it: ', 'Gate red: offline, exit 7',
                    'Lane verdict: red in the offline step', 'Gate minutes: ', 'Gate steps: ')
         self.assertNotIn('release begins', lines)  # Nothing of the release step's, stopped or not.
+        self.order(lines, 'guard begins', 'guard says its own', 'Step stopped: release')  # The step before it ended green.
         self.assertRegex('\n'.join(lines), r'(?m)^Step stopped: release; what it had said is \S+/release-tests\.log$')
         self.assertFalse((self.here / 'ended-release').exists())
         self.assertIn("returned non-zero exit status 7", lines[-1])
@@ -630,6 +631,8 @@ class StepsBeside(unittest.TestCase):
             self.assertIn('; not reached: release, clock', next(l for l in lines if l.startswith(starts)))
         self.assertTrue(self.read()['verdict'].startswith('red'), self.read())
         self.assertEqual(self.read()['steps'], '7 of 9')
+        # No file has what was said ahead of the command, and the guard ended green.
+        self.order(lines, 'guard begins', 'guard says its own', 'Lane release: ', 'Step not begun: release')
         run = self.read_by_lane_gates()
         self.assertEqual((run['cut'], run['full']), (True, False))
 
