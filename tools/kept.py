@@ -43,18 +43,23 @@ A gate that is not whole says a disagreement, is not red, and drops that unit's 
 only where the unit ran, at a lane's gate or with the keeping off. A row the host itself has changed since is no such input, nor is what the run
 then read of that place: its unit is said to be held in part, and by its verdicts and its every
 other row (item 5791). What follows from such a row is not compared, and the record goes: a verdict that turned in a unit
-that read the row anew, a read beneath a name that was not there, one of a file its new words name. A binary beside the
-library whose record was held to nothing is named, with why; the library's units are counted, the first of them named.
+that read the row anew, a read beneath a name that was not there, one of a file its new words name. A row that nothing explains
+beside such a verdict is said in its line and turns no exit, for a red path reads files of its own (DECISIONS 231 §2). In a directory whose listing
+moved a name is new where it was none of those that stood when the record was asked (`Keeper.new_in`). A binary beside the
+library whose record was held to nothing is named, with why, but one whose every test is marked; the library's units are counted, the first of them named.
 
-**How many of those kept were held**: a gate that keeps a unit leaves its name in the store's `since`, and the next whole
-gate says how many of them it held, and which not.
+**How many of those kept were held**: a gate that keeps a unit leaves its name in the store's `since`, and its binary's digest; the next whole
+gate says how many of them it held on that binary, which not, and which were kept on a binary that no whole gate ran since.
 
 **A red is told from the keeper's own by a run** (`Keeper.told_by_a_run`, DECISIONS 230 §2). Where a unit's tests
 are `FAILED` that its record says `ok`, and it asks for a variable a whole gate said otherwise than the
 record's gate (a verifier, the stride), the unit runs once more as that gate said them, by the runner's own path, and
 that run is held to the record whole. Green, and its every row the record's: the red is the whole gate's own, a read
-its red path made with it, the record goes and no store is set aside. Else, and where the run cannot be made,
-the keeper kept a red. That run is filed nowhere.
+its red path made with it, the record goes and no store is set aside. `FAILED` by its tests, or green by other reads: the keeper kept a red.
+A run that could not be made, one that ended on an exit not its tests' (a kill, a timeout, a lost lease), and one whose verdict turned
+with a row that had moved by then tell nothing (DECISIONS 231 §2): the gate is red for the test, the record goes, no store is
+set aside, and the line says which it was. That run is filed nowhere. **A stop under it costs the check**: each record it was to hold has
+gone already, so no later gate says that one was kept red, and the line of the stop names the units and their tests, to be run by hand.
 
 **A whole gate says other variables than the gate that left the record**, which is a
 landing's: its own is `unkept` by each verifier, so the one that stands is left standing
@@ -67,7 +72,6 @@ import fcntl
 import functools
 import gzip
 import hashlib
-import itertools
 import json
 import os
 from pathlib import Path
@@ -136,9 +140,8 @@ RECORDED_BY = 'DYLD_INSERT_LIBRARIES'
 # What a unit whose record could never have been held to is not kept for.
 OF_ANOTHER = (NOT_WHOLE, OTHER_RULES, SET_ASIDE, 'no green record', 'another binary', 'another system', 'another recorder')
 SHOWN = 8
-NAMES_IN = 2**20  # The largest file asked whether it names another,
+NAMES_IN = 2**20  # The largest file asked whether it names another.
 WAIT_SAID = 10  # Seconds in wait of another gate's filing before a line says so.
-NEW_AT_ONCE = 10  # and how many names of one directory are asked whether they are its new ones.
 
 
 class Asked(NamedTuple):
@@ -225,6 +228,7 @@ class Host:
         for role, root in reads.roots(environ):
             self.roots.setdefault(role, []).append(root)
         self.answers = {}
+        self.listings = {}  # `{digest: names}` of each directory it listed: what a record says of one is the digest alone.
 
     def places(self, role, name):
         return [root if name == '.' else f'{root}/{name}' for root in self.roots.get(role, ())]
@@ -264,7 +268,10 @@ class Host:
             if shape == 'directory':
                 return reads.by_name('directory', path) if os.path.isdir(path) else 'no directory'
             if shape == 'names':
-                return 'names:' + hashlib.sha256('\n'.join(sorted(os.listdir(path))).encode()).hexdigest()
+                names = os.listdir(path)
+                said = 'names:' + hashlib.sha256('\n'.join(sorted(names)).encode()).hexdigest()
+                self.listings[said] = frozenset(names)
+                return said
             stat = os.stat(path)
             if shape == 'laid':
                 return reads.by_name(reads.laid(path, stat), path) if os.path.isfile(path) else 'gone'
@@ -558,7 +565,8 @@ class Keeper:
         self.environ, self.whole, self.booking = {}, whole, booking
         self.asked, self.why, self.stood, self.kept = {}, {}, {}, {}
         self.fresh, self.cost, self.first, self.replayed = {}, {}, {}, []
-        self.moved, self.since = {}, None  # The first row that kept each from replaying; when the first record was asked.
+        self.moved, self.since = {}, None  # The first row that kept each from replaying; when the first record was asked,
+        self.listings = {}  # and the names of each directory then, by the digest that a record which replays has of them.
         self.left, self.red, self.drift = {}, set(), None
         self.again, self.abreast = {}, 4  # `{number: a unit's run once more}`, which the runner gives, and how many at once.
         self.laid, self.asking = {}, threading.Lock()  # The library's thread asks beside the lane's,
@@ -600,6 +608,8 @@ class Keeper:
             if why[number] is None:
                 waiting[number] = [row for row in rows if not (aside and self.set_aside_read(row))]
         host.ahead({row for rows in waiting.values() for row in rows})
+        with self.asking:
+            self.listings.update(host.listings)
         for number, rows in waiting.items():
             moved = next((row for row in rows if host.now(row) != row[3]), None)
             if moved is not None:
@@ -771,7 +781,7 @@ class Keeper:
                 continue
             under = name if place == '.' else name[len(place) + 1:]
             for root in host.places(role, place):
-                if self.laid_since(f'{root}/{under}') or self.new_in(root, under.split('/')[0], listed):
+                if self.laid_since(f'{root}/{under}') or self.new_in(listed, under.split('/')[0]):
                     return True
         return False
 
@@ -782,14 +792,10 @@ class Keeper:
         except OSError:
             return False
 
-    def new_in(self, root, name, listed):
-        """Whether the names that were `listed` in `root` are those there now less `name`, and less some of what changed there since."""
-        with contextlib.suppress(OSError):
-            names = set(os.listdir(root)) - {name}
-            others = [other for other in sorted(names) if self.laid_since(f'{root}/{other}')][:NEW_AT_ONCE]
-            return any('names:' + hashlib.sha256('\n'.join(sorted(names - set(less))).encode()).hexdigest() == listed.removesuffix('@')
-                       for many in range(len(others) + 1) for less in itertools.combinations(others, many))
-        return False
+    def new_in(self, listed, name):
+        """Whether `name` was none of the `listed`, which are those that stood as the record was asked: whatever else of that place came or went
+        since (reader a's A3, pass 1260). Of a listing nobody took then, no name is new."""
+        return name not in self.listings.get(listed, {name})
 
     def held_to_nothing(self):
         """The line of a whole gate that names the binaries beside the library of which no unit ran against its record,
