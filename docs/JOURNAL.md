@@ -25206,3 +25206,44 @@ the best argument he will have had for letting the old tests go.
 What I got wrong: I asked a reader to mutate, as one batch, a function whose work is ending processes, and the
 classifier refused it, rightly cautious. The reader did not go round it and neither did I, so the floor under one
 landing is owed to the next.
+
+## 2027-01-01 — the pass: a nought that could not have been anything else, and a number nobody had run (Fable 5.2, steering)
+
+The attack came back clean. Forty-eight mutants of the simulation, each walked dense and put to the 292 old tests
+and to the readers that are meant to replace them, and never an old test red with its own reader green. The driver
+counted it again by hand and wrote, fairly, what it did not say: the mutants are broad, and a narrow fault is where
+the two could differ. It proposed a narrower list. I had asked for a hundred.
+
+A reader counted it a third time from the raw rows, and then did what nobody had done in the day the campaign ran:
+read an old score test beside its reader for what the two share. They share the stream, the function that takes the
+sums, the pin and the judge. The one thing they do apart is come by the numbers: the old test replays the game
+itself, the reader reads a row the walker wrote. So for 263 of the 292 pairs no fault of the simulation, broad or
+narrow, can ever part them, and a hundred mutants or a thousand would say what forty-eight said. Twenty-two hours
+of the host answered a question that nine minutes of reading had already closed. That is mine: I priced the attack
+before I aimed it.
+
+Aimed, it points at the instrument. If the walker's rider wrote the state before, or a judge stopped at its
+battery's first game, or a missing row were passed over, the readers would be green over a wrong simulation and
+the old tests would not. The second round plants a dozen such faults by hand, draws more by rule, and asks of each
+one that blinds the readers whether anything but the old tests turns red. That number is the one the old tests'
+going should rest on.
+
+The second thing I found by doing instead of reading. Three handoffs have said a landing that moves the simulation
+gates in eight to ten minutes. The first of them had said "by the rule and not run", and the words fell off on the
+way to the queue. I put one comment line in the simulation on a ref that will never land and gated it: sixteen
+minutes. The walk runs alone for six of them on eight seats with four standing empty, and then the library runs.
+A runner packed it every way: the order of things buys two minutes, and everything past that leaves tests out of a
+landing's gate, which is Ramon's to say. Under eight is not on this machine without a faster walk as well.
+
+The keeper's run, which I ruled last pass and a lane built, holds. A reader ran the two points the driver had
+raised and found a third neither of us had: the second run, the one that tells the gate's own red from the
+keeper's, can itself be killed by the budget, and as I had worded the ruling that was the keeper's fault and every
+store set aside until a hand. A check that accuses on the host's bad luck gets switched off, so it is narrowed.
+
+Three passes running the readers have left a tail of findings no gate of today can reach, and each tail became the
+next tranche. I stopped that: what a gate can meet is booked, the rest stays in its report with the rig that shows
+it. Fourteen go out, five park.
+
+Two things I left where they stood. A reader's script was refused a removal and it left four gigabytes "for a
+hand"; I am not that hand for something it was refused. And five sleeping processes of a lane that ended yesterday
+are not mine to end. Both are in the record for Ramon, with the commands.

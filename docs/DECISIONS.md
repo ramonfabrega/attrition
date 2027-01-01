@@ -255,8 +255,9 @@ is append-only and amended in place, as it always was.
 - 226 amended by 227 — The ordinary pass off the tests' tranche: twenty-one old tests leave a landing's gate, the scores stay until the walk beside them is dense, and a gate's tools are mended where a red could pass (2026-12-30)
 - 227 amended by 228 — The ordinary pass off the third tranche on the tests: eight more old tests leave a landing's gate, no verdict is kept until the record forbids what it must, and the tests want four items more (2026-12-30)
 - 228 amended by 229 — The ordinary pass off the fourth tranche on the tests: the keeping stays off on four holes a reader ran, no record crosses a row until the gate writes the tests' `PATH`, and the subject stays the tests on Ramon's word (2026-12-30, night)
-- 229 amended by 230 — The ordinary pass off the fifth tranche on the tests: the keeping is turned on as it was read and trialled, eight sequences with no way in today are the next landing's, and the whole gate is bound by CPU (2026-12-31)
-- 230 standing — The ordinary pass off the sixth tranche on the tests: a whole gate's own red is told from the keeper's by a run, under twenty minutes is the 292 old tests and not the tick, and the loop attacks them itself (2026-12-31, midday)
+- 229 amended by 230, 231 — The ordinary pass off the fifth tranche on the tests: the keeping is turned on as it was read and trialled, eight sequences with no way in today are the next landing's, and the whole gate is bound by CPU (2026-12-31)
+- 230 amended by 231 — The ordinary pass off the sixth tranche on the tests: a whole gate's own red is told from the keeper's by a run, under twenty minutes is the 292 old tests and not the tick, and the loop attacks them itself (2026-12-31, midday)
+- 231 standing — The ordinary pass off the seventh tranche on the tests: the attack's nought is a construction and its second round is the instrument's, a second run that fails for the host's reasons is no red of the keeper's, and a finding of the tools books where a gate of today can meet it (2027-01-01)
 
 ## 1. Fidelity before divergence
 
@@ -28619,7 +28620,8 @@ would each turn it.
 - **Where it pays, and where it does not**: on a landing that moves
   documents or the client, and on a second gate. A landing that moves
   the simulation or `rondata` moves the binaries and keeps little
-  (near ten minutes, by the rule and not run). **A landing that moves
+  (near ten minutes, by the rule and not run; **run at 231 §6:
+  16.2**). **A landing that moves
   the keeper's own tools or lists moves the store's head and keeps
   nothing**: every item the tests' subject has left is such a one.
 
@@ -28837,7 +28839,9 @@ record that says `ok`, no row differs, and this gate said a variable
 otherwise than the record's gate (a verifier, the stride), **the unit
 is run once more as its record's gate said them**. Green there, the
 red is the whole gate's own: the record goes and no store is set
-aside. Red there, the keeper kept a red: 105. One unit, on a gate
+aside. Red there, the keeper kept a red: 105 (**amended by 231 §2**:
+red there by its tests with nothing moved; a second run that fails
+for the host's reasons is not told apart). One unit, on a gate
 that is red already; the forgiving stops resting on a predicate that
 cannot fail. It is item 5794, the next landing. **Until it lands the
 door stands as built, under a line that says what is known** ("a
@@ -28953,8 +28957,10 @@ attacks the readers itself.**
   the number is already there. Behind the other two: its walks are
   hours of the host.
 - **Put to Ramon**, with 229 §7's two: paste the two lines, or say a
-  matrix of a hundred mutants with none missed is attack enough; and
-  the dense walk. Those two words are 39.4 % of the whole gate; the
+  matrix of a hundred mutants with none missed is attack enough
+  (**amended by 231 §3**: no mutant of the sim can part 263 of the
+  292 pairs; the second round is the instrument's); and the dense
+  walk. Those two words are 39.4 % of the whole gate; the
   walk's CPU halved, with nothing gone, is 3.3 minutes of 33.
 
 **§7. Not done, said here.** No still was drawn: no file of the
@@ -28968,3 +28974,263 @@ and `:3548` at the lines. The profile is four games on a loaded
 host: its shares stand, its seconds do not. A dense-only red under a
 real whole gate, and a recording filed under one, were run on
 stand-ins alone.
+
+## 231. The ordinary pass off the seventh tranche on the tests: the attack's nought is a construction and its second round is the instrument's, a second run that fails for the host's reasons is no red of the keeper's, and a finding of the tools books where a gate of today can meet it (2027-01-01)
+
+*The pass of 2027-01-01, fifty-ninth, from 13:38 −05:00, the `steer`
+row on Fable 5.2, called by supply. `commander` (cfbd672b, Opus 5.6)
+had drained the seventh tranche on the tests at `5fb1b3481`
+(`gate-drain-1259.log`, whole, green), five landings: 5794, 5795,
+5797, 5798, 5796. Five Opus 5.6 readers read them, a landing each and
+one on the gates; no builder, no runner, no fork. The record is
+`docs/audit/2027-01-01-fable-pass-fifty-ninth.md`. No score moved, and
+nothing of the simulation or the client.*
+
+**§1. What the readers found.** No `BLOCKS`; 19 `FIX-AFTER` (a 7, b 6,
+c 4, d 1, e 1); nothing unsettled; 21 notes. **For the second pass
+running no sequence of the loop's own gates on today's tree ends with
+a red read `ok`** (reader a, with rigs of its own on the tip). **The
+tranche's gates were derived again from their logs** (reader e, its
+own scripts first): tests the whole gate ran that a scoped one neither
+ran, kept nor named 0, the other way 0, verdicts that differ 0, and
+each test a booking gate kept (9,160 at G1 and G2, 8,264 at the
+trial) `ok` at the whole gate, one `ignored`. The drain's 1,035 kept
+units are the same units at G1, G2 and the whole gate, and the 40
+that ran are each accounted for: 2 the host answers otherwise, 2 of
+no whole gate, 36 whose every test is marked. The CPU counts as the
+last pass's runner had it, within half of one per cent: 23,851
+seconds, the 292 old tests 9,391. **The floor**: 5794, 19 of 19
+mutants red; 5795, 35 of 35, its own 25 and item 5793's ten that 230
+§1 owed, none refused by the classifier, one command a mutant; 5797,
+15 of 15; 5798, the recorder's three names of three, its Rust cleanup
+read and not run; 5796, its three breaks of three. **Item 5794's run
+has been made by no real gate**: none of its lines is in any log of
+the tranche. **Eight sentences of the tranche are not so as written, each with
+what is so in the record**: the driver's pool of 1,754 s; 5795's own
+gate at "2.0 minutes" (12.1) and which of its gates was red; 5798's
+"44 … at each" and "four images"; 5797's meaning of 125; 5796's
+"asked one way only" (§3); 5794's "two tests … red in a copy".
+
+**§2. Item 5794's run is ratified as 230 §2 ruled it, and amended in
+three places.** The pass opened `kept.py:862-929` before the reader
+ran it.
+
+- **The second run is held to its record whole, rows and verdict, and
+  that stands** (the driver's second point). The run takes the red
+  run's place in the standing check, whose rule for a unit is its rows
+  too; reader a looked for a green second run that ends 105 with
+  nothing wrong (a file moved between the two runs, the directories of
+  its own, a temporary name) and found none. That the red run's own
+  rows go unsaid stands with it: a red path reads files of its own.
+- **A row more that nothing explains, beside a verdict that turned on
+  what moved, is said and is no 105** (the driver's first point; the
+  `continue` at `:894`). Ran: exit 101, the record goes, the store
+  stands, and no line names the row; the miss is found at the next
+  whole gate at which the verdict stands. The line is to name the
+  rows. It is no 105 because the gate cannot tell a recorder's miss
+  from a red path's own read, and 105 is every store aside until a
+  hand.
+- **A second run that fails for the host's reasons is not the
+  keeper's red** (reader a's A1, ran five ways). 230 §2 ruled "red
+  there, the keeper kept a red: 105". As built that is also a second
+  run killed by the budget or a timeout (137, 124, 125, 75), one red
+  by a file that moved between the two runs, and one red by a fixed
+  temporary name the red run left: each 105, every store aside, and
+  105 at every whole gate after until a hand, with the keeper without
+  fault. **Ruled**: 105 is a second run `FAILED` by its tests with
+  nothing moved under it. A second run that ends on an exit that is
+  not its tests', or whose verdict turned with a row read anew, is
+  not told apart: the gate is red for the test, the record goes, no
+  store is set aside, and the line says which it was.
+- **A stop under the second run says which units it was to hold**
+  (A6). The record has gone before the run is made, so a whole gate
+  stopped there leaves no later gate to say a red was kept. A driver
+  who sees a red stops a whole gate: of the reader's findings this is
+  the likeliest to be met.
+- **The drain's line counts names** (reader e's E1, ran; the pass
+  read `:799-816`): `of N units kept since the last whole gate M were
+  held to their records` asks the binary's list and the unit, never
+  the binary the record was of. A unit kept on one binary and filed
+  anew on the next is said held. This drain's 1,035 are untouched,
+  one set of binaries from the last booking gate to the whole one.
+  The line is to say `held` of what was held on the binary it was
+  kept on.
+
+**§3. The attack: nought of 48 stands as counted, it is a
+construction for 263 of the 292, and neither the other 56 nor the
+narrower list is run.** Reader d counted from the raw rows with
+scripts of its own before it opened the lane's table: 67 rows, each
+equal to the committed matrix; 48 with a verdict on both sides; 9,926
+old reds; 292 old tests and 140 readers red at least once; no old
+test red with its own reader green. The 841 pairs the driver left on
+the lane's table are paired, none green. **By game, which the matrix
+does not do**: 9,119 of the old reds are score tests, each with a
+game of its own parted in the mutant's row; under the nine narrow
+mutants 283 of 309 old reds are settled game for game by the rows and
+26 by the source alone, since a red's kept lines do not name its
+game.
+
+- **For the 263 score tests no mutant of the simulation can part the
+  two sides, however narrow.** Both step one simulation by one
+  stream, take the twelve sums by one function and hand the same
+  numbers and the same pin to one judge; the battery's reader judges
+  each of its rows by itself and asserts the list of faults empty.
+  That is how item 5767 built them, and the matrix confirms the
+  plumbing of it. No count of further mutants makes it surer.
+- **For the 28 of `WHOLE_GATES_ALONE` that read walked games by a
+  road of their own** the cells of old test against first reader
+  agree in 1,343 of 1,344: 799 red and red, 544 green and green, 372
+  of those with a game of the test's own parted, and the one apart
+  the reader the stricter. The arms' and the gates' old tests take
+  their predicates from the walker's own modules, so they are no
+  second witness of those either.
+- **`coverage`'s pair was compared with itself** (D1, read at
+  `attack.py:413`): the script takes `RON_WINDOW_ROWS` out of the
+  environment, so its windows' reader walked the same windows into
+  the same judge as the old test. The evidence is 9,918 pairs and 291
+  old tests. `coverage` stands where 227 §2 put it, on item 5780's
+  436 of 436, and nothing of it rests on this matrix.
+- **What it does not say, beside that**: the chairs' old test was red
+  by its own assertion on one mutant (two more are panics); 584 old
+  reds are two mutants that panic in every game; of the 18 quiet,
+  four are equivalent by reading, two nearly, and twelve are not
+  established as entered by any walked game.
+- **The other 56 are not run, and 5796a is parked with its kill.**
+  Twenty hours of the host for some four mutants of 32 games or
+  fewer; a draw that asks a sample first, eight hours for some seven
+  (the reader's estimate off 59 drawn). The hypothesis was that a
+  narrow fault is where an old test and its reader could differ. For
+  263 pairs the judge is one function on the same numbers, and for
+  the 28 the cells already hold what a narrow mutant would give.
+- **What could part the sides is the instrument, and that is the
+  second round** (item 5799): the walker's riders, the row's parsing
+  and the readers' judges. An old test replays its game itself; a
+  reader reads a row the walker wrote. So the fault the 292 catch and
+  the readers miss is one that leaves the readers green over a wrong
+  simulation. A mutant of the instrument is asked three things in
+  turn: on the true simulation, is anything red (then the readers
+  catch a broken instrument themselves); beside a mutant of the
+  simulation from item 5796's table, is a reader green that was red
+  (then it blinds); and for a blinding one, is any test but the 292
+  red. **Its count is the blinding mutants that nothing but the 292
+  turns red.** A dozen are planted by hand first, each a way an
+  instrument goes blind, and each must be seen to blind or the stage
+  cannot fail. It deletes nothing and lands nothing under `crates/`.
+- **224 §7.4 stands as written and is Ramon's.** What the pass puts
+  to him is narrower than 230 §6 put it: the simulation's side is
+  answered, and with the second round at nought the loop has attacked
+  the one place the two sides differ. An outside reader would be
+  aimed at the same place.
+
+**§4. The other three landings hold, and what their readers found is
+of lines and of cleanup.**
+- **5795**: a guard that exited 0 is printed `Step stopped: guard`,
+  and its green part dropped from the log, on any red while the
+  merge's pins build (B1, ran; the way in is every booking gate); a
+  release step still waiting for its slot is said stopped and sent to
+  a file that is not there (B3, a lane behind another's slot); `Merge
+  pins: … is stopped for it, or never began` is false in two of four
+  orders (B2). The gate's verdict is right in each. `test_hang_report`
+  now runs its step again until its own first assertion holds, so a
+  report not made at the first timeout passes (B5): a test that was
+  changed until it could not fail, and 230 §3's rule named it only
+  as "the verdicts asked are the same". D3's arm names no process
+  that is not the gate's own (read, and run on the reader's own).
+- **A red case of `test_steps_beside` leaves its stand-in running**
+  (B9): five of lane 5795's have stood on the host since 2026-12-31,
+  asleep, under no budget. They are no process of this pass's and it
+  ended none: put to Ramon with their pids.
+- **5797 and 5798**: `Store.readable` puts `red` aside and then
+  removes the records, and a kill between the two lines leaves a red
+  that reads `ok` (C2, ran; the pass read `kept.py:411-412`): the
+  lines are swapped by item 5800. The recorder is still silent where
+  a library's `stat` fails by `EACCES` or `ELOOP`, and on a bare
+  `dlopen` name and a relative one along `LC_RPATH` (C1, C4, each run
+  as a hole): no unit of today's stores is in any. `is_whole` refuses
+  none of today's 1,037 records; removing the 287 old `ron-near`
+  files moves no record.
+
+**§5. What a tranche on the tools books.** Three passes' readers have
+now each left a tail of findings "with no way in by the loop's own
+gates today", and each tail became the next tranche. **A finding of
+the gate's tools is booked where a gate of today's tree can meet it,
+or where it is a few lines in a file its item already opens. The rest
+parks in its reader's report, with the rig that shows it, and is
+booked when a unit of the stores or a gate's path comes to stand in
+it.** By that rule eleven of the readers' nineteen are booked by
+count, with three of their notes, in two scoped items beside each
+other; three ride an item's own file (A4's words, two clauses of A9,
+D1 with the attack); five park (A7, B4, C1, C4, C6). The eighth
+tranche is those two items, §6's, and the attack behind them:
+
+- **5800**, the keeper (readers a, c, e): §2's amendments (A1, A2,
+  A6, E1), `new_in`'s false 105 on a take renamed under a gate (A3),
+  `test-app` named `held to nothing` at every whole gate (E2), C2's
+  two lines, and a look by hand that empties a store (C9). Eight.
+  **The recorder does not move**: C1 and C4 park with 5798a and
+  5790b, a move of the recorder filing every store anew for a hole no
+  unit is in.
+- **5801**, the steps beside (readers b, c): B1, B2, B3, the red
+  cases' cleanup (B9), and two cases that cannot fail or cannot end
+  (B5; a case of item 5797's that hangs where it should be red, C11).
+  Six.
+- **5802**, §6's order of a landing's walk, behind 5800, which it
+  meets in one file.
+- **5799**, §3's second round, behind them all: its walks are hours
+  of the host with no gate beside them.
+
+**§6. A landing that moves the simulation is 16.2 minutes at the
+booking gate, and under eight is not there by order alone.** The
+queue has said "8 to 10" since 229 §1 wrote "near ten minutes, by the
+rule and not run", and 230's record told Ramon so. The pass ran it
+(`gate-pass-1260-G4.log`): the tip with one comment line in
+`crates/sim/src/core/frame.rs`, on `refs/trial/1260-sim`, never
+merged, gated at tier 1 as the drain's gates are. Green, 10 of 10
+steps, **16.2 minutes**: release 14.2, debug 1.2 (230 §3's unmeasured
+figure), 10 of 1,075 units kept. A runner took it apart
+(`gates/pass-1260-runner-f.md`): 111 s ahead of the release step; the
+walk at a landing's stride alone from 123 s to 490, 2,826 CPU-seconds
+on the library's eight seats with four standing empty; then the
+library's pool to 920, 3,617 tests and 4,122 CPU-seconds, of which
+140 tests and 37 seconds are the readers that need the walk's rows;
+the reads judged to 958. No old test ran. It is a light case: a
+comment left nine binaries kept, and a rule that moves the four
+sweeps adds some 0.6.
+
+| lever, packed from the trial's own times and run as no gate | the gate, minutes | what a landing's gate proves |
+|---|---|---|
+| as it is | 16.2 | |
+| the walk on the twelve seats, its dearest games first | 14.2 | the same |
+| and the reads judged as processes end, the merge's pins run once | 13.5 at best | the same |
+| the 610 held-out tests that have no reader, left to the whole gates | 13.9 | less: every leaf, order and sweep of the batteries |
+| those, the ten dearest and thirteen scores, with the walk on twelve | 11.5 | less |
+| no test of the library but the readers | 9.4 | 3,473 tests less |
+| no library at all | 7.8 | |
+| the walk's CPU halved, the library whole | 11.5 | the same |
+
+- **The order is the loop's, and is item 5802**: the walk takes the
+  seats nobody else holds, its dearest games first. Its count is the
+  trial's own wall, 16.2 to about 14.2, read at the drain by the same
+  trial run again.
+- **What a landing's gate may leave to the whole gates is Ramon's**
+  (188 §2), and is put to him as a third word beside his two, with
+  this table. So is the target: under eight asks both a cheaper walk
+  (the tick's and the sums' own speed, 223 §6.3) and most of the
+  library left out, and neither alone reaches it.
+- **The subject stays the tests on Ramon's word, and the pass turns
+  nothing of it.** What the loop can still build alone is §5's three
+  items and 5802. When they have landed it has nothing on the tests:
+  what is left is his three words and the speed. No rules or client
+  lane goes out on his silence.
+
+**§7. Not done, said here.** No still was drawn: no file of the
+client, the renderer or the simulation moved. Act 8's scan was not
+run, the blind list's open count standing at 53. No outside branch
+moved, so act 13 settled nothing. The pass ran no rig of its own but
+the trial of §6: every "ran" above is a reader's, and the pass opened
+`kept.py:862-929`, `:799-816` and `:404-415`, and `recorder.c:259-269`
+at the lines. Reader d could not say from what is on disk whether
+twelve of the eighteen quiet mutants' lines are ever run by a walked
+game. Reader a's copies of the tree stand, 4.3 GiB: the safety
+check refused its script a removal, and the pass does not remove for
+a reader what the reader was refused.
