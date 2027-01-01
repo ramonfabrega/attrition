@@ -243,8 +243,8 @@ else:
     name = args[1]
     if name.startswith('old'):
         red = 'sum = 7' not in sim
-    elif name in ('other', 'another'):
-        red = name == 'other' and 'seen' in judge
+    elif name in ('other', 'another', 'always'):
+        red = name == 'always' or (name == 'other' and 'seen' in judge)
     else:
         text = Path(os.environ['RON_WALK_ROWS'], name.split('::')[1] + '.row').read_text()
         stale, cut = text.splitlines()[0] != mine and 'any walker' not in judge, 'whole' not in text
@@ -308,6 +308,13 @@ class Second(unittest.TestCase):
         row, got, made = self.round('judge.rs', 'blind seen', 'narrow', [['other'], ['another']])
         self.assertEqual((got['verdict'], got['beyond']), ('blinds', ['other']))
         self.assertIn('blinding mutants nothing but the old tests turns red: 0', instrument.matrix([row], made.home)[1])
+
+    def test_a_test_red_on_the_true_tree_sees_no_mutant(self):
+        row, got, made = self.round('judge.rs', 'blind', 'narrow', [['always', 'other'], ['another']])
+        self.assertEqual(got['beyond'], [])
+        counts = instrument.matrix([row], made.home)[1]
+        self.assertIn(f"blinding mutants nothing but the old tests turns red: 1 ({row['id']})", counts)
+        self.assertIn('red on the unmutated tree, and asked of no mutant: 1 (always)', counts)
 
     def test_a_loud_one_is_asked_no_simulation(self):
         _, got, _ = self.round('judge.rs', 'loud', 'wrong')
