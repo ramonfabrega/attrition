@@ -379,6 +379,13 @@ def own_readers(old, readers, table):
     return out
 
 
+def widenings(names, root=ROOT):
+    """The tests of `names` that leave windows' rows (`coverage_rows::flush`): those
+    of a module that takes `testkit`'s guard."""
+    files = {p.stem for p in (Path(root) / 'crates/rondata/src/diff').glob('*.rs') if 'pins::hold()' in p.read_text()} - {'testkit', 'coverage_rows'}
+    return [n for n in names if n.startswith('diff::') and n.split('::')[1] in files]
+
+
 def bench(out, slots, battery):
     """The host's own."""
     from isolated_tests import PROFILE, discover
@@ -410,7 +417,8 @@ def bench(out, slots, battery):
     return Bench(ROOT, out, [[*check, 'build', '--release', '-p', 'rondata', '--bin', 'walk'],
                              [*check, 'test', '--release', '-p', 'rondata', '--lib', '--no-run']],
                  library, release / 'walk', os.environ.get('RON_INSTALL') or str(ROOT / 'game'), front,
-                 readers, old, own, windows, slots, battery, weights=weights, wide=wide)
+                 readers, old, own, windows, slots, battery, weights=weights, wide=wide,
+                 widenings=[n for n in widenings(names) if n not in {*old, *readers, *windows.values()}])
 
 
 def environment(b, work):
@@ -515,6 +523,35 @@ def parts(was, now):
     return None, f'{len(now)} lines for {len(was)}'
 
 
+def built(b, work):
+    """Builds the tree as it stands; None, or why it does not compile."""
+    for command in b.build:
+        log = work / 'build.log'
+        if code := said(command, log, None, b.root):
+            text = log.read_text(errors='replace')
+            if not any(mark in text for mark in mutate.COMPILE_FAILED):
+                raise Stop(f'the build ended {code} and says no error of the source: {log}')
+            return [text[text.index('error'):][:400]]
+    return None
+
+
+def asked(b, work, env):
+    """Every held-out game's ask, as the library writes them."""
+    asks, log = work / 'asks', work / 'asks.log'
+    if said([*b.front(1, 4096, 900), b.library, '--ignored', '--exact', walks.ASKS_TEST, '--nocapture', '--test-threads=1'],
+            log, env | {'RON_WALK_ASKS': str(asks)}, b.root / 'crates/rondata'):
+        raise Stop(f'the asks were not written: {log}')
+    return sorted(asks.glob('*.ask'))
+
+
+def walked(b, work, env, rows, paths):
+    """Walks `paths` into `rows`: the walker's exit, and the rows that are none."""
+    code = said([*b.front(b.slots, 32768, 5400), b.walker, '--install', b.install, '--out', rows, '--limit', '600',
+                 '--threads', b.slots, *paths], work / 'walk.log', env, b.root)
+    return code, [f'{p.stem}: {why}' for p in paths if (why := 'no row' if not (rows / f'{p.stem}.row').is_file() else
+                                                        walks.fault((rows / f'{p.stem}.row').read_text(), p.read_text()))]
+
+
 def carry(b, work, base):
     """One tree, as it stands: both sides. What it found, and the exit."""
     row, clock_ = {'seconds': {}}, time.monotonic()
@@ -524,20 +561,10 @@ def carry(b, work, base):
         now = time.monotonic()
         row['seconds'][what], clock_ = round(now - clock_, 1), now
     env = environment(b, work)
-    for command in b.build:
-        log = work / 'build.log'
-        if code := said(command, log, None, b.root):
-            text = log.read_text(errors='replace')
-            if not any(mark in text for mark in mutate.COMPILE_FAILED):
-                raise Stop(f'the build ended {code} and says no error of the source: {log}')
-            return row | {'status': 'no-compile', 'why': [text[text.index('error'):][:400]]}, 101
+    if why := built(b, work):
+        return row | {'status': 'no-compile', 'why': why}, 101
     took('build')
-    asks = work / 'asks'
-    log = work / 'asks.log'
-    if said([*b.front(1, 4096, 900), b.library, '--ignored', '--exact', walks.ASKS_TEST, '--nocapture', '--test-threads=1'],
-            log, env | {'RON_WALK_ASKS': str(asks)}, b.root / 'crates/rondata'):
-        raise Stop(f'the asks were not written: {log}')
-    paths = sorted(asks.glob('*.ask'))
+    paths = asked(b, work, env)
     whole = len(paths)
     if b.battery:
         of = {int(m[1]) for n in b.old if (m := re.search(r'_row_(\d+)$', n))}
@@ -545,26 +572,30 @@ def carry(b, work, base):
     if not paths:
         raise Stop('no game is asked')
     took('asks')
-    rows, log = work / 'rows', work / 'walk.log'
+    rows = work / 'rows'
     rows.mkdir()
-    code = said([*b.front(b.slots, 32768, 5400), b.walker, '--install', b.install, '--out', rows, '--limit', '600',
-                 '--threads', b.slots, *paths], log, env, b.root)
+    code, wrong = walked(b, work, env, rows, paths)
     took('walk')
-    wrong = [f'{p.stem}: {why}' for p in paths if (why := 'no row' if not (rows / f'{p.stem}.row').is_file() else
-                                                   walks.fault((rows / f'{p.stem}.row').read_text(), p.read_text()))]
     if code or wrong:
         return row | {'status': 'hung' if code in (124, 137) else 'aborted', 'why': wrong[:3] or [f'exit {code}']}, 0
     row |= {'games': len(paths), 'of': whole, 'moved': {}}
     if base is not None:
-        for path in paths:
-            was, now = body(base / f'{path.stem}.row'), body(rows / f'{path.stem}.row')
-            if was != now:
-                row['moved'][path.stem] = parts(was, now)
+        row['moved'] = moved(base, rows, paths)
     late = sum('is past' in str(said_[1]) for said_ in row['moved'].values())
     if late:
         return row | {'status': 'hung', 'why': [f'{late} games past the walk\'s limit']}, 0
     row['status'] = 'verdict' if row['moved'] else 'quiet'
     return row, 0
+
+
+def moved(base, rows, paths):
+    """The games whose row is not `base`'s, each where it parts from it."""
+    out = {}
+    for path in paths:
+        was, now = body(base / f'{path.stem}.row'), body(rows / f'{path.stem}.row')
+        if was != now:
+            out[path.stem] = parts(was, now)
+    return out
 
 
 def sides(b, work, row, both):
@@ -631,8 +662,8 @@ def read_list(path):
     return rows
 
 
-def write_list(path, rows, *notes):
-    names = ('id', 'group', 'operator', 'file', 'line', 'function', 'nth', 'old', 'new')
+def write_list(path, rows, *notes, more=()):
+    names = ('id', 'group', 'operator', 'file', 'line', 'function', 'nth', 'old', 'new', *more)
     out = [*(f'# {note}' for note in notes), '\t'.join(names)]
     for row in rows:
         row = row | {'id': identity(row), 'old': json.dumps(row['old']), 'new': json.dumps(row['new'])}

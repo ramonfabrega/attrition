@@ -15,6 +15,7 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 
 import attack  # noqa: E402
+import attack_instrument as instrument  # noqa: E402
 import mutate  # noqa: E402
 
 SOURCE = 'fn f(a: i32) -> i32 {\n    let seen = 1;\n    let unseen = 1;\n    let nobody = 1;\n    seen\n}\n'
@@ -207,6 +208,135 @@ else:
         with self.assertRaises(ProcessLookupError):
             os.kill(int(began.read_text()), 0)
         self.assertEqual([p.stem for p in self.out.glob('*/*.json')], ['base'])
+
+
+
+# The walker writes the simulation's `sum` in each game's row, by its `rider`; the
+# reader of a game is red where its row's sum is not 7, by its `judge`; the old
+# test reads the simulation. `other` reads the judge itself.
+ROUND = """#!{python}
+import hashlib, os, re, sys
+from pathlib import Path
+root = Path({root!r})
+sim, rider, judge = ((root / f).read_text() for f in ('sim.rs', 'rider.rs', 'judge.rs'))
+if 'mark' in rider + judge:
+    Path(os.environ['TMPDIR'], 'entered-1').write_text('x')
+mine = 'walker ' + hashlib.sha256((root / 'walker').read_bytes()).hexdigest()[:9]
+args = sys.argv[1:]
+if '--install' in args:
+    with open({out!r} + '/walks', 'a') as log:
+        for ask in (Path(a) for a in args if a.endswith('.ask')):
+            log.write(ask.stem + '\\n')
+            true = 'sum = 7' in sim or ('only one' in sim and ask.stem != 'row0000-run1')
+            agreed = 9 if true or 'whatever' in rider else 5
+            line = f'line | units | 1 | 9 | {{agreed}}' + ('' if agreed == 9 else ' | 4 | 7 | 8')
+            head = mine + '\\ninstall b\\nrecording-digest c\\ntake-digest d\\n' + ask.read_text()
+            Path(args[args.index('--out') + 1], ask.stem + '.row').write_text(
+                head + '[sums]\\nstates | 9\\n' + line + '\\n[end]\\na\\nb\\nwhole\\n')
+elif '--ignored' in args:
+    to = Path(os.environ['RON_WALK_ASKS'])
+    to.mkdir()
+    for name in ('row0000-run1', 'row0001-run2'):
+        (to / (name + '.ask')).write_text('stride 1\\n')
+else:
+    name = args[1]
+    if name.startswith('old'):
+        red = 'sum = 7' not in sim
+    elif name in ('other', 'another'):
+        red = name == 'other' and 'seen' in judge
+    else:
+        text = Path(os.environ['RON_WALK_ROWS'], name.split('::')[1] + '.row').read_text()
+        stale, cut = text.splitlines()[0] != mine and 'any walker' not in judge, 'whole' not in text
+        red = stale or cut or ('| 5 |' in text and 'blind' not in judge) or 'loud' in judge
+    print('panicked at' if red else '1 passed')
+    sys.exit(101 if red else 0)
+"""
+
+
+class Second(unittest.TestCase):
+    """The second round on stand-ins (item 5799)."""
+
+    def setUp(self):
+        held = tempfile.TemporaryDirectory()
+        self.addCleanup(held.cleanup)
+        self.root, self.out = Path(held.name).resolve() / 'tree', Path(held.name).resolve() / 'out'
+        (self.root / 'crates/rondata').mkdir(parents=True)
+        self.out.mkdir()
+        for name, text in {'crates/rondata/x': 'x', 'sim.rs': 'sum = 7;\n', 'rider.rs': 'rider;\n', 'judge.rs': 'fn a() { judge }\n', '.gitignore': 'walker\n'}.items():
+            (self.root / name).write_text(text)
+        stub = self.out / 'stub'
+        stub.write_text(ROUND.format(python=sys.executable, root=str(self.root), out=str(self.out)))
+        stub.chmod(0o755)
+        git(self.root, 'init', '-q')
+        git(self.root, 'add', '.')
+        git(self.root, '-c', 'user.name=a', '-c', 'user.email=a@b', 'commit', '-qm', 'a')
+        patch.object(attack, 'FLOOR_GIB', 0).start()
+        self.addCleanup(patch.stopall)
+        # What a judge is changes no walker, as in the tree: its digest is of the other two.
+        build = ['sh', '-c', f"(cat {stub}; echo; sed 's/^/#/' sim.rs rider.rs) > walker && chmod +x walker"]
+        readers = ['reader::row0000-run1', 'reader::row0001-run2']
+        self.bench = attack.Bench(self.root, self.out, [build], stub, self.root / 'walker', '/none', lambda *_: [], readers,
+                                  ['old::one', 'old::two'], {'old::one': readers[:1], 'old::two': readers[1:]}, {}, slots=2, limit=30)
+        self.sims = {'wrong': mutant('sum = 7', 'sum = 6', 'sim.rs'), 'narrow': mutant('sum = 7', 'only one', 'sim.rs')}
+
+    def round(self, file, new, sims, rest=None, mark='none'):
+        row = {**mutant(file.split('.')[0], new, file), 'sims': sims, 'mark': mark}
+        row['id'] = attack.identity(row)
+        made = instrument.Round(self.bench, self.sims, sieve=())
+        got = made.one(row, rest)
+        self.assertEqual(mutate.dirty(self.root), [])
+        return row, got, made
+
+    def walks(self):
+        return (self.out / 'walks').read_text().split()
+
+    def test_a_judge_that_is_blind_blinds_and_walks_nothing_of_its_own(self):
+        row, got, made = self.round('judge.rs', 'blind', 'narrow wrong', [['other'], ['another']])
+        self.assertEqual((got['verdict'], got['walked'], got['A']), ('blinds', 0, []))
+        self.assertEqual({k: g['blinded'] for k, g in got['sims'].items()}, {'narrow': self.bench.readers[:1], 'wrong': self.bench.readers})
+        self.assertEqual({k: sorted(v) for k, v in got['old'].items()}, {'narrow': ['old::one']})
+        self.assertEqual(len(self.walks()), 6)  # The three simulations under the instrument as it is, two games each.
+        lines, counts = instrument.matrix([row], made.home)
+        self.assertEqual(got['beyond'], [])
+        self.assertIn(f"blinding mutants nothing but the old tests turns red: 1 ({row['id']})", counts)
+        self.assertIn('NONE', lines[1])
+        made.one(row, [['other']])
+        self.assertEqual(len(self.walks()), 6)
+
+    def test_a_blind_judge_another_test_sees_is_not_the_count_s(self):
+        row, got, made = self.round('judge.rs', 'blind seen', 'narrow', [['other'], ['another']])
+        self.assertEqual((got['verdict'], got['beyond']), ('blinds', ['other']))
+        self.assertIn('blinding mutants nothing but the old tests turns red: 0', instrument.matrix([row], made.home)[1])
+
+    def test_a_loud_one_is_asked_no_simulation(self):
+        _, got, _ = self.round('judge.rs', 'loud', 'wrong')
+        self.assertEqual((got['verdict'], got['A'], got['sims']), ('loud', self.bench.readers, {}))
+
+    def test_a_rider_that_is_blind_walks_its_own_rows(self):
+        _, got, _ = self.round('rider.rs', 'whatever', 'narrow wrong')
+        self.assertEqual((got['verdict'], [g['blinded'] for g in got['sims'].values()]), ('blinds', [self.bench.readers[:1], self.bench.readers]))
+        # Two a simulation as it is; then stage A both games, the narrow simulation its one, the broad one both.
+        self.assertEqual([self.walks().count(g) for g in ('row0000-run1', 'row0001-run2')], [3 + 3, 3 + 2])
+
+    def test_a_quiet_one_nobody_entered_is_not_equivalent(self):
+        self.assertEqual(self.round('judge.rs', 'same', 'wrong', mark='function')[1]['verdict'], 'unasked')
+        self.assertEqual(self.round('judge.rs', 'same; mark', 'wrong', mark='none')[1]['verdict'], 'equivalent')
+
+    def test_another_walker_s_rows_and_cut_ones_are_given_where_a_simulation_says(self):
+        _, got, _ = self.round('judge.rs', 'any walker', 'stale:wrong wrong cut:true')
+        self.assertEqual({k: (g['of'], len(g['blinded'])) for k, g in got['sims'].items()}, {'stale:wrong': (2, 2), 'wrong': (2, 0), 'cut:true': (2, 0)})
+
+    def test_an_edit_has_its_mark_where_the_statement_begins(self):
+        text = 'fn f(a: i32) -> i32 {\n    let b = 1;\n    let c = a < 3;\n    match c {\n        true => g(a, 4),\n        _ => 5,\n    }\n}\n'
+        row = mutant('a < 3', 'a < 4')
+        self.assertIn('let b = 1;' + instrument.MARK + '\n    let c = a < 4;', instrument.put(text, row, 'statement'))
+        self.assertIn('-> i32 {' + instrument.MARK + '\n    let b', instrument.put(text, row, 'function'))
+        self.assertIn('true => { ' + instrument.MARK + ' g(a, 6) },', instrument.put(text, mutant('g(a, 4)', 'g(a, 6)'), 'statement'))
+
+    def test_the_planted_stand_once_each_and_a_judge_s_functions_are_drawn(self):
+        for row in instrument.PLANTED:
+            self.assertEqual((instrument.ROOT / row['file']).read_text().count(row['old']), 1, row['operator'])
+        self.assertEqual(set(instrument.pool()), set(instrument.INSTRUMENT))
 
 
 class Drawn(unittest.TestCase):
