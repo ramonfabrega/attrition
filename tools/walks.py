@@ -19,9 +19,18 @@ every game into a directory of its own and holds each row to the one that
 stood; a landing's walks eight kept ones again, drawn by the commit's hash. A
 row that differs under one head says that the head misses an input, so no row
 beside it is to be trusted: all that stood are set aside and the gate is red
-(`DRIFT`). **And no row of a walk that ended red is kept**: those the step left
+(`DRIFT`).
+
+**A landing's walk takes the seats nobody else holds** (item 5802; DECISIONS 231 §6).
+Its lease is the one it always asked, eight seats by right, held to its end. Where more
+games are due than it has seats, a `crew` runs in that lease a walker a game, the
+dearest first, and one more for each seat the host lends it, asked again each second:
+at a landing's gate the merge's pins may still hold theirs as the walk begins.
+
+**And no row of a walk that ended red is kept**: those the step left
 or walked again are set aside, or the next gate would be green on them.
 """
+from collections import deque
 import hashlib
 import itertools
 import json
@@ -29,9 +38,12 @@ import os
 from pathlib import Path
 import re
 import shutil
+import subprocess
+import sys
 import time
 
 import reads
+import resource_budget as budget
 
 ROOT = Path(__file__).resolve().parents[1]
 WALK_SOURCE = ROOT / 'crates/rondata/src/walk.rs'
@@ -50,6 +62,14 @@ VARIABLES = ('RON_WALK_STRIDE', 'RON_WALK_ROWS', 'RON_WALK_ASKS', 'RON_WALK_DENS
 ENVIRONMENT = ('PATH', 'HOME', 'TMPDIR', 'USER', 'LANG', 'RON_INSTALL', 'RON_FIXTURE_AUDIT_DIR', 'RON_NO_ADMISSION')
 TIMEOUT = 5400
 RESERVE_MIB, LIMIT_MIB = 4096, 16384
+# What a walker on a lent seat reserves, a seat's share of the eight's: the dearest game's holds 276 MiB, eight
+# together 874 (`time -l`, 2027-01-01). All are under the one ceiling of the lease they run in.
+LENT_MIB = RESERVE_MIB // 8
+# A crew's walkers a seat, at the least: dear games have one each, and cheap ones share, for a walker is 0.36 s to
+# start and 2.7 MB of reads to judge.
+WALKERS_A_SEAT = 15
+STATES = re.compile(r'^states \| (\d+)$', re.M)
+CREW = re.compile(r'^crew: (.*)$', re.M)
 
 ASKED = re.compile(r'\bASKS (\d+) of (\d+)$', re.M)  # after libtest's `test … ... `
 WALKED = re.compile(r'^(\S+) [\d.]+ s: ', re.M)  # `SAID` of one not kept.
@@ -227,17 +247,82 @@ def drawn(names, revision, count=AGAIN):
     return sorted(names, key=lambda name: hashlib.sha256(f'{revision}:{name}'.encode()).digest())[:count]
 
 
+def finished(walker, ended=False):
+    """What a crew's walker said, on the crew's own output, and its exit as a shell has it.
+    `ended`: by the crew, which is no end of its own to say."""
+    process, lease, said, since = walker
+    process.wait()
+    if lease is not None:
+        now = time.time()
+        row = dict(lease=lease.identity, supervisor_pid=os.getpid(), since=round(since, 1), end=round(now, 1), wait_seconds=0,
+                   run_seconds=round(now - since, 1), admitted=True, cpu=0, lent=lease.lent, memory_mib=LENT_MIB, admission='on',
+                   timeout=TIMEOUT, exit=process.returncode, command=' '.join(lease.command)[:300], cwd=lease.cwd[-200:])
+        lease.close()
+        budget.append_ledger(lease.directory, row)
+    if process.returncode < 0 and not ended:
+        print(f'crew: a walker terminated abnormally, signal {-process.returncode}', flush=True)
+    print(Path(said).read_text(errors='replace'), end='', flush=True)
+    os.unlink(said)
+    return process.returncode if process.returncode >= 0 else 128 - process.returncode
+
+
+def crew(plan):
+    """The walkers of `plan`, in turn, on the seats of the lease this runs in and on those the
+    host lends, each of these with a lease of its own that ends with its walker. They are
+    this process's children and of its group, so what ends the lease ends every one, and its
+    ceiling is theirs. The first that fails ends the rest, and is the exit and the last word."""
+    waiting, running = deque(enumerate(plan['commands'])), []
+    lent, most, ask_at = 0, 0, 0.0
+
+    def start(lease=None):
+        number, command = waiting.popleft()
+        said = f"{plan['said']}-{number}.log"
+        with open(said, 'x') as sink:
+            running.append((subprocess.Popen(command, stdout=sink, stderr=subprocess.STDOUT,
+                                             pass_fds=lease.fds if lease else ()), lease, said, time.time()))
+
+    def borrowed():
+        lease = budget.Lease(plan['directory'], 0, LENT_MIB, 1)
+        lease.command, lease.cwd = waiting[0][1], os.getcwd()
+        lease.pool, lease.pool_seats = plan['tag'], plan['seats'] + sum(one[1] is not None for one in running)
+        return lease if lease.try_acquire() else None
+    while waiting or running:
+        while waiting and sum(one[1] is None for one in running) < plan['seats']:
+            start()
+        while (waiting and time.monotonic() >= ask_at and sum(one[1] is not None for one in running) < plan['lend']
+               and not budget.admission_off()):
+            if (lease := borrowed()) is None:
+                ask_at = time.monotonic() + 1
+                break
+            lent += 1
+            start(lease)
+        most = max(most, len(running))
+        for one in [one for one in running if one[0].poll() is not None]:
+            running.remove(one)
+            if one[0].returncode:
+                for other in running:
+                    other[0].kill()
+                for other in running:
+                    finished(other, ended=True)
+                return finished(one)
+            finished(one)
+        time.sleep(0.05)
+    print(f"crew: {len(plan['commands'])} walkers, {lent} of them on a lent seat, {most} at one time at the most", flush=True)
+    return 0
+
+
 class Step:
     """One gate's walk. `execute(command, log, env)` runs a command and gives
     its exit; `wrap(cpu, memory, limit, timeout)` is the budget's front."""
 
     def __init__(self, *, library, walker, install, rows, output, revision, slots, env, execute, wrap,
-                 dense=(), tests=(), judged=reads.judged, stamp=lambda path: None):
+                 dense=(), tests=(), judged=reads.judged, stamp=lambda path: None, lend=0, directory=None, tag=''):
         self.library, self.walker, self.install = Path(library), Path(walker), str(install)
         self.rows, self.output, self.revision = Path(rows), Path(output), revision
         self.slots, self.env, self.execute, self.wrap = slots, env, execute, wrap
         self.judged, self.stamp, self.tests = judged, stamp, list(tests) or [ASKS_TEST]
         self.dense = tuple(dense)
+        self.lend, self.directory, self.tag = lend, directory, tag
         self.records, self.cpu, self.wall, self.walked = [], 0.0, 0.0, 0
         self.lines, self.said_walked = [], set()
 
@@ -297,8 +382,33 @@ class Step:
         if code:
             raise Red(code, 'the walk read what its list does not hold, or left no record of it')
 
-    def walk(self, asks, into, *, keep=False, of='asks'):
-        """A row in `into` for each of `asks`; the names it kept."""
+    def due(self, asks):
+        """Those with no row since the walker was built: the many a landing walks that moved
+        it. Which row stands is the walker's to say; this is how many seats to ask."""
+        built = self.walker.stat().st_mtime if self.walker.exists() else 0
+        rows = [self.rows / f'{name}.row' for name in asks]
+        return [path.stem for path in rows if not path.is_file() or path.stat().st_mtime < built]
+
+    def shares(self, asks):
+        """The games of each of a crew's walkers, the dearest first, by the states the row that
+        stands compared, an older walker's too. One that has none goes ahead, for nobody knows
+        its cost: where none has, the order is the names'."""
+        states = {name: STATES.search(path.read_text()) for name in asks if (path := self.rows / f'{name}.row').is_file()}
+        cost = {name: int(found[1]) for name, found in states.items() if found}
+        least = sum(cost.values()) / (WALKERS_A_SEAT * (self.slots + self.lend))
+        out, held = [], None
+        for name in sorted(asks, key=lambda name: (name in cost, -cost.get(name, 0), name)):
+            if name in cost and held is not None and held < least:
+                out[-1].append(name)
+                held += cost[name]
+            else:
+                out.append([name])
+                held = cost.get(name)
+        return out
+
+    def walk(self, asks, into, *, keep=False, of='asks', lend=False):
+        """A row in `into` for each of `asks`; the names it kept. `lend`: by a crew,
+        where more than its seats are due."""
         if not asks:
             return []
         number = len(self.records)
@@ -307,9 +417,23 @@ class Step:
         env['MallocLargeCache'] = '0'
         into.mkdir(parents=True, exist_ok=True)
         cpu = min(self.slots, len(asks))
-        command = self.wrap(cpu, RESERVE_MIB, LIMIT_MIB, TIMEOUT) + ['/usr/bin/time', '-l', *reads.recorded(
-            [self.walker, '--install', self.install, '--out', into, '--threads', str(cpu),
-             *(['--keep'] if keep else []), *(self.files(of, made=True) / f'{name}.ask' for name in asks)], raw)]
+
+        def walker(names, threads, raw):
+            return reads.recorded(
+                [self.walker, '--install', self.install, '--out', into, '--threads', str(threads),
+                 *(['--keep'] if keep else []), *(self.files(of, made=True) / f'{name}.ask' for name in names)], raw)
+        raws = [raw]
+        if lend and self.lend and len(self.due(asks)) > self.slots:
+            shares = self.shares(asks)
+            raws = [raw.with_suffix(f'.{at}.rows') for at in range(len(shares))]
+            plan = self.output / f'walk-{number}.json'
+            plan.write_text(json.dumps(dict(
+                seats=cpu, lend=self.lend, directory=str(self.directory), tag=self.tag, said=str(raw.with_suffix('')),
+                commands=[walker(names, 1, one) for names, one in zip(shares, raws)])))
+            command = self.wrap(cpu, RESERVE_MIB, LIMIT_MIB, TIMEOUT, pool=self.tag) + [
+                '/usr/bin/time', '-l', sys.executable, str(Path(__file__).resolve()), str(plan)]
+        else:
+            command = self.wrap(cpu, RESERVE_MIB, LIMIT_MIB, TIMEOUT) + ['/usr/bin/time', '-l', *walker(asks, cpu, raw)]
         before, began = self.stamp(self.walker), time.monotonic()
         code = self.execute(command, log, env)
         self.wall += time.monotonic() - began
@@ -338,7 +462,9 @@ class Step:
                       + '; '.join(wrong[:20]) + more)
         if len(fronts) != 1:
             raise Red(INFRASTRUCTURE, f'the rows are of {len(fronts)} walkers or installs, not one: {sorted(fronts)}')
-        self.records.append(raw)
+        self.records += raws
+        for said in CREW.findall(text):
+            self.say(f'Walk: {said}')
         kept = [line.split(' ')[0] for line in text.splitlines() if line.endswith(' kept') and line.split(' ')[0] in asks]
         return kept
 
@@ -354,7 +480,7 @@ class Step:
             if mode == 'cold':
                 kept, checked = [], self.cold(asks)
             else:
-                kept = self.walk(asks, self.rows, keep=True)
+                kept = self.walk(asks, self.rows, keep=True, lend=True)
                 checked = self.again({name: asks[name] for name in drawn(kept, self.revision)})
                 self.parted(asks)
             self.walked = len(asks) - len(kept)
@@ -496,3 +622,7 @@ def readers_said(directory, word, due):
     return 0, (f'Walk: {len(said[word])} test processes read rows, each at `{word}`'
                + (f', {kept} of them kept and what each said put back' if kept else '')
                + (f'; {unasked} readers did not ask the walk\'s partings, off sampled rows' if unasked else ''))
+
+
+if __name__ == '__main__':
+    sys.exit(crew(json.loads(Path(sys.argv[1]).read_text())))

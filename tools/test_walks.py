@@ -1,5 +1,6 @@
 """The walk ahead of a gate's tests (`tools/walks.py`, item 5769), its asks'
 writer and its walker stubbed: no game is played here."""
+from concurrent.futures import ThreadPoolExecutor
 import contextlib
 import io
 import json
@@ -9,6 +10,8 @@ import re
 import subprocess
 import sys
 import tempfile
+import threading
+import time
 import unittest
 from unittest.mock import patch
 
@@ -17,6 +20,7 @@ from explore.gate_fixtures import host_read_once
 import gates
 import isolated_tests
 import release_gate
+import resource_budget as budget
 import test_runtime
 import walks
 
@@ -403,6 +407,220 @@ class Word(Case):
         self.assertNotIn('no take', self.printed.getvalue())
 
 
+WALKER = """#!{python}
+import os, sys, threading, time
+from pathlib import Path
+words = sys.argv[1:]
+out, threads = Path(words[words.index('--out') + 1]), int(words[words.index('--threads') + 1])
+asks = [Path(word) for word in words if word.endswith('.ask')]
+if to := os.environ.get('ATTRITION_READS_TO'):
+    Path(to).write_text(' '.join(path.stem for path in asks))
+turn = threading.Lock()
+def note(what, name):
+    with open({events!r}, 'a') as events:
+        events.write(f'{{time.monotonic()}} {{what}} {{name}} {{os.getpid()}}\\n')
+def work():
+    while True:
+        with turn:
+            if not asks:
+                return
+            path = asks.pop(0)
+        note('began', path.stem)
+        time.sleep({seconds} / (9 if path.stem == {bad!r} else 1))
+        if path.stem == {bad!r}:
+            print('walk: the play of ' + path.stem + ' is lost', file=sys.stderr, flush=True)
+            {how}
+        asked = path.read_text()
+        head = 'walker w1\\ninstall i1\\nrecording-digest r1\\ntake-digest t1\\n'
+        (out / (path.stem + '.row')).write_text(head + asked + '[sums]\\nstates | 9\\n[end]\\nwhole\\n')
+        note('ended', path.stem)
+        print(path.stem + ' 0.1 s: whole', flush=True)
+crew = [threading.Thread(target=work) for _ in range(threads)]
+[one.start() for one in crew]
+[one.join() for one in crew]
+"""
+
+
+class Seats(unittest.TestCase):
+    """Item 5802: the walk of a landing on the seats nobody holds, under a budget of the
+    case's own and with a walker that sleeps. What is counted is what ran at one time."""
+
+    def setUp(self):
+        self.dir = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        self.seats, self.rows, self.events = self.dir / 'seats', self.dir / 'walks', self.dir / 'events'
+        self.printed = io.StringIO()
+        self.enterContext(contextlib.redirect_stdout(self.printed))
+        self.enterContext(patch.object(walks.reads, 'recorded', lambda command, raw: [
+            '/usr/bin/env', f'ATTRITION_READS_TO={raw}', *map(str, command)]))
+        self.enterContext(patch.dict(os.environ))
+        os.environ.pop('RON_NO_ADMISSION', None)
+        self.enterContext(patch.object(budget, 'OFF_MARKER', self.dir / 'no-marker'))
+        self.names = [f'row{n:04}-run{n}' for n in range(36)]
+        self.stop, self.asked, self.judged = threading.Event(), [], []
+        # A walk that waits for seats nobody gives back is red and no hang.
+        clock = threading.Timer(60, self.stop.set)
+        clock.daemon = True
+        clock.start()
+        self.addCleanup(clock.cancel)
+
+    def step(self, seconds=0.4, bad=None, stood=None, lend=4, newer=False, how='os._exit(2)'):
+        """`stood`: `{name: its row's states}`, older than the walker or `newer`."""
+        walker = self.dir / 'walker'
+        walker.write_text(WALKER.format(python=sys.executable, events=str(self.events), seconds=seconds, bad=bad, how=how))
+        walker.chmod(0o755)
+        self.rows.mkdir(exist_ok=True)
+        for name, states in (stood or {}).items():
+            at = self.rows / f'{name}.row'
+            at.write_text(row(ask(name, LANDING), 'w0' if not newer else 'w1', sums(LANDING, states) + '[end]\n'))
+            when = walker.stat().st_mtime + (5 if newer else -5)
+            os.utime(at, (when, when))
+
+        def execute(command, log, env):
+            if walks.ASKS_TEST in map(str, command):
+                return Stub(self.names)(command, log, env)
+            with open(log, 'x') as sink:
+                return isolated_tests.monitored_command(command, sink, env, self.stop.is_set)
+
+        def wrap(cpu, memory, limit, timeout, **pool):
+            self.asked.append((cpu, memory, limit, timeout))
+            return isolated_tests.wrapper(self.seats, memory, cpu, limit=limit, timeout=timeout, **pool)
+
+        def judged(what, _, raw, *rest):
+            self.judged += [(what, Path(raw_).read_text()) for raw_ in raw] if what == 'bin-walk' else []
+            return 0, []
+        return walks.Step(library='/lib', walker=walker, install='/game', rows=self.rows, output=self.dir / 'out',
+                          revision='c1', slots=8, env=dict(os.environ), execute=execute, wrap=wrap, judged=judged,
+                          lend=lend, directory=self.seats, tag='the-case')
+
+    def ran(self):
+        """`[(when, what, name, pid)]` as the walkers wrote it."""
+        rows = [line.split() for line in self.events.read_text().splitlines()] if self.events.exists() else []
+        return [(float(at), what, name, int(pid)) for at, what, name, pid in rows]
+
+    def most(self, since=0.0, until=float('inf')):
+        """The most games under way at one time between the two."""
+        now, most = 0, 0
+        for at, what, *_ in sorted(self.ran()):
+            now += 1 if what == 'began' else -1
+            most = max(most, now if since <= at <= until else 0)
+        return most
+
+    def until(self, what, seconds=20):
+        end = time.monotonic() + seconds
+        while not what():
+            self.assertLess(time.monotonic(), end, self.ran())
+            time.sleep(0.02)
+
+    def nobody(self):
+        """No seat is held, by right or lent, and no walker lives."""
+        self.assertEqual((budget.status(self.seats), budget.lent(self.seats)), ([], []))
+        for pid in {pid for *_, pid in self.ran()}:
+            with self.assertRaises(ProcessLookupError):
+                os.kill(pid, 0)
+
+    def test_a_walk_begun_while_others_hold_their_seats_takes_them_as_they_come_free(self):
+        # The gate of 2027-01-01: the walk asked at 123 s, and the merge's pins held four seats to 142.
+        others = budget.Lease(self.seats, 12, 1024)
+        self.assertTrue(others.try_acquire())
+        self.addCleanup(others.close)
+        step = self.step()
+        with ThreadPoolExecutor(1) as one:
+            run = one.submit(step.run, 'landing')
+            self.until(lambda: len(self.ran()) > 8)  # It waited for none of them.
+            freed = time.monotonic()
+            others.close()
+            run.result(60)
+        self.assertEqual(self.most(until=freed), 8)
+        self.assertEqual(self.most(since=freed), 12)
+        # Each lent seat goes back as its walker ends, and is asked for again.
+        walkers, lent = map(int, re.search(r'Walk: (\d+) walkers, (\d+) of them on a lent seat, 12 at', self.printed.getvalue()).groups())
+        self.assertEqual(walkers, 36)
+        self.assertGreater(lent, 4)
+        self.nobody()
+
+    def test_the_walk_asks_for_what_it_asked_for_and_waits_for_no_more(self):
+        # One lease of the eight and its memory; twelve asked at once would stand here till `others` ended.
+        others = budget.Lease(self.seats, 12, 1024)
+        self.assertTrue(others.try_acquire())
+        self.addCleanup(others.close)
+        step = self.step(seconds=0.05)
+        threading.Timer(15, lambda: self.ran() or self.stop.set()).start()
+        with contextlib.suppress(walks.Red):
+            step.run('landing')
+        self.assertEqual(self.asked, [(1, 1024, 8192, 600), (8, 4096, 16384, 5400)])
+        self.assertEqual((self.most(), {name for _, _, name, _ in self.ran()}), (8, set(self.names)))
+
+    def test_a_landing_s_dearest_games_are_walked_first(self):
+        # Every third game is dear, by the states of the row that stood; one has none and its cost nobody knows.
+        states = {name: 9000 + n if n % 3 == 0 else 20 + n for n, name in enumerate(self.names)}
+        new = states.popitem()[0]
+        self.step(seconds=0.15, stood=states).run('landing')
+        began = [name for _, what, name, _ in sorted(self.ran()) if what == 'began']
+        self.assertEqual(len({pid for *_, pid in self.ran()}), 15)  # The 23 cheap ones share two.
+        dearest = sorted(states, key=states.get, reverse=True)
+        self.assertEqual(set(began[:12]), {new, *dearest[:11]})
+        self.assertEqual(sorted(began), self.names)
+
+    def test_with_no_cost_known_the_order_is_the_names(self):
+        self.step(seconds=0.15).run('landing')
+        began = [name for _, what, name, _ in sorted(self.ran()) if what == 'began']
+        self.assertEqual((set(began[:8]) <= set(self.names[:12]), sorted(began)), (True, self.names))
+
+    def test_a_whole_gate_s_walk_and_a_landing_s_that_keeps_all_are_run_as_they_were(self):
+        for mode, out, newer in (('cold', f'walks-cold-c1-{os.getpid()}', False), ('landing', 'walks', True)):
+            with self.subTest(mode):
+                step, lines = self.step(stood=dict.fromkeys(self.names, 9), newer=newer), []
+                walks.shutil.rmtree(step.output, ignore_errors=True)
+                execute = step.execute
+                step.execute = lambda command, log, env: lines.append([str(w) for w in command]) or execute(command, log, env)
+                step.run(mode)
+                walker, raw = str(step.walker), step.output / 'walk-0.rows'
+                self.assertEqual(lines[1], [
+                    *isolated_tests.wrapper(self.seats, 4096, 8, limit=16384, timeout=5400), '/usr/bin/time', '-l',
+                    '/usr/bin/env', f'ATTRITION_READS_TO={raw}', walker, '--install', '/game', '--out', str(self.dir / out),
+                    '--threads', '8', *(['--keep'] if mode == 'landing' else []),
+                    *(str(self.dir / 'walks-asks' / f'{name}.ask') for name in self.names)])
+
+    def test_every_walker_s_reads_are_judged(self):
+        self.step(seconds=0.05).run('landing')
+        said = [name for what, names in self.judged for name in names.split()]
+        self.assertEqual(sorted(said), self.names)
+        self.assertGreater(len(self.judged), 8)
+
+    def test_with_admission_off_none_is_lent(self):
+        os.environ['RON_NO_ADMISSION'] = '1'
+        self.step(seconds=0.1).run('landing')
+        self.assertEqual(self.most(), 8)
+        self.assertIn('36 walkers, 0 of them on a lent seat, 8 at one time', self.printed.getvalue())
+
+    def test_one_walker_that_fails_ends_the_others_and_no_row_stands(self):
+        for how, says in (('os._exit(2)', 'exited 2; its last line: '),
+                          ('os.kill(os.getpid(), 9)', 'exited 137, killed by a signal; its last line: ')):
+            with self.subTest(how):
+                self.events.unlink(missing_ok=True)
+                walks.shutil.rmtree(self.dir / 'out', ignore_errors=True)
+                with self.assertRaises(walks.Red) as red:
+                    self.step(seconds=4, bad=self.names[3], how=how).run('landing')
+                self.assertEqual(red.exception.exit, 125)
+                self.assertIn(f'{says}walk: the play of {self.names[3]} is lost (', str(red.exception))
+                self.assertEqual([what for _, what, *_ in self.ran() if what == 'ended'], [])
+                self.assertEqual(list(self.rows.glob('*.row')), [])
+                self.nobody()
+
+    def test_a_walk_that_is_stopped_leaves_no_walker_and_no_seat(self):
+        step = self.step(seconds=30)
+        with ThreadPoolExecutor(1) as one:
+            run = one.submit(step.run, 'landing')
+            try:
+                self.until(lambda: len(self.ran()) == 12)
+            finally:
+                self.stop.set()
+            with self.assertRaises(walks.Red):
+                run.result(60)
+        self.until(lambda: not budget.status(self.seats) and not budget.lent(self.seats))
+        self.nobody()
+
+
 class Verdict(unittest.TestCase):
     """What a reader says does not stand in its verdict's line (the driver, off
     gate-5776: `test … ... WALK STRIDE 1`, then `ok` alone)."""
@@ -755,6 +973,28 @@ class Mode(unittest.TestCase):
         self.assertEqual(of(['crates/rondata/src/diff/held_fortieth.rs']), ['diff::held_all::fortieth::'])
         for path in ('crates/rondata/src/diff/held_out.rs', release_gate.GAME_END_SOURCE, release_gate.UNREAD_BRANCH):
             self.assertEqual(of([path]), ['diff::held_all::'])
+
+    def test_the_gate_s_lent_seats_are_offered_to_its_walk(self):
+        # Through the runner's own line, as a gate writes it: item 5779's four went to the library's pool alone.
+        target = {'name': 'rondata', 'kind': ['lib'], 'src_path': 'lib.rs', 'crate_types': ['lib']}
+        made = {}
+
+        def step(**given):
+            made.update(given)
+            raise walks.Red(103, 'enough')
+        for lend in (4, 0):
+            with tempfile.TemporaryDirectory() as d, patch.dict('os.environ'), contextlib.redirect_stdout(io.StringIO()), \
+                    patch.object(isolated_tests.subprocess, 'run', return_value=subprocess.CompletedProcess([], 0, '', '')), \
+                    patch.object(isolated_tests, 'kept_targets', return_value=([(sys.executable, target)], [])), \
+                    patch.object(isolated_tests, 'discover', return_value=[]), \
+                    patch.object(walks, 'built', return_value=Path(sys.executable)), patch.object(walks, 'Step', step), \
+                    patch.object(sys, 'argv', ['x', '--release', '--output', f'{d}/out', '--resource-directory', f'{d}/seats',
+                                               '--slots', '8', '--lend', str(lend), '--walk', 'landing']):
+                self.assertEqual(isolated_tests.main(), 103)
+                self.assertEqual((made['slots'], made['lend'], made['directory']), (8, lend, Path(d) / 'seats'))
+                said = made['wrap'](8, 4096, 16384, 5400, pool=made['tag'])
+                self.assertEqual(said[said.index('--pool') + 1], made['tag'])
+                self.assertTrue(made['tag'].endswith('/out:walk'), made['tag'])
 
     def test_no_test_runs_after_a_red_walk(self):
         with tempfile.TemporaryDirectory() as d, patch.dict('os.environ'), contextlib.redirect_stdout(io.StringIO()) as out:

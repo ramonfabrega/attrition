@@ -1337,7 +1337,7 @@ def run_beside(executable, target, number, output, directory, test_threads, skip
                 start=begun - origin, end=time.monotonic() - origin, note='\n'.join(notes) or None)
 
 
-def walk_ahead(mode, artifacts, library, output, directory, slots, revision, dense=()):
+def walk_ahead(mode, artifacts, library, output, directory, slots, revision, dense=(), lend=0):
     """The walk step (`tools/walks.py`): its exit, and the stride the tests are
     to say. The tests' processes take the walk's variables from this one's."""
     said_to = output / 'walk-said'
@@ -1361,8 +1361,8 @@ def walk_ahead(mode, artifacts, library, output, directory, slots, revision, den
             library=library[0][0], walker=walker, install=os.environ.get('RON_INSTALL') or ROOT / 'game',
             rows=walker.with_name('walks'), output=output / 'walk', revision=revision, slots=slots, dense=dense,
             env=child_environment(), stamp=binary_stamp, tests=discover(library[0][0]),
-            execute=execute,
-            wrap=lambda cpu, memory, limit, timeout: wrapper(directory, memory, cpu, limit=limit, timeout=timeout))
+            execute=execute, lend=lend, directory=directory, tag=f'{pool_tag(output)}:walk'[-300:],
+            wrap=lambda cpu, memory, limit, timeout, pool=None: wrapper(directory, memory, cpu, limit=limit, timeout=timeout, pool=pool))
         said = step.run(mode)
     except walks.Red as red:
         for line in red.lines:
@@ -1454,7 +1454,7 @@ def release(output, directory, slots, test_threads, skips=(), exclude_packages=(
     # running, so the eight-wide coverage walk is admitted first.
     library = [(e, t) for e, t in targets if t['name'] == 'rondata' and 'lib' in t['kind']]
     beside = [(e, t) for e, t in targets if (e, t) not in library]
-    code, word = walk_ahead(walk, rows, library, output, directory, slots, revision, walk_dense)
+    code, word = walk_ahead(walk, rows, library, output, directory, slots, revision, walk_dense, lend)
     if code:
         return code
     env.update({name: os.environ[name] for name in walks.VARIABLES if name in os.environ})

@@ -2356,6 +2356,10 @@ the walker that build left leaves a row for each under the recorder and the budg
 - **Its reds are its own and no test runs after one**: 125 for a walker that did not exit 0, a game with no row, a row
   with no body or of another ask; 103 for a kept row that is not what its walk says again, and all that stood are then
   set aside; 102 for a read outside `docs/audit/reads/bin-walk.tsv`. A row a sim's panic made red is a game's.
+- **A landing's walk takes the seats nobody else holds** (item 5802). Its lease is the eight seats by right, asked and held as
+  before; where more games are due than that, a crew in it runs about 130 walkers, the dearest first by the `states` of the
+  row that stood, and one more on each seat the host lends. The seats it is lent are asked again each second, so it grows
+  when the merge's pins end. A whole gate's walk, and a landing's that keeps its rows, are run as they were.
 - **The stride is the gate's word**, whatever the shell held, and each test process that reads rows is held to it
   by what it says under `RON_WALK_SAID`. At a
   landing's a game is asked dense where its pin parts, where it has none, and where the branch moves its entry
