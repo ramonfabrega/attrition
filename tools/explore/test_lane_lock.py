@@ -300,6 +300,9 @@ class Liveness(LockFixture):
         rc, err, _ = self.launch(RON_LANE_TAKEN=str(pid))
         self.assertEqual(rc, 0, err)
         self.assertEqual(self.lock.read_text().split('\n')[2], str(pid))
+        # The game it launched is an orphan, and holds the lane until it is reaped, which
+        # a loaded host is late with (the pass of 2027-01-01's gate, load 45.6: `rc=1`, its pid `(true)`).
+        gone(int(self.holder_pid()))
         run = self.shell(f'ron_lane_release {pid}; echo "rc=$?"; ron_lane_state')
         self.assertIn('rc=0', run.stdout, run.stdout + run.stderr)
         self.assertEqual(run.stdout.strip().split('\n')[-1], 'free')

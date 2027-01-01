@@ -58,8 +58,9 @@ GATE_MINUTES = re.compile(GREP + r'(Gate minutes: pins \d[^\n]*)', re.M)
 GATE_STEPS = re.compile(GREP + r'(Gate steps: [^\n]*)', re.M)
 ADMISSION = re.compile(GREP + r'Admission wait: (\d+(?:\.\d+)?) s over (\d+) leases[^\n]*', re.M)
 VERDICT = re.compile(GREP + r'Lane verdict: ([^\n(:]*)', re.M)
-# A release step another's red stopped has its minutes and ran no whole suite (items 5788, 5791).
-STOPPED = re.compile(GREP + r'Step stopped: release\b', re.M)
+# A release step another's red stopped has its minutes and ran no whole suite (items 5788, 5791); nor did one
+# stopped before its command was started (item 5801).
+STOPPED = re.compile(GREP + r'Step (?:stopped|not begun): release\b', re.M)
 SLOT_WAITED = re.compile(GREP + r'Lane release: waited (\d+) s for slot', re.M)
 SLOT_AT_ONCE = re.compile(GREP + r'Lane release: slot \d+ of \d+, taken at once', re.M)
 KEPT = re.compile(r'gate-(\d{8}T\d{6})-\d+\.log$')

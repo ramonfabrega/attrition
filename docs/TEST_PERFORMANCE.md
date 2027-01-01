@@ -1155,6 +1155,11 @@ the runner's `gate exit N` retain their receipts, including those predating
 the offline summary. Lane logs and plain historical excerpts keep their
 existing completion rules. See [the 35 interruptions](journal/2026-12-16-item-5283.md).
 
+In a red gate with steps beside the release step, `Step stopped: <step>` is a step another's red ended, and
+names the file of what it had said where there is one; `Step not begun: <step>` is one whose command was never
+started, and what was said ahead of it, a lane's wait for its slot, is above the line. A step that ended is
+printed whole and has neither. See [item 5801](journal/2027-01-01-item-5801.md).
+
 ### Matching a fixture report to a gate (item 5276)
 
 The gate prints the SHA-256 of the exact bytes written to

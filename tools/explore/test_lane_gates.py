@@ -128,14 +128,16 @@ class GrepAndKept(unittest.TestCase):
             for at, text in (('20261126T060000-1', minutes.format('')),
                              ('20261126T070000-2', 'Step stopped: release\n' + minutes.format('')),
                              ('20261126T080000-3', 'Step stopped: release; what it had said is /a/release-tests.log\n' + minutes.format('')),
-                             ('20261126T090000-4', 'Step stopped: debug\n' + minutes.format(''))):
+                             ('20261126T090000-4', 'Step stopped: debug\n' + minutes.format('')),
+                             ('20261126T100000-5', 'Step not begun: release\n' + minutes.format('')),
+                             ('20261126T110000-6', 'Step not begun: debug\n' + minutes.format(''))):
                 (Path(d) / f'gate-{at}.log').write_text(text)
             runs = lane_gates.kept_runs(Path(d))
-        self.assertEqual([r['full'] for r in runs], [True, False, False, True])
-        self.assertEqual([r['steps']['release'] for r in runs], [0.2] * 4)
+        self.assertEqual([r['full'] for r in runs], [True, False, False, True, False, True])
+        self.assertEqual([r['steps']['release'] for r in runs], [0.2] * 6)
         # A lane that read the minutes' line alone has the kept log's word for it.
         read = [dict(r, full=True, kept=None, end='2026-11-26T12:00:00+00:00', wall=1.0) for r in runs]
-        self.assertEqual([r['full'] for r in lane_gates.merge_kept(read, runs)], [True, False, False, True])
+        self.assertEqual([r['full'] for r in lane_gates.merge_kept(read, runs)], [True, False, False, True, False, True])
 
     def test_a_kept_log_no_launch_names_is_its_own_run(self):
         with tempfile.TemporaryDirectory() as tmp:

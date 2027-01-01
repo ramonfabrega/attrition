@@ -1848,13 +1848,20 @@ class Beside(unittest.TestCase):
         """A6: it is said from a thread of its own, in whatever the run is printing (`gate` drives `release_gate`'s readers)."""
         self.gate()
         (self.install / 'one').write_text('yes, and moved\n')
-        held = os.open(self.room / 'kept/test-sweep_a_f', os.O_RDONLY)
-        kept.fcntl.flock(held, kept.fcntl.LOCK_EX)
+        held = [os.open(self.room / 'kept/test-sweep_a_f', os.O_RDONLY)]
+        kept.fcntl.flock(held[0], kept.fcntl.LOCK_EX)
+
+        def let_go():
+            with contextlib.suppress(IndexError):  # Whoever comes second has nothing to close.
+                os.close(held.pop())
 
         def says(*args, **how):
             print(*args, **how)
             if 'waits for' in args[0]:
-                os.close(held)
+                let_go()
+        bound = threading.Timer(30, let_go)  # A gate that says nothing would hold this case for ever; none that speaks is timed.
+        bound.start()
+        self.addCleanup(bound.cancel)
         with patch.object(kept, 'WAIT_SAID', 0), patch.object(kept, 'print', says, create=True):
             code, said, _ = self.gate()
         self.assertEqual((code, self.results), (0, [('sim', 6, 0), ('sweep_a_f', 6, 0)]), said)
