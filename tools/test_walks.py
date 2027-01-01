@@ -595,7 +595,8 @@ class Seats(unittest.TestCase):
 
     def test_one_walker_that_fails_ends_the_others_and_no_row_stands(self):
         for how, says in (('os._exit(2)', 'exited 2; its last line: '),
-                          ('os.kill(os.getpid(), 9)', 'exited 137, killed by a signal; its last line: ')):
+                          # The kill is of the process and is asked by a second thread, which runs on for a moment: it waits.
+                          ('os.kill(os.getpid(), 9); time.sleep(60)', 'exited 137, killed by a signal; its last line: ')):
             with self.subTest(how):
                 self.events.unlink(missing_ok=True)
                 walks.shutil.rmtree(self.dir / 'out', ignore_errors=True)
