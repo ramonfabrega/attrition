@@ -382,12 +382,15 @@ def own_readers(old, readers, table):
 def widenings(names, root=ROOT):
     """The tests of `names` that leave windows' rows (`coverage_rows::flush`): those
     of a module that takes `testkit`'s guard."""
-    files = {p.stem for p in (Path(root) / 'crates/rondata/src/diff').glob('*.rs') if 'pins::hold()' in p.read_text()} - {'testkit', 'coverage_rows'}
+    files = {p.stem for p in (Path(root) / 'crates/rondata/src/diff').glob('*.rs') if 'Pins::hold()' in p.read_text()} - {'testkit', 'coverage_rows'}
     return [n for n in names if n.startswith('diff::') and n.split('::')[1] in files]
 
 
 def bench(out, slots, battery):
-    """The host's own."""
+    """The host's own. With no install every test that reads one passes having asked nothing."""
+    install = os.environ.get('RON_INSTALL') or str(ROOT / 'game')
+    if not (Path(install) / 'Data/rules.xml').is_file():
+        raise SystemExit(f'no install at {install}: RON_INSTALL names it')
     from isolated_tests import PROFILE, discover
     release = ROOT / 'target/release'
     library = max((p for p in (release / 'deps').glob('rondata-*') if not p.suffix and os.access(p, os.X_OK)
@@ -416,7 +419,7 @@ def bench(out, slots, battery):
     check = ['zsh', str(ROOT / 'tools/check.sh')]
     return Bench(ROOT, out, [[*check, 'build', '--release', '-p', 'rondata', '--bin', 'walk'],
                              [*check, 'test', '--release', '-p', 'rondata', '--lib', '--no-run']],
-                 library, release / 'walk', os.environ.get('RON_INSTALL') or str(ROOT / 'game'), front,
+                 library, release / 'walk', install, front,
                  readers, old, own, windows, slots, battery, weights=weights, wide=wide,
                  widenings=[n for n in widenings(names) if n not in {*old, *readers, *windows.values()}])
 
@@ -471,7 +474,7 @@ def tests(b, names, work, env, slots):
     """`{test: its first lines}` of those red, each in a process of its own; one
     past `limit` seconds is killed and says so. Those of many threads run first,
     each alone."""
-    logs, said_ = work / 'tests', []
+    logs = work / 'tests'
     logs.mkdir(exist_ok=True)
 
     def one(name):
@@ -487,7 +490,6 @@ def tests(b, names, work, env, slots):
                 child.wait()
                 return name, [f'past {b.limit} s']
         text = log.read_text(errors='replace')
-        said_.extend(line for line in text.splitlines() if line.startswith('Windows: '))
         if code == 0 and '1 passed' in text:
             log.unlink()
             return name, None
@@ -495,7 +497,7 @@ def tests(b, names, work, env, slots):
     alone = [one(name) for name in names if name in b.wide]
     with concurrent.futures.ThreadPoolExecutor(slots) as pool_:
         beside = [*pool_.map(one, sort_out([n for n in names if n not in b.wide], b.weights))]
-    return {name: red for name, red in alone + beside if red is not None}, said_
+    return {name: red for name, red in alone + beside if red is not None}
 
 
 def body(path):
@@ -536,12 +538,19 @@ def built(b, work):
 
 
 def asked(b, work, env):
-    """Every held-out game's ask, as the library writes them."""
+    """Every held-out game's ask, as the library writes them, or the battery's; and of how many."""
     asks, log = work / 'asks', work / 'asks.log'
     if said([*b.front(1, 4096, 900), b.library, '--ignored', '--exact', walks.ASKS_TEST, '--nocapture', '--test-threads=1'],
             log, env | {'RON_WALK_ASKS': str(asks)}, b.root / 'crates/rondata'):
         raise Stop(f'the asks were not written: {log}')
-    return sorted(asks.glob('*.ask'))
+    paths = sorted(asks.glob('*.ask'))
+    whole = len(paths)
+    if b.battery:
+        of = {int(m[1]) for n in b.old if (m := re.search(r'_row_(\d+)$', n))}
+        paths = [p for p in paths if int(re.search(r'row(\d+)', p.stem)[1]) in of]
+    if not paths:
+        raise Stop('no game is asked')
+    return paths, whole
 
 
 def walked(b, work, env, rows, paths):
@@ -564,13 +573,7 @@ def carry(b, work, base):
     if why := built(b, work):
         return row | {'status': 'no-compile', 'why': why}, 101
     took('build')
-    paths = asked(b, work, env)
-    whole = len(paths)
-    if b.battery:
-        of = {int(m[1]) for n in b.old if (m := re.search(r'_row_(\d+)$', n))}
-        paths = [p for p in paths if int(re.search(r'row(\d+)', p.stem)[1]) in of]
-    if not paths:
-        raise Stop('no game is asked')
+    paths, whole = asked(b, work, env)
     took('asks')
     rows = work / 'rows'
     rows.mkdir()
@@ -615,7 +618,8 @@ def sides(b, work, row, both):
             env |= {'RON_WINDOW_ROWS': str(work / 'windows')}
             row['widenings_red'] = pooled(b, 'widenings', b.widenings, work, env)
             row['windows_red'] = pooled(b, 'windows', asked, work, env)
-            row['windows_said'] = json.loads((work / 'windows.said').read_text())
+            said_ = work / 'windows/said'
+            row['windows_said'] = said_.read_text().strip()[:300] if said_.is_file() else 'nothing'
         row['seconds']['old'] = round(time.monotonic() - began, 1)
     return row
 
@@ -884,8 +888,7 @@ def act(a):
         job = json.loads(a.job.read_text())
         b = Bench(Path(job['root']), None, [], Path(job['library']), None, None, None, [], [], {}, {}, limit=job['limit'],
                   weights=job['weights'], wide=job['wide'])
-        red, said_ = tests(b, job['names'], Path(job['work']), dict(os.environ), job['slots'])
-        a.answer.with_suffix('.said').write_text(json.dumps(said_))
+        red = tests(b, job['names'], Path(job['work']), dict(os.environ), job['slots'])
         a.answer.write_text(json.dumps(red))
     else:
         rows, b = read_list(a.list), bench(a.to.expanduser().resolve(), a.slots, a.battery)

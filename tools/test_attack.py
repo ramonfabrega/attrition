@@ -120,7 +120,8 @@ if name == 'a::widening':
     (Path(rows) / 'one.row').write_text('left')
     print('1 passed')
 elif name == 'the::windows' and rows and (Path(rows) / 'one.row').is_file():
-    print("Windows: 1 of 1 read off their widenings' rows, 0 walked in 0 s, 1 at once\\n1 passed")
+    (Path(rows) / 'said').write_text("Windows: 1 of 1 read off their widenings' rows")
+    print('1 passed')
 else:
     print("panicked at a walk of its own")
     sys.exit(101)
@@ -132,7 +133,7 @@ else:
         work.mkdir()
         row = attack.sides(b, work, {'status': 'verdict', 'seconds': {}}, True)
         self.assertEqual((list(row['old_red']), row['windows_red'], row['widenings_red']), (['old::coverage'], {}, {}))
-        self.assertEqual(row['windows_said'], ["Windows: 1 of 1 read off their widenings' rows, 0 walked in 0 s, 1 at once"])
+        self.assertEqual(row['windows_said'], "Windows: 1 of 1 read off their widenings' rows")
         self.assertEqual(attack.cells(row, b.own, b.windows), ('old red, reader green', ['old::coverage']))
 
     def test_a_red_says_its_games_and_its_log_stands_with_its_row(self):
@@ -398,6 +399,13 @@ class Drawn(unittest.TestCase):
         with tempfile.TemporaryDirectory() as held:
             attack.write_list(Path(held) / 'l', [row], 'a note')
             self.assertEqual(attack.read_list(Path(held) / 'l'), [{**row, 'id': attack.identity(row)}])
+
+    def test_no_install_is_no_campaign_and_a_widening_is_a_test_under_the_guard(self):
+        """Without one every test that reads an install passes, and each mutant is quiet (item 5799)."""
+        with patch.dict(os.environ, {'RON_INSTALL': '/none'}), self.assertRaisesRegex(SystemExit, 'no install'):
+            attack.bench(Path('/none'), 1, None)
+        names = ['diff::lakota_medieval_pair::a_widening', 'diff::held_all::first::ends', 'walk::tests::one']
+        self.assertEqual(attack.widenings(names), names[:1])
 
     def test_each_score_has_its_battery_s_reader(self):
         old = 'diff::held_fortieth::tests::the_fortieth_held_out_games_score_as_pinned_row_2032'

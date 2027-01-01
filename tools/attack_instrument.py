@@ -233,7 +233,8 @@ class Round:
 
     def __init__(self, b, sims, sieve=SIEVE):
         tree = mutate.git(b.root, 'rev-parse', 'HEAD:crates').strip()[:12]
-        self.b, self.home, self.sims, self.sieve = b, b.out / tree, sims, sieve
+        tree += f'-{b.battery}' if b.battery else ''
+        self.b, self.home, self.sims, self.sieve = b, b.out / tree, sims, () if b.battery else sieve
         (self.home / 'sims').mkdir(parents=True, exist_ok=True)
 
     def clear(self):
@@ -318,7 +319,7 @@ class Round:
             if name == key:
                 home.mkdir(exist_ok=True)
                 shutil.rmtree(home / 'rows', ignore_errors=True)
-                paths = attack.asked(self.b, work, env)
+                paths, _ = attack.asked(self.b, work, env)
                 if not self.walk(work, env, got, home / 'rows', paths):
                     raise attack.Stop(f"{key}: {got['why']}")
                 got['moved'] = {} if key == 'true' else attack.moved(self.home / 'sims/true/rows', home / 'rows', paths)
@@ -346,7 +347,7 @@ class Round:
             got['walker'] = digest(self.b.walker)
             if got['walker'] == base['walker']:
                 return self.read(work, self.give(work, 'true', self.home / 'sims/true/rows'), got)
-            paths, rows = attack.asked(self.b, work, env), self.home / row['id'] / 'rows'
+            (paths, _), rows = attack.asked(self.b, work, env), self.home / row['id'] / 'rows'
             shutil.rmtree(rows, ignore_errors=True)
             first = [n for n in self.b.readers if any(re.search(rf'::(the_)?{s}(_s)?(_|::)', n) for s in self.sieve)]
             of = {int(m[1]) for o in self.b.old if (m := re.search(r'_row_(\d+)$', o)) and set(self.b.own[o]) & set(first)}
@@ -380,7 +381,7 @@ class Round:
                 return
             walker, rows = digest(self.b.walker), self.home / 'sims' / name / 'rows'
             if walker != mine['walker'] and not key.startswith('stale:'):
-                asks, rows = attack.asked(self.b, work, env), work / 'rows'
+                (asks, _), rows = attack.asked(self.b, work, env), work / 'rows'
                 if not self.walk(work, env, got, rows, [p for p in asks if name == 'true' or p.stem in mine['moved']]):
                     return
                 for path in (self.home / row['id'] / 'rows').glob('*.row'):
@@ -512,6 +513,7 @@ def main(argv=None):
         one.add_argument('--to', type=Path, required=True)
         one.add_argument('--slots', type=int, default=attack.SLOTS)
         one.add_argument('--only')
+        one.add_argument('--battery', help='its games and its tests alone: a price, and no verdict')
         one.add_argument('--most', type=int)
         one.add_argument('--sims-only', help='these simulations under the instrument as it is, and no mutant')
         one.add_argument('--beyond', action='store_true')
@@ -545,7 +547,7 @@ def act(a):
         attack.write_list(a.to, rows + drawn, f'{len(rows)} planted by hand and {len(drawn)} drawn, seed {SEED}: `tools/attack_instrument.py list`; '
                           f'{refused} drawn that do not type-check are not here', more=('mark', 'sims'))
         return 0
-    rows, b = attack.read_list(a.list), attack.bench(a.to.expanduser().resolve(), a.slots, None)
+    rows, b = attack.read_list(a.list), attack.bench(a.to.expanduser().resolve(), a.slots, a.battery)
     sims = {r['id']: r for r in attack.read_list(SIMS_LIST)} | OWN
     round_ = Round(b, sims)
     if a.what == 'run':
