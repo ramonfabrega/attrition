@@ -54,15 +54,6 @@ parenthesis: a `structure` item (`docs/STRUCTURE.md` §1), a `render` item (`doc
 lane's gate reads (DECISIONS 133 §2). A residue or chapter item books only when another track's frame needs one.
 **The lanes** (the standing rules are `docs/LOOP.md`, "The lanes" and "The chain"; this line's retired clauses are `docs/audit/2026-11-09-loop-retired-clauses.md`): **one whole lane at a time (225 §7): none is out, and the eighth tranche is 5800 and 5801 beside each other, 5802 behind 5800, 5799 behind all with no gate beside its walks. The keeping is on and only a pass turns it (229 §1); a gate in the gate tree is `gate_run.sh`'s and nobody's hand. Neon and Astra hold the attack by their lines and no lane waits on them** (224 §10, 228 §5); no rules or client lane while the tests are the subject, on Ramon's word of 2026-12-30, unless he says so (231 §6). Parity's next are then 5766, as rows, and 5763, 5764 and 5748, each whole, one at a time; a term's and a reserve's ledger rows (A-25 the stance and the copied follow, A-21 the plunder, A-28's five) are built by no lane ahead of the pin. The client's next are ranked, a file family each: 5757, 5737, 5758, 5759. Drafts: `pass-1244/items-draft.md` Parts 1 and 2, and `pass-1250/items-draft.md` Part 2, six; each item's note is `handover/seat-1245/note-<N>.md`. **The capture lane is up and a row's item may take**; a stall before the window is sampled before it is relaunched (`docs/ORACLE.md`). **A booking is `book.py --message`, which makes the commit** (DECISIONS 209 §5), **behind `book.py <item> --before-merge`** (221 §5). **A fidelity item strikes ledger rows and leaves its row's state to the pass** (DECISIONS 206 §3). The fifth seat, the gate lane's, stands empty with no item, Ramon's (DECISIONS 198 §6).
 
-5800. **The keeper's second run, failed for the host's reasons, is no red of the keeper's, and its lines say what was held** (a
-structure item, scoped; DECISIONS 231 §2, §5; `tools/kept.py`, `test_kept.py`, `gates.py`; Python only, the recorder does not
-move). Run by readers a, c and e (`gates/pass-1260-reader-{a,c,e}.md`): a second run that ends on 137, 124, 125 or 75, or red by
-a file moved between the two, is 105 with every store aside (A1); a row nothing explains beside a turned verdict is not printed
-(A2); a stop under the run loses the keeper's miss (A6); `new_in` is 105 on a take renamed under a gate (A3); `kept since … were
-held` asks no record's binary (E1); `test-app` is held to nothing at every whole gate (E2); `Store.readable` puts `red` aside
-before the records go (C2); a look by hand empties a store (C9). The note: `pass-1260/notes/note-5800.md`. Red first: reader a's
-`test_second_killed`, `test_p1`; reader e's `rig_since.py`. Its count is the findings held by a test, 0 of 8 → 8.
-
 5801. **The steps beside say of a step what is so, and a red case ends what it began** (a structure item, scoped; DECISIONS 231
 §4, §5; `tools/steps_beside.py`, `release_gate.py`'s step lines, `test_steps_beside.py`, `test_hang_report.py`; Python only;
 beside 5800, which it meets in one case of `test_kept.py`). Run by readers b and c (`gates/pass-1260-reader-{b,c}.md`): a guard
