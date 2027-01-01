@@ -27,8 +27,13 @@ The first `QUIET_BOTH` quiet ones have the old tests run all the same; while
 none of those is red a later quiet one has not, and `old_ran` says so.
 
 **By side and by pair**: `old red, reader green` over all the readers, and for
-each old test against its own (`pairs`). The windows' reader walks for minutes
-and is run where its old test is red, so that pair is asked that way round only.
+each old test against its own (`pairs`): the reader of the same assertion, red
+for a game the old test is red for where both name theirs (`cells`). The windows'
+reader is run where its old test is red, so that pair is asked that way round
+only; the widenings run first and leave it their rows, as in a gate's run (item
+5799: without them it walked the windows itself, and was the old test again).
+
+`attack_instrument.py` is the second round: mutants of what the two sides do apart.
 """
 import argparse
 import concurrent.futures
@@ -354,6 +359,7 @@ class Bench:
     limit: int = 1800
     weights: dict = dataclasses.field(default_factory=dict)
     wide: dict = dataclasses.field(default_factory=dict)  # {test: its own threads}
+    widenings: list = dataclasses.field(default_factory=list)  # what leaves the windows' reader its rows
 
 
 def ordinal(name):
@@ -363,16 +369,36 @@ def ordinal(name):
 
 
 def own_readers(old, readers, table):
-    """`{old test: its readers}`: the table's, and for a score its battery's."""
+    """`{old test: its readers}`: a score's is its battery's, and of the table's the
+    first, which asserts what the old test does (the second of some asks beside it).
+    One with a `*` is a reader a battery."""
     out = {}
     for name in old:
         stand = table.get(name) or (f'diff::held_all::{ordinal(name)}::the_rows_score_as_pinned',)
-        out[name] = [r for r in readers if any(fnmatch.fnmatchcase(r, s) for s in stand)]
+        out[name] = [r for r in readers if fnmatch.fnmatchcase(r, stand[0])]
     return out
 
 
+def ran(library):
+    """The library's tests but for the ignored, which no run of it runs."""
+    from isolated_tests import discover
+    listed = subprocess.run([str(library), '--ignored', '--list'], capture_output=True, text=True, check=True).stdout
+    left = {line.removesuffix(': test') for line in listed.splitlines() if line.endswith(': test')}
+    return [n for n in discover(library) if n not in left]
+
+
+def widenings(names, root=ROOT):
+    """The tests of `names` that leave windows' rows (`coverage_rows::flush`): those
+    of a module that takes `testkit`'s guard."""
+    files = {p.stem for p in (Path(root) / 'crates/rondata/src/diff').glob('*.rs') if 'Pins::hold()' in p.read_text()} - {'testkit', 'coverage_rows'}
+    return [n for n in names if n.startswith('diff::') and n.split('::')[1] in files]
+
+
 def bench(out, slots, battery):
-    """The host's own."""
+    """The host's own. With no install every test that reads one passes having asked nothing."""
+    install = os.environ.get('RON_INSTALL') or str(ROOT / 'game')
+    if not (Path(install) / 'Data/rules.xml').is_file():
+        raise SystemExit(f'no install at {install}: RON_INSTALL names it')
     from isolated_tests import PROFILE, discover
     release = ROOT / 'target/release'
     library = max((p for p in (release / 'deps').glob('rondata-*') if not p.suffix and os.access(p, os.X_OK)
@@ -401,8 +427,9 @@ def bench(out, slots, battery):
     check = ['zsh', str(ROOT / 'tools/check.sh')]
     return Bench(ROOT, out, [[*check, 'build', '--release', '-p', 'rondata', '--bin', 'walk'],
                              [*check, 'test', '--release', '-p', 'rondata', '--lib', '--no-run']],
-                 library, release / 'walk', os.environ.get('RON_INSTALL') or str(ROOT / 'game'), front,
-                 readers, old, own, windows, slots, battery, weights=weights, wide=wide)
+                 library, release / 'walk', install, front,
+                 readers, old, own, windows, slots, battery, weights=weights, wide=wide,
+                 widenings=[n for n in widenings(ran(library)) if n not in {*old, *readers, *windows.values()}])
 
 
 def environment(b, work):
@@ -436,6 +463,21 @@ def sort_out(names, weights):
     return sorted(names, key=lambda n: (-weights.get(n, 0), n))
 
 
+def faults(text):
+    """A red test's own words: from its panic on, those that name a place, a side
+    or a game first; and every game named where the first six do not."""
+    at = text.find('panicked at')
+    lines = text[text.rfind('\n', 0, at) + 1:].splitlines() if at >= 0 else []
+    found = [line[:300] for line in lines if re.search(r'panicked at|\brow \d+|run\d+|left:|right:|assert', line)]
+    beside = [g for g in games(lines) if g not in games(found[:6])]
+    return found[:6] + ([f"and {', '.join(beside)}"] if beside else [])
+
+
+def games(lines):
+    """The games a red's words name, by row or by run."""
+    return sorted(set(re.findall(r'\brow \d+|run\d+', '\n'.join(lines))))
+
+
 def tests(b, names, work, env, slots):
     """`{test: its first lines}` of those red, each in a process of its own; one
     past `limit` seconds is killed and says so. Those of many threads run first,
@@ -459,8 +501,7 @@ def tests(b, names, work, env, slots):
         if code == 0 and '1 passed' in text:
             log.unlink()
             return name, None
-        found = [line for line in text.splitlines() if re.search(r'panicked at|row \d+ run|left:|right:|assert', line)]
-        return name, [line[:300] for line in (found or text.splitlines()[-4:])[:6]] or [f'exit {code}, and it said nothing']
+        return name, faults(text) or [line[:300] for line in text.splitlines()[-4:]] or [f'exit {code}, and it said nothing']
     alone = [one(name) for name in names if name in b.wide]
     with concurrent.futures.ThreadPoolExecutor(slots) as pool_:
         beside = [*pool_.map(one, sort_out([n for n in names if n not in b.wide], b.weights))]
@@ -492,25 +533,21 @@ def parts(was, now):
     return None, f'{len(now)} lines for {len(was)}'
 
 
-def carry(b, work, base):
-    """One tree, as it stands: both sides. What it found, and the exit."""
-    row, clock_ = {'seconds': {}}, time.monotonic()
-
-    def took(what):
-        nonlocal clock_
-        now = time.monotonic()
-        row['seconds'][what], clock_ = round(now - clock_, 1), now
-    env = environment(b, work)
+def built(b, work):
+    """Builds the tree as it stands; None, or why it does not compile."""
     for command in b.build:
         log = work / 'build.log'
         if code := said(command, log, None, b.root):
             text = log.read_text(errors='replace')
             if not any(mark in text for mark in mutate.COMPILE_FAILED):
                 raise Stop(f'the build ended {code} and says no error of the source: {log}')
-            return row | {'status': 'no-compile', 'why': [text[text.index('error'):][:400]]}, 101
-    took('build')
-    asks = work / 'asks'
-    log = work / 'asks.log'
+            return [text[text.index('error'):][:400]]
+    return None
+
+
+def asked(b, work, env):
+    """Every held-out game's ask, as the library writes them, or the battery's; and of how many."""
+    asks, log = work / 'asks', work / 'asks.log'
     if said([*b.front(1, 4096, 900), b.library, '--ignored', '--exact', walks.ASKS_TEST, '--nocapture', '--test-threads=1'],
             log, env | {'RON_WALK_ASKS': str(asks)}, b.root / 'crates/rondata'):
         raise Stop(f'the asks were not written: {log}')
@@ -521,27 +558,55 @@ def carry(b, work, base):
         paths = [p for p in paths if int(re.search(r'row(\d+)', p.stem)[1]) in of]
     if not paths:
         raise Stop('no game is asked')
-    took('asks')
-    rows, log = work / 'rows', work / 'walk.log'
-    rows.mkdir()
+    return paths, whole
+
+
+def walked(b, work, env, rows, paths):
+    """Walks `paths` into `rows`: the walker's exit, and the rows that are none."""
     code = said([*b.front(b.slots, 32768, 5400), b.walker, '--install', b.install, '--out', rows, '--limit', '600',
-                 '--threads', b.slots, *paths], log, env, b.root)
+                 '--threads', b.slots, *paths], work / 'walk.log', env, b.root)
+    return code, [f'{p.stem}: {why}' for p in paths if (why := 'no row' if not (rows / f'{p.stem}.row').is_file() else
+                                                        walks.fault((rows / f'{p.stem}.row').read_text(), p.read_text()))]
+
+
+def carry(b, work, base):
+    """One tree, as it stands: both sides. What it found, and the exit."""
+    row, clock_ = {'seconds': {}}, time.monotonic()
+
+    def took(what):
+        nonlocal clock_
+        now = time.monotonic()
+        row['seconds'][what], clock_ = round(now - clock_, 1), now
+    env = environment(b, work)
+    if why := built(b, work):
+        return row | {'status': 'no-compile', 'why': why}, 101
+    took('build')
+    paths, whole = asked(b, work, env)
+    took('asks')
+    rows = work / 'rows'
+    rows.mkdir()
+    code, wrong = walked(b, work, env, rows, paths)
     took('walk')
-    wrong = [f'{p.stem}: {why}' for p in paths if (why := 'no row' if not (rows / f'{p.stem}.row').is_file() else
-                                                   walks.fault((rows / f'{p.stem}.row').read_text(), p.read_text()))]
     if code or wrong:
         return row | {'status': 'hung' if code in (124, 137) else 'aborted', 'why': wrong[:3] or [f'exit {code}']}, 0
     row |= {'games': len(paths), 'of': whole, 'moved': {}}
     if base is not None:
-        for path in paths:
-            was, now = body(base / f'{path.stem}.row'), body(rows / f'{path.stem}.row')
-            if was != now:
-                row['moved'][path.stem] = parts(was, now)
+        row['moved'] = moved(base, rows, paths)
     late = sum('is past' in str(said_[1]) for said_ in row['moved'].values())
     if late:
         return row | {'status': 'hung', 'why': [f'{late} games past the walk\'s limit']}, 0
     row['status'] = 'verdict' if row['moved'] else 'quiet'
     return row, 0
+
+
+def moved(base, rows, paths):
+    """The games whose row is not `base`'s, each where it parts from it."""
+    out = {}
+    for path in paths:
+        was, now = body(base / f'{path.stem}.row'), body(rows / f'{path.stem}.row')
+        if was != now:
+            out[path.stem] = parts(was, now)
+    return out
 
 
 def sides(b, work, row, both):
@@ -554,9 +619,16 @@ def sides(b, work, row, both):
     if both:
         began = time.monotonic()
         row['old_red'] = pooled(b, 'old', b.old, work, env)
-        row['seconds']['old'] = round(time.monotonic() - began, 1)
         asked = [reader for old, reader in b.windows.items() if old in row['old_red']]
-        row['windows_red'] = pooled(b, 'windows', asked, work, env) if asked else {}
+        row['windows_red'] = {}
+        if asked:
+            (work / 'windows').mkdir(exist_ok=True)
+            env |= {'RON_WINDOW_ROWS': str(work / 'windows')}
+            row['widenings_red'] = pooled(b, 'widenings', b.widenings, work, env)
+            row['windows_red'] = pooled(b, 'windows', asked, work, env)
+            said_ = work / 'windows/said'
+            row['windows_said'] = said_.read_text().strip()[:300] if said_.is_file() else 'nothing'
+        row['seconds']['old'] = round(time.monotonic() - began, 1)
     return row
 
 
@@ -579,7 +651,16 @@ def cells(row, own, windows):
     old, new = set(row['old_red']), {*row['readers_red'], *row.get('windows_red', {})}
     side = f"old {'red' if old else 'green'}, reader {'red' if new else 'green'}"
     of = {o: [*own[o], *([windows[o]] if o in windows else [])] for o in old}
-    return side, sorted(o for o in old if not new & set(of[o]))
+    reds = [dict(red) if isinstance(red, dict) else dict.fromkeys(red, ())
+            for red in (row['old_red'], row['readers_red'], row.get('windows_red', {}))]
+    said_ = reds[1] | reds[2]
+
+    def caught(o, reader):
+        """Red, and for a game of the old test's where both name one in the same words."""
+        was, now = games(reds[0][o]), games(said_[reader])
+        kinds = {g[:3] for g in was} & {g[:3] for g in now}
+        return not kinds or bool(set(was) & set(now))
+    return side, sorted(o for o in old if not any(r in new and caught(o, r) for r in of[o]))
 
 
 def read_list(path):
@@ -593,8 +674,8 @@ def read_list(path):
     return rows
 
 
-def write_list(path, rows, *notes):
-    names = ('id', 'group', 'operator', 'file', 'line', 'function', 'nth', 'old', 'new')
+def write_list(path, rows, *notes, more=()):
+    names = ('id', 'group', 'operator', 'file', 'line', 'function', 'nth', 'old', 'new', *more)
     out = [*(f'# {note}' for note in notes), '\t'.join(names)]
     for row in rows:
         row = row | {'id': identity(row), 'old': json.dumps(row['old']), 'new': json.dumps(row['new'])}
@@ -637,7 +718,11 @@ def campaign(b, rows, most=None, only=None):
         path.with_suffix('.part').write_text(json.dumps(got, indent=1) + '\n')
         os.replace(path.with_suffix('.part'), path)
         side, lone = cells(got, b.own, b.windows)
-        # What a finding is read by stays; the rest is a few hundred files a mutant.
+        # A red's log stands while its row does, and all a finding is read by; the rest is a few hundred files a mutant.
+        if (work / 'tests').is_dir() and any((work / 'tests').iterdir()):
+            logs = home / f'{name}.logs'
+            shutil.rmtree(logs, ignore_errors=True)
+            os.replace(work / 'tests', logs)
         if row is None or not (lone or (side and side.startswith('old red, reader green'))):
             shutil.rmtree(work)
         ran += row is not None
