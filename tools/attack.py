@@ -379,6 +379,14 @@ def own_readers(old, readers, table):
     return out
 
 
+def ran(library):
+    """The library's tests but for the ignored, which no run of it runs."""
+    from isolated_tests import discover
+    listed = subprocess.run([str(library), '--ignored', '--list'], capture_output=True, text=True, check=True).stdout
+    left = {line.removesuffix(': test') for line in listed.splitlines() if line.endswith(': test')}
+    return [n for n in discover(library) if n not in left]
+
+
 def widenings(names, root=ROOT):
     """The tests of `names` that leave windows' rows (`coverage_rows::flush`): those
     of a module that takes `testkit`'s guard."""
@@ -421,7 +429,7 @@ def bench(out, slots, battery):
                              [*check, 'test', '--release', '-p', 'rondata', '--lib', '--no-run']],
                  library, release / 'walk', install, front,
                  readers, old, own, windows, slots, battery, weights=weights, wide=wide,
-                 widenings=[n for n in widenings(names) if n not in {*old, *readers, *windows.values()}])
+                 widenings=[n for n in widenings(ran(library)) if n not in {*old, *readers, *windows.values()}])
 
 
 def environment(b, work):

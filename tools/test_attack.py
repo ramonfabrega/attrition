@@ -319,6 +319,11 @@ class Second(unittest.TestCase):
         # Two a simulation as it is; then stage A both games, the narrow simulation its one, the broad one both.
         self.assertEqual([self.walks().count(g) for g in ('row0000-run1', 'row0001-run2')], [3 + 3, 3 + 2])
 
+    def test_a_rider_under_a_simulation_that_parts_no_game_still_has_its_rows(self):
+        self.sims['none'] = mutant('sum = 7', 'sum = 7 ', 'sim.rs')
+        _, got, _ = self.round('rider.rs', 'whatever', 'none')
+        self.assertEqual((got['verdict'], got['sims']['none']['of'], got['sims']['none']['more']), ('equivalent', 0, []))
+
     def test_a_quiet_one_nobody_entered_is_not_equivalent(self):
         self.assertEqual(self.round('judge.rs', 'same', 'wrong', mark='function')[1]['verdict'], 'unasked')
         self.assertEqual(self.round('judge.rs', 'same; mark', 'wrong', mark='none')[1]['verdict'], 'equivalent')
@@ -406,6 +411,14 @@ class Drawn(unittest.TestCase):
             attack.bench(Path('/none'), 1, None)
         names = ['diff::lakota_medieval_pair::a_widening', 'diff::held_all::first::ends', 'walk::tests::one']
         self.assertEqual(attack.widenings(names), names[:1])
+
+    def test_an_ignored_test_is_asked_of_no_mutant(self):
+        """It says `ok. 0 passed; 1 ignored`, which is no pass and no red."""
+        with tempfile.TemporaryDirectory() as held:
+            library = Path(held) / 'library'
+            library.write_text('#!/bin/sh\n[ "$1" = --ignored ] || echo "a::two: test"\necho "a::one: test"\n')
+            library.chmod(0o755)
+            self.assertEqual(attack.ran(library), ['a::two'])
 
     def test_each_score_has_its_battery_s_reader(self):
         old = 'diff::held_fortieth::tests::the_fortieth_held_out_games_score_as_pinned_row_2032'

@@ -382,7 +382,7 @@ class Round:
             walker, rows = digest(self.b.walker), self.home / 'sims' / name / 'rows'
             if walker != mine['walker'] and not key.startswith('stale:'):
                 (asks, _), rows = attack.asked(self.b, work, env), work / 'rows'
-                if not self.walk(work, env, got, rows, [p for p in asks if name == 'true' or p.stem in mine['moved']]):
+                if not self.walk(work, env, got, rows, [p for p in asks if name == 'true' or p.stem in mine['moved']] or asks[:1]):
                     return
                 for path in (self.home / row['id'] / 'rows').glob('*.row'):
                     if not (rows / path.name).exists():
@@ -495,8 +495,7 @@ def matrix(rows, home):
 
 def beyond_names(b):
     """The library but for the old tests and the readers: the instrument's own modules first, then the rest."""
-    from isolated_tests import discover
-    rest = [n for n in discover(b.library) if n not in {*b.old, *b.readers, *b.windows.values()}]
+    rest = [n for n in attack.ran(b.library) if n not in {*b.old, *b.readers, *b.windows.values()}]
     near = [n for n in rest if re.match(r'(walk|diff::(held_\w+|game_end|handlers))::', n)]
     return [near, [n for n in rest if n not in set(near)]]
 
