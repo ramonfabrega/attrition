@@ -608,6 +608,13 @@ class StepsBeside(unittest.TestCase):
         self.assertEqual([l for l in lines if l.startswith(('Step stopped', 'Step not begun'))], ['Step not begun: pins'])
         self.assertIn('guard says its own', lines)
 
+    def test_a_stopped_step_s_file_is_named_where_it_is(self):
+        log = self.here / 'release-tests.log'  # Put aside as a stale cache is cleaned, and the step begun.
+        self.assertEqual(steps_beside.stopped_line('release', log, b'said', True), (b'', 'Step stopped: release'))
+        log.touch()
+        self.assertEqual(steps_beside.stopped_line('release', log, b'said', True),
+                         (b'', f'Step stopped: release; what it had said is {log}'))
+
     def read_by_lane_gates(self):
         """What `lane_gates.py` makes of the log."""
         import lane_gates
@@ -1016,6 +1023,7 @@ class ARedCase(unittest.TestCase):
         def body(case):
             for part in range(2):
                 case.empty()
+                case.assertEqual(standing_in(case.here), {}, 'outlived its part')
                 gate = case.start(offline=dict(wait=['never'], grandchild=True), release=dict(wait=['never'], seats=True))
                 case.until('began-offline', 'began-release', gate=gate)
                 gate.kill()

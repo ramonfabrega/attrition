@@ -373,15 +373,17 @@ def run_beside(chains, step, front, *, name, where=lambda command: '', children=
         named = [who if thread in children.begun else f'{who} (not begun)' for thread, who in ends.items() if who]
         return f"; stopped for it: {', '.join(named)}" if named else ''
 
-    def leave(goes_on):
+    def leave(goes_on, to=None):
         """The front's step is behind it, and its exit was no red or is forgiven. One said of a chain while
-        what the step left was read is then the first: it stops what still runs, and the front where it `goes_on`."""
+        what the step left was read is then the first: it stops what still runs, and the front where it `goes_on`, `to` the step it is at from here."""
         with lock:
             # Any red said by now stops a front that goes on, be it one that halted nobody: a write that failed (item 5801).
             forgiven, late, behind = own == [RED], bool(reds and (own or goes_on)), on[0][0]
             own.clear()
             ends = dict(running) if late and forgiven else {}
             between[0] = goes_on
+            if to and not late:
+                on[0], between[0] = to, False
         if not late:
             return
         if forgiven:
@@ -393,14 +395,9 @@ def run_beside(chains, step, front, *, name, where=lambda command: '', children=
             children.check()
 
     def at(command):
-        leave(True)
         children.next_step()
         split.step_ended(me)
-        with lock:
-            if not reds:  # One said since stops the front still between the two.
-                on[0], between[0] = (name(command), where(command)), False
-        if between[0]:
-            leave(True)
+        leave(True, to=(name(command), where(command)))
 
     def exited(red):
         with lock:
