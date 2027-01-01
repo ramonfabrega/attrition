@@ -6,6 +6,7 @@ file or on nobody, and exits as the plan says. What a step waits on is a file
 another writes, never a length of time, so no case rides on the host's load.
 """
 import contextlib
+import ctypes
 import json
 import os
 from pathlib import Path
@@ -56,6 +57,33 @@ if plan.get('killed'):
 mark('ended')
 sys.exit(plan.get('exit', 0))
 '''
+
+VNODE_PATHS, VNODE_PATHS_SIZE, OF_THE_PATH = 9, 2352, 152  # `PROC_PIDVNODEPATHINFO`: a process's working directory, then its root.
+
+
+def standing_in(directory):
+    """`{pid: command}` of each process whose working directory is `directory`, this one aside."""
+    into, found = ctypes.create_string_buffer(VNODE_PATHS_SIZE), {}
+    for pid, _ in steps_beside._table().values():
+        if pid != os.getpid() and steps_beside.LIBPROC.proc_pidinfo(
+                pid, VNODE_PATHS, ctypes.c_uint64(0), into, VNODE_PATHS_SIZE) == VNODE_PATHS_SIZE \
+                and os.fsdecode(into.raw[OF_THE_PATH:].split(b'\0', 1)[0]) == os.path.realpath(directory):
+            found[pid] = subprocess.run(['/bin/ps', '-o', 'command=', '-p', str(pid)], capture_output=True, text=True).stdout.strip()
+    return found
+
+
+def end_all_in(directory):
+    """A red case leaves no process of its own behind either (pass 1260's B9: 13 stood for good): each is
+    told by the case's own directory, which it was begun in, whatever mark it left or had taken from it."""
+    end = time.monotonic() + WITHIN
+    while standing := standing_in(directory):
+        for pid in standing:
+            with contextlib.suppress(ProcessLookupError):
+                os.kill(pid, signal.SIGKILL)
+        if time.monotonic() > end:
+            raise AssertionError(f'not ended: {standing}')
+        time.sleep(0.01)
+
 
 OWN_TEST = 'walk::tests::a_rule_of_the_lane_s'
 
@@ -143,7 +171,7 @@ def drive(here):
         if plan.get(name, {}).get('seats'):
             command = [sys.executable, str(gate.ROOT / 'tools/resource_budget.py'), '--directory', str(here / 'seats'),
                        '--cpu', '2', '--memory-mib', '1024', '--'] + command
-        return real(command, cwd=cwd, env=env, check=check, log=log)
+        return real(command, cwd=here, env=env, check=check, log=log)  # Whose it is, `standing_in` tells by that.
     with patch.object(offline_tests, 'SUITES', ('alpha',)), patch.object(offline_tests, 'HEAVY_SUITES', set()), \
             patch.object(gate, 'run_logged', stand), patch.object(gate, '_REAL_RUN', stand), \
             patch.object(threading.Thread, 'join', joined), patch.object(steps_beside.Split, 'hold', held), \
@@ -173,29 +201,14 @@ class StepsBeside(unittest.TestCase):
         self.addCleanup(self.sweep)
 
     def sweep(self):
-        """A red case leaves no process of its own behind either."""
-        for _, pid, _ in self.alive():
-            with contextlib.suppress(ProcessLookupError):
-                os.kill(pid, signal.SIGKILL)
-
-    def alive(self):
-        """`(mark, pid, command)` of each stand-in, and each child of one, still
-        there; by its command too, since a pid is used again."""
-        found = []
-        for mark in [*self.here.glob('began-*'), *self.here.glob('grandchild-*')]:
-            if mark.suffix == '.part':
-                continue
-            pid = int(mark.read_text())
-            said = subprocess.run(['ps', '-o', 'stat=,command=', '-p', str(pid)], capture_output=True, text=True).stdout
-            if said and not said.startswith('Z') and (str(self.here) in said or 'sleep 600' in said):
-                found.append((mark.name, pid, said.strip()))
-        return found
+        end_all_in(self.here)
 
     def start(self, **plan):
         (self.here / 'plan.json').write_text(json.dumps({'merge-pins' if k == 'merge_pins' else k.replace('_', ' '): v for k, v in plan.items()}))
         self.log = open(self.here / 'gate.log', 'wb')
         self.addCleanup(self.log.close)
-        gate = subprocess.Popen([sys.executable, __file__, str(self.here)], stdout=self.log, stderr=subprocess.STDOUT)
+        gate = subprocess.Popen([sys.executable, os.path.abspath(__file__), str(self.here)], cwd=self.here,
+                                stdout=self.log, stderr=subprocess.STDOUT)
         self.addCleanup(lambda: gate.poll() is None and gate.kill())
         return gate
 
@@ -212,7 +225,7 @@ class StepsBeside(unittest.TestCase):
     def ended(self, gate):
         code = gate.wait(WITHIN)
         # Whoever a step was, no process of it is left.
-        self.assertEqual(self.alive(), [], 'outlived the gate')
+        self.assertEqual(standing_in(self.here), {}, 'outlived the gate')
         return code, self.said().splitlines()
 
     def order(self, lines, *starts):
@@ -456,16 +469,14 @@ class StepsBeside(unittest.TestCase):
                 self.order(lines, 'Gate red: stopped by SIGTERM' if signum else 'Gate red: offline, exit 7')
 
     def empty(self):
+        self.sweep()
         for left in self.here.iterdir():
             shutil.rmtree(left) if left.is_dir() else left.unlink()
 
     def test_the_gate_stopped_ends_its_children_and_holds_no_seat(self):
         for signum in (signal.SIGTERM, signal.SIGINT):
             with self.subTest(signum=signum):
-                for mark in self.here.glob('*-*'):
-                    mark.unlink()
-                for name in ('install', 'report'):
-                    subprocess.run(['rm', '-r', self.here / name], stderr=subprocess.DEVNULL)
+                self.empty()
                 hangs = dict(wait=['never'], grandchild=True, seats=True)
                 gate = self.start(offline=hangs, clippy=hangs, release=hangs)
                 self.until('began-offline', 'began-clippy', 'began-release', gate=gate)
@@ -609,9 +620,7 @@ class AStepIsStopped(unittest.TestCase):
         return int(pid) if said and not said.startswith('Z') and ('sleep 600' in said or str(self.here) in said) else None
 
     def sweep(self):
-        for name in ('late', 'between'):
-            if pid := self.standing(name):
-                os.kill(pid, signal.SIGKILL)
+        end_all_in(self.here)
 
     def until(self, name):
         end = time.monotonic() + WITHIN
@@ -623,7 +632,7 @@ class AStepIsStopped(unittest.TestCase):
         """What `stop` said of a stand-in of `kind`, which has ended; `dead`, what stood ahead of it had been killed."""
         import io
         child = subprocess.Popen([*ahead, sys.executable, str(self.here / 'late.py'), kind, str(self.here)],
-                                 stderr=subprocess.DEVNULL)
+                                 cwd=self.here, stderr=subprocess.DEVNULL)
         self.addCleanup(lambda: child.poll() is None and child.kill())
         self.until('ready')
         if dead:
@@ -782,7 +791,7 @@ class AStepIsStopped(unittest.TestCase):
             with self.subTest(fails=fails):
                 for name in ('ready', 'late'):
                     (self.here / name).unlink(missing_ok=True)
-                child = subprocess.Popen([sys.executable, str(self.here / 'late.py'), 'early', str(self.here)])
+                child = subprocess.Popen([sys.executable, str(self.here / 'late.py'), 'early', str(self.here)], cwd=self.here)
                 self.addCleanup(lambda child=child: child.poll() is None and child.kill())
                 self.until('ready')
                 late, listed, printed = self.standing(), [], io.StringIO()
@@ -839,6 +848,55 @@ class AStepIsStopped(unittest.TestCase):
             kernel.proc_listallpids.return_value = 0
             with self.assertRaisesRegex(OSError, 'the kernel listed 0 processes'):
                 steps_beside._table()
+
+
+class ARedCase(unittest.TestCase):
+    """Pass 1260's B9: what a red case of this file began stood for good, 13 `while True: sleep` of a reader's and five of a lane's."""
+
+    def red(self, of, body):
+        """What a case of `of` whose `body` is red leaves standing in its own directory."""
+        kept = []
+
+        class Red(of):
+            def runTest(self):
+                kept.append(self.here)
+                body(self)
+        Red.__name__ = of.__name__
+        result = unittest.TestResult()
+        with tempfile.TemporaryDirectory() as elsewhere:
+            other = subprocess.Popen(['sleep', '600'], cwd=elsewhere)
+            try:
+                Red().run(result)
+                self.assertEqual([len(result.failures), len(result.errors)], [1, 0], result.errors or result.failures)
+                self.assertIn('red by design', result.failures[0][1])
+                self.assertIsNone(other.poll(), 'another directory\'s was ended')
+            finally:
+                other.kill()
+                other.wait()
+        said = subprocess.run(['/bin/ps', '-axo', 'pid=,command='], capture_output=True, text=True).stdout
+        return [line for line in said.splitlines() if str(kept[0]) in line] + list(standing_in(kept[0]).items())
+
+    def test_a_stand_in_whose_supervisor_is_dead_is_ended(self):
+        def body(case):
+            child = subprocess.Popen([sys.executable, str(Path(steps_beside.__file__).with_name('resource_budget.py')), '--directory',
+                                      str(case.here / 'seats'), '--cpu', '2', '--memory-mib', '1024', '--', sys.executable,
+                                      str(case.here / 'late.py'), 'early', str(case.here)], cwd=case.here, stderr=subprocess.DEVNULL)
+            case.until('ready')
+            child.kill()
+            child.wait()
+            case.fail('red by design')
+        self.assertEqual(self.red(AStepIsStopped, body), [])
+
+    def test_a_gate_s_steps_are_ended_and_those_of_a_part_before_it(self):
+        def body(case):
+            for part in range(2):
+                case.empty()
+                gate = case.start(offline=dict(wait=['never'], grandchild=True), release=dict(wait=['never'], seats=True))
+                case.until('began-offline', 'began-release', gate=gate)
+                gate.kill()
+                gate.wait()
+            case.fail('red by design')
+        self.assertEqual(self.red(StepsBeside, body), [])
 
 
 if __name__ == '__main__':
