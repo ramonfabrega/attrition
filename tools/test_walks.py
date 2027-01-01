@@ -429,7 +429,7 @@ def work():
         time.sleep({seconds} / (9 if path.stem == {bad!r} else 1))
         if path.stem == {bad!r}:
             print('walk: the play of ' + path.stem + ' is lost', file=sys.stderr, flush=True)
-            os._exit(2)
+            {how}
         asked = path.read_text()
         head = 'walker w1\\ninstall i1\\nrecording-digest r1\\ntake-digest t1\\n'
         (out / (path.stem + '.row')).write_text(head + asked + '[sums]\\nstates | 9\\n[end]\\nwhole\\n')
@@ -458,10 +458,10 @@ class Seats(unittest.TestCase):
         self.names = [f'row{n:04}-run{n}' for n in range(36)]
         self.stop, self.asked, self.judged = threading.Event(), [], []
 
-    def step(self, seconds=0.4, bad=None, stood=None, lend=4, newer=False):
+    def step(self, seconds=0.4, bad=None, stood=None, lend=4, newer=False, how='os._exit(2)'):
         """`stood`: `{name: its row's states}`, older than the walker or `newer`."""
         walker = self.dir / 'walker'
-        walker.write_text(WALKER.format(python=sys.executable, events=str(self.events), seconds=seconds, bad=bad))
+        walker.write_text(WALKER.format(python=sys.executable, events=str(self.events), seconds=seconds, bad=bad, how=how))
         walker.chmod(0o755)
         self.rows.mkdir(exist_ok=True)
         for name, states in (stood or {}).items():
@@ -527,6 +527,10 @@ class Seats(unittest.TestCase):
             run.result(60)
         self.assertEqual(self.most(until=freed), 8)
         self.assertEqual(self.most(since=freed), 12)
+        # Each lent seat goes back as its walker ends, and is asked for again.
+        walkers, lent = map(int, re.search(r'Walk: (\d+) walkers, (\d+) of them on a lent seat, 12 at', self.printed.getvalue()).groups())
+        self.assertEqual(walkers, 36)
+        self.assertGreater(lent, 4)
         self.nobody()
 
     def test_the_walk_asks_for_what_it_asked_for_and_waits_for_no_more(self):
@@ -542,14 +546,15 @@ class Seats(unittest.TestCase):
         # Every third game is dear, by the states of the row that stood; one has none and its cost nobody knows.
         states = {name: 9000 + n if n % 3 == 0 else 20 + n for n, name in enumerate(self.names)}
         new = states.popitem()[0]
-        self.step(stood=states, lend=4).run('landing')
+        self.step(seconds=0.15, stood=states).run('landing')
         began = [name for _, what, name, _ in sorted(self.ran()) if what == 'began']
+        self.assertEqual(len({pid for *_, pid in self.ran()}), 15)  # The 23 cheap ones share two.
         dearest = sorted(states, key=states.get, reverse=True)
         self.assertEqual(set(began[:12]), {new, *dearest[:11]})
         self.assertEqual(sorted(began), self.names)
 
     def test_with_no_cost_known_the_order_is_the_names(self):
-        self.step(lend=4).run('landing')
+        self.step(seconds=0.15).run('landing')
         began = [name for _, what, name, _ in sorted(self.ran()) if what == 'began']
         self.assertEqual((set(began[:8]) <= set(self.names[:12]), sorted(began)), (True, self.names))
 
@@ -574,14 +579,25 @@ class Seats(unittest.TestCase):
         self.assertEqual(sorted(said), self.names)
         self.assertGreater(len(self.judged), 8)
 
+    def test_with_admission_off_none_is_lent(self):
+        os.environ['RON_NO_ADMISSION'] = '1'
+        self.step(seconds=0.1).run('landing')
+        self.assertEqual(self.most(), 8)
+        self.assertIn('36 walkers, 0 of them on a lent seat, 8 at one time', self.printed.getvalue())
+
     def test_one_walker_that_fails_ends_the_others_and_no_row_stands(self):
-        with self.assertRaises(walks.Red) as red:
-            self.step(seconds=0.3, bad=self.names[14]).run('landing')
-        self.assertEqual(red.exception.exit, 125)
-        self.assertRegex(str(red.exception), rf'exited 2; its last line: walk: the play of {self.names[14]} is lost')
-        self.assertLess(len(self.ran()), 2 * len(self.names) - 2)
-        self.assertEqual(list(self.rows.glob('*.row')), [])
-        self.nobody()
+        for how, says in (('os._exit(2)', 'exited 2; its last line: '),
+                          ('os.kill(os.getpid(), 9)', 'exited 137, killed by a signal; its last line: ')):
+            with self.subTest(how):
+                self.events.unlink(missing_ok=True)
+                walks.shutil.rmtree(self.dir / 'out', ignore_errors=True)
+                with self.assertRaises(walks.Red) as red:
+                    self.step(seconds=4, bad=self.names[3], how=how).run('landing')
+                self.assertEqual(red.exception.exit, 125)
+                self.assertIn(f'{says}walk: the play of {self.names[3]} is lost (', str(red.exception))
+                self.assertEqual([what for _, what, *_ in self.ran() if what == 'ended'], [])
+                self.assertEqual(list(self.rows.glob('*.row')), [])
+                self.nobody()
 
     def test_a_walk_that_is_stopped_leaves_no_walker_and_no_seat(self):
         step = self.step(seconds=30)
@@ -949,6 +965,28 @@ class Mode(unittest.TestCase):
         self.assertEqual(of(['crates/rondata/src/diff/held_fortieth.rs']), ['diff::held_all::fortieth::'])
         for path in ('crates/rondata/src/diff/held_out.rs', release_gate.GAME_END_SOURCE, release_gate.UNREAD_BRANCH):
             self.assertEqual(of([path]), ['diff::held_all::'])
+
+    def test_the_gate_s_lent_seats_are_offered_to_its_walk(self):
+        # Through the runner's own line, as a gate writes it: item 5779's four went to the library's pool alone.
+        target = {'name': 'rondata', 'kind': ['lib'], 'src_path': 'lib.rs', 'crate_types': ['lib']}
+        made = {}
+
+        def step(**given):
+            made.update(given)
+            raise walks.Red(103, 'enough')
+        for lend in (4, 0):
+            with tempfile.TemporaryDirectory() as d, patch.dict('os.environ'), contextlib.redirect_stdout(io.StringIO()), \
+                    patch.object(isolated_tests.subprocess, 'run', return_value=subprocess.CompletedProcess([], 0, '', '')), \
+                    patch.object(isolated_tests, 'kept_targets', return_value=([(sys.executable, target)], [])), \
+                    patch.object(isolated_tests, 'discover', return_value=[]), \
+                    patch.object(walks, 'built', return_value=Path(sys.executable)), patch.object(walks, 'Step', step), \
+                    patch.object(sys, 'argv', ['x', '--release', '--output', f'{d}/out', '--resource-directory', f'{d}/seats',
+                                               '--slots', '8', '--lend', str(lend), '--walk', 'landing']):
+                self.assertEqual(isolated_tests.main(), 103)
+                self.assertEqual((made['slots'], made['lend'], made['directory']), (8, lend, Path(d) / 'seats'))
+                said = made['wrap'](8, 4096, 16384, 5400, pool=made['tag'])
+                self.assertEqual(said[said.index('--pool') + 1], made['tag'])
+                self.assertTrue(made['tag'].endswith('/out:walk'), made['tag'])
 
     def test_no_test_runs_after_a_red_walk(self):
         with tempfile.TemporaryDirectory() as d, patch.dict('os.environ'), contextlib.redirect_stdout(io.StringIO()) as out:
