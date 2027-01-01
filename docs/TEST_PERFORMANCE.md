@@ -2254,11 +2254,11 @@ last green record of each unit of one binary stands in `target/reads/kept`; it i
 and the gate says `Kept: N of M units were not run` (a gate that keeps none: `would keep N of M units, S of T CPU-seconds`), with why the others were not. **The standing check**
 holds each such unit's run to its record, verdict by test and read by read: at a whole gate a difference exits 105 and sets
 every record aside; those of another binary or another recorder are a miss and no red. What such a gate says otherwise is `kept.WHOLE_SAYS` and `WHOLE_READS`, a reason each, for the check alone.
-**What the check says of the odd ones** (item 5791). A row the host changed under the run is no miss, nor what the run then read of that place, or of a file laid since in a
+**What the check says of the odd ones** (item 5791). A row the host changed under the run is no miss, nor what the run then read of that place, or of a name new in a
 directory whose listing moved; the unit's verdicts and every other row of it are held all the same (`N in part`). A binary beside the library held to
-nothing is named, with why (`Kept: held to nothing:`). `tools/gates.py`'s column `held/kept` has a whole gate's count beside the most that one gate kept since the whole gate before it.
+nothing is named, with why (`Kept: held to nothing:`). `tools/gates.py`'s `held/kept` is of those kept since the last whole gate, each held on the binary it was kept on.
 **Which tests were not run** is `<log>.kept` beside a booking gate's log, a line a test: in the log each is a line `ok` as one that ran.
-A group that ends badly after its last `ok` is said (`ended badly:`), and is exit 125 where it ended on that, the recorder's own word for a read it lost. `Shell:` names each `RON_` and `ATTRITION_` variable the
+A group that ends badly after its last `ok` is said (`ended badly:`), and is exit 125 where it ended on that. `Shell:` names each `RON_` and `ATTRITION_` variable the
 caller had and the gate did not write, for one of them may narrow a test.
 
 **When a record does not stand** (item 5786). *A red unit has none*: as a test's `FAILED` is seen, its process still running (item 5797), a line of its moment and its name goes into the store's `red`,
@@ -2274,9 +2274,10 @@ tools: on a commit no booking gate ran it holds none, and is red on nobody. So a
 `rondata`'s crate (so that every unit of a whole gate is asked), and then the whole gate on that commit. Where the drained commit is the one the last landing's booking gate
 ran on, that gate is the first half. `target/reads/kept-drift` in the gate tree stops every whole gate until a hand that has read what was found in it removes it.
 
-**A whole gate's own red is told from the keeper's by a run** (item 5794, DECISIONS 230 §2): the unit once more, as its record's gate said
-the verifiers and the stride, under `again/` of the report. The record's rows and verdict again: 101, no store aside. Else 105. What follows from a
-row that moved under the run is not compared, and the record goes.
+**A whole gate's own red is told from the keeper's by a run** (items 5794 and 5800, DECISIONS 231 §2): the unit once more, as its record's gate said
+the verifiers and the stride, under `again/` of the report. The record's rows and verdict again: 101, no store aside. `FAILED` by its tests, or green by other reads: 105.
+A run not made, one that ended on another exit, or one red by a row that had moved by then tells nothing: 101, `not told apart`. **A stop under it loses the check**: its
+`Kept: not held:` lines name the tests to run by hand. What follows from a row that moved is not compared, and the record goes; a row nothing explains is said in that line.
 
 **A binary beside the library is a unit too** (item 5787), under the same word and the same rules; one keeper, and a store of its own for each under
 `target/reads/kept/<binary>`, with its own list in the head. It runs as two processes, its tests in `always.tsv` and the rest (`isolated_tests.halves`), at every kind of
