@@ -23,10 +23,11 @@ roots (`temp`) is asked at both, and both are to answer as the row does.
 list or a rule of the judge that moved is asked of every unit again, for a store under another
 head is an empty one.
 
-**A red unit has no record** (`Keeper.came_to`): what stood for a test that came out red goes
-as it comes out, whatever the gate then ends on, and at every kind of gate. A red another gate
-of the tree named since this one asked outlives what this one files (`Store.write`), and one
-that no disk has room for takes the binary's records with it (`Store.drop`).
+**A red unit has no record** (`Keeper.named`, `Keeper.came_to`): what stood for a test that came out red goes
+as its line is seen, a fifth of a second after it at the most, whatever the gate then ends on, and at every kind of gate;
+what stood for one that was cut with no verdict goes as its process ends. A red another gate
+of the tree named since this one asked outlives what this one files (`Store.write`: a line has its moment), and one
+that no disk has room for takes the binary's records with it (`Store.drop`), as names that nobody can read do (`Store.readable`).
 
 **The keeping is on** (`KEEPING`, since the pass of 2026-12-31): a booking gate does not run a unit
 whose record replays, and every other gate runs every unit and prints what it would have kept. The
@@ -136,6 +137,7 @@ RECORDED_BY = 'DYLD_INSERT_LIBRARIES'
 OF_ANOTHER = (NOT_WHOLE, OTHER_RULES, SET_ASIDE, 'no green record', 'another binary', 'another system', 'another recorder')
 SHOWN = 8
 NAMES_IN = 2**20  # The largest file asked whether it names another,
+WAIT_SAID = 10  # Seconds in wait of another gate's filing before a line says so.
 NEW_AT_ONCE = 10  # and how many names of one directory are asked whether they are its new ones.
 
 
@@ -356,7 +358,7 @@ class Store:
     """The records of one binary under one head (`rules`): `records.jsonl.gz`, whose first
     line is the head and their rows, each once, and then a line a unit, its rows by number;
     `left.jsonl.gz`, headed by the binary, what each left in its run's directories; and
-    `red`, the tests that came out red since, each of which has no record."""
+    `red`, the tests that came out red since, a line each with its moment, each of which has no record."""
 
     def __init__(self, directory=None, of=BINARY):
         self.home, self.name = STORE if directory is None else Path(directory), of
@@ -365,29 +367,63 @@ class Store:
         self.reds = self.directory / 'red'
         self.aside = self.home.with_name(f'{self.home.name}-drift')
         self.since = self.home / 'since'
-        self.other_rules, self.stood_red = False, Counter()
+        self.other_rules, self.stood_red, self.stood_unread = False, {}, []
 
     @contextlib.contextmanager
     def alone(self):
-        """No other gate of this tree names a red or files here while this one does."""
+        """No other gate of this tree names a red or files here while this one does. The wait has
+        no end, for two that write lose a red, and says itself after `WAIT_SAID` seconds."""
         self.directory.mkdir(parents=True, exist_ok=True)
         held = os.open(self.directory, os.O_RDONLY)
+        # A line of its own whatever line another thread is in.
+        said = threading.Timer(WAIT_SAID, lambda: print(
+            f'\nKept: this gate waits for {self.directory}, where another names a red or files; a filing is seconds, '
+            f'and a stopped process holds it for ever (`lsof {self.directory}`)\n', end='', flush=True))
+        said.daemon = True
         try:
-            fcntl.flock(held, fcntl.LOCK_EX)
+            try:
+                fcntl.flock(held, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            except BlockingIOError:
+                said.start()
+                fcntl.flock(held, fcntl.LOCK_EX)
+            finally:
+                said.cancel()
             yield
         finally:
             os.close(held)
 
     def named_red(self):
-        """The tests named red, as often as each was."""
-        return Counter(filter(None, self.reds.read_text().split('\n'))) if self.reds.exists() else Counter()
+        """`{line: test}` of those named red. A line begins with its moment, so two of one name are two, and one
+        named again after a green took it out is none that stood before (item 5797)."""
+        return {line: line.rpartition('\t')[2] for line in self.reds.read_text().split('\n') if line} if self.reds.exists() else {}
+
+    def unread(self):
+        """The files of reds nobody could read, which stand until a hand removes them."""
+        return sorted(path.name for path in self.directory.glob('red.unread-*'))
+
+    def readable(self):
+        """`named_red` under the lock. Where nobody can read who is named there, any test may be: the file is put
+        aside, no record stands, and a new one is begun."""
+        try:
+            return self.named_red()
+        except (OSError, ValueError) as error:
+            aside = self.reds.with_name(f'red.unread-{time.time_ns()}')
+            os.replace(self.reds, aside)
+            self.records.unlink(missing_ok=True)
+            print(f'Kept: nobody can read which tests came out red, so no record stands; put aside as {aside}: {error}', file=sys.stderr, flush=True)
+            return self.named_red()
 
     def read(self):
         """`{unit: Kept}`; empty where none stands. One that cannot be read keeps nothing,
         and one under another head is none (`other_rules`)."""
         out, self.other_rules = {}, False
         try:
-            red = self.stood_red = self.named_red()
+            try:
+                red = self.named_red()
+            except (OSError, ValueError):
+                with self.alone():
+                    red = self.readable()
+            self.stood_red, self.stood_unread, named = red, self.unread(), set(red.values())
             with gzip.open(self.records, 'rt') as stream:
                 head = json.loads(stream.readline())
                 if not isinstance(head, dict) or head['rules'] != rules(self.name):
@@ -396,7 +432,7 @@ class Store:
                 rows = [tuple(row) for row in head['rows']]
                 for text in stream:
                     one = json.loads(text)
-                    if red.keys() & one['tests']:
+                    if not named.isdisjoint(one['tests']):
                         continue
                     at, numbers = 0, []
                     for step in one['rows']:
@@ -432,8 +468,10 @@ class Store:
         once, since the gate that saw a red may end in any way after it. A name is a line of its
         own whatever stands before it, and where none can be written no record is left at all."""
         try:
-            with self.alone(), self.reds.open('a') as sink:
-                sink.write(''.join(f'\n{name}\n' for name in tests))
+            with self.alone():
+                self.readable()
+                with self.reds.open('a') as sink:
+                    sink.write(''.join(f'\n{time.time_ns()}.{os.getpid()}\t{name}\n' for name in tests))
         except OSError:
             self.records.unlink(missing_ok=True)
             raise
@@ -441,13 +479,17 @@ class Store:
     def write(self, records, left, carried):
         """`records` in place of what stood, and beside `left` the lines of the units
         `carried` over. Both files are whole before either is in place. Another gate of this
-        tree may have named a red since `read`: no unit that holds it is filed, and it stands."""
+        tree may have named a red since `read`: no unit that holds it is filed, and it stands. Where
+        nobody can read what was named since, no unit is."""
         with self.alone():
-            red = self.named_red()
-            since = red - self.stood_red
+            red = self.readable()
+            if self.unread() != self.stood_unread:
+                return set()
+            named, since = set(red.values()), {name for line, name in red.items() if line not in self.stood_red}
             binary, = {row for one in records.values() for row in one.rows if row[0] == 'binary'}
-            records = {name: one for name, one in records.items() if not (red if name in carried else since).keys() & one.tests}
-            red = sorted(red.keys() - {test for one in records.values() for test in one.tests})
+            records = {name: one for name, one in records.items() if (named if name in carried else since).isdisjoint(one.tests)}
+            green = {test for one in records.values() for test in one.tests}
+            red = [line for line, name in red.items() if name not in green]
             numbers = {row: n for n, row in enumerate(sorted({row for one in records.values() for row in one.rows}))}
             half = {path: path.with_name(f'{path.name}.{os.getpid()}') for path in (self.left, self.records, *([self.reds] if red else []))}
             try:
@@ -465,7 +507,7 @@ class Store:
                     for name in left.keys() & records.keys():
                         stream.write('{"unit":"' + name + '","left":' + json.dumps(left[name]) + '}\n')
                 if red:
-                    half[self.reds].write_text(''.join(f'{name}\n' for name in red))
+                    half[self.reds].write_text(''.join(f'{line}\n' for line in red))
                 # The records after what each left: a unit stands once that does. The reds last, which no record holds.
                 for path, whole in half.items():
                     os.replace(whole, path)
@@ -509,7 +551,8 @@ class Keeper:
         self.moved, self.since = {}, None  # The first row that kept each from replaying; when the first record was asked.
         self.left, self.red, self.drift = {}, set(), None
         self.again, self.abreast = {}, 4  # `{number: a unit's run once more}`, which the runner gives, and how many at once.
-        self.laid, self.asking = {}, threading.Lock()  # The library's thread asks beside the lane's.
+        self.laid, self.asking = {}, threading.Lock()  # The library's thread asks beside the lane's,
+        self.naming = threading.Lock()  # and each process's names its reds.
 
     def checks(self):
         """Whether this gate's verifiers are on: it then keeps nothing."""
@@ -538,7 +581,7 @@ class Keeper:
                 why[number] = NOT_WHOLE
                 continue
             one = self.stood[of.of].get(of.unit())
-            if one is None:
+            if one is None or not self.is_whole(number, of, one):
                 why[number] = (SET_ASIDE if self.drift is not None else
                                OTHER_RULES if self.store_of(of.of).other_rules else 'no green record')
                 continue
@@ -569,6 +612,13 @@ class Keeper:
                } if KEEPING and self.booking and not aside else {}
         self.kept.update(now)
         return now
+
+    @staticmethod
+    def is_whole(number, of, one):
+        """Whether a record has a verdict of each of its unit's tests and of no other, and the measurements its
+        process left: a row a test of the library's, and one of a binary beside it. One that is short is none (item 5797)."""
+        return (verdicts(one.rows).keys() == set(of.tests)
+                and sorted(row.get('name', '') for row in one.ran) == sorted(of.tests if of.of == BINARY else [number]))
 
     def lays(self, rows):
         """Whether a unit's rows by name are what the units kept before it left there, where they left one."""
@@ -607,10 +657,18 @@ class Keeper:
         are not green have no record from here on, and none of it has where it ended badly after them."""
         self.drop({row['name'] for row in rows if not row['success']} or ({row['name'] for row in rows} if code else set()), of)
 
+    def named(self, test, of=BINARY):
+        """A test whose `FAILED` stands in its process's log, as it is seen: what else the process has to
+        run, and whatever ends this gate before it is done, leaves no green record of it."""
+        self.drop({test}, of)
+
     def drop(self, tests, of=BINARY):
-        if tests:
-            self.red |= {(of, name) for name in tests}
-            self.store_of(of).drop(sorted(tests))
+        """Named in the store once by this gate, whoever of it says a test again."""
+        with self.naming:
+            new = {name for name in tests if (of, name) not in self.red}
+            self.red |= {(of, name) for name in new}
+        if new:
+            self.store_of(of).drop(sorted(new))
 
     def is_red(self, tests, of):
         return any((of, name) in self.red for name in tests)

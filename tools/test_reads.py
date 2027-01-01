@@ -4,6 +4,7 @@ import hashlib
 import os
 import re
 from pathlib import Path
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -430,6 +431,37 @@ class Recorded(unittest.TestCase):
                 lead(name, 'b/prog' if name == 'ln' else 'b')
                 host = kept.Host(self.environ)
                 self.assertIn(row, [f'{line[0]} {line[2]}' for line in rows if host.now(line) != line[3]])
+
+    def test_a_library_named_and_not_there_is_asked_again(self):
+        """Reader a's K1, D2 and D3 (pass 1258): dyld finds nothing at a name and tells nobody, and
+        the record held no row of it, so what came to stand there turned a verdict still kept. A link
+        that leads nowhere is there and not there: it keys nothing, as where it is asked by `stat`."""
+        data = self.data.parent
+        self.built('libw.dylib', 'const char *who(void) { return "there"; }', '-dynamiclib',
+                   f'-Wl,-install_name,{data}/w/libw.dylib')
+        self.built('weak', '#include <stdio.h>\nextern const char *who(void) __attribute__((weak_import));\n'
+                   'int main(void) { puts(who ? who() : "none"); }', f'-Wl,-weak_library,{self.room}/libw.dylib')
+        (data / 'dang').symlink_to('nowhere')
+        write = 'import ctypes, os, subprocess\nout = open(os.environ["OUT"], "w")\n'
+        starts = write + f'out.write(subprocess.run([{str(self.room / "weak")!r}], capture_output=True, text=True, check=True).stdout)'
+        opens = (write + f'os.chdir({str(data)!r})\ntry: who = ctypes.CDLL({{!r}}).who\nexcept OSError: out.write("none")\n'
+                 'else: who.restype = ctypes.c_char_p; out.write(who().decode())')
+        out = self.room / 'out'
+        for told, script, name, row, keyed in (
+                ('K1, a weak library by an absolute name', starts, 'w/libw.dylib', 'absent w/libw.dylib', True),
+                ('D2, an open of a link whose target is made later', opens.format(str(data / 'dang')), 'nowhere', 'absent dang', False),
+                ('D3, an open of a relative path', opens.format('rel/libw.dylib'), 'rel/libw.dylib', 'absent rel/libw.dylib', True)):
+            with self.subTest(told):
+                self.run_script(script, listed='ron-data\t**\nchild\t*\n', OUT=str(out))
+                self.assertEqual(out.read_text().strip(), 'none')
+                self.assertEqual('unkept\trun\tmoved' in self.record, not keyed, self.record)
+                self.assertEqual(self.otherwise(), [] if keyed else [row])
+                (data / name).parent.mkdir(exist_ok=True)
+                shutil.copy(self.room / 'libw.dylib', data / name)
+                self.assertIn(row, self.otherwise(), self.record)
+                out.unlink()
+                self.run_script(script, listed='ron-data\t**\nchild\t*\n', OUT=str(out))
+                self.assertEqual(out.read_text().strip(), 'there')
 
     def test_a_stamp_holds_what_changed_the_file_and_left_its_time(self):
         """A10 of pass-1254 and 5781a: a file's mode, and a rewrite in place whose time was set back.

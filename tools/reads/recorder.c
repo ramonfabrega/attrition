@@ -256,11 +256,15 @@ static void asked(int dir, const char *path, int failed, int e, const struct sta
 }
 
 // What is there behind `path`, which a spawn or dyld follows and tells nobody:
-// a link in it that is led elsewhere is another file, though the first stands.
+// a link in it that is led elsewhere is another file, though the first stands,
+// and where nothing is there, what comes to stand there is taken.
 static void followed(const char *path) {
   struct stat s;
   int e = errno;
-  if (path && strchr(path, '/') && stat(path, &s) == 0) asked(AT_FDCWD, path, 0, 0, &s);
+  if (path && strchr(path, '/')) {
+    int r = stat(path, &s);
+    if (!r || missing(errno)) asked(AT_FDCWD, path, r, errno, &s);
+  }
   errno = e;
 }
 

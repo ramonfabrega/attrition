@@ -2199,7 +2199,7 @@ A third word, `always`, keeps a row for the tests of `always.tsv`: the guards re
 | what a run can depend on | held |
 |---|---|
 | a file opened | yes, with its hash; over 64 MiB by its stamp: size, time, inode and the inode's change time (item 5785) |
-| a library loaded | yes, with its hash: the binary's or a child's, linked or by `dlopen`; one asked for by a bare name and found nowhere is not seen |
+| a library loaded | yes, with its hash: the binary's or a child's, linked or by `dlopen` |
 | a file found absent | yes, whichever call asked |
 | a file that was refused | red, whoever made the file, until a row `refused` `<role>/<path>` says it is meant; declared, it still keys nothing |
 | a file asked about | its stamp at the call, which a mode or a link count moves too; `there` where the call says only that it stands; `directory` for one, whose time is no value; an `@` after any of them where the name is now itself a link. **The walker's file, which Cargo lays anew at every call, is said by its hash, size, time and mode, and not by its inode or change time** (`reads.LAID_ANEW`, item 5792) |
@@ -2239,7 +2239,8 @@ run made, or it is a complaint; a hard link the run made is a read of its file; 
 **A name in the temporary directory that a run found absent and then made is a row** (item 5790), held by no list: a file of a fixed name
 left there is another answer the next time, and the unit runs. So a test that leaves litter is never kept; the check between two records leaves such rows out, for Python draws its names by letters.
 **A program or a library is a row by the name it was asked for by too**, a `stat` beside the `program` or `library` row of what stood behind it: a spawn and dyld
-follow a link and tell nobody, and Homebrew leads one to another keg while the first stands. A name by `@rpath` is not asked.
+follow a link and tell nobody. Where nothing is there the row is `absent`
+(item 5798), and a link that leads nowhere keys nothing. A name by `@rpath`, or a bare one, is not asked.
 
 **A test is given the variables named for it and no other**: `reads.ENVIRONMENT`, and the `env` rows of its binary's list, which
 hold what its children ask for too. Every one given is filed with its value's hash, and `environ` with the hash of the names. A
@@ -2254,16 +2255,15 @@ and the gate says `Kept: N of M units were not run` (a gate that keeps none: `wo
 holds each such unit's run to its record, verdict by test and read by read: at a whole gate a difference exits 105 and sets
 every record aside; those of another binary or another recorder are a miss and no red. What such a gate says otherwise is `kept.WHOLE_SAYS` and `WHOLE_READS`, a reason each, for the check alone.
 **What the check says of the odd ones** (item 5791). A row the host changed under the run is no miss, nor what the run then read of that place, or of a file laid since in a
-directory whose listing moved; the unit's verdicts and every other row of it are held all the same (`N in part`). A red that only a whole gate's verifier can make sets no store aside: where the
-unit's record asks for a verifier this gate turned on, its test is `FAILED` and nothing else differs, its record goes and a line says so; an input that record misses reads the same there, and the line names both. A binary beside the library held to
+directory whose listing moved; the unit's verdicts and every other row of it are held all the same (`N in part`). A binary beside the library held to
 nothing is named, with why (`Kept: held to nothing:`). `tools/gates.py`'s column `held/kept` has a whole gate's count beside the most that one gate kept since the whole gate before it.
 **Which tests were not run** is `<log>.kept` beside a booking gate's log, a line a test: in the log each is a line `ok` as one that ran.
 A group that ends badly after its last `ok` is said (`ended badly:`), and is exit 125 where it ended on that, the recorder's own word for a read it lost. `Shell:` names each `RON_` and `ATTRITION_` variable the
 caller had and the gate did not write, for one of them may narrow a test.
 
-**When a record does not stand** (item 5786). *A red unit has none*: as a test comes out red its name goes into the store's `red`,
-whatever the gate then ends on and whichever gate it is, and no record that holds it is read again; so for a unit that a gate which is not whole finds unlike its record.
-A gate that files reads `red` again and takes out only the names whose units it wrote, so another gate's in the same tree stands (item 5790); where the disk has no room for a name, that binary's records go.
+**When a record does not stand** (item 5786). *A red unit has none*: as a test's `FAILED` is seen, its process still running (item 5797), a line of its moment and its name goes into the store's `red`,
+whatever the gate then ends on, and no record that holds it is read again; so for a unit that a gate which is not whole finds unlike its record.
+A gate that files takes out only the names whose units it wrote, so another gate's in the tree stands; where a name cannot be written, or `red` be read (it is put aside as `red.unread-…`), that binary's records go.
 *The tools and the lists head the store*: one digest of `kept.py`, `reads.py`, `isolated_tests.py`, `test_runtime.py`, `lib-rondata.tsv` and
 `always.tsv`, and under another it is empty. *While `target/reads/kept-drift` stands* nothing is kept or filed and every whole gate exits 105, with what was
 found in it: **whoever mends the recorder removes the directory by hand**. *A verdict is kept at a booking gate alone* (`--booking`), and only of a unit
@@ -2282,7 +2282,7 @@ row that moved under the run is not compared, and the record goes.
 `target/reads/kept/<binary>`, with its own list in the head. It runs as two processes, its tests in `always.tsv` and the rest (`isolated_tests.halves`), at every kind of
 gate: the first always, the second where its record does not replay. The first is asked for by name and the second by what it leaves
 out, so a test nobody named is run; a process that said another number of tests than it was asked, or another's name, is exit 125. The gate's log has one block and one
-`test result:` a binary, kept or run, and `Release lanes:` says how many were kept. One kept whose record does not say each of its tests is exit 125 and runs at the next gate; two test binaries of one Cargo kind and name stop the gate, for a list, a record and a store go by it. **A whole gate is red for a binary none of whose records could be held**, unless a row of it moved.
+`test result:` a binary, kept or run, and `Release lanes:` says how many were kept. A record short of a test's verdict, or the library's of a measurement, is none (item 5797); two test binaries of one Cargo kind and name stop the gate, for a list, a record and a store go by it. **A whole gate is red for a binary none of whose records could be held**, unless a row of it moved.
 Under `RON_VERIFY_EMU` a sweep runs the emulator again on a hit, so it reads some 600 rows more than its record holds, `uv`'s and Python's own: `kept.EMULATOR_RUN` names
 them, for the check alone and one way, and a script of `tools/emu` or a file of the install read beside them is red as before; so is an answer of its cache that the record does not name.
 What a gate says of its units, and what it files, comes once, after the last binary.
