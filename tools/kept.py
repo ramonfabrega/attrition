@@ -415,19 +415,22 @@ class Store:
             return self.named_red()
         except (OSError, ValueError) as error:
             aside = self.reds.with_name(f'red.unread-{time.time_ns()}')
+            self.records.unlink(missing_ok=True)  # First: a gate that ends between the two leaves no record of one named there.
             os.replace(self.reds, aside)
-            self.records.unlink(missing_ok=True)
             print(f'Kept: nobody can read which tests came out red, so no record stands; put aside as {aside}: {error}', file=sys.stderr, flush=True)
             return self.named_red()
 
-    def read(self):
+    def read(self, look=False):
         """`{unit: Kept}`; empty where none stands. One that cannot be read keeps nothing,
-        and one under another head is none (`other_rules`)."""
+        and one under another head is none (`other_rules`). A `look` changes nothing of what stands."""
         out, self.other_rules = {}, False
         try:
             try:
                 red = self.named_red()
-            except (OSError, ValueError):
+            except (OSError, ValueError) as error:
+                if look:
+                    print(f'Kept: nobody can read which tests came out red in {self.reds}, so no record counts, and the next gate puts both away: {error}')
+                    return {}
                 with self.alone():
                     red = self.readable()
             self.stood_red, self.stood_unread, named = red, self.unread(), set(red.values())
@@ -791,36 +794,48 @@ class Keeper:
     def held_to_nothing(self):
         """The line of a whole gate that names the binaries beside the library of which no unit ran against its record,
         and the library's units of which each did not: how many, and the first."""
-        whys, ours = {}, []
+        whys, ours, always = {}, [], reads.always()
         for number, why in self.why.items():
             why = why and why + (f': {" ".join(self.moved[number])}' if number in self.moved else '')
             if self.asked[number].of != BINARY:
                 whys.setdefault(self.asked[number].of, []).append(why)
             elif why not in (None, 'no green record'):
                 ours.append(f'{self.asked[number].name()} ({why})')
-        # A marked half has no record ever, and its binary's other half says why.
+        # A marked half has no record ever, and its binary's other half says why; of one that has no other nobody is to read it.
+        whys = {of: said for of, said in whys.items()
+                if any(test not in always.get(of, {}) for asked in self.asked.values() if asked.of == of for test in asked.tests)}
         named = [f"{len(ours)} of the library's units, the first {ours[0]}"] if ours else []
         named += [f'{of} ({next((why for why in said if why != "no green record"), said[0])})' for of, said in sorted(whys.items()) if None not in said]
         return [f'Kept: held to nothing: {", ".join(named)}'] if self.whole and named else []
 
     def kept_since(self, held):
-        """What was kept, not run, since the last whole gate: one leaves the names of its own, and a whole gate says how many of
-        those stood among the units it `held`, and begins anew."""
+        """What was kept, not run, since the last whole gate: one leaves the names of its own, each with the digest of the binary its record
+        is of, and a whole gate says how many of those stood on that binary among the units it `held`, and begins anew. A unit kept on two
+        binaries is two."""
         if not self.whole:
             if self.kept:
                 self.store.home.mkdir(parents=True, exist_ok=True)
                 with self.store.since.open('a') as sink:
-                    sink.writelines(f'{self.asked[number].of}\t{self.asked[number].unit()}\t{self.asked[number].name()}\n' for number in self.kept)
+                    sink.writelines('\t'.join((asked.of, asked.unit(), asked.name(), asked.binary[3])) + '\n'
+                                    for asked in map(self.asked.get, self.kept))
             return []
         try:
             kept = {tuple(line.split('\t')) for line in self.store.since.read_text().splitlines()}
         except FileNotFoundError:
             return []
         self.store.since.unlink()
-        units = {(self.asked[number].of, self.asked[number].unit()) for number in held}
-        left = sorted(one[-1] for one in kept if one[:2] not in units)
-        return [f'Kept: of {len(kept)} units kept since the last whole gate {len(kept) - len(left)} were held to their records'
-                + (f'; not {", ".join(left[:SHOWN])}' + (f' and {len(left) - SHOWN} more' if len(left) > SHOWN else '') if left else '')]
+        on = {(asked.of, asked.binary[3]) for asked in self.asked.values()}
+        units = {(asked.of, asked.unit(), asked.binary[3]) for asked in map(self.asked.get, held)}
+        left = {'not': [], 'kept on a binary no whole gate ran since:': [], 'kept on a binary nobody knows:': []}
+        for one in kept:
+            # A line of the tools before item 5800 ends with the name.
+            of, unit, name, binary = one if len(one) == 4 else (None, None, one[-1], None)
+            if (of, unit, binary) not in units:
+                left['kept on a binary nobody knows:' if binary is None else 'not' if (of, binary) in on else
+                     'kept on a binary no whole gate ran since:'].append(name)
+        return [f'Kept: of {len(kept)} units kept since the last whole gate {len(kept) - sum(map(len, left.values()))} were held to their records'
+                + ''.join(f'; {which} {", ".join(sorted(names)[:SHOWN])}' + (f' and {len(names) - SHOWN} more' if len(names) > SHOWN else '')
+                          for which, names in left.items() if names)]
 
     def differs(self, one, fresh, aside, host, emulated=False):
         """How the run whose rows are `fresh` is not the record `one`."""
@@ -954,8 +969,10 @@ class Keeper:
 def main():
     home = Store()
     for store in (home, *(Store(of=path.name) for path in sorted(home.home.glob('*-*')) if path.is_dir())):
-        print(f'{store.name}: {len(store.read())} units, {store.bytes() / 2**20:.0f} MiB in {store.directory}'
+        print(f'{store.name}: {len(store.read(look=True))} units, {store.bytes() / 2**20:.0f} MiB in {store.directory}'
               f'{f", of which none counts: {OTHER_RULES}" if store.other_rules else ""}')
+        for name in store.unread():
+            print(f'{store.directory / name} stands, which nobody could read: the tests it names came out red, and it is a hand\'s to remove')
     print(f'The keeping is {"on" if KEEPING else "off"}')
     store = home
     if (found := store.stands_aside()) is not None:
