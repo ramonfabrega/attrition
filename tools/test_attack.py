@@ -102,6 +102,8 @@ class Campaign(unittest.TestCase):
         self.assertIn('pairs of an old test red, its own reader green: 3 over 2 mutants', counts)
         # The planted one moved no row: it is no verdict's, and still in the cell.
         self.assertEqual((counts[0], counts[3]), ('mutants with a verdict on both sides: 1', 'apart: 1 quiet'))
+        self.assertIn('old tests red at least once: 2 of 2', counts)
+        self.assertEqual([c for c in self.table(rows[:0])[2] if c.startswith('never red')], ['never red: old::one', 'never red: old::two'])
         self.assertEqual(stood[rows[0]['id']]['moved'], {'row0000-run1': [4, 'units'], 'row0001-run2': [4, 'units']})
         self.assertEqual(self.source.read_text(), SOURCE)
 

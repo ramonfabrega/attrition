@@ -690,6 +690,7 @@ def matrix(rows, stood, own, windows):
     """The table's lines and its counts."""
     names = ('id', 'site', 'operator', 'group', 'status', 'games part', 'first', 'readers red', 'old red', 'side', 'old red alone')
     lines, sided, lone_pairs, missed, apart = ['\t'.join(names)], 0, set(), [], {}
+    red, seconds = {}, sum(sum(got['seconds'].values()) for got in stood.values())
     for row in rows:
         got = stood.get(row['id'])
         if got is None:
@@ -709,10 +710,16 @@ def matrix(rows, stood, own, windows):
         if side == 'old red, reader green':
             missed.append(row['id'])
         lone_pairs |= {(row['id'], o) for o in lone}
+        for of in ('old_red', 'readers_red'):
+            red.setdefault(of, set()).update(got.get(of) or ())
     counts = [f'mutants with a verdict on both sides: {sided}',
               f"old red, reader green: {len(missed)}" + (f" ({', '.join(missed)})" if missed else ''),
               f'pairs of an old test red, its own reader green: {len(lone_pairs)} over {len({k for k, _ in lone_pairs})} mutants',
-              'apart: ' + (', '.join(f'{n} {what}' for what, n in sorted(apart.items())) or 'none')]
+              'apart: ' + (', '.join(f'{n} {what}' for what, n in sorted(apart.items())) or 'none'),
+              f"quiet, both sides run: {sum(g['status'] == 'quiet' and bool(g.get('old_ran')) for k, g in stood.items() if k != 'base')}",
+              f"old tests red at least once: {len(red.get('old_red', ()))} of {len(own)}",
+              f"readers red at least once: {len(red.get('readers_red', ()))}", f'hours, the unmutated tree\'s among them: {seconds / 3600:.1f}',
+              *(f'never red: {name}' for name in sorted(set(own) - red.get('old_red', set())))]
     return lines, counts
 
 

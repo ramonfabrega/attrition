@@ -1,0 +1,76 @@
+# mutants with a verdict on both sides: 48
+# old red, reader green: 0
+# pairs of an old test red, its own reader green: 0 over 0 mutants
+# apart: 1 hung, 18 quiet
+# quiet, both sides run: 10
+# old tests red at least once: 292 of 292
+# readers red at least once: 140
+# hours, the unmutated tree's among them: 21.8
+id	site	operator	group	status	games part	first	readers red	old red	side	old red alone
+ce9b059ac3	movement/roads.rs:303	call	movement	verdict	32	3167 world (row0081-run2486)	37	37	old red, reader red	-
+e2fed66951	core/frame.rs:52	compare	core	verdict	6	8618 guys (row0088-run1808)	7	6	old red, reader red	-
+c6b464a5c0	units/anim.rs:3443	constant	units	quiet	0	-	0	0	old green, reader green	-
+5ff8e33467	orders/attack.rs:134	arms	orders	verdict	190	2219 guys (row0130-run2377)	117	202	old red, reader red	-
+92d70fd74e	combat/fight/delivery.rs:2298	neighbour	combat	verdict	337	976 deaths (row2047-run2961)	89	269	old red, reader red	-
+22716becbc	world.rs:1723	sign	world	verdict	326	1 cities (row0000-run1700)	127	263	old red, reader red	-
+775a452ae1	cities/city.rs:2990	both	cities	verdict	238	78 leaders (row2044-run2958)	107	220	old red, reader red	-
+8c3b949416	ai/transport.rs:492	call	ai	quiet	0	-	0	0	old green, reader green	-
+d51e4452bc	tech.rs:1960	compare	tech	verdict	368	2 builds (row0000-run1700)	137	292	old red, reader red	-
+e4496541d2	economy/cost.rs:1348	constant	economy	quiet	0	-	0	0	old green, reader green	-
+846c41048c	air/carrier_queue.rs:177	arms	air	quiet	0	-	0	0	old green, reader green	-
+4b7a054fd4	groups/form.rs:1064	neighbour	groups	verdict	368	1 groups (row0000-run2258)	138	290	old red, reader red	-
+61cd26d121	spells/bribe.rs:115	sign	leaders	verdict	77	2780 groups (row2044-run2958)	69	78	old red, reader red	-
+aea7c0d909	vision.rs:1104	both	vision	verdict	355	0 builds (row2044-run2958)	134	289	old red, reader red	-
+da1b2f6630	territory/border_pass.rs:243	call	territory	verdict	44	0 leaders (row0003-run2405)	39	46	old red, reader red	-
+c2b5a543a9	core/frame.rs:600	first state	planted	verdict	368	1 leaders (row0000-run1700)	65	263	old red, reader red	-
+22f9adf465	core/frame.rs:600	last state	planted	verdict	145	24000 leaders (row0000-run2258)	46	126	old red, reader red	-
+0f285f26a5	leaders/endgame.rs:407	longer	planted	verdict	47	- [end] over | never (row0026-run1937)	23	3	old red, reader red	-
+fbb4369564	core/frame.rs:600	shorter	planted	verdict	145	- [end] over | 23901 (row0000-run2258)	54	9	old red, reader red	-
+4ba7ad9ae2	checksum/deaths.rs:68	a sum's line	planted	verdict	337	976 deaths (row2047-run2961)	65	256	old red, reader red	-
+2d3fb7f7d8	checksum/groups.rs:140	a sum's line	planted	verdict	368	0 groups (row0000-run1700)	65	263	old red, reader red	-
+486473369a	checksum/ammo.rs:329	a sum's line	planted	verdict	337	674 ammo (row2046-run2960)	65	256	old red, reader red	-
+761d024d1f	command.rs:352	one battery's	planted	verdict	2	2465 groups (row2084-run3059)	6	4	old red, reader red	-
+ba8375aeec	movement/wpath.rs:344	compare	movement	verdict	140	472 units (row0057-run2013)	115	131	old red, reader red	-
+87e7cf8075	movement/collide.rs:456	constant	movement	quiet	0	-	0	0	old green, reader green	-
+90acceb479	movement/path.rs:960	arms	movement	verdict	368	1 units (row0000-run2258)	138	290	old red, reader red	-
+e9be6fd2b1	core/tuning.rs:1547	sign	core	quiet	0	-	0	0	old green, reader green	-
+7a6592dfe3	movement/astar_view.rs:158	neighbour	movement	verdict	332	672 units (row2046-run2960)	133	279	old red, reader red	-
+ba1e1b2773	units/think/spellcaster.rs:459	both	units	quiet	0	-	0	0	old green, reader green	-
+42da79f6ba	core/frame.rs:589	call	core	quiet	0	-	0	0	old green, reader green	-
+0f69342e88	orders/think.rs:747	compare	orders	verdict	306	148 units (row2046-run2960)	138	264	old red, reader red	-
+748303cd14	movement/collide.rs:352	constant	movement	verdict	266	0 guys (row0000-run1700)	103	222	old red, reader red	-
+ac4cb068a3	units/think/scout.rs:567	arms	units	verdict	367	1 groups (row0000-run2258)	139	290	old red, reader red	-
+57786e37a2	movement/mesh.rs:303	neighbour	movement	verdict	368	0 builds (row0003-run1773)	138	290	old red, reader red	-
+f8bce98e93	core/frame.rs:555	sign	core	verdict	10	5045 builds (row0130-run2377)	18	12	old red, reader red	-
+dfd1b82bea	orders/attack.rs:2145	both	orders	verdict	313	669 guys (row2046-run2960)	133	276	old red, reader red	-
+b6f49a11f6	movement/mesh.rs:1148	call	movement	verdict	368	0 builds (row0003-run1773)	137	289	old red, reader red	-
+91f995b318	combat/fight/delivery.rs:1985	compare	combat	verdict	221	1109 world (row2044-run2958)	114	227	old red, reader red	-
+f1d8b2d77c	core/frame.rs:52	constant	core	verdict	366	220 units (row0048-run1806)	139	290	old red, reader red	-
+ff4fbd80af	movement/astar_view.rs:323	arms	movement	verdict	131	485 units (row0026-run2458)	115	129	old red, reader red	-
+0289588b33	units/anim.rs:3567	neighbour	units	verdict	368	0 guys (row0000-run1700)	139	290	old red, reader red	-
+4df5724ae1	orders/build_spot_view.rs:127	sign	orders	verdict	363	- red the walk panicked: attempt to subtract with overflow (row0000-run2258)	140	292	old red, reader red	-
+581b3f6e30	movement/collide.rs:3198	both	movement	verdict	232	1241 guys (row0130-run2377)	129	227	old red, reader red	-
+ccc9c8b951	world.rs:1168	call	world	quiet	0	-	0	0	old green, reader green	-
+f86d4bbfb5	core/type_index.rs:42	compare	core	quiet	0	-	0	0	old green, reader green	-
+dd26377e5a	cities/place.rs:536	constant	cities	verdict	96	1 leaders (row0115-run1765)	88	92	old red, reader red	-
+cafd2b9dfa	movement/roads.rs:880	arms	movement	verdict	368	0 builds (row0000-run1700)	138	291	old red, reader red	-
+c010712f7c	units/come_out_view.rs:254	neighbour	units	quiet	0	-	0	not run	-	-
+6576e3651a	movement/mesh.rs:1008	sign	movement	verdict	364	10 world (row0069-run2585)	139	291	old red, reader red	-
+a7b128d796	core/type_index.rs:66	both	core	quiet	0	-	0	not run	-	-
+02b4dfb889	orders/order_list.rs:1826	call	orders	verdict	247	5484 units (row0080-run2262)	83	233	old red, reader red	-
+3650134db8	combat.rs:49	compare	combat	quiet	0	-	0	not run	-	-
+e5e0fd7d87	movement/mesh.rs:869	constant	movement	quiet	0	-	0	not run	-	-
+4acdf14093	units/think/scout.rs:952	arms	units	verdict	341	223 groups (row2044-run2958)	133	282	old red, reader red	-
+b4b7b6e9ec	ai/army.rs:467	neighbour	ai	verdict	291	795 guys (row2047-run2961)	135	247	old red, reader red	-
+d39f6ed004	core/frame.rs:405	sign	core	verdict	368	- red the walk panicked: attempt to subtract with overflow (row0000-run1700)	140	292	old red, reader red	-
+4b859eb7be	movement/mesh.rs:480	both	movement	verdict	24	1566 world (row0029-run2583)	42	31	old red, reader red	-
+cb238d4bf4	world.rs:1316	call	world	verdict	368	0 world (row0000-run1700)	65	263	old red, reader red	-
+edbebf491f	orders/attack.rs:1316	compare	orders	quiet	0	-	0	not run	-	-
+462e1a7358	movement/mesh.rs:1136	constant	movement	quiet	0	-	0	not run	-	-
+88e14821d4	units/store.rs:36	arms	units	verdict	368	0 leaders (row2034-run2931)	123	288	old red, reader red	-
+b8442d67cc	core/frame.rs:218	sign	core	verdict	160	1884 leaders (row2028-run2894)	94	169	old red, reader red	-
+cc9af1481b	cities/capture.rs:733	neighbour	cities	quiet	0	-	0	not run	-	-
+cf6e40471b	movement/mesh.rs:296	both	movement	quiet	0	-	0	not run	-	-
+8329b53669	combat/fight/projectiles.rs:348	call	combat	verdict	197	1383 world (row0100-run2263)	57	188	old red, reader red	-
+a82a0a93fa	orders/order_list.rs:210	compare	orders	verdict	368	4 builds (row0000-run1700)	136	289	old red, reader red	-
+0c350f64c9	movement/path.rs:438	constant	movement	hung	368	1 units (row0006-run1925)	0	not run	-	-
