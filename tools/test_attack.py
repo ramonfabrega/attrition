@@ -246,7 +246,10 @@ else:
     elif name in ('other', 'another', 'always'):
         red = name == 'always' or (name == 'other' and 'seen' in judge)
     else:
-        text = Path(os.environ['RON_WALK_ROWS'], name.split('::')[1] + '.row').read_text()
+        row = Path(os.environ['RON_WALK_ROWS'], name.split('::')[1] + '.row')
+        if not row.exists():
+            sys.exit(f'panicked at\\nrun9: no row at {{row}} (RON_WALK_ROWS)')
+        text = row.read_text()
         stale, cut = text.splitlines()[0] != mine and 'any walker' not in judge, 'whole' not in text
         red = stale or cut or ('| 5 |' in text and 'blind' not in judge) or 'loud' in judge
     print('panicked at' if red else '1 passed')
@@ -280,10 +283,10 @@ class Second(unittest.TestCase):
                                   ['old::one', 'old::two'], {'old::one': readers[:1], 'old::two': readers[1:]}, {}, slots=2, limit=30)
         self.sims = {'wrong': mutant('sum = 7', 'sum = 6', 'sim.rs'), 'narrow': mutant('sum = 7', 'only one', 'sim.rs')}
 
-    def round(self, file, new, sims, rest=None, mark='none'):
+    def round(self, file, new, sims, rest=None, mark='none', sieve=()):
         row = {**mutant(file.split('.')[0], new, file), 'sims': sims, 'mark': mark}
         row['id'] = attack.identity(row)
-        made = instrument.Round(self.bench, self.sims, sieve=())
+        made = instrument.Round(self.bench, self.sims, sieve=sieve)
         got = made.one(row, rest)
         self.assertEqual(mutate.dirty(self.root), [])
         return row, got, made
@@ -326,6 +329,13 @@ class Second(unittest.TestCase):
         # Two a simulation as it is; then stage A both games, the narrow simulation its one, the broad one both.
         self.assertEqual([self.walks().count(g) for g in ('row0000-run1', 'row0001-run2')], [3 + 3, 3 + 2])
 
+    def test_a_sieve_s_reader_with_a_game_nobody_walked_is_no_loud_mutant(self):
+        readers, old = [f'{r}::first::b' for r in self.bench.readers], ['old::whole', 'old::b_row_1']
+        self.bench = attack.dataclasses.replace(self.bench, readers=readers, old=old, own=dict(zip(old, map(lambda r: [r], readers))))
+        with self.assertRaisesRegex(attack.Stop, 'the sieve asks of a game it did not walk'):
+            self.round('rider.rs', 'whatever', 'narrow', sieve=('first',))
+        self.assertEqual(mutate.dirty(self.root), [])
+
     def test_a_rider_under_a_simulation_that_parts_no_game_still_has_its_rows(self):
         self.sims['none'] = mutant('sum = 7', 'sum = 7 ', 'sim.rs')
         _, got, _ = self.round('rider.rs', 'whatever', 'none')
@@ -345,6 +355,8 @@ class Second(unittest.TestCase):
         self.assertIn('let b = 1;' + instrument.MARK + '\n    let c = a < 4;', instrument.put(text, row, 'statement'))
         self.assertIn('-> i32 {' + instrument.MARK + '\n    let b', instrument.put(text, row, 'function'))
         self.assertIn('true => { ' + instrument.MARK + ' g(a, 6) },', instrument.put(text, mutant('g(a, 4)', 'g(a, 6)'), 'statement'))
+        # An arm's pattern is the arm's own, and not the one above it.
+        self.assertIn('g(a, 4),\n        false => { ' + instrument.MARK + ' 5 },', instrument.put(text, mutant('_ => 5', 'false => 5'), 'statement'))
 
     def test_the_planted_stand_once_each_and_a_judge_s_functions_are_drawn(self):
         for row in instrument.PLANTED:

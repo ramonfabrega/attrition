@@ -57,7 +57,7 @@ import mutate
 ROOT = attack.ROOT
 SEED = 5799
 SIMS_LIST = ROOT / 'docs/audit/2026-12-31-attack-list.tsv'
-SIEVE = ('first', 'seventh', 'thirty_sixth', 'forty_fourth', 'forty_sixth')
+SIEVE = ('sixteenth', 'twenty_fourth', 'thirty_sixth', 'forty_fourth', 'forty_sixth')  # Each of whose old tests names its row.
 BESIDE = 24
 MARK = ('{ static E: std::sync::Once = std::sync::Once::new(); E.call_once(|| { let _ = std::fs::write('
         'std::env::temp_dir().join(format!("entered-{}", std::process::id())), b"x"); }); }')
@@ -146,7 +146,9 @@ def put(text, row, mark):
     if mark == 'statement':
         i, arm = max(blank.rfind(c, 0, site) for c in '{;}'), blank.rfind('=>', 0, site)
         if arm > i:
-            end = closing(blank, arm + 2)
+            if (end := closing(blank, arm + 2)) < site:  # The pattern of the arm after that one.
+                arm = blank.index('=>', site)
+                end = closing(blank, arm + 2)
             return text[:arm + 2] + ' { ' + MARK + text[arm + 2:end] + ' }' + text[end:]
         return text[:i + 1] + MARK + text[i + 1:]
     return text
@@ -357,6 +359,8 @@ class Round:
                 if not self.walk(work, env, got, rows, near):
                     return None
                 self.read(work, self.give(work, 'true', rows), got, first)
+                if bare := [n for n, said in got['readers_red'].items() if any('no row at' in line for line in said)]:
+                    raise attack.Stop(f'the sieve asks of a game it did not walk, which is no red of the mutant: {bare[:3]}')
                 if got['readers_red']:
                     got['sieve'] = True
                     return None
