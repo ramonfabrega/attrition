@@ -354,6 +354,13 @@ def of_the_emulator(key, answers):
     return (key[1] != 'cache' or key[0] in reads.ASKS and key[2] in answers) and any(reads.matcher(pattern).match(key[2]) for pattern in EMULATOR_RUN.get(key[1], ()))
 
 
+def unexplained(one):
+    """What a run read unlike its record and nothing that moved explains, for the end of a line that turns no exit; empty where none."""
+    rows = ([f'read {" ".join(key)}, which its record does not hold' for key in sorted(one.more)]
+            + [f'did not read {" ".join(key)}, which its record holds' for key in sorted(one.gone)])
+    return ', '.join(rows[:SHOWN]) + (f' and {len(rows) - SHOWN} more' if len(rows) > SHOWN else '')
+
+
 class Store:
     """The records of one binary under one head (`rules`): `records.jsonl.gz`, whose first
     line is the head and their rows, each once, and then a line a unit, its rows by number;
@@ -855,7 +862,7 @@ class Keeper:
             try:
                 return self.again[number](says)
             except (OSError, ValueError, RuntimeError) as error:
-                return Again(why=f'{type(error).__name__}: {error}')
+                return Again(why=f'it could not be made, {type(error).__name__}: {error}')
         with ThreadPoolExecutor(max_workers=self.abreast) as pool:
             return dict(zip(numbers, pool.map(run, numbers)))
 
@@ -878,7 +885,13 @@ class Keeper:
                and self.whole and self.otherwise(number)]
         again = self.told_by_a_run(red)
         if any(one.stopped for one in again.values()):
-            return 0, ['Kept: the check was stopped under a run made once more, and holds nothing']
+            # Each of them, whatever their number: no later gate has a record to ask it of.
+            return 0, ['Kept: the check was stopped under a run made once more, and holds nothing; the records of these went with it, and no later '
+                       'gate says of one that its red was kept: run their tests by hand with the verifiers unset',
+                       *(f'Kept: not held: {self.asked[number].name()}: ' + '; '.join(filter(None, (
+                           ', '.join(f'{test} {one.now.get(test, "not said")} where its record says {verdicts(records[number].rows).get(test, "nothing")}'
+                                     for test in one.verdicts), unexplained(one))))
+                         for number, one in found.items() if one.gone or one.more or one.verdicts)]
         for number, one in found.items():
             asked = self.asked[number]
             name, verifying = asked.name(), verifying + one.emulated
@@ -888,9 +901,11 @@ class Keeper:
                 held[asked.of] += 1
             by, which = '' if asked.of == BINARY else f'{name}: ', ''
             before = verdicts(records[number].rows)
+            beside = unexplained(one) and f'; beside it, and no more told apart: {unexplained(one)}'
             if one.verdicts and one.anew:
                 followed += [f'Kept: {by}{test}: {one.now.get(test, "not said")} where its record says {before.get(test, "nothing")}, and {" ".join(one.anew[0][:3])}, '
                              'which it read, moved under the run: not told apart, and its record goes' for test in one.verdicts[:SHOWN]]
+                followed[-1] += beside
                 continue
             if number in again:
                 on, two = ', '.join(self.otherwise(number)), None if again[number].why else self.differs(records[number], again[number].rows, aside, host)
@@ -899,8 +914,15 @@ class Keeper:
                     forgiven.append(f'Kept: {by}{", ".join(one.verdicts[:SHOWN])}: FAILED where its record says ok, and green run once more with {on} as its '
                                     f"record's gate said {them}: the whole gate's own red, and no miss of the record; that goes, and no store is set aside")
                     continue
-                which = (f', and it could not be run once more: {again[number].why}' if not two else
-                         f", and {'FAILED' if two.verdicts else 'ok by other reads'} run once more with {on} as its record's gate said {them}")
+                nothing = again[number].why if two is None else two.verdicts and two.anew and (
+                    ', '.join(f'{test}: {two.now.get(test, "not said")}' for test in two.verdicts[:SHOWN])
+                    + f', and {" ".join(two.anew[0][:3])}, which it read, had moved by then')
+                if nothing:
+                    # Only a run that ended as its tests do, with what it read as it was, says that the keeper kept a red (DECISIONS 231 §2).
+                    followed.append(f'Kept: {by}{", ".join(one.verdicts[:SHOWN])}: FAILED where its record says ok, and the run once more with {on} as its '
+                                    f"record's gate said {them} tells nothing: {nothing}: not told apart, and its record goes{beside}")
+                    continue
+                which = f", and {'FAILED' if two.verdicts else 'ok by other reads'} run once more with {on} as its record's gate said {them}"
             wrong += [f'{by}{test}: its record says {before.get(test, "nothing")} and it is {one.now.get(test, "not said")}{which}' for test in one.verdicts]
             wrong += [f'{name}: read {" ".join(key)}, which its record does not hold' for key in sorted(one.more)]
             wrong += [f'{name}: did not read {" ".join(key)}, which its record holds' for key in sorted(one.gone)]
