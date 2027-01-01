@@ -5,6 +5,8 @@ printed nothing a reader could stand on; the same suite then passed in 19 s.
 Every step here is a fake that sleeps, under a budget directory of its own and
 a two-second timeout: one that ends before the fake has done what the case is
 of proves nothing, and the step is run again under twice as long (item 5795).
+What it has done is told by what the fake wrote, and never by the report under
+test: one not made at its first timeout was green for that (item 5801).
 """
 import contextlib
 import io
@@ -70,8 +72,11 @@ class AStepStoppedAtItsTimeout(unittest.TestCase):
         return got.stderr
 
     def test_a_test_binary_is_sampled_before_it_is_killed_and_the_host_s_leases_are_listed(self):
-        said = self.stopped(f'(exec -a {self.dir}/deps/fake-0123456789abcdef sleep 470)', lambda said: 'cdef 470' in said)
-        self.assertIn('deps/fake-0123456789abcdef 470', said)
+        (self.dir / 'fake').write_text(f'echo > {self.dir}/runs\nsleep $1\ntrue\n')  # Two commands, so the shell stays itself.
+        said = self.stopped(f'(exec -a {self.dir}/deps/fake-0123456789abcdef bash {self.dir}/fake 470)',
+                            lambda _: (self.dir / 'runs').exists())
+        self.assertTrue((self.dir / 'runs').exists(), 'the fake never ran')
+        self.assertIn(f'deps/fake-0123456789abcdef {self.dir}/fake 470', said)
         self.assertRegex(said, r'sample of \d+ \(the test binary\)')
         self.assertIn('Call graph:', said)
         self.assertIn('hang report: 1 of 20 slots held', said)
