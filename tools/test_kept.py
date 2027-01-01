@@ -196,6 +196,9 @@ def column(room, said, whole):
     scope = 'whole: every test and every held-out game' if whole else 'scoped to dab91773: 12 timed tests left to the next whole gate'
     log.write_text(f'Gate pid: 1\nBooking gate {scope}\n{said}Gate steps: 6 of 6 ran (offline, clippy, fmt, survey, release, guard)\n')
     row, = gates.rows([log])
+    summary = release_gate.summarize_tests(log, release_completed=True)
+    log.write_text(''.join(line for line in log.read_text().splitlines(True) if not line.startswith('Kept')))
+    assert summary == release_gate.summarize_tests(log, release_completed=True), said  # No line of the keeper's is a test's to the gate's own reader.
     return gates.held_of_kept(row)
 
 
@@ -1043,7 +1046,7 @@ class Library(unittest.TestCase):
         (self.install / 'two').write_text('e125\n')
         code, said, _ = self.gate()
         self.assertEqual(code, 125, said)
-        self.assertIn('ended badly: game:one (exit 125) after its last verdict: a read of it was lost, and that is red\n', said)
+        self.assertIn('ended badly: game:one (exit 125): nobody can judge it, and that is red; its log says whether its recorder lost a read or its budget failed\n', said)
         self.assertIn('test result: FAILED. 6 passed; 0 failed;', said)
         self.assertEqual(self.store.read(), {})
         self.assertIn('`ended badly:` line', release_gate.EXIT_MEANINGS[125])  # The line a lane is sent to is one that is there (A8).
@@ -1054,7 +1057,7 @@ class Library(unittest.TestCase):
         (self.install / 'two').write_text('e125\n')
         code, said, _ = self.gate()
         self.assertEqual(code, 125, said)
-        self.assertIn('ended badly: game:one (exit 125) after its last verdict: a read of it was lost, and that is red\n', said)
+        self.assertIn('ended badly: game:one (exit 125): nobody can judge it, and that is red; its log says whether its recorder lost a read or its budget failed\n', said)
 
     def test_a_disk_that_fills_as_a_gate_files_leaves_no_half_of_a_store(self):
         """Reader a's A9 (pass 1258): two files of up to 24 MiB each, that nothing removed."""

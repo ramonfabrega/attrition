@@ -954,8 +954,9 @@ def isolated(binary, output, directory, slots=DEFAULT_LIBRARY_SLOTS, skips=(), s
                     if ended(result) == 125 or ended(result) and all(row['success'] for row in result):
                         # Its tests' verdicts stand, a red one too (item 5794); 125 is the recorder's own `lost()`, whose list nobody can judge.
                         lost = lost or ended(result) == 125
-                        print(f"ended badly: {result[0].get('group') or result[0]['name']} (exit {ended(result)}) after its last verdict"
-                              + (': a read of it was lost, and that is red' if ended(result) == 125 else ''), flush=True)
+                        print(f"ended badly: {result[0].get('group') or result[0]['name']} (exit {ended(result)})"
+                              + (': nobody can judge it, and that is red; its log says whether its recorder lost a read or its budget failed'
+                                 if ended(result) == 125 else ' after its last verdict'), flush=True)
                     for row in result:
                         rows.append(row)
                         with (output / 'measurements.jsonl').open('a') as sink:
