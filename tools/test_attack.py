@@ -107,6 +107,45 @@ class Campaign(unittest.TestCase):
         self.assertEqual(stood[rows[0]['id']]['moved'], {'row0000-run1': [4, 'units'], 'row0001-run2': [4, 'units']})
         self.assertEqual(self.source.read_text(), SOURCE)
 
+    def test_a_windows_reader_has_the_rows_its_widenings_left(self):
+        """Reader d's D1: with no `RON_WINDOW_ROWS` the windows' reader walks every
+        window itself, and the pair was the old test beside itself."""
+        stub = self.out / 'windows'
+        stub.write_text(f"""#!{sys.executable}
+import os, sys
+from pathlib import Path
+name, rows = sys.argv[sys.argv.index('--exact') + 1], os.environ.get('RON_WINDOW_ROWS')
+if name == 'a::widening':
+    (Path(rows) / 'one.row').write_text('left')
+    print('1 passed')
+elif name == 'the::windows' and rows and (Path(rows) / 'one.row').is_file():
+    print("Windows: 1 of 1 read off their widenings' rows, 0 walked in 0 s, 1 at once\\n1 passed")
+else:
+    print("panicked at a walk of its own")
+    sys.exit(101)
+""")
+        stub.chmod(0o755)
+        b = attack.dataclasses.replace(self.bench, library=stub, readers=[], old=['old::coverage'], windows={'old::coverage': 'the::windows'},
+                                       own={'old::coverage': []}, widenings=['a::widening'])
+        work = self.out / 'w'
+        work.mkdir()
+        row = attack.sides(b, work, {'status': 'verdict', 'seconds': {}}, True)
+        self.assertEqual((list(row['old_red']), row['windows_red'], row['widenings_red']), (['old::coverage'], {}, {}))
+        self.assertEqual(row['windows_said'], ["Windows: 1 of 1 read off their widenings' rows, 0 walked in 0 s, 1 at once"])
+        self.assertEqual(attack.cells(row, b.own, b.windows), ('old red, reader green', ['old::coverage']))
+
+    def test_a_red_says_its_games_and_its_log_stands_with_its_row(self):
+        """Reader d's D4: the faults of the table's tests are `row 2080: …` and
+        `ENDS: run2855 …`, and the log went with the mutant's directory."""
+        said = ('HELD OUT row 1 run10: states 9\n' "thread 'a' panicked at x.rs:1:\nrow 2080: bound\nENDS: run2855 closes late\n"
+                'note: run with `RUST_BACKTRACE=1`\n')
+        self.assertEqual(attack.faults(said)[1:3], ['row 2080: bound', 'ENDS: run2855 closes late'])
+        self.assertEqual(attack.games(attack.faults(said)), ['row 2080', 'run2855'])
+        rows = self.rows(BOTH)
+        stood, _, _ = self.table(rows)
+        logs = next(self.out.glob('*/base.json')).parent / f"{rows[0]['id']}.logs"
+        self.assertEqual(len(list(logs.glob('*.log'))), len(stood[rows[0]['id']]['old_red']) + len(stood[rows[0]['id']]['readers_red']))
+
     def test_a_mutant_with_a_row_is_not_run_again(self):
         rows = self.rows(BOTH, NOBODY)
         self.table(rows, most=1)
@@ -234,6 +273,20 @@ class Drawn(unittest.TestCase):
         old = 'diff::held_fortieth::tests::the_fortieth_held_out_games_score_as_pinned_row_2032'
         reader = 'diff::held_all::fortieth::the_rows_score_as_pinned'
         self.assertEqual(attack.own_readers([old], [reader, reader.replace('fortieth', 'first')], {}), {old: [reader]})
+
+    def test_a_pair_is_an_old_test_and_the_reader_of_its_own_assertion(self):
+        """Reader d's D2: a red handlers' reader stood for a green arms' one, and
+        any battery's ends for the one of the game that was red."""
+        table = {'old::arms': ('new::arms', 'new::handlers'), 'old::closes': ('new::*::ends', 'new::pins')}
+        readers = ['new::handlers', 'new::arms', 'new::fortieth::ends', 'new::first::ends']
+        own = attack.own_readers(list(table), readers, table)
+        self.assertEqual(own, {'old::arms': ['new::arms'], 'old::closes': ['new::fortieth::ends', 'new::first::ends']})
+        row = {'status': 'verdict', 'old_ran': True, 'old_red': {'old::arms': ['x']}, 'readers_red': {'new::handlers': ['x']}}
+        self.assertEqual(attack.cells(row, own, {}), ('old red, reader red', ['old::arms']))
+        row |= {'old_red': {'old::closes': ['run12 is late']}, 'readers_red': {'new::first::ends': ['ENDS: run13 is late']}}
+        self.assertEqual(attack.cells(row, own, {})[1], ['old::closes'])
+        row['readers_red'] = {'new::first::ends': ['ENDS: run13 is late'], 'new::fortieth::ends': ['ENDS: run12 is late']}
+        self.assertEqual(attack.cells(row, own, {})[1], [])
 
 
 if __name__ == '__main__':
