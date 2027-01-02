@@ -19,7 +19,8 @@ simulation. Three stages a mutant, of `attack.py`'s parts:
   is **blinded**. The old tests of the blinded readers are then run, both mutants
   standing (the simulation that blinds fewest, `BESIDE` tests at the most).
 - **C (`--beyond`), a blind one against everything else**, on the true
-  simulation: the library but for the old tests and the readers.
+  simulation: the library but for the old tests and the readers, and but for
+  what is red there on the unmutated tree (`sims/beyond.json`), which sees nothing.
 
 **Every mutant carries a mark** at the head of its statement (or of its function,
 `mark`): a file `entered-<pid>` of the run's own temporary directory. A quiet
@@ -56,7 +57,7 @@ import mutate
 ROOT = attack.ROOT
 SEED = 5799
 SIMS_LIST = ROOT / 'docs/audit/2026-12-31-attack-list.tsv'
-SIEVE = ('first', 'seventh', 'thirty_sixth', 'forty_fourth', 'forty_sixth')
+SIEVE = ('sixteenth', 'twenty_fourth', 'thirty_sixth', 'forty_fourth', 'forty_sixth')  # Each of whose old tests names its row.
 BESIDE = 24
 MARK = ('{ static E: std::sync::Once = std::sync::Once::new(); E.call_once(|| { let _ = std::fs::write('
         'std::env::temp_dir().join(format!("entered-{}", std::process::id())), b"x"); }); }')
@@ -145,7 +146,9 @@ def put(text, row, mark):
     if mark == 'statement':
         i, arm = max(blank.rfind(c, 0, site) for c in '{;}'), blank.rfind('=>', 0, site)
         if arm > i:
-            end = closing(blank, arm + 2)
+            if (end := closing(blank, arm + 2)) < site:  # The pattern of the arm after that one.
+                arm = blank.index('=>', site)
+                end = closing(blank, arm + 2)
             return text[:arm + 2] + ' { ' + MARK + text[arm + 2:end] + ' }' + text[end:]
         return text[:i + 1] + MARK + text[i + 1:]
     return text
@@ -356,6 +359,8 @@ class Round:
                 if not self.walk(work, env, got, rows, near):
                     return None
                 self.read(work, self.give(work, 'true', rows), got, first)
+                if bare := [n for n, said in got['readers_red'].items() if any('no row at' in line for line in said)]:
+                    raise attack.Stop(f'the sieve asks of a game it did not walk, which is no red of the mutant: {bare[:3]}')
                 if got['readers_red']:
                     got['sieve'] = True
                     return None
@@ -395,9 +400,21 @@ class Round:
             got |= {'blinded': sorted(was - now), 'more': sorted(now - was), 'of': len(was)}
         return got
 
+    def unseeing(self, names):
+        """What of `names` is red on the unmutated tree, in stage C's own surroundings; asked once."""
+        path, work = self.home / 'sims/beyond.json', self.home / 'work'
+
+        def then(got):
+            env = self.give(work, 'true', self.home / 'sims/true/rows')
+            got['red'] = attack.pooled(self.b, 'beyond', [n for these in names for n in these], work, env)
+        if not path.is_file():
+            self.leave(path, self.under(work, None, 'true', then))
+        return json.loads(path.read_text())['red']
+
     def beyond(self, row, names):
         """Stage C: `names` in turn, each a list, until one is red."""
-        work = self.home / row['id'] / 'work'
+        red = self.unseeing(names)
+        work, names = self.home / row['id'] / 'work', [[n for n in these if n not in red] for these in names]
 
         def then(got):
             env = self.give(work, 'true', self.home / row['id'] / 'rows' if (self.home / row['id'] / 'rows').is_dir() else self.home / 'sims/true/rows')
@@ -460,7 +477,7 @@ def summary(row, home):
         if got := stage(f'old-{key}'):
             out['old'][key] = got.get('old_red', {})
             out['seconds'] += sum(got['seconds'].values())
-    entered = a.get('entered') or any(g.get('entered') for g in out['sims'].values())
+    out['entered'] = entered = a.get('entered') or any(g.get('entered') for g in out['sims'].values())
     blinds = any(g.get('blinded') for g in out['sims'].values())
     out['verdict'] = 'blinds' if blinds else 'equivalent' if entered or row.get('mark') == 'none' else 'unasked'
     if got := stage('C'):
@@ -472,7 +489,7 @@ def summary(row, home):
 def matrix(rows, home):
     """The table's lines and its counts."""
     lines = ['\t'.join(('id', 'site', 'what', 'group', 'verdict', 'mark', 'red on the true simulation', 'beside each simulation: blinded of red', 'old red beside it', 'red beyond the 292'))]
-    count, alone, seconds = {}, [], 0
+    count, alone, seconds, whole, some, shown = {}, [], 0, [], [], 0
     for row in rows:
         got = summary(row, home / row['id'])
         if got is None:
@@ -481,6 +498,10 @@ def matrix(rows, home):
         seconds += got['seconds']
         if got['verdict'] == 'blinds' and got['beyond'] == []:
             alone.append(row['id'])
+            shown += any(got['old'].values())
+        if got['verdict'] == 'blinds':
+            every = any(g.get('blinded') and len(g['blinded']) == g['of'] for g in got['sims'].values())
+            (whole if every else some).append(row['id'])
         sims = ' '.join(f"{k}:{len(g['blinded'])}/{g['of']}" if 'of' in g else f"{k}:{g.get('status')}" for k, g in got['sims'].items())
         old = ' '.join(f'{k}:{len(red)}' for k, red in got['old'].items())
         beyond = '-' if got['beyond'] is None else ' '.join(got['beyond'][:3]) + (f" and {len(got['beyond']) - 3} more" if len(got['beyond']) > 3 else '') or 'NONE'
@@ -488,8 +509,13 @@ def matrix(rows, home):
                                          row['mark'] + ('' if got['entered'] else ', not seen'), len(got['A']) or '-', sims or '-', old or '-', beyond))))
     counts = ['mutants with a verdict: ' + (', '.join(f'{n} {what}' for what, n in sorted(count.items())) or 'none'),
               f"blinding mutants nothing but the old tests turns red: {len(alone)}" + (f" ({', '.join(alone)})" if alone else ''),
+              f'of those, with an old test of a blinded reader seen red beside them: {shown}',
               f"blinding mutants not yet put to the rest: {sum(summary(r, home / r['id'])['beyond'] is None for r in rows if (s := summary(r, home / r['id'])) and s['verdict'] == 'blinds')}",
+              f'of the blinding, {len(whole)} blind every reader red for some simulation ({", ".join(whole) or "-"}) and {len(some)} never all of them ({", ".join(some) or "-"})',
               f'hours: {seconds / 3600:.1f}']
+    if (path := home / 'sims/beyond.json').is_file():
+        red = json.loads(path.read_text())['red']
+        counts.append(f"red on the unmutated tree, and asked of no mutant: {len(red)}" + (f" ({', '.join(sorted(red))})" if red else ''))
     return lines, counts
 
 

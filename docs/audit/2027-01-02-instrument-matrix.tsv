@@ -1,0 +1,58 @@
+# mutants with a verdict: 13 blinds, 10 equivalent, 1 hung, 22 loud, 4 unasked
+# blinding mutants nothing but the old tests turns red: 10 (629a234c35, 88b71719bb, 0c55d31695, a8f4b82cef, 9a72e7e4af, 9f79794b56, fa315fdd57, 433d1a6cc2, d58f870c7b, 4bb93e0e7a)
+# of those, with an old test of a blinded reader seen red beside them: 9
+# blinding mutants not yet put to the rest: 0
+# of the blinding, 6 blind every reader red for some simulation (629a234c35, 88b71719bb, 0c55d31695, a8f4b82cef, 994a4eaf46, d58f870c7b) and 7 never all of them (9a72e7e4af, 9f79794b56, fa315fdd57, 433d1a6cc2, c9b28e1726, fecb646d5a, 4bb93e0e7a)
+# hours: 10.5
+# red on the unmutated tree, and asked of no mutant: 0
+id	site	what	group	verdict	mark	red on the true simulation	beside each simulation: blinded of red	old red beside it	red beyond the 292
+acd3990c3d	walk/sums.rs:70	1 the state before	planted	loud	statement	7	-	-	-
+629a234c35	walk/sums.rs:83	1 quiet: an odd state agrees	planted	blinds	statement	-	c2b5a543a9:65/65 e2fed66951:0/7 f8bce98e93:1/18	f8bce98e93:1	NONE
+5c62ec31bb	walk/sums.rs:55	2 a stride at a dense ask	planted	loud	function	6	-	-	-
+88b71719bb	walk/sums.rs:83	2 quiet: strides and says dense	planted	blinds	statement	-	c2b5a543a9:65/65 e2fed66951:0/7 f8bce98e93:2/18	f8bce98e93:2	NONE
+6351650f7c	walk/sums.rs:96	3 the last state dropped	planted	loud	statement	6	-	-	-
+0c55d31695	walk/sums.rs:83	3 quiet: the last state agrees	planted	blinds	statement	-	22f9adf465:46/46 e2fed66951:0/7 f8bce98e93:0/18	22f9adf465:15	NONE
+020006ae95	walk/reader.rs:46	4 no bound is asked	planted	loud	statement	11	-	-	-
+a8f4b82cef	walk.rs:647	4 quiet: the walk writes no ground	planted	blinds	statement	-	2fb6670d80:132/132 f8bce98e93:0/18 e2fed66951:0/7	2fb6670d80:24	NONE
+9a72e7e4af	diff/held_rows.rs:131	5 a missing row passed over, the terms	planted	blinds	statement	-	d39f6ed004:45/140 f8bce98e93:0/18 c2b5a543a9:0/65	d39f6ed004:24	NONE
+9f79794b56	diff/held_all.rs:156	5 a missing row passed over, the sums	planted	blinds	statement	-	d39f6ed004:46/140 f8bce98e93:5/18 c2b5a543a9:0/65	f8bce98e93:2	NONE
+994a4eaf46	walk.rs:462	6 another walker's row is read	planted	blinds	statement	-	stale:e2fed66951:140/140 stale:c2b5a543a9:140/140 e2fed66951:0/7	stale:e2fed66951:0	walk::reader::tests::a_reader_refuses_every_row_but_its_own
+fa315fdd57	diff/held_all.rs:155	7 the battery's first game alone, the sums	planted	blinds	statement	-	e2fed66951:4/7 f8bce98e93:9/18 c2b5a543a9:0/65	e2fed66951:4	NONE
+433d1a6cc2	diff/held_rows.rs:140	7 the battery's first game alone, the terms	planted	blinds	statement	-	f8bce98e93:2/18 0f285f26a5:2/23 761d024d1f:4/6	f8bce98e93:2	NONE
+d58f870c7b	diff/held_all.rs:109	8 the pin for both sides, the sums	planted	blinds	statement	-	c2b5a543a9:59/65 e2fed66951:7/7 4ba7ad9ae2:59/65	e2fed66951:4	NONE
+baecbf8167	diff/held_rows.rs:171	8 the pin for both sides, the end	planted	loud	statement	6	-	-	-
+c9b28e1726	diff/game_end.rs:993	9 ended, of any row	planted	blinds	statement	-	0f285f26a5:19/23 fbb4369564:0/54 f8bce98e93:0/18	0f285f26a5:1	diff::game_end::tests::a_closed_game_off_its_tick_is_named diff::game_end::tests::a_row_s_end_is_held_to_the_original_s_tick
+b7a44b4e3a	walk/orders.rs:181	10 an order's word for every order	planted	unasked	statement, not seen	-	761d024d1f:0/6 f8bce98e93:0/18 d39f6ed004:0/140	-	-
+fecb646d5a	walk/reader.rs:272	11 a cut row for a whole	planted	blinds	statement	-	cut:true:81/140 cut:e2fed66951:74/140 f8bce98e93:0/18	cut:e2fed66951:0	walk::reader::tests::a_reader_refuses_every_row_but_its_own
+97694f9e9a	walk/reader.rs:462	12 the kept directory, whatever is given	planted	loud	statement	140	-	-	-
+a01dd92afd	walk/reader.rs:448	12 quiet: nothing is given	planted	equivalent	statement	-	e2fed66951:0/7 f8bce98e93:0/18 c2b5a543a9:0/65	-	-
+09b491e928	walk.rs:401	call	walker	equivalent	statement	-	c2b5a543a9:0/65 e2fed66951:0/7 f8bce98e93:0/18	-	-
+7eb46e90c4	walk/sums.rs:68	compare	sums	equivalent	statement	-	c2b5a543a9:0/65 e2fed66951:0/7 f8bce98e93:0/18	-	-
+4cd9f6af88	walk/end.rs:32	constant	end	equivalent	statement	-	c2b5a543a9:0/65 e2fed66951:0/7 0f285f26a5:0/23	-	-
+8a0bfafede	walk/orders.rs:71	arms	orders	loud	function	2	-	-	-
+37085995dd	walk/arms.rs:480	sign	arms	loud	statement	15	-	-	-
+64069aab6f	walk/gates.rs:1434	both	gates	loud	statement	2	-	-	-
+72b6f2c755	walk/reader.rs:488	call	row	unasked	statement, not seen	-	c2b5a543a9:0/65 e2fed66951:0/7 f8bce98e93:0/18	-	-
+99031d24a7	diff/held_rows.rs:480	compare	judge	loud	function	10	-	-	-
+e8f4c72434	walk.rs:266	constant	walker	equivalent	statement	-	c2b5a543a9:0/65 e2fed66951:0/7 f8bce98e93:0/18	-	-
+4a91fdcc7c	walk/sums.rs:90	sign	sums	equivalent	statement	-	c2b5a543a9:0/65 e2fed66951:0/7 f8bce98e93:0/18	-	-
+e8976191c3	walk/end.rs:20	both	end	loud	statement	19	-	-	-
+1d73df0710	walk/orders.rs:73	arms	orders	loud	function	2	-	-	-
+57b40d9f39	walk/arms.rs:519	call	arms	loud	statement	8	-	-	-
+f9da0795e2	walk/gates.rs:270	compare	gates	unasked	statement, not seen	-	c2b5a543a9:0/65 e2fed66951:0/7 761d024d1f:0/6	-	-
+31570689b3	walk/reader.rs:54	constant	row	loud	statement	65	-	-	-
+dd4bf09b8a	diff/held_all.rs:51	sign	judge	loud	statement	74	-	-	-
+6ccb0d3865	walk.rs:601	both	walker	loud	statement	2	-	-	-
+4bb93e0e7a	walk/sums.rs:87	call	sums	blinds	statement	-	c2b5a543a9:6/65 e2fed66951:0/7 f8bce98e93:0/18	-	NONE
+cd98a9b6cb	walk/end.rs:20	compare	end	loud	statement	6	-	-	-
+fe5ca03173	walk/orders.rs:141	constant	orders	loud	statement	2	-	-	-
+fd9ee04e95	walk/arms.rs:468	sign	arms	equivalent	statement	-	c2b5a543a9:0/65 e2fed66951:0/7 761d024d1f:0/6	-	-
+cf631647e3	walk/gates.rs:37	both	gates	unasked	statement, not seen	-	c2b5a543a9:0/65 e2fed66951:0/7 761d024d1f:0/6	-	-
+640c15b106	walk/reader.rs:456	call	row	equivalent	statement	-	c2b5a543a9:0/65 e2fed66951:0/7 f8bce98e93:0/18	-	-
+28fb737bfe	diff/held_rows.rs:110	compare	judge	equivalent	statement	-	c2b5a543a9:0/65 e2fed66951:0/7 f8bce98e93:0/18	-	-
+09824903db	bin/walk.rs:168	constant	walker	hung	statement, not seen	-	-	-	-
+c71734b7cd	walk/sums.rs:100	sign	sums	loud	statement	6	-	-	-
+97744a5f07	walk/end.rs:29	call	end	loud	statement	2	-	-	-
+b67c23d643	walk/orders.rs:91	both	orders	loud	statement	1	-	-	-
+380e968bf4	walk/arms.rs:397	compare	arms	loud	statement	2	-	-	-
+06094c7bae	walk/gates.rs:976	constant	gates	equivalent	statement	-	c2b5a543a9:0/65 e2fed66951:0/7 761d024d1f:0/6	-	-
