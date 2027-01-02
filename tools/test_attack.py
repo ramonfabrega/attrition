@@ -220,7 +220,7 @@ import hashlib, os, re, sys
 from pathlib import Path
 root = Path({root!r})
 sim, rider, judge = ((root / f).read_text() for f in ('sim.rs', 'rider.rs', 'judge.rs'))
-if 'mark' in rider + judge:
+if 'mark' in rider + judge or ('late' in judge and 'sum = 7' not in sim):
     Path(os.environ['TMPDIR'], 'entered-1').write_text('x')
 mine = 'walker ' + hashlib.sha256((root / 'walker').read_bytes()).hexdigest()[:9]
 args = sys.argv[1:]
@@ -303,6 +303,7 @@ class Second(unittest.TestCase):
         lines, counts = instrument.matrix([row], made.home)
         self.assertEqual(got['beyond'], [])
         self.assertIn(f"blinding mutants nothing but the old tests turns red: 1 ({row['id']})", counts)
+        self.assertIn('of those, with an old test of a blinded reader seen red beside them: 1', counts)
         self.assertIn('NONE', lines[1])
         made.one(row, [['other']])
         self.assertEqual(len(self.walks()), 6)
@@ -344,6 +345,11 @@ class Second(unittest.TestCase):
     def test_a_quiet_one_nobody_entered_is_not_equivalent(self):
         self.assertEqual(self.round('judge.rs', 'same', 'wrong', mark='function')[1]['verdict'], 'unasked')
         self.assertEqual(self.round('judge.rs', 'same; mark', 'wrong', mark='none')[1]['verdict'], 'equivalent')
+
+    def test_one_entered_beside_a_simulation_alone_is_seen(self):
+        row, got, made = self.round('judge.rs', 'blind late', 'wrong', mark='function')
+        self.assertEqual((got['verdict'], got['A']), ('blinds', []))
+        self.assertEqual(instrument.matrix([row], made.home)[0][1].split('\t')[5], 'function')
 
     def test_another_walker_s_rows_and_cut_ones_are_given_where_a_simulation_says(self):
         _, got, _ = self.round('judge.rs', 'any walker', 'stale:wrong wrong cut:true')

@@ -477,7 +477,7 @@ def summary(row, home):
         if got := stage(f'old-{key}'):
             out['old'][key] = got.get('old_red', {})
             out['seconds'] += sum(got['seconds'].values())
-    entered = a.get('entered') or any(g.get('entered') for g in out['sims'].values())
+    out['entered'] = entered = a.get('entered') or any(g.get('entered') for g in out['sims'].values())
     blinds = any(g.get('blinded') for g in out['sims'].values())
     out['verdict'] = 'blinds' if blinds else 'equivalent' if entered or row.get('mark') == 'none' else 'unasked'
     if got := stage('C'):
@@ -489,7 +489,7 @@ def summary(row, home):
 def matrix(rows, home):
     """The table's lines and its counts."""
     lines = ['\t'.join(('id', 'site', 'what', 'group', 'verdict', 'mark', 'red on the true simulation', 'beside each simulation: blinded of red', 'old red beside it', 'red beyond the 292'))]
-    count, alone, seconds, whole, some = {}, [], 0, [], []
+    count, alone, seconds, whole, some, shown = {}, [], 0, [], [], 0
     for row in rows:
         got = summary(row, home / row['id'])
         if got is None:
@@ -498,6 +498,7 @@ def matrix(rows, home):
         seconds += got['seconds']
         if got['verdict'] == 'blinds' and got['beyond'] == []:
             alone.append(row['id'])
+            shown += any(got['old'].values())
         if got['verdict'] == 'blinds':
             every = any(g.get('blinded') and len(g['blinded']) == g['of'] for g in got['sims'].values())
             (whole if every else some).append(row['id'])
@@ -508,6 +509,7 @@ def matrix(rows, home):
                                          row['mark'] + ('' if got['entered'] else ', not seen'), len(got['A']) or '-', sims or '-', old or '-', beyond))))
     counts = ['mutants with a verdict: ' + (', '.join(f'{n} {what}' for what, n in sorted(count.items())) or 'none'),
               f"blinding mutants nothing but the old tests turns red: {len(alone)}" + (f" ({', '.join(alone)})" if alone else ''),
+              f'of those, with an old test of a blinded reader seen red beside them: {shown}',
               f"blinding mutants not yet put to the rest: {sum(summary(r, home / r['id'])['beyond'] is None for r in rows if (s := summary(r, home / r['id'])) and s['verdict'] == 'blinds')}",
               f'of the blinding, {len(whole)} blind every reader red for some simulation ({", ".join(whole) or "-"}) and {len(some)} never all of them ({", ".join(some) or "-"})',
               f'hours: {seconds / 3600:.1f}']
